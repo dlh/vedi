@@ -124,8 +124,9 @@ vedi runs with its defaults otherwise: the config home is `docs/media`, which
 holds no config.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
-`vedi/themes/` and writes a screenshot beside it. A new theme needs its terminal
-colors added to the script.
+`vedi/themes/`, and for no theme in a dark and a light terminal, and writes a
+screenshot beside it. A new theme needs its terminal colors added to the
+script.
 
 | Command | Records |
 |---|---|

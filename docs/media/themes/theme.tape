@@ -1,6 +1,7 @@
 # The template bin/theme-previews fills in for each theme: @NAME@ is
-# the theme, @TERMINAL@ the vhs theme with its background, quoted or as
-# JSON. The text is drawn plain, so only the theme colors it.
+# the screenshot, @TERMINAL@ the vhs theme with its background, quoted
+# or as JSON; $VEDI_CONF is the vedi config, which includes the theme.
+# The text is drawn plain, so only the theme colors it.
 
 Set Shell bash
 Set FontSize 14
@@ -12,9 +13,9 @@ Set TypingSpeed 0
 Set Theme @TERMINAL@
 
 Hide
-Type `cd docs/media && conf=$(mktemp) && printf 'include %s\nmap m set_mark\n' "$PWD/../../vedi/themes/@NAME@.conf" > "$conf" && export VEDI="--wrap-style word --wrap-width 80 --view-style plain --config $conf" && clear`
+Type `cd docs/media && export VEDI="--wrap-style word --wrap-width 80 --view-style plain" && clear`
 Enter
-Type "vedi sample.txt"
+Type `vedi --config "$VEDI_CONF" sample.txt`
 Enter
 # vedi takes a moment to start; a key typed sooner is lost.
 Sleep 2s

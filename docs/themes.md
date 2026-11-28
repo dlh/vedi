@@ -1,10 +1,29 @@
 # Themes
 
+- [Default](#default)
+- [catppuccin-latte](#catppuccin-latte)
+- [catppuccin-mocha](#catppuccin-mocha)
+- [dracula](#dracula)
+- [gruvbox-dark](#gruvbox-dark)
+- [mono](#mono)
+- [nord](#nord)
+- [solarized-dark](#solarized-dark)
+- [solarized-light](#solarized-light)
+
 The themes vedi ships, each in a terminal with the background its file names;
 `mono` in a plain dark one.
 
 To use one, `include` its file in `vedi.conf`; see
 [Themes](configuration.md#themes).
+
+## Default
+
+With no theme, vedi uses the terminal's palette, so it fits a dark or a light
+background.
+
+![vedi's default colors in a dark terminal](media/themes/default-dark.png)
+
+![vedi's default colors in a light terminal](media/themes/default-light.png)
 
 ## catppuccin-latte
 
