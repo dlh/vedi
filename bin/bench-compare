@@ -17,7 +17,7 @@ git -C "$root" worktree add -q --detach "$tmp/base" "$base"
 [ -d "$tmp/base/vedi/benches" ] || { echo "$base has no criterion benches" >&2; exit 2; }
 # A baseline left by an earlier BASE would be compared silently.
 if [ -d "$CARGO_TARGET_DIR/criterion" ]; then
-	find "$CARGO_TARGET_DIR/criterion" -type d -name base -prune -exec rm -rf {} +
+    find "$CARGO_TARGET_DIR/criterion" -type d -name base -prune -exec rm -rf {} +
 fi
 echo "benchmarking $base" >&2
 (cd "$tmp/base" && cargo bench -p vedi -- --sample-size "$count" --save-baseline base)

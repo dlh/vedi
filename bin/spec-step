@@ -5,8 +5,8 @@
 # Usage: bin/spec-step specs/FEATURE/BEHAVIOR.txt
 set -eu
 if [ $# -ne 1 ] || [ ! -f "$1" ]; then
-	echo "usage: bin/spec-step specs/FEATURE/BEHAVIOR.txt" >&2
-	exit 2
+    echo "usage: bin/spec-step specs/FEATURE/BEHAVIOR.txt" >&2
+    exit 2
 fi
 spec=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 cd "$(git rev-parse --show-toplevel)"

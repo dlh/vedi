@@ -6,22 +6,22 @@
 set -eu
 
 main() {
-	if [ -z "${VEDI_PREBUILT:-}" ]; then
-		exec cargo "$@"
-	fi
-	target=
-	for arg in "$@"; do
-		case $arg in
-		--target=*) target=${arg#--target=} ;;
-		esac
-	done
-	if [ -z "$target" ]; then
-		echo 'cargo-prebuilt: no --target' >&2
-		exit 1
-	fi
-	mkdir -p "target/$target/release"
-	# upload-artifact drops the mode bits.
-	install -m 755 "$VEDI_PREBUILT/vedi-$target/vedi" "target/$target/release/vedi"
+    if [ -z "${VEDI_PREBUILT:-}" ]; then
+        exec cargo "$@"
+    fi
+    target=
+    for arg in "$@"; do
+        case $arg in
+        --target=*) target=${arg#--target=} ;;
+        esac
+    done
+    if [ -z "$target" ]; then
+        echo 'cargo-prebuilt: no --target' >&2
+        exit 1
+    fi
+    mkdir -p "target/$target/release"
+    # upload-artifact drops the mode bits.
+    install -m 755 "$VEDI_PREBUILT/vedi-$target/vedi" "target/$target/release/vedi"
 }
 
 main "$@"
