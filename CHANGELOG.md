@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.12.0 - 2026-11-28
+
+### Features
+
+- scrolling down stops once the last line is on screen ([1fb6667](https://github.com/dlh/vedi/commit/1fb6667))
+- `Shift+Space` pages up ([1bd920f](https://github.com/dlh/vedi/commit/1bd920f))
+
+### Fixes
+
+- a sequence or character cut short no longer holds back the keys after it ([c3fde3f](https://github.com/dlh/vedi/commit/c3fde3f))
+
+Full diff: [v2.11.1...v2.12.0](https://github.com/dlh/vedi/compare/v2.11.1...v2.12.0)
+
 ## v2.11.1 - 2026-11-28
 
 ### Fixes
