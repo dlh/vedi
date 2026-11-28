@@ -30,7 +30,7 @@ Alt+h
   Up  Down  Left  Right  Home  End  j  k  Move the cursor.
   0  $  Enter  ⌘Left  ⌘Right  h
   PgDn  Space  f  ⌃F  ⌃V                  Down a page.
-  PgUp  b  ⌃B  ⌥V                         Up a page.
+  PgUp  b  ⌃B  ⌥V  Shift+Space            Up a page.
   d  ⌃D                                   Down half a page.
   u  ⌃U                                   Up half a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.

@@ -284,9 +284,11 @@ A key is a name or a single character, with any modifiers in front: `q`,
 - `Ctrl+f` and `Ctrl+F` are the same key, as a legacy terminal sends them.
   `Ctrl+Shift+f` is another, sent only under the kitty keyboard protocol.
 - A shifted character is just that character: `G`, not `Shift+g`.
-- Only `Ctrl+` and `Cmd+` take `Shift+` on a character. `Cmd+G` is
-  `Cmd+Shift+g`: Cmd keys come only under the kitty keyboard protocol.
-- `Shift+Space` is not a key a terminal can send.
+- Only `Ctrl+` and `Cmd+` take `Shift+` on a character, and Space takes it
+  alone. `Cmd+G` is `Cmd+Shift+g`: Cmd keys come only under the kitty keyboard
+  protocol.
+- `Shift+Space` comes only under the kitty keyboard protocol; elsewhere it is
+  `Space`.
 - Most terminals send `F1` to `F12`, some up to `F20`. Media keys and `F21` up
   come only under the kitty keyboard protocol, where the system passes them on.
 - `Cmd+` is Super off macOS. It reaches vedi only where the terminal passes it
@@ -346,6 +348,7 @@ map PgUp page_up
 map b page_up
 map Ctrl+b page_up
 map Alt+v page_up
+map Shift+Space page_up
 
 # Down half a page
 map d half_page_down

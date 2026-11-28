@@ -29,7 +29,16 @@ pub fn parse_keys(s: &str) -> Result<Vec<Press>, String> {
             s = rest[end + 1..].trim();
             continue;
         }
-        let (tok, rest) = s.split_once(char::is_whitespace).unwrap_or((s, ""));
+        // KEY:"text" runs to its closing quote: the text may be a space.
+        let (tok, rest) = match s.find(":\"") {
+            Some(i) if i > 0 && !s[..i].contains(char::is_whitespace) => {
+                let Some(end) = s[i + 2..].find('"') else {
+                    return Err(format!("unterminated quote: {s}"));
+                };
+                s.split_at(i + 3 + end)
+            }
+            _ => s.split_once(char::is_whitespace).unwrap_or((s, "")),
+        };
         let with_text = tok.strip_suffix('"').and_then(|t| t.split_once(":\""));
         let (name, text) = match with_text {
             Some((name, text)) if !name.is_empty() => (name, Some(text.to_string())),
@@ -78,10 +87,11 @@ mod tests {
         assert_eq!(keys.iter().map(|p| p.key).collect::<Vec<_>>(), want);
         let typed: Vec<bool> = keys.iter().map(|p| p.typed).collect();
         assert_eq!(typed[8..12], [false, true, true, true]);
-        let with_text = parse_keys(r#"Alt+v:"√" Alt+::":" q"#).unwrap();
+        let with_text = parse_keys(r#"Alt+v:"√" Alt+::":" Shift+Space:" " q"#).unwrap();
         let want = [
             (named("Alt+v"), Some("√")),
             (named("Alt+:"), Some(":")),
+            (named("Shift+Space"), Some(" ")),
             (ch('q'), None),
         ];
         let got: Vec<_> = with_text

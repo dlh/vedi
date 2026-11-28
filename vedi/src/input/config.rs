@@ -1155,7 +1155,10 @@ open_cmd cat %s
                 "Move the cursor",
             ),
             (&["PgDn", "Space", "f", "Ctrl+f", "Ctrl+v"], "Down a page"),
-            (&["PgUp", "b", "Ctrl+b", "Alt+v"], "Up a page"),
+            (
+                &["PgUp", "b", "Ctrl+b", "Alt+v", "Shift+Space"],
+                "Up a page",
+            ),
         ];
         for (i, (keys, doc)) in want.into_iter().enumerate() {
             assert_eq!(moving.rows[i].keys, keys, "row {i}");

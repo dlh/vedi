@@ -19,7 +19,7 @@ These are the defaults. `h` shows the bindings in effect, and
 |---|---|
 | Up, Down, Left, Right, Home, End, j, k, 0, $, Enter, Cmd+Left, Cmd+Right | Move the cursor |
 | PgDn, Space, f, Ctrl+f, Ctrl+v | Down a page |
-| PgUp, b, Ctrl+b, Alt+v | Up a page |
+| PgUp, b, Ctrl+b, Alt+v, Shift+Space | Up a page |
 | d, Ctrl+d | Down half a page |
 | u, Ctrl+u | Up half a page |
 | Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right, Alt+b, Alt+f | Move by word |
@@ -88,6 +88,10 @@ These work at the `/`, `?`, `&` and `:` prompts.
   [Option-as-Alt](terminals.md#option-as-alt) setting.
 - **Shift+** arrows and some other modified keys need a
   [fix in Terminal.app](terminals.md#macos-terminalapp).
+- **Shift+Space** is a key of its own only with the
+  [kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/),
+  as in kitty and Ghostty, or with a
+  [fix in Terminal.app](terminals.md#macos-terminalapp); elsewhere it is Space.
 
 ## Rebinding
 

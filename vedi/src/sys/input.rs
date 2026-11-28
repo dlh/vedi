@@ -402,13 +402,15 @@ fn kitty(code: &str, mods: &str, text: &str, out: &mut Vec<Input>) {
         0 | 0xe000..=0xf8ff => None,
         c => char::from_u32(c).map(KeyCode::Char),
     };
+    // Shift+Space types what Space does, so it is told apart only here.
+    let shift_space = code == Some(KeyCode::Char(' ')) && mods.contains(Mods::SHIFT);
     // Shift's character on the terminal's layout, which the US table
     // in `normalized` only guesses: Alt+Shift+v is Alt+V. Shift is
     // then spent; `normalized` puts it back on a letter under Cmd.
     // Under Ctrl, Shift stays a modifier: Ctrl+Shift+f.
     let (code, mods) = match (code, shifted) {
         (Some(KeyCode::Char(_)), Some(s))
-            if mods.contains(Mods::SHIFT) && !mods.contains(Mods::CTRL) =>
+            if mods.contains(Mods::SHIFT) && !mods.contains(Mods::CTRL) && !shift_space =>
         {
             let mut mods = mods;
             mods.remove(Mods::SHIFT);
@@ -423,7 +425,8 @@ fn kitty(code: &str, mods: &str, text: &str, out: &mut Vec<Input>) {
     let typed = !text.is_empty() && !text.chars().any(char::is_control);
     let held = [Mods::CTRL, Mods::ALT, Mods::CMD]
         .iter()
-        .any(|&m| mods.contains(m));
+        .any(|&m| mods.contains(m))
+        || shift_space;
     match code {
         // Nothing here tells a shortcut from composing: Option+v on
         // macOS is Alt+v typing √, Alt+/ is Alt+7 typing / where Shift+7
@@ -631,6 +634,7 @@ mod tests {
         (b"\x1b[127u", &["Backspace"]),
         (b"\x1b[127;5u", &["Ctrl+Backspace"]),
         (b"\x1b[32;5u", &["Ctrl+Space"]),
+        (b"\x1b[32;2u", &["Shift+Space"]),
         (b"\x1b[102;5u", &["Ctrl+f"]),
         (b"\x1b[102;6u", &["Ctrl+Shift+f"]),
         (b"\x1b[102:70;6u", &["Ctrl+Shift+f"]),
@@ -650,7 +654,8 @@ mod tests {
         (b"\x1b[97:65;2;65u", &["A"]),
         (b"\x1b[44:60;2;60u", &["<"]),
         (b"\x1b[32;;32u", &["Space"]),
-        (b"\x1b[32;2;32u", &["Space"]),
+        (b"\x1b[32;2;32u", &["Shift+Space:\" \""]),
+        (b"\x1b[32:32;2;32u", &["Shift+Space:\" \""]),
         // Caps Lock.
         (b"\x1b[97;65;65u", &["A"]),
         // The keypad.

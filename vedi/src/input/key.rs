@@ -162,8 +162,10 @@ impl Key {
     /// Those and Esc name themselves, so Ctrl is dropped from them;
     /// Ctrl+Backspace, which only a terminal that reports Backspace
     /// apart from Ctrl+h sends, keeps it.
-    /// NUL is Ctrl+Space. Shift on a character that has a shifted form
-    /// is that form, as a legacy terminal sends it: , with Shift is <.
+    /// NUL is Ctrl+Space. Space keeps Shift, which only the kitty
+    /// protocol reports there. Shift on a character that has a shifted
+    /// form is that form, as a legacy terminal sends it: , with Shift
+    /// is <.
     /// Otherwise Shift is dropped from a character, Shift+g is G,
     /// except under Cmd, where the kitty protocol sends ⇧⌘G as G with
     /// Shift, so an uppercase letter with Cmd is the lowercase one with
@@ -202,7 +204,7 @@ impl Key {
         };
         match code {
             KeyCode::Enter | KeyCode::Esc | KeyCode::Tab => mods.remove(Mods::CTRL),
-            KeyCode::Char(' ') if mods.contains(Mods::CTRL) => {}
+            KeyCode::Char(' ') if mods.contains(Mods::CTRL) || mods.contains(Mods::SHIFT) => {}
             KeyCode::Char(_) if let Some(s) = shift_form => {
                 code = KeyCode::Char(s);
                 mods.remove(Mods::SHIFT);
@@ -266,7 +268,7 @@ impl FromStr for Key {
         };
         let ctrl = mods.contains(Mods::CTRL);
         if ctrl && !(c == ' ' || c.is_ascii_alphabetic())
-            || !ctrl && mods.contains(Mods::SHIFT) && !mods.contains(Mods::CMD)
+            || !ctrl && c != ' ' && mods.contains(Mods::SHIFT) && !mods.contains(Mods::CMD)
         {
             return Err(KeyError::Modifiers(name.to_string()));
         }
@@ -377,6 +379,7 @@ mod tests {
             ),
             ("legacy alt < is alt <", ch('<', ALT), ch('<', ALT)),
             ("ctrl space", ch(' ', CTRL), ch(' ', CTRL)),
+            ("shift space", ch(' ', SHIFT), ch(' ', SHIFT)),
             ("nul is ctrl space", ch('\0', CTRL), ch(' ', CTRL)),
             (
                 "nul without mod is ctrl space",
@@ -479,10 +482,6 @@ mod tests {
             ("Ctrl+", r#"unknown key "Ctrl+""#),
             ("", r#"unknown key """#),
             ("Shift+g", r#""Shift+g": modifiers on a character key"#),
-            (
-                "Shift+Space",
-                r#""Shift+Space": modifiers on a character key"#,
-            ),
             ("Ctrl+<", r#""Ctrl+<": modifiers on a character key"#),
         ];
         for (name, want) in bad {
@@ -520,6 +519,7 @@ mod tests {
             ("Alt+v", "Alt+v"),
             ("Alt+V", "Alt+V"),
             ("Shift+Up", "Shift+Up"),
+            ("Shift+Space", "Shift+Space"),
             ("Ctrl+Shift+Left", "Ctrl+Shift+Left"),
             ("Shift+Alt+Right", "Alt+Shift+Right"),
             ("Cmd+c", "Cmd+c"),

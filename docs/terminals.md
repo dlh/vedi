@@ -96,6 +96,7 @@ Keyboard, with the action Send Text:
 | ⌃⇧→ | `\033[1;6C` |
 | ⌥⇧← | `\033[1;4D` |
 | ⌥⇧→ | `\033[1;4C` |
+| ⇧Space | `\033[32;2u` |
 
 With Use Option as Meta key on, ⌥↑ and ⌥↓ need no entry.
 
