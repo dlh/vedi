@@ -1,4 +1,4 @@
-.Dd November 27, 2026
+.Dd November 28, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -119,6 +119,9 @@ Default: on.
 Start each row below the text with
 .Ql ~ .
 Default: on.
+.It Fl \-scroll\-past\-end , Fl \-no\-scroll\-past\-end
+Let a scroll down take the last line up the screen.
+Default: off.
 .It Fl \-status\-line , Fl \-no\-status\-line
 Draw the status line; off, only for a prompt or a message.
 Default: on.
@@ -291,8 +294,9 @@ Go to line
 Step a setting to its next value, wrapping to the first.
 Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
-.Cm end_markers , Cm auto_reload , Cm status_line , Cm view_style ,
-.Cm copy_on_select , Cm hint_order , Cm line_numbers , Cm line_numbers_side
+.Cm end_markers , Cm scroll_past_end , Cm auto_reload , Cm status_line ,
+.Cm view_style , Cm copy_on_select , Cm hint_order , Cm line_numbers ,
+.Cm line_numbers_side
 or
 .Cm open_cmd .
 .Pp
@@ -349,9 +353,10 @@ A setting is named as its flag, with
 for
 .Ql \- :
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
-.Cm file_separators , Cm end_markers , Cm auto_reload , Cm status_line ,
-.Cm view_style , Cm copy_on_select , Cm hint_order , Cm line_numbers ,
-.Cm line_numbers_side , Cm one_page_rows_below , Cm clipboard_cmd
+.Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm auto_reload ,
+.Cm status_line , Cm view_style , Cm copy_on_select , Cm hint_order ,
+.Cm line_numbers , Cm line_numbers_side , Cm one_page_rows_below ,
+.Cm clipboard_cmd
 and
 .Cm open_cmd .
 A glob before an

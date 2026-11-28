@@ -48,6 +48,8 @@ pub struct Geometry {
     pub edge_markers: bool,
     /// A row below the text starts with a ~.
     pub end_markers: bool,
+    /// A scroll down may take the last row up off the bottom.
+    pub scroll_past_end: bool,
 }
 
 impl Geometry {

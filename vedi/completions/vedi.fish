@@ -25,6 +25,8 @@ complete -c vedi -l file-separators -d 'With several inputs, draw a row naming e
 complete -c vedi -l no-file-separators -d 'Draw no row naming each input'
 complete -c vedi -l end-markers -d 'Start each row below the text with ~'
 complete -c vedi -l no-end-markers -d 'Leave the rows below the text blank'
+complete -c vedi -l scroll-past-end -d 'Let a scroll down take the last line up the screen'
+complete -c vedi -l no-scroll-past-end -d 'Stop a scroll down with the last line at the bottom'
 complete -c vedi -l status-line -d 'Draw the status line'
 complete -c vedi -l no-status-line -d 'Draw the status line only for a prompt or a message'
 complete -c vedi -l view-style -x -a 'color plain raw' -d 'Draw the text in color, plain or with its escapes as text'

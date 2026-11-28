@@ -132,6 +132,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(PageUp)], "Up a page"),
                 bound(&[Act(HalfPageDown)], "Down half a page"),
                 bound(&[Act(HalfPageUp)], "Up half a page"),
+                bound(&[Cyc("scroll_past_end")], "Toggle scrolling past the end"),
                 bound(&[Act(WordLeft), Act(WordRight)], "Move by word"),
                 bound(&[Act(ParagraphUp), Act(ParagraphDown)], "Move by paragraph"),
                 bound(&[Act(First), Act(Last)], "Start, end of the text"),

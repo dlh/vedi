@@ -21,6 +21,8 @@ pub struct Settings {
     pub file_separators: bool,
     /// A row below the text starts with a ~.
     pub end_markers: bool,
+    /// A scroll down may take the last row up off the bottom.
+    pub scroll_past_end: bool,
     /// A `Changed` event reads the file again.
     pub auto_reload: bool,
     /// Off, the status line shows only when it has something to say.
@@ -48,6 +50,7 @@ impl Default for Settings {
             edge_markers: false,
             file_separators: true,
             end_markers: true,
+            scroll_past_end: false,
             auto_reload: true,
             status_line: true,
             view_style: ViewStyle::Color,
@@ -288,6 +291,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.end_markers),
             set: |s, a| {
                 s.end_markers = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "scroll_past_end",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.scroll_past_end),
+            set: |s, a| {
+                s.scroll_past_end = a == "yes";
                 Ok(())
             },
         }),

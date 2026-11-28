@@ -333,6 +333,7 @@ impl<T: Terminal> App<T> {
             separators: self.settings.file_separators && self.names.len() > 1,
             edge_markers: self.settings.edge_markers,
             end_markers: self.settings.end_markers,
+            scroll_past_end: self.settings.scroll_past_end,
         }
     }
 

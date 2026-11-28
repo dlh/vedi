@@ -56,6 +56,7 @@ from this file's directory.
 | [`edge_markers`](#edge_markers) | `no`, `yes` | `no` | Mark text that runs off the screen. | `--[no-]edge-markers` |
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
+| `scroll_past_end` | `no`, `yes` | `no` | Let a scroll down take the last line up the screen, not stop with it at the bottom. | `--[no-]scroll-past-end` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |

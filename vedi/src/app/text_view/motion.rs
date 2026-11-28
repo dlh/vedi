@@ -640,8 +640,10 @@ impl TextView {
         }
     }
 
-    /// Moves the view `n` rows (negative is up), keeping the first line
-    /// to the last row at the top. The cursor keeps its place, hidden
+    /// Moves the view `n` rows (negative is up), down no further than
+    /// brings the last row to the bottom; already past that, a scroll
+    /// down stays put. With `scroll_past_end`, down no further than
+    /// the last row at the top. The cursor keeps its place, hidden
     /// while off screen: the next motion brings the view back to it.
     /// A view-led view scrolls within its text.
     pub fn scroll(&mut self, mut n: isize) {
@@ -652,9 +654,37 @@ impl TextView {
             return;
         }
         self.top = self.snap(self.top);
-        while n > 0 {
-            self.top = self.next_row(self.top);
-            n -= 1;
+        if n > 0 && self.geom.scroll_past_end {
+            for _ in 0..n {
+                self.top = self.next_row(self.top);
+            }
+        } else if n > 0 {
+            // One walk down to the new bottom row, in order, so only a
+            // scroll that reaches the end lays it out, and no two blocks
+            // take turns in the cache.
+            let reach = n + self.geom.rows as isize - 1;
+            let mut p = self.top;
+            let mut top = self.top;
+            let mut k = 0;
+            while k < reach {
+                let next = self.next_row(p);
+                if next == p {
+                    break;
+                }
+                p = next;
+                k += 1;
+                if k == n {
+                    top = p;
+                }
+            }
+            if k < reach {
+                // The end cut the scroll short.
+                top = self.top;
+                for _ in 0..k - (self.geom.rows as isize - 1) {
+                    top = self.next_row(top);
+                }
+            }
+            self.top = top;
         }
         while n < 0 {
             self.top = self.prev_row(self.top);

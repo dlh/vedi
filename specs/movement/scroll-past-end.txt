@@ -1,0 +1,46 @@
+scroll_past_end yes lets the wheel and the page keys scroll down until
+the last line is at the top. Turned off, a scroll down from past the
+end stays put.
+
+-- config --
+scroll_past_end yes
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+-- keys --
+PgDn
+-- screen --
+line 6
+line 7
+line 8
+~
+~
+<stdin>  line 6/8  wrap           h help
+-- keys --
+: "scroll_past_end no" Enter
+-- mouse --
+wheel down
+-- screen --
+line 6
+line 7
+line 8
+~
+~
+<stdin>  line 6/8  wrap           h help
+-- keys --
+: "scroll_past_end yes" Enter
+-- mouse --
+wheel down
+-- screen --
+line 8
+~
+~
+~
+~
+<stdin>  line 8/8  wrap           h help

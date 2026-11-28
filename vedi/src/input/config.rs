@@ -749,6 +749,11 @@ mod tests {
     }
 
     #[test]
+    fn scroll_past_end() {
+        check_yes_no("scroll_past_end", |s| s.scroll_past_end);
+    }
+
+    #[test]
     fn status_line() {
         check_yes_no("status_line", |s| s.status_line);
     }

@@ -1,6 +1,6 @@
 //! The pager over a large colored input: taking the reader's data up,
 //! then a key, a wheel tick, a search, a resize, help and the filter,
-//! each drawn; and a prompt holding one long cluster, edited and drawn.
+//! each drawn; a wheel tick at the top of text ending in a long line; and a prompt holding one long cluster, edited and drawn.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -25,6 +25,8 @@ const GEN: Gen = 1;
 /// Combining marks on one base at the prompt: a cluster the row must
 /// not walk once per mark.
 const MARKS: usize = 20_000;
+/// A last line a scroll at the top must not lay out.
+const TAIL: usize = 1 << 20;
 
 struct NoClip;
 
@@ -190,6 +192,21 @@ fn mouse(c: &mut Criterion) {
     });
 }
 
+fn wheel_long_tail(c: &mut Criterion) {
+    let mut input = input(10_000);
+    input.extend(std::iter::repeat_n(b'x', TAIL));
+    let mut a = empty();
+    read(&mut a, &input);
+    draw(&mut a);
+    let mut flip = false;
+    c.bench_function("app/wheel/long-tail", |b| {
+        b.iter(|| {
+            flip = !flip;
+            wheel(&mut a, if flip { 1 } else { -1 });
+        })
+    });
+}
+
 fn resize(c: &mut Criterion) {
     let mut a = app();
     let mut flip = false;
@@ -258,6 +275,15 @@ fn prompt(c: &mut Criterion) {
 }
 
 criterion_group!(
-    benches, progress, keys, search, mouse, resize, help, filter, prompt
+    benches,
+    progress,
+    keys,
+    search,
+    mouse,
+    wheel_long_tail,
+    resize,
+    help,
+    filter,
+    prompt
 );
 criterion_main!(benches);
