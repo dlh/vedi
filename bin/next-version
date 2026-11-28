@@ -30,9 +30,9 @@ bump() {
 
 # increment TAG BUMP: prints TAG with its BUMP part raised.
 increment() {
-    IFS=. read -r major minor patch <<-EOF
-		${1#v}
-	EOF
+    v=${1#v}
+    major=${v%%.*} v=${v#*.}
+    minor=${v%%.*} patch=${v#*.}
     case $2 in
     major) major=$((major + 1)) minor=0 patch=0 ;;
     minor) minor=$((minor + 1)) patch=0 ;;
