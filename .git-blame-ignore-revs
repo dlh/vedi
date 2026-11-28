@@ -1,2 +1,5 @@
 # docs: wrap prose at 80 columns
 da6c042a388f339f8c670adf1544725adc491810
+
+# chore: indent bin scripts with four spaces
+fb5465cfcd752c88533cc4234911795b4e5b256f

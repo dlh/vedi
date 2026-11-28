@@ -1,4 +1,5 @@
 root = true
 
-[bin/next-version]
-indent_style = tab
+[bin/*]
+indent_style = space
+indent_size = 4
