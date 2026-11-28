@@ -84,18 +84,21 @@ impl Parser {
         self.paste.is_none()
             && matches!(
                 *self.buf.as_slice(),
-                [ESC] | [ESC, ESC] | [ESC, b'[' | b'O']
+                [ESC] | [ESC, ESC] | [ESC, b'[' | b'O'] | [ESC, ESC, b'[' | b'O']
             )
     }
 
     /// No more is coming: an Esc alone was the key, not the start of a
-    /// sequence, and `ESC [` and `ESC O` were Alt+[ and Alt+O.
+    /// sequence, and `ESC [` and `ESC O` were Alt+[ and Alt+O, as
+    /// they are after another ESC.
     pub fn flush(&mut self, out: &mut Vec<Input>) {
         if !self.pending() {
             return;
         }
         match *self.buf.as_slice() {
-            [ESC, c @ (b'[' | b'O')] => out.push(key(KeyCode::Char(c.into()), Mods::ALT)),
+            [ESC, c @ (b'[' | b'O')] | [ESC, ESC, c @ (b'[' | b'O')] => {
+                out.push(key(KeyCode::Char(c.into()), Mods::ALT))
+            }
             _ => out.push(key(KeyCode::Esc, Mods::NONE)),
         }
         self.buf.clear();
@@ -127,6 +130,14 @@ fn parse(b: &[u8], alt: bool, out: &mut Vec<Input>) -> Step {
                 0xf0..=0xf4 => 4,
                 _ => return Step::Done(1),
             };
+            // A byte that cannot follow ends the character before its
+            // length is all here, so the keys after it are not held.
+            if b[1..len.min(b.len())]
+                .iter()
+                .any(|c| !(0x80..=0xbf).contains(c))
+            {
+                return Step::Done(1);
+            }
             let Some(bytes) = b.get(..len) else {
                 return Step::More;
             };
@@ -153,6 +164,10 @@ fn escape(b: &[u8], alt: bool, out: &mut Vec<Input>) -> Step {
             let Some(&c) = b.get(2 + params) else {
                 return Step::More;
             };
+            // Cut short, as in `csi`: whatever follows starts over.
+            if !(0x40..=0x7e).contains(&c) {
+                return Step::Done(2 + params);
+            }
             let mods = str::from_utf8(&b[2..2 + params])
                 .ok()
                 .and_then(|p| pressed(p.rsplit(';').next().unwrap_or("")));
@@ -223,6 +238,9 @@ fn csi(b: &[u8], out: &mut Vec<Input>) -> Step {
         let Some(&c) = body.get(1) else {
             return Step::More;
         };
+        if !(0x40..=0x7e).contains(&c) {
+            return Step::Done(3);
+        }
         if let b'A'..=b'E' = c {
             out.push(key(KeyCode::F(c - b'A' + 1), Mods::NONE));
         }
@@ -506,12 +524,23 @@ mod tests {
         ("😀".as_bytes(), &["😀"]),
         (b"qj", &["q", "j"]),
         (b"\xffq", &["q"]),
+        // A character cut short gives way to what follows.
+        (b"\xf0q", &["q"]),
+        (b"\xf0qj", &["q", "j"]),
+        (b"\xe3q", &["q"]),
+        (b"\xe3\x81q", &["q"]),
+        (b"\xc3q", &["q"]),
+        (b"\xc3\x1b[A", &["Up"]),
+        (b"\xed\xa0\x80q", &["q"]),
         // Alt as an ESC prefix.
         (b"\x1bf", &["Alt+f"]),
         (b"\x1b<", &["Alt+<"]),
         (b"\x1b\x7f", &["Alt+Backspace"]),
         (b"\x1b\x1b[A", &["Alt+Up"]),
         (b"\x1b\x1bOA", &["Alt+Up"]),
+        // A second ESC ends the prefix and is no key.
+        (b"\x1b\x1b\x1b[A", &["Up"]),
+        ("\x1bé".as_bytes(), &["Alt+é"]),
         // SS3 and CSI cursor keys.
         (b"\x1b[A", &["Up"]),
         (b"\x1bOA", &["Up"]),
@@ -529,6 +558,22 @@ mod tests {
         (b"\x1b[1;9C", &["Cmd+Right"]),
         (b"\x1b[1;2:1B", &["Shift+Down"]),
         (b"\x1b[Z", &["Shift+Tab"]),
+        (b"\x1b[1;5Z", &["Shift+Tab"]),
+        // Terminal.app's Send Text fixes in docs/terminals.md.
+        (b"\x1b[1;2A", &["Shift+Up"]),
+        (b"\x1b[1;2H", &["Shift+Home"]),
+        (b"\x1b[1;2F", &["Shift+End"]),
+        (b"\x1b[5;2~", &["Shift+PgUp"]),
+        (b"\x1b[1;5H", &["Ctrl+Home"]),
+        (b"\x1b[1;5F", &["Ctrl+End"]),
+        (b"\x1b[1;6H", &["Ctrl+Shift+Home"]),
+        (b"\x1b[1;6F", &["Ctrl+Shift+End"]),
+        (b"\x1b[1;3B", &["Alt+Down"]),
+        (b"\x1b[1;4A", &["Alt+Shift+Up"]),
+        (b"\x1b[1;4B", &["Alt+Shift+Down"]),
+        (b"\x1b[1;6C", &["Ctrl+Shift+Right"]),
+        (b"\x1b[1;4D", &["Alt+Shift+Left"]),
+        (b"\x1b[1;4C", &["Alt+Shift+Right"]),
         // SS3 with a modifier parameter.
         (b"\x1bO5A", &["Ctrl+Up"]),
         (b"\x1bO2D", &["Shift+Left"]),
@@ -537,6 +582,10 @@ mod tests {
         (b"\x1bO1;5C", &["Ctrl+Right"]),
         (b"\x1bO5Pq", &["Ctrl+F1", "q"]),
         (b"\x1bO2xq", &["q"]),
+        // Cut short, as CSI is.
+        (b"\x1bO\x1b[A", &["Up"]),
+        (b"\x1bO5\x1b[A", &["Up"]),
+        ("\x1bOé".as_bytes(), &["é"]),
         // urxvt.
         (b"\x1b[a", &["Shift+Up"]),
         (b"\x1b[b", &["Shift+Down"]),
@@ -563,6 +612,7 @@ mod tests {
         (b"\x1b[[Eq", &["F5", "q"]),
         (b"\x1b[[Bj", &["F2", "j"]),
         (b"\x1b[[Fj", &["j"]),
+        (b"\x1b[[\x1b[A", &["Up"]),
         // F keys.
         (b"\x1bOP", &["F1"]),
         (b"\x1bOQ", &["F2"]),
@@ -644,6 +694,12 @@ mod tests {
         (b"\x1b[99;9u", &["Cmd+c"]),
         (b"\x1b[103;10u", &["Cmd+Shift+g"]),
         (b"\x1b[99;33u", &["Cmd+c"]),
+        // Hyper names no key here.
+        (b"\x1b[102;17u", &["f"]),
+        // Text that is a control character is no text.
+        (b"\x1b[13;;13u", &["Enter"]),
+        (b"\x1b[;5u", &[]),
+        (b"\x1b[?u", &[]),
         (b"\x1b[44;4u", &["Alt+<"]),
         (b"\x1b[113;1:1u", &["q"]),
         (b"\x1b[57414u", &["Enter"]),
@@ -660,6 +716,22 @@ mod tests {
         (b"\x1b[97;65;65u", &["A"]),
         // The keypad.
         (b"\x1b[57400;129;49u", &["1"]),
+        (b"\x1b[57399u", &["0"]),
+        (b"\x1b[57408u", &["9"]),
+        (b"\x1b[57409u", &["."]),
+        (b"\x1b[57410u", &["/"]),
+        (b"\x1b[57411u", &["*"]),
+        (b"\x1b[57412u", &["-"]),
+        (b"\x1b[57413u", &["+"]),
+        (b"\x1b[57415u", &["="]),
+        (b"\x1b[57416u", &[","]),
+        (b"\x1b[57417u", &["Left"]),
+        (b"\x1b[57418u", &["Right"]),
+        (b"\x1b[57420u", &["Down"]),
+        (b"\x1b[57421u", &["PgUp"]),
+        (b"\x1b[57422u", &["PgDn"]),
+        (b"\x1b[57423u", &["Home"]),
+        (b"\x1b[57424u", &["End"]),
         // Composed and input-method text has no key, however long.
         (b"\x1b[0;;233u", &["é"]),
         (b"\x1b[0;3;233u", &["é"]),
@@ -713,6 +785,7 @@ mod tests {
         (b"\x1b[3~", &[]),
         (b"\x1b[I", &[]),
         (b"\x1b[201~", &[]),
+        (b"\x1b[<0;4M", &[]),
         // A sequence cut short gives way to what follows.
         (b"\x1b[1;\x1b[A", &["Up"]),
         (b"\x1b[5\rq", &["Enter", "q"]),
@@ -752,15 +825,46 @@ mod tests {
             (b"\x1b[<2;4;5M", at(MouseKind::Release, false)),
             (b"\x1b[<33;4;5M", at(MouseKind::Release, false)),
             (b"\x1b[<2;4;5m", at(MouseKind::Release, false)),
+            // Ctrl and Alt on a click.
+            (b"\x1b[<16;4;5M", at(MouseKind::Press, false)),
+            (b"\x1b[<8;4;5M", at(MouseKind::Press, false)),
+            // Buttons 8 to 11.
+            (b"\x1b[<128;4;5M", at(MouseKind::Release, false)),
+            (b"\x1b[<131;4;5M", at(MouseKind::Release, false)),
             // Without SGR reports.
             (b"\x1b[M $%", at(MouseKind::Press, false)),
             (b"\x1b[M#$%", at(MouseKind::Release, false)),
             (b"\x1b[32;4;5M", at(MouseKind::Press, false)),
+            // Coordinates below 32 are the first cell.
+            (
+                b"\x1b[M \x1f\x00",
+                Input::Mouse(Mouse {
+                    kind: MouseKind::Press,
+                    x: 0,
+                    y: 0,
+                    shift: false,
+                }),
+            ),
+            // Ctrl+4 and Ctrl+7, which have no name.
+            (
+                b"\x1c",
+                Input::Key(Key::new(KeyCode::Char('4'), Mods::CTRL)),
+            ),
+            (
+                b"\x1f",
+                Input::Key(Key::new(KeyCode::Char('7'), Mods::CTRL)),
+            ),
+            (
+                b"\x1b\x1c",
+                Input::Key(Key::new(KeyCode::Char('4'), Mods::CTRL | Mods::ALT)),
+            ),
             (
                 b"\x1b[200~a\x1b[Ab\n\x1b[201~",
                 Input::Paste("a\x1b[Ab\n".into()),
             ),
             (b"\x1b[200~\x1b[201~", Input::Paste(String::new())),
+            (b"\x1b\x1b[200~x\x1b[201~", Input::Paste("x".into())),
+            (b"\x1b[200~\xff\x1b[201~", Input::Paste("\u{fffd}".into())),
             (b"\x1b[?0u", Input::KeyboardFlags(0)),
             (b"\x1b[?25u", Input::KeyboardFlags(25)),
             (b"\x1b[?62;4c", Input::DeviceAttributes),
@@ -807,14 +911,20 @@ mod tests {
             ]
             .concat()
         );
+        assert_eq!(
+            feed(b"\x1b[200~x\x1b[201~\x1b[200~y\x1b[201~"),
+            [Input::Paste("x".into()), Input::Paste("y".into())]
+        );
     }
 
     /// What is unfinished when no more comes.
     #[test]
     fn flush() {
-        let tests: [(&[u8], &[&str]); 6] = [
+        let tests: [(&[u8], &[&str]); 8] = [
             (b"\x1b", &["Esc"]),
             (b"\x1b\x1b", &["Esc"]),
+            (b"\x1b\x1b[", &["Alt+["]),
+            (b"\x1b\x1bO", &["Alt+O"]),
             (b"\x1b[", &["Alt+["]),
             (b"\x1bO", &["Alt+O"]),
             (b"q\x1b", &["q", "Esc"]),
@@ -878,6 +988,117 @@ mod tests {
         assert!(!p.pending());
         p.feed(b"qj", &mut out);
         assert_eq!(out, named(&["j"]));
+    }
+
+    /// xorshift64: the same inputs every run, so a failure repeats.
+    struct Rng(u64);
+
+    impl Rng {
+        fn below(&mut self, n: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            (self.0 % n as u64) as usize
+        }
+    }
+
+    /// Feeds `bytes` cut at random points.
+    fn feed_cut(rng: &mut Rng, bytes: &[u8]) -> (Parser, Vec<Input>) {
+        let (mut p, mut out) = (Parser::default(), Vec::new());
+        let mut rest = bytes;
+        while !rest.is_empty() {
+            let (head, tail) = rest.split_at(1 + rng.below(rest.len()));
+            p.feed(head, &mut out);
+            rest = tail;
+        }
+        (p, out)
+    }
+
+    /// The table's cases back to back are each what it is alone.
+    #[test]
+    fn cases_in_a_row() {
+        let keys = KEYS.iter().map(|&(b, names)| (b, named(names)));
+        let other = other().into_iter().map(|(b, want)| (b, vec![want]));
+        let cases: Vec<_> = keys.chain(other).collect();
+        let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+        for _ in 0..2000 {
+            let (mut bytes, mut want) = (Vec::new(), Vec::new());
+            for _ in 0..1 + rng.below(8) {
+                let (b, w) = &cases[rng.below(cases.len())];
+                bytes.extend_from_slice(b);
+                want.extend_from_slice(w);
+            }
+            let (_, out) = feed_cut(&mut rng, &bytes);
+            assert_eq!(out, want, "{}", bytes.escape_ascii());
+        }
+    }
+
+    /// Bytes from the pieces of sequences, at random: however they are
+    /// cut they make the same inputs, nothing panics, and once a paste
+    /// is ended and a flush has settled an Esc, keys are keys again.
+    #[test]
+    fn random_bytes() {
+        const PIECES: &[&[u8]] = &[
+            b"\x1b",
+            b"\x1b[",
+            b"\x1bO",
+            b"\x1b[<",
+            b"\x1b[?",
+            b"\x1b[M",
+            b"\x1b[[",
+            b"\x1b[200~",
+            b"\x1b[201~",
+            b"0",
+            b"1",
+            b"2",
+            b"5",
+            b"27",
+            b"57441",
+            b"4294967296",
+            b";",
+            b":",
+            b"~",
+            b"u",
+            b"M",
+            b"m",
+            b"$",
+            b"^",
+            b"@",
+            b"A",
+            b"P",
+            b"R",
+            b"Z",
+            b"a",
+            b"c",
+            b"y",
+            b"q",
+            b" ",
+            b"\r",
+            b"\x00",
+            b"\x7f",
+            b"\xc3",
+            b"\xa9",
+            b"\xe3\x81",
+            b"\xf0\x9f",
+            b"\xff",
+        ];
+        let mut rng = Rng(0x2545_f491_4f6c_dd1d);
+        for _ in 0..20_000 {
+            let mut bytes = Vec::new();
+            for _ in 0..rng.below(12) {
+                bytes.extend_from_slice(PIECES[rng.below(PIECES.len())]);
+            }
+            let (mut whole, mut want) = (Parser::default(), Vec::new());
+            whole.feed(&bytes, &mut want);
+            let (mut cut, out) = feed_cut(&mut rng, &bytes);
+            let at = bytes.escape_ascii();
+            assert_eq!(out, want, "{at}");
+            assert_eq!(cut.pending(), whole.pending(), "{at}");
+            let mut out = Vec::new();
+            cut.flush(&mut out);
+            cut.feed(b"\x1b[201~\x1b[A\x1b[A", &mut out);
+            assert_eq!(out.last(), named(&["Up"]).last(), "{at}");
+        }
     }
 
     /// A text report longer than one read is one report.
