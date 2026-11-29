@@ -9,12 +9,13 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
+Source docs/media/terminal/dracula.tape
 
 # OSC 52 has nowhere to land here, so VEDI sends the copy to a temp
 # file, and a pbpaste function reads it back. VEDI also wraps rows at
-# words.
+# words, and its temp config includes the Dracula theme.
 Hide
-Type `cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip'" && pbpaste() { cat "$clip"; } && clear`
+Type `conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 

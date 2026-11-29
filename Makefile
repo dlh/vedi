@@ -42,6 +42,7 @@ media-gifs: $(GIFS)
 
 docs/media/demo.gif docs/media/hint.gif: docs/media/sample.txt
 docs/media/filter.gif: vedi/src/app/status.rs
+$(GIFS): docs/media/terminal/dracula.tape vedi/themes/dracula.conf
 
 docs/media/%.gif: docs/media/%.tape | build
 	$(MEDIA_ENV) vhs $<

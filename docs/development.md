@@ -120,8 +120,10 @@ after a change to the drawing or a theme, and commit what it rewrites.
 | `demo.tape`, `hint.tape` | The checked-in `docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link |
 | `filter.tape` | `vedi/src/app/status.rs`, read through bat as the `open_cmd` |
 
-vedi runs with its defaults otherwise: the config home is `docs/media`, which
-holds no config.
+The gifs are in the Dracula terminal and vedi theme, with bat in Dracula for
+`filter.tape`. The terminal colors are in `terminal/dracula.tape`, which the gif
+tapes, `social/shot.tape` and `bin/theme-previews` read. vedi runs with its
+defaults otherwise: the config home is `docs/media`, which holds no config.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
 `vedi/themes/`, and for no theme in a dark and a light terminal, and writes a

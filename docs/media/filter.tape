@@ -10,12 +10,14 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
+Source docs/media/terminal/dracula.tape
 
 # As in demo.tape: the copy lands in a temp file that pbpaste reads.
 # vhs cannot send Alt+Shift+Down, so a temp config binds its
-# select_paragraph_down to P.
+# select_paragraph_down to P, and includes the Dracula theme; bat
+# colors in Dracula too.
 Hide
-Type `clip=$(mktemp) && conf=$(mktemp) && echo 'map P select_paragraph_down' > "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
+Type `clip=$(mktemp) && conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p --theme=Dracula %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 

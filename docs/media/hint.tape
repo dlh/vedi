@@ -9,10 +9,12 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
+Source docs/media/terminal/dracula.tape
 
-# vhs cannot send Shift+End, so a temp config binds its select_end to E.
+# vhs cannot send Shift+End, so a temp config binds its select_end to E;
+# it also includes the Dracula theme.
 Hide
-Type `cd docs/media && conf=$(mktemp) && echo 'map E select_end' > "$conf" && export VEDI="--wrap-style word --config $conf" && clear`
+Type `conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && echo 'map E select_end' >> "$conf" && cd docs/media && export VEDI="--wrap-style word --config $conf" && clear`
 Enter
 Show
 

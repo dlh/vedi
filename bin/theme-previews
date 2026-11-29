@@ -11,8 +11,7 @@ terminal() {
     case $1 in
         catppuccin-latte) echo '"Catppuccin Latte"' ;;
         catppuccin-mocha) echo '"Catppuccin Mocha"' ;;
-        # vhs's Dracula is an older one, on #1e1f29.
-        dracula) echo '{"name":"Dracula","background":"#282a36","foreground":"#f8f8f2","selection":"#44475a","cursor":"#f8f8f2","black":"#21222c","red":"#ff5555","green":"#50fa7b","yellow":"#f1fa8c","blue":"#bd93f9","magenta":"#ff79c6","cyan":"#8be9fd","white":"#f8f8f2","brightBlack":"#6272a4","brightRed":"#ff6e6e","brightGreen":"#69ff94","brightYellow":"#ffffa5","brightBlue":"#d6acff","brightMagenta":"#ff92df","brightCyan":"#a4ffff","brightWhite":"#ffffff"}' ;;
+        dracula) sed -n 's/^Set Theme //p' docs/media/terminal/dracula.tape ;;
         gruvbox-dark) echo '"GruvboxDark"' ;;
         default-dark | mono) echo '"Builtin Dark"' ;;
         default-light) echo '"Builtin Light"' ;;
