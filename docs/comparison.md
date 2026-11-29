@@ -78,7 +78,7 @@ until the command feeding it exits, and a command that never exits shows nothing
 at all.
 
 **The clipboard.** The copy needs a vim built with clipboard support, or a
-neovim with a provider such as `pbcopy`. Over ssh it needs a plugin for OSC 52,
+neovim with a provider such as `pbcopy`. Over SSH it needs a plugin for OSC 52,
 which neovim 0.10 turns on by itself.
 
 emacs in view-mode is the same shape, with the region and the kill ring, and its

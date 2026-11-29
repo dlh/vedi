@@ -65,7 +65,8 @@ A double-click selects a word.
   It copies when the button comes up, unless `copy_on_select no`.
 - Ctrl+c, Cmd+c and `y` copy the selection.
 
-Copy sends plain text, and a wrapped line copies as one line.
+By default, copy sends plain text over OSC 52, so it works over SSH; see
+[Terminals](terminals.md#clipboard). A wrapped line copies as one line.
 
 ## Search
 

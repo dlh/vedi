@@ -82,7 +82,7 @@ These work at the `/`, `?`, `&` and `:` prompts.
 ## Keys your terminal may keep
 
 - **Cmd+** keys reach vedi only where the
-  [terminal passes them on](terminals.md#cmd-keys). That works over ssh too.
+  [terminal passes them on](terminals.md#cmd-keys). That works over SSH too.
   Off macOS, Cmd is Super.
 - **Alt+** keys on macOS may need the terminal's
   [Option-as-Alt](terminals.md#option-as-alt) setting.

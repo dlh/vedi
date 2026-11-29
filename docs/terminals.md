@@ -12,7 +12,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 ## Clipboard
 
 Copy uses OSC 52, which works in kitty, xterm, tmux (`set-clipboard on`) and
-over ssh. Where it does not, set a command in the config:
+over SSH. Where it does not, set a command in the config:
 
 | System | Line in `vedi.conf` |
 |---|---|
