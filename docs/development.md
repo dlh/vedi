@@ -128,10 +128,16 @@ holds no config.
 screenshot beside it. A new theme needs its terminal colors added to the
 script.
 
+`bin/social-preview` records `docs/media/social/shot.tape`, vedi on
+`hello.diff` beside it in the Dracula theme, and sets it in `card.html` as
+`docs/media/social/preview.png`, the repository's social preview on GitHub. It
+needs bat and Chrome. After it changes, upload it in the repository's settings.
+
 | Command | Records |
 |---|---|
 | `make media-gifs` | The gifs |
 | `make media-themes` | The theme screenshots |
+| `make media-social` | The social preview |
 | `make docs/media/hint.gif` | One gif, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
 
 ## Commits

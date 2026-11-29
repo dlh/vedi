@@ -1,0 +1,30 @@
+#!/bin/sh
+# Writes docs/media/social/preview.png, the GitHub social preview: a vedi
+# screenshot from docs/media/social/shot.tape, set in card.html.
+# Needs vedi, vhs, bat and Chrome; run from `make media-social`.
+set -eu
+
+chrome() {
+    for c in google-chrome chromium \
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; do
+        if command -v "$c" >/dev/null 2>&1; then
+            "$c" "$@"
+            return
+        fi
+    done
+    echo "no Chrome found" >&2
+    exit 1
+}
+
+cd "$(git rev-parse --show-toplevel)"
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+printf 'include %s\nmap E select_end\n' "$PWD/vedi/themes/dracula.conf" \
+    >"$dir/vedi.conf"
+cp docs/media/social/card.html "$dir"
+sed "s|@SHOT@|$dir/shot.png|" docs/media/social/shot.tape |
+    VEDI_CONF=$dir/vedi.conf vhs -q -o /dev/null
+chrome --headless=new --disable-gpu --hide-scrollbars \
+    --force-device-scale-factor=1 --window-size=1280,640 \
+    --screenshot="$PWD/docs/media/social/preview.png" \
+    "file://$dir/card.html" 2>/dev/null

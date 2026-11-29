@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- The GitHub social preview, around shot.png; bin/social-preview
+     renders it at 1280x640. GitHub's template keeps everything 80px
+     inside each edge, where sites may crop. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+body {
+  background: #1e1f29;
+  color: #f8f8f2;
+  font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+  display: flex; align-items: center; justify-content: center; gap: 44px;
+}
+.head { width: 300px; }
+.name {
+  display: block;
+  font: 700 112px "SF Mono", Menlo, monospace;
+  color: #bd93f9; letter-spacing: -4px; line-height: 1;
+}
+.tag { display: block; margin-top: 24px; font-size: 38px; font-weight: 600; line-height: 1.2; }
+.sub {
+  display: block; margin-top: 14px; font-size: 24px; line-height: 1.3;
+  color: rgba(248, 248, 242, .62);
+}
+.win {
+  width: 740px; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 0 0 1px #44475a;
+}
+.win img { display: block; width: 740px; }
+</style>
+</head>
+<body>
+<div class="head">
+  <span class="name">vedi</span>
+  <span class="tag">See it,<br>select it,<br>copy it.</span>
+  <span class="sub">A pager for colored<br>terminal output</span>
+</div>
+<div class="win"><img src="shot.png"></div>
+</body>
+</html>

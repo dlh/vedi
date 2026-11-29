@@ -1,4 +1,4 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes fmt tidy release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt tidy release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -48,6 +48,9 @@ docs/media/%.gif: docs/media/%.tape | build
 
 media-themes: build
 	$(MEDIA_ENV) bin/theme-previews
+
+media-social: build
+	$(MEDIA_ENV) bin/social-preview
 
 # Shows what rustfmt would change and fails; never rewrites.
 fmt:
