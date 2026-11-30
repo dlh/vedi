@@ -136,6 +136,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(WordLeft), Act(WordRight)], "Move by word"),
                 bound(&[Act(ParagraphUp), Act(ParagraphDown)], "Move by paragraph"),
                 bound(&[Act(First), Act(Last)], "Start, end of the text"),
+                bound(&[Act(Follow)], "End of the text, following new lines"),
                 bound(
                     &[Act(ScreenTop), Act(ScreenMiddle), Act(ScreenBottom)],
                     "Top, middle, bottom of the shown text",

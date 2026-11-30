@@ -34,6 +34,7 @@ h
   ⌥Up  ⌥Down                              Move by paragraph.
   g  G  <  >  ⌥<  ⌥>  ⌃Home  ⌃End  ⌘Up    Start, end of the text.
   ⌘Down
+  F                                       End of the text, following new lines.
   T  M  B                                 Top, middle, bottom of the shown text.
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
@@ -87,5 +88,4 @@ h
   ⌥Backspace  ⌃Backspace  ⌃W              Delete the word before the cursor.
   ⌘Backspace  ⌃U                          Delete to the start of the line.
   Tab                                     Complete; again, the next match.
-  Esc  ⌃G  ⌃C                             Cancel.
 help  motion scrolls, / searches, any other key returns

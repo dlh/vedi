@@ -310,8 +310,17 @@ impl<T: Terminal> App<T> {
         if self.settings.view_style != ViewStyle::Color {
             mode = format!("{mode}  {}", self.settings.view_style);
         }
+        // The list follows on its own, not with the text under it.
+        let follower = match self.views.role() {
+            Role::List => &self.views.shown,
+            _ => self.views.text(),
+        };
         if self.views.text().buf().finished().is_none() {
-            mode.push_str("  reading…");
+            mode.push_str(if follower.following() {
+                "  following…"
+            } else {
+                "  reading…"
+            });
         }
         if self.input.reloading().is_some() {
             mode.push_str("  reloading…");

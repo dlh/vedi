@@ -1,0 +1,21 @@
+F in the list follows the lines that join it, and the status line says
+following…
+
+-- input --
+a1
+b
+a2
+-- keys --
+& "a" Enter F
+-- input --
+a3
+-- screen --
+{a}1
+{a}2
+{a}3
+
+~
+&a  3+1/3  line 4/4  wrap  following…
+-- cursor --
+3 0
+-- eof --

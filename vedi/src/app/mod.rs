@@ -455,6 +455,7 @@ impl<T: Terminal> App<T> {
             Action::ScreenBottom => v.go(Motion::ScreenBottom, e),
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
+            Action::Follow => v.follow(),
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
             Action::SetMark => v.set_mark(),

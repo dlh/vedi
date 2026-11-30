@@ -1,0 +1,24 @@
+F brings back a cursor the view scrolled away from: here G put it on
+the last line, and a page up left it below the view.
+
+-- size --
+40x4
+-- input --
+1
+2
+3
+4
+5
+6
+7
+8
+-- keys --
+G PgUp F
+-- screen --
+7
+8
+
+<stdin>  line 8+1/8  wrap  following…
+-- cursor --
+2 0
+-- eof --

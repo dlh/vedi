@@ -25,6 +25,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right, Alt+b, Alt+f | Move by word |
 | Alt+Up, Alt+Down | Move by paragraph |
 | g, G, <, >, Alt+<, Alt+>, Ctrl+Home, Ctrl+End, Cmd+Up, Cmd+Down | Start, end of the text |
+| F | End of the text, following new lines |
 | T, M, B | Top, middle, bottom of the shown text |
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |

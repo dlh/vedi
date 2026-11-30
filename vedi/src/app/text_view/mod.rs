@@ -332,6 +332,20 @@ impl TextView {
         (self.held, self.held_anchor) = (None, None);
     }
 
+    /// Follows as +G does, until the next key.
+    pub fn follow(&mut self) {
+        self.deselect();
+        self.start.follow = true;
+        self.appended();
+        // appended scrolls only to a cursor it moved or one in view.
+        self.scroll_to_cursor();
+    }
+
+    /// Whether new lines move the cursor: +G or F, until a key.
+    pub fn following(&self) -> bool {
+        self.start.follow
+    }
+
     /// The user placed the view: startup positioning stops.
     pub fn end_startup(&mut self) {
         self.start = Start::default();

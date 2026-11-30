@@ -382,6 +382,9 @@ map Ctrl+End last
 map Cmd+Up first
 map Cmd+Down last
 
+# End of the text, following new lines
+map F follow
+
 # Top, middle, bottom of the shown text
 map T screen_top
 map M screen_middle

@@ -475,6 +475,7 @@ impl<T: Terminal> App<T> {
         if let Some((text, list, state)) = self.filter_parts() {
             let done = list.buf().finished().is_some();
             state.extend(text, style, done, &mut |p| list.apply(p));
+            list.appended();
         }
     }
 
