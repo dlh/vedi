@@ -1,7 +1,7 @@
-The mouse is ignored while the / or : prompt is open: a click does not
-move the cursor and the wheel does not scroll. A press before the
-prompt is forgotten, so a click after it is a click, not a drag from
-the old press.
+A click is ignored while the / or : prompt is open: it does not move
+the cursor. The wheel still scrolls. A press before the prompt is
+forgotten, so a click after it is a click, not a drag from the old
+press.
 
 -- size --
 40x4
@@ -9,17 +9,22 @@ the old press.
 one two
 three four
 five six
+seven eight
+nine ten
+eleven twelve
 -- keys --
 :
 -- mouse --
 click 1 2 wheel down
 -- screen --
-one two
-three four
-five six
+seven eight
+nine ten
+eleven twelve
 :
 -- cursor --
 3 1
+-- mouse --
+wheel up
 -- keys --
 "2" Enter
 -- cursor --
@@ -31,9 +36,9 @@ press 0 0
 -- mouse --
 release 0 0 click 1 2 wheel down
 -- screen --
-one two
-three four
-five six
+seven eight
+nine ten
+eleven twelve
 /
 -- cursor --
 3 1
@@ -47,6 +52,6 @@ click 2 3
 one two
 three four
 five six
-<stdin>  line 3/3  wrap           h help
+<stdin>  line 3/6  wrap           h help
 -- cursor --
 2 3

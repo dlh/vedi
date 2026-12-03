@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use crate::app::copy::Report;
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::views::Role;
-use crate::app::{App, Flow, Focus, Kind};
+use crate::app::{App, Flow, Focus};
 use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
 
@@ -201,17 +201,16 @@ impl State {
 }
 
 impl<T: Terminal> App<T> {
-    /// A press returns from help like any key. The mouse is ignored at
-    /// the prompts, but for the wheel at the & prompt, which scrolls the
-    /// list; a press from before one is forgotten. Releasing a drag
-    /// copies what it selected, as a terminal does when it keeps the
-    /// mouse; a press that went to help or the status line leaves an
-    /// older selection be.
+    /// A press returns from help like any key. At a prompt only the
+    /// wheel counts, scrolling the text or, at &, the list; a press from
+    /// before one is forgotten. Releasing a drag copies what it
+    /// selected, as a terminal does when it keeps the mouse; a press
+    /// that went to help or the status line leaves an older selection
+    /// be.
     pub(super) fn handle_mouse(&mut self, m: Mouse) -> Flow {
         if self.focus != Focus::Viewing {
             self.mouse.release();
-            let wheel = matches!(m.kind, MouseKind::Wheel { .. });
-            if !(wheel && self.focus == Focus::Prompting(Kind::Filter)) {
+            if !matches!(m.kind, MouseKind::Wheel { .. }) {
                 return Flow::Continue;
             }
         }
