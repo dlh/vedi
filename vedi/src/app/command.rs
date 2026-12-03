@@ -5,7 +5,7 @@ use std::mem;
 use std::rc::Rc;
 
 use crate::app::complete::Completion;
-use crate::app::text_view::Motion;
+use crate::app::text_view::{Motion, percent_line};
 use crate::app::write::{self, Form};
 use crate::app::{App, Flow, Focus, Kind, status};
 use crate::input::action::{Command, CycleArg};
@@ -21,7 +21,7 @@ use crate::view::screen::Terminal;
 pub(super) enum Args {
     /// Nothing: help, reload, quit.
     None,
-    /// A line number: goto.
+    /// A line number or a percent: goto.
     Line,
     /// A setting, then values to step through: cycle.
     Cycle,
@@ -86,20 +86,21 @@ impl<T: Terminal> App<T> {
     }
 
     /// A number alone, or goto and a number, goes to that 1-based line,
-    /// clamped to the input; cycle steps a setting; help, reload and
-    /// quit do what their keys do; write saves the input to the file
-    /// named by the rest of the line, after a form flag when there is
-    /// one; a config verb sets what it would
-    /// in a file, for the rest of the run. Nothing typed does nothing.
+    /// clamped to the input, or with % that far through it; cycle
+    /// steps a setting; help, reload and quit do what their keys do;
+    /// write saves the input to the file named by the rest of the line,
+    /// after a form flag when there is one; a config verb sets what it
+    /// would in a file, for the rest of the run. Nothing typed does
+    /// nothing.
     fn command(&mut self, line: &str) -> Result<Flow, String> {
         let f: Vec<&str> = line.split_whitespace().collect();
         let [verb, ref rest @ ..] = f[..] else {
             return Ok(Flow::Continue);
         };
         match (args(verb), rest) {
-            (_, []) if is_number(verb) => self.goto(verb),
-            (Some(Args::Line), [n]) if is_number(n) => self.goto(n),
-            (Some(Args::Line), _) => return Err(format!("{verb} takes a line number")),
+            (_, []) if is_place(verb) => self.goto(verb),
+            (Some(Args::Line), [n]) if is_place(n) => self.goto(n),
+            (Some(Args::Line), _) => return Err(format!("{verb} takes a line or a percent")),
             (Some(Args::None), [_, ..]) => return Err(format!("{verb} takes no argument")),
             (Some(Args::None | Args::Cycle), _) => {
                 let c: Command = line.parse().map_err(|e| format!("{e}"))?;
@@ -127,10 +128,13 @@ impl<T: Terminal> App<T> {
     }
 
     fn goto(&mut self, n: &str) {
-        // Past usize is past the end all the same.
-        let n = n.parse::<usize>().unwrap_or(usize::MAX);
         let v = &mut self.views.shown;
         let (_, lines) = v.buf().part(v.cursor().line);
+        // Past usize is past the end all the same.
+        let n = match n.strip_suffix('%') {
+            Some(p) => percent_line(lines.len(), p.parse::<usize>().unwrap_or(usize::MAX)),
+            None => n.parse::<usize>().unwrap_or(usize::MAX),
+        };
         let line = lines
             .start
             .saturating_add(n)
@@ -216,6 +220,7 @@ impl<T: Terminal> App<T> {
     }
 }
 
-fn is_number(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+fn is_place(s: &str) -> bool {
+    let d = s.strip_suffix('%').unwrap_or(s);
+    !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())
 }

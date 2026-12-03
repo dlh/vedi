@@ -1,0 +1,94 @@
+: opens the command prompt. N%, or goto N%, goes to the line N percent
+through the cursor's input, rounded up, column 0, with no selection.
+0% is its first line and past 100% its last.
+
+-- args --
+--no-file-separators a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+Down Down : "50%" Enter
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+b.txt 2/2  line 5/10  wrap        h help
+-- cursor --
+4 0
+-- keys --
+: "goto 25%" Enter
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+b.txt 2/2  line 3/10  wrap        h help
+-- cursor --
+2 0
+-- keys --
+: "goto 51%" Enter
+-- screen --
+line 2
+line 3
+line 4
+line 5
+line 6
+b.txt 2/2  line 6/10  wrap        h help
+-- cursor --
+4 0
+-- keys --
+: "100%" Enter
+-- cursor --
+4 0
+-- screen --
+line 6
+line 7
+line 8
+line 9
+line 10
+b.txt 2/2  line 10/10  wrap       h help
+-- keys --
+: "0%" Enter
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+b.txt 2/2  line 1/10  wrap        h help
+-- cursor --
+0 0
+-- keys --
+: "99999999999999999999%" Enter
+-- screen --
+line 6
+line 7
+line 8
+line 9
+line 10
+b.txt 2/2  line 10/10  wrap       h help
+-- keys --
+: "goto %" Enter
+-- screen --
+line 6
+line 7
+line 8
+line 9
+line 10
+[goto takes a line or a percent]    h help

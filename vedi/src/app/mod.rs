@@ -31,7 +31,7 @@ pub use input::pick_open_cmds;
 pub use onepage::{Verdict, one_page};
 pub use options::{
     Clock, Copier, CopyResult, Done, Entry, Lister, OpenCmdFor, Opener, Options, Runtime, STDIN,
-    Sink, StartScreen, Wake, Writer,
+    Sink, StartLine, StartScreen, Wake, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -135,7 +135,7 @@ impl<T: Terminal> App<T> {
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
         let start = Start {
-            line: opts.start_line.filter(|&n| n > 0).map(|n| n - 1),
+            line: opts.start_line,
             follow: opts.follow,
             screen: opts.screen,
         };

@@ -9,7 +9,7 @@ mod rows;
 mod search;
 mod selection;
 
-use crate::app::StartScreen;
+use crate::app::{StartLine, StartScreen};
 use crate::input::setting::Side;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::search::Matcher;
@@ -116,8 +116,7 @@ impl Geometry {
 /// Where the view starts, applied as the text comes in.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Start {
-    /// The 0-based +N target.
-    pub line: Option<usize>,
+    pub line: Option<StartLine>,
     /// Keep the cursor on the last line until EOF (+G).
     pub follow: bool,
     /// Applied at EOF; no text is drawn until then.
@@ -526,9 +525,12 @@ impl TextView {
         let n = self.buf.len();
         let (cur, xoff) = (self.cur, self.xoff);
         let shown = self.cursor_visible();
-        if let Some(line) = self.start.line
-            && (n > line || eof)
-        {
+        let line = match self.start.line {
+            Some(StartLine::Line(l)) if n >= l || eof => Some(l.saturating_sub(1)),
+            Some(StartLine::Percent(p)) if eof => Some(percent_line(n, p).saturating_sub(1)),
+            _ => None,
+        };
+        if let Some(line) = line {
             self.cur = Pos {
                 line: line.min(n.saturating_sub(1)),
                 col: 0,
@@ -979,4 +981,9 @@ struct Place {
     /// The cursor's line, and the anchor's.
     cur: Spot,
     anchor: Option<Spot>,
+}
+
+/// The 1-based line `p` percent through `lines`, rounded up.
+pub fn percent_line(lines: usize, p: usize) -> usize {
+    lines.saturating_mul(p).div_ceil(100)
 }

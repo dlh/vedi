@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::ffi::OsString;
 
-use crate::app::StartScreen;
+use crate::app::{StartLine, StartScreen};
 use crate::cli::{CmdFlag, Options, completion};
 use crate::input::{config, setting};
 use crate::sys::words;
@@ -98,8 +98,11 @@ impl Options {
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
                 _ if a.starts_with('+') => {
-                    self.start_line =
-                        Some(int(&a[1..], 1).ok_or_else(|| format!("bad line number {a:?}"))?);
+                    let line = match a[1..].strip_suffix('%') {
+                        Some(p) => int(p, 0).map(StartLine::Percent),
+                        None => int(&a[1..], 1).map(StartLine::Line),
+                    };
+                    self.start_line = Some(line.ok_or_else(|| format!("bad line number {a:?}"))?);
                 }
                 "-h" | "--help" | "-v" | "--version" if env => {
                     return Err(format!("{a:?} is not allowed"));
@@ -333,7 +336,18 @@ mod tests {
                 &[],
             ),
             ("plus G", &["+G"], |o| o.follow = true, &[]),
-            ("plus N", &["+12", "f"], |o| o.start_line = Some(12), &["f"]),
+            (
+                "plus N",
+                &["+12", "f"],
+                |o| o.start_line = Some(StartLine::Line(12)),
+                &["f"],
+            ),
+            (
+                "plus N%",
+                &["+50%"],
+                |o| o.start_line = Some(StartLine::Percent(50)),
+                &[],
+            ),
             (
                 "clipboard cmd",
                 &["--clipboard-cmd", "pbcopy"],
@@ -759,7 +773,7 @@ mod tests {
                 "plus N beats plus G",
                 "+G",
                 &["+5"],
-                |o| o.start_line = Some(5),
+                |o| o.start_line = Some(StartLine::Line(5)),
                 &[],
             ),
             (
@@ -780,7 +794,7 @@ mod tests {
                 "plus N beats screen",
                 "--scrolled-by 1",
                 &["+3"],
-                |o| o.start_line = Some(3),
+                |o| o.start_line = Some(StartLine::Line(3)),
                 &[],
             ),
             (

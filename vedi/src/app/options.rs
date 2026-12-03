@@ -68,8 +68,7 @@ pub struct Options {
     /// What the status line calls each input, by its part in the buffer.
     pub names: Vec<String>,
     pub settings: Settings,
-    /// 1-based line to put at the top.
-    pub start_line: Option<usize>,
+    pub start_line: Option<StartLine>,
     /// Keep the cursor on the last line until EOF (+G).
     pub follow: bool,
     pub screen: Option<StartScreen>,
@@ -91,6 +90,15 @@ pub struct Runtime {
     pub open: Option<Opener>,
     /// The command each input was opened through, for the status line.
     pub open_cmd: Option<OpenCmdFor>,
+}
+
+/// The line to put at the top: +N, or +N% of the text, which waits
+/// for EOF.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum StartLine {
+    /// 1-based.
+    Line(usize),
+    Percent(usize),
 }
 
 /// The view the terminal was showing, so the pager can open on the

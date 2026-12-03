@@ -68,6 +68,10 @@ Start at the last line and follow until end of file.
 Start with line
 .Ar n
 at the top.
+.It Cm + Ns Ar n Ns %
+Start with the line
+.Ar n
+percent through the text at the top, once it is all read.
 .It Fl \-scrolled\-by Ar n
 Start on the last screenful, scrolled
 .Ar n
@@ -319,6 +323,10 @@ The prompt also takes:
 .It Ar n , Cm goto Ar n
 Go to line
 .Ar n .
+.It Ar n Ns % , Cm goto Ar n Ns %
+Go to the line
+.Ar n
+percent through the file.
 .It Cm cycle Ar setting Op Ar value ...
 Step a setting to its next value, wrapping to the first.
 Takes

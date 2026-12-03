@@ -51,7 +51,7 @@ A flag on the command line wins over the same flag in `VEDI`, so
 `vedi --no-quit-if-one-page` opens the pager for one run despite the `-F` above.
 [Settings](configuration.md#settings) has the full order.
 
-A start position on the command line, `+N`, `+G`, `--scrolled-by` or
+A start position on the command line, `+N`, `+N%`, `+G`, `--scrolled-by` or
 `--cursor-*`, replaces one in `VEDI`.
 
 The value is split into words as a shell would. Quote with `'` or `"`, or put

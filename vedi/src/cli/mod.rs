@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::app::{self, Entry, STDIN, Sink, StartScreen};
+use crate::app::{self, Entry, STDIN, Sink, StartLine, StartScreen};
 use crate::input::config::{self, Config};
 use crate::input::setting::Settings;
 use crate::sys::{save, words};
@@ -27,6 +27,7 @@ pub const USAGE: &str = r#"usage: vedi [flags] [file...]
   --[no-]auto-reload           read a file again when it changes on disk (default: on)
   +G                           start at the last line and follow until EOF
   +N                           start with line N at the top
+  +N%                          start N percent through the text
   --scrolled-by N              start on the last screenful, scrolled N rows up
   --cursor-row N               put the cursor on row N of the last screenful
   --cursor-col N               put the cursor in column N of the last screenful
@@ -68,8 +69,7 @@ pub struct Options {
     /// file's.
     pub lines: Vec<String>,
     pub quit_if_one_page: bool,
-    /// 1-based.
-    pub start_line: Option<usize>,
+    pub start_line: Option<StartLine>,
     pub follow: bool,
     /// Set by any of --scrolled-by, --cursor-row, --cursor-col.
     pub screen: Option<StartScreen>,
@@ -290,13 +290,13 @@ mod tests {
             ..StartScreen::default()
         };
         let o = Options {
-            start_line: Some(3),
+            start_line: Some(StartLine::Line(3)),
             screen: Some(screen),
             ..flags("wrap no")
         };
         let got = o.app(&[], &cfg(""), runtime());
         assert_eq!(got.settings.mode, Mode::NoWrap);
-        assert_eq!(got.start_line, Some(3));
+        assert_eq!(got.start_line, Some(StartLine::Line(3)));
         assert_eq!(got.screen, Some(screen));
     }
 

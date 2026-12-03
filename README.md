@@ -90,6 +90,7 @@ however it is started.
       --[no-]auto-reload           read a file again when it changes on disk (default: on)
       +G                           start at the last line and follow until EOF
       +N                           start with line N at the top
+      +N%                          start N percent through the text
       --scrolled-by N              start on the last screenful, scrolled N rows up
       --cursor-row N               put the cursor on row N of the last screenful
       --cursor-col N               put the cursor in column N of the last screenful
