@@ -1,0 +1,17 @@
+A failed command's stderr reaches the status line without its escape
+sequences: the line has its own colors.
+
+-- size --
+50x5
+-- env --
+--clipboard-cmd 'sh -c "printf \"\\033[31moops\\033[0m\" >&2; exit 1"'
+-- input --
+hello
+-- keys --
+Shift+Right y
+-- screen --
+[h]ello
+~
+~
+~
+[copy failed: exit status: 1: oops]           h help

@@ -16,6 +16,8 @@ use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 use signal_hook::low_level::emulate_default_handler;
 
+use crate::text::ansi;
+
 /// How long Drop waits for a killed command to be reaped: SIGKILL
 /// takes effect at once unless the command is stuck in the kernel,
 /// and then no wait would do.
@@ -124,11 +126,14 @@ fn scratch() -> Option<File> {
 /// A failed command's exit status with what it wrote to `stderr`.
 fn failure(status: ExitStatus, stderr: Option<&mut File>) -> String {
     let err = status.to_string();
-    let mut msg = Vec::new();
+    let mut raw = Vec::new();
     if let Some(f) = stderr {
         let _ = f.rewind();
-        let _ = f.read_to_end(&mut msg);
+        let _ = f.read_to_end(&mut raw);
     }
+    // Colored stderr would show its escapes as text.
+    let mut msg = Vec::new();
+    ansi::strip(&raw, &mut msg);
     // A bad byte costs itself, not the message.
     match String::from_utf8_lossy(&msg).trim() {
         "" => err,
