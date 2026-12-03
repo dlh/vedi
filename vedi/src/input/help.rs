@@ -243,9 +243,10 @@ const SECTIONS: &[HelpSection] = {
             name: "Prompts",
             rows: &[
                 fixed(&["Up", "Down"], "Recall earlier lines at this prompt"),
+                fixed(&["Ctrl+n", "Ctrl+p"], "Move the & pointer a line"),
                 fixed(
-                    &["Ctrl+n", "Ctrl+p", "PgDn", "PgUp"],
-                    "Move the pointer at the & prompt",
+                    &["PgDn", "PgUp", "Ctrl+f", "Ctrl+b"],
+                    "Page the text, or the & pointer",
                 ),
                 fixed(
                     &["Left", "Right", "Home", "End", "Cmd+Left", "Cmd+Right"],
@@ -481,14 +482,14 @@ mod tests {
         );
         assert_eq!(secs[1].rows, [row(&["Right", "Up"], "Move the cursor")]);
         assert_eq!(
-            secs[3].rows[2],
+            secs[3].rows[3],
             row(&["Left", "Right", "Home", "End"], "Move in the line")
         );
         assert_eq!(
-            secs[3].rows[5],
+            secs[3].rows[6],
             row(&["Ctrl+u"], "Delete to the start of the line")
         );
-        assert_eq!(secs[3].rows[7], row(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"));
+        assert_eq!(secs[3].rows[8], row(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"));
     }
 
     /// A key cycling a setting through given values is on a row of its

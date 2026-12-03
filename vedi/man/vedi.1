@@ -1,4 +1,4 @@
-.Dd November 29, 2026
+.Dd December 3, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -262,10 +262,19 @@ Releasing the button copies the selection, unless
 .Cm copy_on_select
 is off.
 .Pp
+At the
+.Ic / ,
+.Ic \&?
+and
+.Ic \&:
+prompts, a page key the prompt does not use, such as PgDn or Ctrl+f, scrolls
+the text.
+.Pp
 .Ic &
 lists the lines that match a query as it is typed.
 A search whose highlight is on starts the query; Ctrl+u clears it.
-Ctrl+n and Ctrl+p move the pointer; Up and Down recall earlier queries.
+Ctrl+n and Ctrl+p move the pointer a line, and a page key a page or half; Up
+and Down recall earlier queries.
 .Pp
 Enter keeps the list and gives it the keys: it scrolls, selects and copies
 as the text does, and

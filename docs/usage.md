@@ -110,7 +110,8 @@ has two stages: the prompt, then the list.
 
 | Key | Does |
 |---|---|
-| Ctrl+n, Ctrl+p, PgDn, PgUp | Move the pointer |
+| Ctrl+n, Ctrl+p | Move the pointer a line |
+| PgDn, PgUp and other page keys | Move the pointer a page or half |
 | Up, Down | Recall earlier queries |
 | Wheel | Scroll |
 | Ctrl+u | Clear the query |

@@ -381,36 +381,40 @@ impl<T: Terminal> App<T> {
         Some(Flow::Continue)
     }
 
-    /// A key at the & prompt. Ctrl+n, Ctrl+p, PgDn and PgUp move the
-    /// pointer, by a line or a page; Enter closes the prompt and leaves
-    /// the list up; Esc, Ctrl+g and Ctrl+c leave the filter; any other
-    /// key edits the query, Up and Down among them, which recall earlier
-    /// ones, and the list follows it.
+    /// A key at the & prompt. Ctrl+n and Ctrl+p move the pointer a
+    /// line; Enter closes the prompt and leaves the list up; Esc, Ctrl+g
+    /// and Ctrl+c leave the filter; any other key edits the query, Up and
+    /// Down among them, which recall earlier ones, and the list follows
+    /// it. A key the query does not use and that is bound to a page or
+    /// half page moves the pointer that many rows.
     pub(super) fn filter_key(&mut self, key: Key, text: Option<&str>) -> Flow {
-        let rows = self.views.shown.rows() as isize;
         let k = key.normalized();
         let by = match (k.code, k.mods) {
-            (KeyCode::Char('n'), Mods::CTRL) => Some(1),
-            (KeyCode::Char('p'), Mods::CTRL) => Some(-1),
-            (KeyCode::PageUp, Mods::NONE) => Some(-rows),
-            (KeyCode::PageDown, Mods::NONE) => Some(rows),
-            _ => None,
+            (KeyCode::Char('n'), Mods::CTRL) => 1,
+            (KeyCode::Char('p'), Mods::CTRL) => -1,
+            _ => 0,
         };
-        if let Some(by) = by {
-            let v = &mut self.views.shown;
-            let line = v.cursor().line;
-            let line = match by {
-                1 | -1 => line.saturating_add_signed(by),
-                _ => v.line_rows_from(line, by),
-            };
-            self.point(line);
-            if let Some(f) = &mut self.filter {
-                f.moved = true;
-            }
+        if by != 0 {
+            let line = self.views.shown.cursor().line.saturating_add_signed(by);
+            self.move_pointer(line);
             return Flow::Continue;
         }
         match self.query.key(key, text) {
             Edit::Editing => self.query_changed(),
+            Edit::Unused => {
+                let rows = self.views.shown.rows() as isize;
+                let half = (rows / 2).max(1);
+                let by = match self.page_motion(key) {
+                    Some(Motion::PageUp) => -rows,
+                    Some(Motion::PageDown) => rows,
+                    Some(Motion::HalfPageUp) => -half,
+                    Some(Motion::HalfPageDown) => half,
+                    _ => return Flow::Continue,
+                };
+                let v = &mut self.views.shown;
+                let line = v.line_rows_from(v.cursor().line, by);
+                self.move_pointer(line);
+            }
             Edit::Submit(_) => self.focus(Focus::Viewing),
             Edit::Cancel => {
                 self.close_filter();
@@ -418,6 +422,15 @@ impl<T: Terminal> App<T> {
             }
         }
         Flow::Continue
+    }
+
+    /// Points at `line` for a key, so the pointer shows even with no
+    /// query.
+    fn move_pointer(&mut self, line: usize) {
+        self.point(line);
+        if let Some(f) = &mut self.filter {
+            f.moved = true;
+        }
     }
 
     /// Lists for the query as the prompt has it, if it changed, the

@@ -72,13 +72,17 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Key | Action |
 |---|---|
 | Up, Down | Recall earlier lines at this prompt |
-| Ctrl+n, Ctrl+p, PgDn, PgUp | Move the pointer at the & prompt |
+| Ctrl+n, Ctrl+p | Move the & pointer a line |
+| PgDn, PgUp, Ctrl+f, Ctrl+b | Page the text, or the & pointer |
 | Left, Right, Home, End, Cmd+Left, Cmd+Right | Move in the line |
 | Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right, Alt+b, Alt+f | Move by word |
 | Alt+Backspace, Ctrl+Backspace, Ctrl+w | Delete the word before the cursor |
 | Cmd+Backspace, Ctrl+u | Delete to the start of the line |
 | Tab | Complete; again, the next match |
 | Esc, Ctrl+g, Ctrl+c | Cancel |
+
+Any other key bound to a page or half page, such as Ctrl+d, pages too, unless
+the prompt uses it.
 
 ## Keys your terminal may keep
 

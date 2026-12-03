@@ -2,8 +2,9 @@
 //! entered at it before, and what its keys do.
 
 use crate::app::complete::Completion;
-use crate::app::text_view::is_word;
+use crate::app::text_view::{Motion, is_word};
 use crate::app::{App, Flow, Focus, Kind};
+use crate::input::action::Action;
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::view::layout::Layout;
 use crate::view::screen::Terminal;
@@ -33,6 +34,8 @@ pub(super) enum Edit {
     /// Enter: the line, which the prompt remembered.
     Submit(String),
     Cancel,
+    /// A key the prompt has no use for.
+    Unused,
 }
 
 /// Whether a key closes a prompt without running it: Esc, Ctrl+g and
@@ -103,8 +106,9 @@ impl Prompt {
     /// Handles a key. Enter submits the line, remembered unless empty;
     /// Esc, Ctrl+g and Ctrl+c cancel. At a prompt that completes, Tab
     /// completes, and Enter on a listed command fills in the space
-    /// after it instead. Any other key edits. `typed` is the text a key
-    /// came with: where the key would only type, that is typed.
+    /// after it instead. Any other key edits, or is unused. `typed` is
+    /// the text a key came with: where the key would only type, that is
+    /// typed.
     pub fn key(&mut self, key: Key, typed: Option<&str>) -> Edit {
         let key = key.normalized();
         let text = self.text();
@@ -145,7 +149,7 @@ impl Prompt {
                     self.text.insert(self.cursor, c);
                     self.cursor += 1;
                 }
-                _ => {}
+                _ => return Edit::Unused,
             }
         }
         Edit::Editing
@@ -330,7 +334,8 @@ impl<T: Terminal> App<T> {
     /// Gives a key to the open prompt. A line submitted runs once the
     /// prompt has closed, so the status line's row is the text's again
     /// by then. The & prompt's keys are its own; the / prompt's line is
-    /// searched for as it changes.
+    /// searched for as it changes. A key the prompt does not use pages
+    /// the view if it is bound to a page.
     pub(super) fn prompt_key(&mut self, kind: Kind, key: Key, text: Option<&str>) -> Flow {
         let edit = match kind {
             Kind::Search { .. } => self.search.key(key, text),
@@ -341,6 +346,12 @@ impl<T: Terminal> App<T> {
             Edit::Editing => {
                 if let Kind::Search { back } = kind {
                     self.search_typed(back);
+                }
+                Flow::Continue
+            }
+            Edit::Unused => {
+                if let Some(m) = self.page_motion(key) {
+                    self.views.shown.scroll_page(m);
                 }
                 Flow::Continue
             }
@@ -359,6 +370,19 @@ impl<T: Terminal> App<T> {
                     Kind::Filter => unreachable!("handled above"),
                 }
             }
+        }
+    }
+
+    /// The page motion `key` is bound to, which a prompt passes on.
+    /// Not one that extends: a prompt does not select.
+    pub(super) fn page_motion(&self, key: Key) -> Option<Motion> {
+        let c = self.keys.lookup(key).filter(|c| !c.extend)?;
+        match c.action {
+            Action::PageUp => Some(Motion::PageUp),
+            Action::PageDown => Some(Motion::PageDown),
+            Action::HalfPageUp => Some(Motion::HalfPageUp),
+            Action::HalfPageDown => Some(Motion::HalfPageDown),
+            _ => None,
         }
     }
 }

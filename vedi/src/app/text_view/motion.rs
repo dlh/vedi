@@ -117,17 +117,11 @@ impl TextView {
             return self.scroll_by(m);
         }
         let extending = extend || self.marking;
+        if !extending && self.scroll_page(m) {
+            return;
+        }
         let page = self.page_rows() as isize;
         let half = self.half_page_rows() as isize;
-        if !extending {
-            match m {
-                Motion::PageUp => return self.scroll(-page),
-                Motion::PageDown => return self.scroll(page),
-                Motion::HalfPageUp => return self.scroll(-half),
-                Motion::HalfPageDown => return self.scroll(half),
-                _ => {}
-            }
-        }
         if extend {
             self.extend();
         } else {
@@ -178,6 +172,20 @@ impl TextView {
         if m == Motion::Last && self.geom.mode == Mode::NoWrap {
             self.xoff = xoff;
         }
+    }
+
+    /// Scrolls the view a page or half page by `m`, the cursor and the
+    /// selection kept, mark or not; whether `m` was one.
+    pub fn scroll_page(&mut self, m: Motion) -> bool {
+        let n = match m {
+            Motion::PageUp => -(self.page_rows() as isize),
+            Motion::PageDown => self.page_rows() as isize,
+            Motion::HalfPageUp => -(self.half_page_rows() as isize),
+            Motion::HalfPageDown => self.half_page_rows() as isize,
+            _ => return false,
+        };
+        self.scroll(n);
+        true
     }
 
     /// Moves the cursor `n` visual rows (negative is up), keeping its

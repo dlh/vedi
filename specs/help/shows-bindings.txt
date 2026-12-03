@@ -90,12 +90,12 @@ Down h
                                     PROMPTS
 
   Up  Down                                Recall earlier lines at this prompt.
-  ⌃N  ⌃P  PgDn  PgUp                      Move the pointer at the & prompt.
+  ⌃N  ⌃P                                  Move the & pointer a line.
+  PgDn  PgUp  ⌃F  ⌃B                      Page the text, or the & pointer.
   Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
   ⌥Backspace  ⌃Backspace  ⌃W              Delete the word before the cursor.
   ⌘Backspace  ⌃U                          Delete to the start of the line.
-  Tab                                     Complete; again, the next match.
 help  motion scrolls, / searches, any other key returns
 -- cursor --
 hidden

@@ -1,0 +1,36 @@
+At a prompt, a page scrolls the view and leaves a set_mark selection as
+it was.
+
+-- size --
+40x5
+-- config --
+map v set_mark
+-- input --
+a
+b
+c
+d
+e
+f
+g
+h
+i
+-- keys --
+v Down : PgDn
+-- screen --
+e
+f
+g
+h
+:
+-- keys --
+Esc y
+-- screen --
+e
+f
+g
+h
+<stdin>  line 5/9  wrap  [copied 1 line]
+-- clipboard --
+a
+

@@ -1,0 +1,71 @@
+At a prompt, a key the prompt has no use for still pages when it is
+bound to a page or half page: at / and : it scrolls the view, at & it
+moves the pointer. A key the prompt uses, as Ctrl+u, stays the
+prompt's.
+
+-- size --
+20x4
+-- config --
+map F2 page_down
+map PgUp none
+-- input --
+l1
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+-- keys --
+/ PgDn
+-- screen --
+l4
+l5
+l6
+/
+-- cursor --
+3 1
+-- keys --
+Ctrl+d
+-- screen --
+l5
+l6
+l7
+/
+-- keys --
+PgUp F2
+-- screen --
+l7
+l8
+l9
+/
+-- keys --
+Esc : Ctrl+f "12" Ctrl+u
+-- screen --
+l4
+l5
+l6
+:
+-- keys --
+Ctrl+b
+-- screen --
+l1
+l2
+l3
+:
+-- keys --
+Esc & "l" Ctrl+d
+-- screen --
+{l}1
+{{l}}[2]
+{l}3
+&l               9/9
+-- keys --
+F2 PgUp
+-- screen --
+{l}3
+{l}4
+{{l}}[5]
+&l               9/9
