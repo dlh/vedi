@@ -237,11 +237,17 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Puts a finished reload in the text's place.
+    /// Puts a finished reload in the text's place, decoded as the view
+    /// style has it. After `O`, lines stay pinned only where they read
+    /// the same.
     pub(super) fn swap_if_done(&mut self) -> Flow {
-        let Some((buf, names_open_cmd)) = self.input.take_finished() else {
+        let Some((mut buf, names_open_cmd)) = self.input.take_finished() else {
             return Flow::Continue;
         };
+        buf.set_literal(self.settings.view_style == ViewStyle::Raw);
+        if names_open_cmd && !self.pins_read_the_same(&buf) {
+            self.settings.pin_lines = 0;
+        }
         self.put(buf);
         let b = self.views.text().buf();
         let failed = matches!(b.finished(), Some(Err(_))) || b.read_error().is_some();
@@ -252,12 +258,23 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Puts `buf`, decoded as the view style has it, under the text's
-    /// view, shown or set aside, which keeps its place; a filter's
+    /// Whether the pinned lines read the same in `buf`: another
+    /// open_cmd may print them elsewhere, or not at all.
+    fn pins_read_the_same(&self, buf: &Buffer) -> bool {
+        let old = self.views.text().buf();
+        let (a, b) = (&mut Vec::new(), &mut Vec::new());
+        let at = self.settings.pin_line;
+        (at..at + self.settings.pin_lines).all(|i| {
+            old.text(i, a);
+            buf.text(i, b);
+            i < buf.len() && a == b
+        })
+    }
+
+    /// Puts `buf` under the text's view, shown or set aside, which keeps its place; a filter's
     /// list is made again from it. The old buffer's files close with
     /// it.
-    fn put(&mut self, mut buf: Buffer) {
-        buf.set_literal(self.settings.view_style == ViewStyle::Raw);
+    fn put(&mut self, buf: Buffer) {
         self.views.text_mut().change_text(|b| *b = buf);
         self.refilter();
     }

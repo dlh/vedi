@@ -104,6 +104,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("line_numbers_side")],
                     "Line numbers at the left / right edge",
                 ),
+                bound(&[Act(Pin)], "Pin the line or selection / unpin"),
                 bound(&[Cyc("auto_reload")], "Toggle reloading a changed file"),
                 bound(&[Cyc("status_line")], "Toggle the status line"),
                 bound(

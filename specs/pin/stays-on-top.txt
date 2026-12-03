@@ -1,0 +1,65 @@
+--header N keeps the first N lines at the top once the text scrolls past
+them, a rule under them, and the rest scrolls below. The cursor moves
+onto them as onto any line. g shows the start of the text below them.
+
+-- size --
+30x5
+-- args --
+--header 1
+-- input --
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+<stdin>  line 1/6  wrap
+-- keys --
+PgDn
+-- screen --
+NAME AGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dee 19
+eve 50
+<stdin>  line 1/6  wrap
+-- cursor --
+0 0
+-- keys --
+Down
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+<stdin>  line 2/6  wrap
+-- cursor --
+1 0
+-- keys --
+Up
+-- cursor --
+0 0
+-- keys --
+G
+-- screen --
+NAME AGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dee 19
+eve 50
+<stdin>  line 6/6  wrap
+-- cursor --
+3 6
+-- keys --
+g
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+<stdin>  line 1/6  wrap
+-- cursor --
+0 0

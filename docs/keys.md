@@ -10,6 +10,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | w | Toggle wrap / nowrap |
 | W | Wrap at 80 cells / the screen's edge |
 | # | Toggle the line numbers |
+| P | Pin the line or selection / unpin |
 | R | Reload the file |
 | O | Read through the next open_cmd |
 

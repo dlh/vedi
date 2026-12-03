@@ -69,6 +69,10 @@ impl<T: Terminal> App<T> {
                     self.draw_separator(g, y, i);
                     None
                 }
+                Shown::Rule => {
+                    self.draw_rule(g, y);
+                    None
+                }
                 // Nothing but the cursor.
                 Shown::End(cell) => cell.filter(|c| c.shown).map(|c| c.x as usize),
                 Shown::Text(r) => {
@@ -275,6 +279,15 @@ impl<T: Terminal> App<T> {
         x += runes(g, area, x, y, &name, name_st);
         area.put(g, x as isize, y, " ", rule, None);
         for x in x + 1..area.width() {
+            area.put(g, x as isize, y, "━", rule, None);
+        }
+    }
+
+    /// Draws the rule under the pinned lines, as a separator's.
+    fn draw_rule(&self, g: &mut Grid, y: usize) {
+        let area = self.views.shown.geometry().text_area();
+        let rule = self.settings.theme[Element::Separator];
+        for x in 0..area.width() {
             area.put(g, x as isize, y, "━", rule, None);
         }
     }

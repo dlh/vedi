@@ -1,0 +1,34 @@
+A click on the pinned line puts the cursor there, as does one on the rule
+under it; the text below stays put.
+
+-- size --
+30x5
+-- args --
+--header 1
+-- input --
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+-- keys --
+PgDn
+-- mouse --
+click 0 2
+-- screen --
+NAME AGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dee 19
+eve 50
+<stdin>  line 1/6  wrap
+-- cursor --
+0 2
+-- mouse --
+click 2 1
+-- cursor --
+2 1
+-- mouse --
+click 1 3
+-- cursor --
+0 3

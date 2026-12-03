@@ -108,6 +108,8 @@ however it is started.
       --hint-order ORDER           number hints from the top (top_down) or the bottom (bottom_up)
       --[no-]line-numbers          number the lines (default: off)
       --line-numbers-side SIDE     number them at the left or right edge of the screen (default: left)
+      --pin N[-M]                  pin line N, or lines N to M, to the top as the text scrolls (default: off)
+      --header N                   pin the first N lines, as --pin 1-N
       --config FILE                read the config from FILE, not ~/.config/vedi/vedi.conf
       --completion SHELL           print the completion script for bash, zsh or fish
       -h, --help                   show this help

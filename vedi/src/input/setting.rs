@@ -36,6 +36,10 @@ pub struct Settings {
     pub line_numbers_side: Side,
     /// Rows -F leaves below the text.
     pub one_page_rows_below: usize,
+    /// Lines pinned to the top once the text scrolls past them: this
+    /// many, 0 for none, from line `pin_line`, counted from 0.
+    pub pin_lines: usize,
+    pub pin_line: usize,
     /// color lines.
     pub theme: Theme,
 }
@@ -59,6 +63,8 @@ impl Default for Settings {
             line_numbers: false,
             line_numbers_side: Side::Left,
             one_page_rows_below: 1,
+            pin_lines: 0,
+            pin_line: 0,
             theme: Theme::default(),
         }
     }
@@ -142,6 +148,22 @@ fn count(arg: &str) -> Result<usize, &'static str> {
         Ok(n) => Ok(usize::from(n)),
         _ => Err("a number from 0 to 65535"),
     }
+}
+
+/// Line `N` or lines `N-M`, either way round, as the first line,
+/// counted from 0, and how many; 0 for none.
+fn line_range(arg: &str) -> Result<(usize, usize), &'static str> {
+    const ERR: &str = "a line, lines such as 5-8, or 0 for none";
+    if arg == "0" {
+        return Ok((0, 0));
+    }
+    // Any line P can pin, past a u16.
+    let line = |a: &str| a.parse::<usize>().ok().filter(|&n| n > 0).ok_or(ERR);
+    let (a, b) = match arg.split_once('-') {
+        Some((a, b)) => (line(a)?, line(b)?),
+        None => (line(arg)?, line(arg)?),
+    };
+    Ok((a.min(b) - 1, a.abs_diff(b) + 1))
 }
 
 /// The setting a verb sets, when it is one.
@@ -403,6 +425,24 @@ pub const VERBS: &[Verb] = &[
             get: |s| s.line_numbers_side.to_string(),
             set: |s, a| {
                 s.line_numbers_side = a.parse().expect("checked");
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "pin",
+        cycle: Cycle::No,
+        field: Some(Field {
+            get: |s| match s.pin_lines {
+                0 => "0".to_string(),
+                1 => (s.pin_line + 1).to_string(),
+                n => format!("{}-{}", s.pin_line + 1, s.pin_line + n),
+            },
+            set: |s, a| {
+                (s.pin_line, s.pin_lines) = line_range(a)?;
                 Ok(())
             },
         }),

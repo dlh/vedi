@@ -818,6 +818,20 @@ fn theme_styles_separators() {
     assert_eq!(style(&a, 3, 0), t[Element::SeparatorName]);
 }
 
+/// The rule under pinned lines takes the separators' style.
+#[test]
+fn theme_styles_pin_rule() {
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.pin_lines = 1;
+    let mut a = app(20, 4, "h\n1\n2\n3\n4\n", opts);
+    press(&mut a, "PgDn");
+    assert_eq!(row(&a, 1), "━".repeat(20));
+    for x in [0, 19] {
+        assert_eq!(style(&a, x, 1), t[Element::Separator], "cell {x}");
+    }
+}
+
 /// :color changes an element's style for the rest of the run.
 #[test]
 fn color_at_the_prompt() {

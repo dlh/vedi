@@ -1,0 +1,37 @@
+Enter in the filter's list centers its line in the rows under the pinned
+line and the rule.
+
+-- size --
+20x8
+-- args --
+--header 1
+-- input --
+NAME
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+-- keys --
+& "l10" Enter Enter
+-- screen --
+NAME
+━━━━━━━━━━━━━━━━━━━━
+l8
+l9
+{{l10}}
+l11
+l12
+<stdin>  line 10/16
+-- cursor --
+4 0

@@ -21,6 +21,7 @@ Alt+h
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.
   #                                       Toggle the line numbers.
+  P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
   O                                       Read through the next open_cmd.
  ------------------------------------------------------------------------------
@@ -90,5 +91,4 @@ Alt+h
   Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
   ⌥Backspace  ⌃Backspace  ⌃W              Delete the word before the cursor.
-  ⌘Backspace  ⌃U                          Delete to the start of the line.
 help  motion scrolls, / searches, any other key returns

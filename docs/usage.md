@@ -4,6 +4,7 @@
 - [Selecting and copying](#selecting-and-copying)
 - [Search](#search)
 - [Hints](#hints)
+- [Pinned lines](#pinned-lines)
 - [Filter](#filter)
 - [Files and titles](#files-and-titles)
 - [The status line](#the-status-line)
@@ -100,6 +101,23 @@ one on each line with text.
 - Type a hint's label to move the cursor to that match or line.
 - In the filter's list, a hint goes to that place in the text, as Enter does.
 - Any other key takes the hints down.
+
+## Pinned lines
+
+`P` pins the cursor's line, or the selected lines, such as a table's column
+names. They scroll as any line until they reach the top of the screen, then stay
+there as the rest scrolls below them. Once lines are hidden under them, a rule
+in the file separators' color marks where they end. `P` again unpins them.
+
+- Scrolled back above them, they are in place again.
+- The cursor moves onto them as onto any line, and they scroll sideways with the
+  text.
+- They and the rule leave the text at least one row. Too many for that, they
+  show as many as fit, the cursor's line among them.
+- `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
+  `--pin 5` line 5 alone. `:pin 0` unpins.
+- `--header N` pins the first N lines, as less's does.
+- After `O`, they stay pinned only if their text is unchanged.
 
 ## Filter
 

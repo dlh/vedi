@@ -1,0 +1,38 @@
+Text that fits under the pinned line does not scroll: the rule would
+hide a line and show none.
+
+-- size --
+20x5
+-- args --
+--header 1
+-- input --
+NAME
+a
+b
+c
+-- keys --
+PgDn
+-- screen --
+NAME
+a
+b
+c
+<stdin>  line 1/4  w
+-- mouse --
+wheel down
+-- screen --
+NAME
+a
+b
+c
+<stdin>  line 1/4  w
+-- keys --
+G
+-- screen --
+NAME
+a
+b
+c
+<stdin>  line 4/4  w
+-- cursor --
+3 1

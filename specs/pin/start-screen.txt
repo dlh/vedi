@@ -1,0 +1,24 @@
+--cursor-row with pinned lines shows the text's end on the bottom row,
+under the pinned line and the rule, and puts the cursor on the row it
+names.
+
+-- size --
+20x5
+-- args --
+--header 1 --cursor-row 4 --cursor-col 1
+-- input --
+NAME
+a
+b
+c
+d
+e
+f
+-- screen --
+NAME
+━━━━━━━━━━━━━━━━━━━━
+e
+f
+<stdin>  line 6/7  w
+-- cursor --
+2 0

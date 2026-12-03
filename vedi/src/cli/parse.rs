@@ -174,6 +174,14 @@ fn value_flag(name: &str) -> Option<Set> {
             o.open_cmd = CmdFlag::Cmd(v.to_string());
             Some(())
         },
+        // less's: the first N lines.
+        "--header" => |o, v| {
+            o.lines.push(match int(v, 0)? {
+                0 => "pin 0".to_string(),
+                n => format!("pin 1-{n}"),
+            });
+            Some(())
+        },
         "--config" => |o, v| {
             o.config = Some(v.into());
             Some(())
@@ -286,6 +294,18 @@ mod tests {
                 "last wrap style wins",
                 &["--wrap-style", "word", "--wrap-style", "char"],
                 |o| o.lines = strs(&["wrap_style word", "wrap_style char"]),
+                &[],
+            ),
+            (
+                "pin a range",
+                &["--pin", "5-8"],
+                |o| o.lines = strs(&["pin 5-8"]),
+                &[],
+            ),
+            (
+                "header pins the first lines",
+                &["--header=3"],
+                |o| o.lines = strs(&["pin 1-3"]),
                 &[],
             ),
             (
@@ -572,6 +592,9 @@ mod tests {
             ("tab width with a space", &["--tab-width", "4 5"]),
             ("bad view style eq", &["--view-style=bold"]),
             ("bad rows below eq", &["--one-page-rows-below=0"]),
+            ("pin from line 0", &["--pin", "0-3"]),
+            ("pin an open range", &["--pin", "5-"]),
+            ("bad header", &["--header", "-1"]),
         ];
         for &(name, args) in cases {
             let got = parse(&oss(args), "");
@@ -608,6 +631,11 @@ mod tests {
                 "bad rows below",
                 &["--one-page-rows-below", "0"],
                 "--one-page-rows-below takes a number from 1 to 65535, not \"0\"",
+            ),
+            (
+                "bad pin",
+                &["--pin", "5:8"],
+                "--pin takes a line, lines such as 5-8, or 0 for none, not \"5:8\"",
             ),
             (
                 "value with a space",

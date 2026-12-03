@@ -1,0 +1,25 @@
+Shift+PgDn moves the cursor a page less the rule's row when the rule
+comes in, so no line goes by unseen.
+
+-- size --
+12x5
+-- args --
+--header 1
+-- input --
+NAME
+a
+b
+c
+d
+e
+f
+-- keys --
+Down Down Down Shift+PgDn
+-- screen --
+NAME
+━━━━━━━━━━━━
+[d ]
+e
+<stdin>  lin
+-- cursor --
+3 0

@@ -20,8 +20,8 @@ PgDn
   w                                       Toggle wrap / nowr
   W                                       Wrap at 80 cells /
   #                                       Toggle the line nu
+  P                                       Pin the line or se
   R                                       Reload the file.
-  O                                       Read through the n
 help  motion scrolls, / searches, any other key returns
 -- keys --
 G

@@ -1,0 +1,31 @@
+O unpins the lines when the next open_cmd prints them otherwise, as a
+rendered heading.
+
+-- size --
+30x5
+-- config --
+open_cmd *.md mdcat %s
+-- args --
+--header 1 f.md
+-- input --
+Title
+one
+two
+three
+four
+five
+-- file --
+# Title
+one
+two
+three
+four
+five
+-- keys --
+PgDn O
+-- screen --
+# Title
+one
+two
+three
+[open_cmd '']             h help

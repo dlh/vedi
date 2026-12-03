@@ -1,0 +1,32 @@
+A pinned line wraps as the text does. The pinned rows and the rule under
+them leave the text at least a row; a rule marks the pinned lines cut
+short.
+
+-- size --
+20x5
+-- args --
+--header 1
+-- input --
+NAME AGE CITY COUNTRY
+l1
+l2
+l3
+l4
+l5
+l6
+-- keys --
+PgDn
+-- screen --
+NAME AGE CITY COUNTR
+Y
+━━━━━━━━━━━━━━━━━━━━
+l3
+<stdin>  line 1/7  w
+-- keys --
+: "pin 1-5" Enter
+-- screen --
+NAME AGE CITY COUNTR
+Y
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 1/7  w

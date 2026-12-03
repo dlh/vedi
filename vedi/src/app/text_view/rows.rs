@@ -63,6 +63,8 @@ pub enum Shown {
     Separator(usize),
     /// The end row, and the cursor's glyph when it rests there.
     End(Option<CursorCell>),
+    /// The row under the pinned lines.
+    Rule,
 }
 
 /// A row of a line's text: one segment of its layout.
@@ -88,6 +90,10 @@ impl TextRow {
 /// drawn as it is reached: the buffer keeps one block decoded, and a
 /// second pass over rows spanning two blocks decodes both again.
 pub struct ShownRows {
+    /// The pinned lines' next row, and their rows left.
+    pinned: Option<Row>,
+    pinned_left: usize,
+    rule: bool,
     next: Option<Row>,
     left: usize,
 }
@@ -96,31 +102,51 @@ impl ShownRows {
     /// The next row of `v`, the view the walk began on; `None` past the
     /// last row the screen has or the text does.
     pub fn next(&mut self, v: &mut TextView) -> Option<Shown> {
+        if self.pinned_left > 0 {
+            self.pinned_left -= 1;
+            let p = self.pinned.take()?;
+            let (shown, next) = v.shown_at(p);
+            self.pinned = next;
+            return Some(shown);
+        }
+        if self.rule {
+            self.rule = false;
+            return Some(Shown::Rule);
+        }
         let p = self
             .next
             .take()
             .filter(|p| self.left > 0 && p.line < v.buf.len())?;
         self.left -= 1;
+        let (shown, next) = v.shown_at(p);
+        self.next = next;
+        Some(shown)
+    }
+}
+
+impl TextView {
+    /// What row `p` shows, and the row after it, if any.
+    fn shown_at(&mut self, p: Row) -> (Shown, Option<Row>) {
         let Some(col) = p.col else {
-            self.next = Some(v.next_row(p));
-            return Some(Shown::Separator(p.line));
+            return (Shown::Separator(p.line), Some(self.next_row(p)));
         };
         // Laid out once for the row and the step past it.
-        let ln = v.line_layout(p.line);
-        let next = v.row_after(p, col, &ln);
-        self.next = Some(next).filter(|&n| n != p);
-        if v.last_newline(p.line) && col >= ln.cells().len() {
-            return Some(Shown::End(v.cursor_on(p)));
+        let ln = self.line_layout(p.line);
+        let next = self.row_after(p, col, &ln);
+        let next = Some(next).filter(|&n| n != p);
+        if self.last_newline(p.line) && col >= ln.cells().len() {
+            return (Shown::End(self.cursor_on(p)), next);
         }
         let seg = ln.segment_at(col);
-        let x0 = ln.cells()[ln.segments()[seg].start] + v.xoff;
-        Some(Shown::Text(TextRow {
+        let x0 = ln.cells()[ln.segments()[seg].start] + self.xoff;
+        let row = TextRow {
             line: p.line,
             ln,
             seg,
             x0,
-            cursor: v.cursor_on(p),
-        }))
+            cursor: self.cursor_on(p),
+        };
+        (Shown::Text(row), next)
     }
 }
 
@@ -356,31 +382,39 @@ impl TextView {
 
     /// A walk down the rows shown, from `top`.
     pub fn shown_rows(&mut self) -> ShownRows {
+        let pins = self.shown_pins();
+        let top = self.top();
+        let n = pins.map_or(0, |h| h.rows);
+        let taken = pins.map_or(0, |h| h.screen_rows(top));
         ShownRows {
-            next: Some(self.top()),
-            left: self.geom.rows,
+            pinned: pins.map(|h| h.first),
+            pinned_left: n,
+            rule: taken > n,
+            next: Some(top),
+            left: self.geom.rows - taken,
         }
     }
 
+    /// The row `y` rows down the screen: among the pinned rows, the
+    /// rule as the last of them, or `y` less theirs down from the top.
+    pub(super) fn screen_row_at(&mut self, y: usize) -> Row {
+        let top = self.top();
+        let (mut p, y) = match self.shown_pins() {
+            Some(h) if y < h.screen_rows(top) => (h.first, y.min(h.rows - 1)),
+            Some(h) => (top, y - h.screen_rows(top)),
+            None => (top, y),
+        };
+        for _ in 0..y {
+            p = self.next_row(p);
+        }
+        p
+    }
+
     /// Makes row `p` the top one, stopping at the last screenful: each
-    /// row missing below `p` is one more above it.
-    pub(super) fn place_top(&mut self, mut p: Row) {
-        let rows = self.geom.rows;
-        let mut below = 0;
-        let mut q = p;
-        while below + 1 < rows {
-            let next = self.next_row(q);
-            if next == q {
-                break;
-            }
-            q = next;
-            below += 1;
-        }
-        while below + 1 < rows {
-            p = self.prev_row(p);
-            below += 1;
-        }
-        self.top = p;
+    /// row missing below the text is one more above it.
+    pub(super) fn place_top(&mut self, p: Row) {
+        let top = self.below_pins(p);
+        self.top = self.clamp_top(top);
     }
 
     /// Clamps `p` to the buffer and moves it back to the start of its

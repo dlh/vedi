@@ -154,6 +154,20 @@ or
 edge of the screen.
 Default:
 .Cm left .
+.It Fl \-pin Ar n Ns Op - Ns Ar m
+Pin line
+.Ar n ,
+or lines
+.Ar n
+to
+.Ar m ,
+to the top once the text scrolls past them.
+Default: 0, none.
+.It Fl \-header Ar n
+Pin the first
+.Ar n
+lines, as
+.Fl \-pin No 1- Ns Ar n .
 .It Fl \-config Ar file
 Read the config from
 .Ar file .
@@ -241,12 +255,16 @@ Toggle wrap.
 Wrap at 80 cells, or at the screen's edge again.
 .It Ic #
 Toggle the line numbers.
+.It Ic P
+Pin the cursor's line, or the selected lines, to the top, ruled off, once the
+text scrolls past them; again, unpin them.
 .It Ic R
 Reload the file.
 .It Ic O
 Read each file through its next matching
 .Cm open_cmd ,
 then as it is.
+Pinned lines stay pinned only if their text is unchanged.
 .It Ic q
 Quit.
 .It Ic h
@@ -366,7 +384,7 @@ for
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm auto_reload ,
 .Cm status_line , Cm view_style , Cm copy_on_select , Cm hint_order ,
-.Cm line_numbers , Cm line_numbers_side , Cm one_page_rows_below ,
+.Cm line_numbers , Cm line_numbers_side , Cm pin , Cm one_page_rows_below ,
 .Cm clipboard_cmd
 and
 .Cm open_cmd .

@@ -3,7 +3,7 @@
 
 use unicode_width::UnicodeWidthChar;
 
-use crate::app::text_view::{Lead, Row, Selection, TextView};
+use crate::app::text_view::{Lead, Paging, Row, Selection, TextView};
 use crate::text::buffer::Pos;
 use crate::view::layout::Mode;
 
@@ -120,8 +120,8 @@ impl TextView {
         if !extending && self.scroll_page(m) {
             return;
         }
-        let page = self.page_rows() as isize;
-        let half = self.half_page_rows() as isize;
+        let page = self.page_rows(Paging::Cursor) as isize;
+        let half = self.half_page_rows(Paging::Cursor) as isize;
         if extend {
             self.extend();
         } else {
@@ -145,14 +145,22 @@ impl TextView {
             Motion::WordRight => self.word_right(),
             Motion::ParagraphUp => self.paragraph_up(),
             Motion::ParagraphDown => self.paragraph_down(),
-            Motion::First => self.cur = Pos::default(),
+            Motion::First => {
+                self.cur = Pos::default();
+                // A cursor on a pinned line scrolls nothing, and the
+                // text below would stay where it was.
+                self.top = Row::sep(0);
+            }
             Motion::Last => self.cur = self.end_pos(),
             Motion::ScreenTop => self.screen_row(0),
             Motion::ScreenMiddle => {
                 let n = self.rows_shown() / 2;
                 self.screen_row(n);
             }
-            Motion::ScreenBottom => self.screen_row(self.geom.rows.saturating_sub(1)),
+            Motion::ScreenBottom => {
+                let n = self.body_rows().saturating_sub(1);
+                self.screen_row(n);
+            }
             Motion::PrevInput => self.prev_input(),
             Motion::NextInput => self.next_input(),
             Motion::To(p) => self.cur = p,
@@ -178,10 +186,10 @@ impl TextView {
     /// selection kept, mark or not; whether `m` was one.
     pub fn scroll_page(&mut self, m: Motion) -> bool {
         let n = match m {
-            Motion::PageUp => -(self.page_rows() as isize),
-            Motion::PageDown => self.page_rows() as isize,
-            Motion::HalfPageUp => -(self.half_page_rows() as isize),
-            Motion::HalfPageDown => self.half_page_rows() as isize,
+            Motion::PageUp => -(self.page_rows(Paging::View) as isize),
+            Motion::PageDown => self.page_rows(Paging::View) as isize,
+            Motion::HalfPageUp => -(self.half_page_rows(Paging::View) as isize),
+            Motion::HalfPageDown => self.half_page_rows(Paging::View) as isize,
             _ => return false,
         };
         self.scroll(n);
@@ -400,12 +408,13 @@ impl TextView {
     /// Rows the text fills from the top of the screen: the screen's,
     /// unless the text ends on it.
     fn rows_shown(&mut self) -> usize {
-        if self.geom.rows == 0 || self.buf.is_empty() {
+        let rows = self.body_rows();
+        if rows == 0 || self.buf.is_empty() {
             return 0;
         }
-        let mut p = self.snap(self.top);
+        let mut p = self.top();
         let mut n = 1;
-        while n < self.geom.rows {
+        while n < rows {
             let q = self.next_row(p);
             if q == p {
                 break;
@@ -420,11 +429,11 @@ impl TextView {
     /// top of the screen. A row naming an input gives way to the text
     /// row after it, or before it on the bottom row.
     fn screen_row(&mut self, n: usize) {
-        let rows = self.geom.rows;
+        let rows = self.body_rows();
         if rows == 0 || self.buf.is_empty() {
             return;
         }
-        let mut p = self.snap(self.top);
+        let mut p = self.top();
         for _ in 0..n {
             p = self.next_row(p);
         }
@@ -453,11 +462,7 @@ impl TextView {
         if self.buf.is_empty() {
             return Pos::default();
         }
-        let mut p = self.snap(self.top);
-        for _ in 0..y {
-            p = self.next_row(p);
-        }
-        let p = p.pos();
+        let p = self.screen_row_at(y).pos();
         let ln = self.line_layout(p.line);
         if p.col >= ln.cells().len() {
             return p;
@@ -616,8 +621,8 @@ impl TextView {
     /// nothing.
     fn scroll_by(&mut self, m: Motion) {
         let n = self.buf.len() as isize;
-        let page = self.page_rows() as isize;
-        let half = self.half_page_rows() as isize;
+        let page = self.page_rows(Paging::View) as isize;
+        let half = self.half_page_rows(Paging::View) as isize;
         match m {
             Motion::Up => self.scroll_within(-1),
             Motion::Down => self.scroll_within(1),
@@ -654,50 +659,33 @@ impl TextView {
     /// the last row at the top. The cursor keeps its place, hidden
     /// while off screen: the next motion brings the view back to it.
     /// A view-led view scrolls within its text.
-    pub fn scroll(&mut self, mut n: isize) {
+    pub fn scroll(&mut self, n: isize) {
         if self.lead == Lead::View {
             return self.scroll_within(n);
         }
         if self.geom.rows == 0 || self.buf.is_empty() {
             return;
         }
-        self.top = self.snap(self.top);
-        if n > 0 && self.geom.scroll_past_end {
-            for _ in 0..n {
-                self.top = self.next_row(self.top);
+        let was = self.top();
+        let mut top = was;
+        // A top down takes a row off the screen's top, and a top up
+        // brings one on: the pinned lines are skipped, as they show
+        // either way.
+        for _ in 0..n.max(0) {
+            let next = self.top_down(top);
+            if next == top {
+                break;
             }
-        } else if n > 0 {
-            // One walk down to the new bottom row, in order, so only a
-            // scroll that reaches the end lays it out, and no two blocks
-            // take turns in the cache.
-            let reach = n + self.geom.rows as isize - 1;
-            let mut p = self.top;
-            let mut top = self.top;
-            let mut k = 0;
-            while k < reach {
-                let next = self.next_row(p);
-                if next == p {
-                    break;
-                }
-                p = next;
-                k += 1;
-                if k == n {
-                    top = p;
-                }
-            }
-            if k < reach {
-                // The end cut the scroll short.
-                top = self.top;
-                for _ in 0..k - (self.geom.rows as isize - 1) {
-                    top = self.next_row(top);
-                }
-            }
-            self.top = top;
+            top = next;
         }
-        while n < 0 {
-            self.top = self.prev_row(self.top);
-            n += 1;
+        if n > 0 && !self.geom.scroll_past_end {
+            // Not back past where the scroll started.
+            top = self.clamp_top(top).max(was);
         }
+        for _ in n..0 {
+            top = self.top_up(top);
+        }
+        self.top = top;
     }
 
     /// Moves the view `n` columns (negative is left), no further right
@@ -712,14 +700,19 @@ impl TextView {
             return self.scroll_sideways_within(n);
         }
         let l = self.geom.layout();
-        let rows = self.geom.rows;
+        let rows = self.body_rows();
         if l.mode != Mode::NoWrap || l.width == 0 || rows == 0 || self.buf.is_empty() {
             return;
         }
-        self.top = self.snap(self.top);
+        self.top = self.top();
         // A row a line.
         let last = (self.top.line + rows).min(self.buf.len());
+        let pinned = match self.shown_pins() {
+            Some(h) => h.first.line..h.end.line,
+            None => 0..0,
+        };
         let widest = (self.top.line..last)
+            .chain(pinned)
             .map(|i| self.line_layout(i).cells().last().copied().unwrap_or(0) + 1)
             .max()
             .unwrap_or(0) as isize;

@@ -44,7 +44,7 @@ _vedi() {
         COMPREPLY=($(compgen -W 'bash zsh fish' -- "$cur"))
         return
         ;;
-    --one-page-rows-below | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width)
+    --one-page-rows-below | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width | --pin | --header)
         return
         ;;
     --clipboard-cmd | --open-cmd)
@@ -69,6 +69,7 @@ _vedi() {
             --status-line --no-status-line
             --view-style --hint-order
             --line-numbers --no-line-numbers --line-numbers-side
+            --pin --header
             --config --completion
             -h --help -v --version' -- "$cur"))
         return

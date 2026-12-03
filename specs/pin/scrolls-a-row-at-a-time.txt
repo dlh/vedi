@@ -1,0 +1,72 @@
+A line pinned in the middle of the text moves as any other until it
+reaches the top, and stays there, a rule under it once the text below
+scrolls on. The pinned line is never shown twice; scrolled back above it,
+it is in place again.
+
+-- size --
+30x5
+-- input --
+intro
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+fay 33
+-- keys --
+Down Down Down P Down
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+<stdin>  line 5/8  wrap
+-- keys --
+Down
+-- screen --
+ann 31
+bob 42
+cy 25
+dee 19
+<stdin>  line 6/8  wrap
+-- keys --
+Down
+-- screen --
+bob 42
+cy 25
+dee 19
+eve 50
+<stdin>  line 7/8  wrap
+-- keys --
+Down
+-- screen --
+bob 42
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+eve 50
+fay 33
+<stdin>  line 8/8  wrap
+-- keys --
+Up Up Up
+-- screen --
+bob 42
+cy 25
+dee 19
+eve 50
+<stdin>  line 5/8  wrap
+-- cursor --
+1 0
+-- keys --
+Up
+-- cursor --
+0 0
+-- keys --
+Up
+-- screen --
+ann 31
+bob 42
+cy 25
+dee 19
+<stdin>  line 3/8  wrap
+-- cursor --
+0 0

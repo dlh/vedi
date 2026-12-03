@@ -1,0 +1,30 @@
+O keeps the lines pinned when the next open_cmd prints them the same.
+
+-- size --
+30x5
+-- config --
+open_cmd sed s/^./\U&/ %s
+-- args --
+--header 1 f.txt
+-- input --
+NAME AGE
+Ann 31
+Bob 42
+Cy 25
+Dee 19
+Eve 50
+-- file --
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+-- keys --
+PgDn O
+-- screen --
+NAME AGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dee 19
+eve 50
+[open_cmd '']             h help

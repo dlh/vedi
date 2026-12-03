@@ -1,0 +1,55 @@
+Down past the bottom row scrolls the text under the pinned line, the
+cursor kept on the bottom row as the rule comes in and after.
+
+-- size --
+12x5
+-- args --
+--header 1
+-- input --
+NAME
+a
+b
+c
+d
+e
+f
+-- keys --
+Down Down Down
+-- screen --
+NAME
+a
+b
+c
+<stdin>  lin
+-- cursor --
+3 0
+-- keys --
+Down
+-- screen --
+NAME
+━━━━━━━━━━━━
+c
+d
+<stdin>  lin
+-- cursor --
+3 0
+-- keys --
+Down
+-- screen --
+NAME
+━━━━━━━━━━━━
+d
+e
+<stdin>  lin
+-- cursor --
+3 0
+-- keys --
+Down
+-- screen --
+NAME
+━━━━━━━━━━━━
+e
+f
+<stdin>  lin
+-- cursor --
+3 0

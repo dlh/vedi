@@ -1,0 +1,15 @@
+P pins nothing on lines with none below them to scroll under them.
+
+-- size --
+40x4
+-- input --
+a
+b
+c
+-- keys --
+Down Down P
+-- screen --
+a
+b
+c
+[no line below to pin over]         h help

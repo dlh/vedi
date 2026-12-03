@@ -1,0 +1,22 @@
+In nowrap mode the header scrolls sideways with the text, so columns
+stay over theirs.
+
+-- size --
+12x4
+-- args --
+-S --header 1
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+3   cy    lima
+4   dee   kiev
+-- keys --
+Down End
+-- screen --
+ NAME  CITY
+ ann   oslo
+ bob   rome
+<stdin>  lin
+-- cursor --
+1 11

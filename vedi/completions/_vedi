@@ -35,6 +35,8 @@ _arguments -S \
     '(--line-numbers --no-line-numbers)--line-numbers[number the lines]' \
     '(--line-numbers --no-line-numbers)--no-line-numbers[do not number the lines]' \
     '--line-numbers-side=[number the lines at the left or right edge]:side:(left right)' \
+    '--pin=[pin line N, or lines N-M, to the top]:lines:' \
+    '--header=[pin the first N lines]:lines:' \
     '--config=[read the config from this file]:file:_files' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \
     '(- *)'{-h,--help}'[show the help]' \

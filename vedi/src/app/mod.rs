@@ -334,6 +334,11 @@ impl<T: Terminal> App<T> {
             edge_markers: self.settings.edge_markers,
             end_markers: self.settings.end_markers,
             scroll_past_end: self.settings.scroll_past_end,
+            pin_lines: match self.views.role() {
+                Role::Text => self.settings.pin_lines,
+                _ => 0,
+            },
+            pin_line: self.settings.pin_line,
         }
     }
 
@@ -477,6 +482,7 @@ impl<T: Terminal> App<T> {
             }
             Action::Filter => self.open_filter(),
             Action::Hint => return self.open_hints(),
+            Action::Pin => return self.toggle_pins(),
             Action::CommandPrompt => self.open_command(),
             Action::Cycle => {
                 if let Some(arg) = &c.cycle {
@@ -488,6 +494,30 @@ impl<T: Terminal> App<T> {
             Action::Quit => return Flow::Quit,
         }
         Flow::Continue
+    }
+
+    /// Pins the cursor's line, or the selected lines, to the top;
+    /// unpins them when some are.
+    fn toggle_pins(&mut self) -> Flow {
+        if self.views.role() != Role::Text {
+            return Flow::Continue;
+        }
+        let v = &mut self.views.shown;
+        let (line, n) = match (self.settings.pin_lines, v.selection()) {
+            (0, Some(s)) => (s.start.line, s.lines()),
+            (0, None) => (v.cursor().line, 1),
+            _ => (0, 0),
+        };
+        // Pinned lines stay only as text scrolls under them.
+        if n > 0 && line + n >= v.buf().len() {
+            return Flow::Say("no line below to pin over".to_string());
+        }
+        (self.settings.pin_line, self.settings.pin_lines) = (line, n);
+        Flow::Say(match n {
+            0 => "unpinned".to_string(),
+            1 => "pinned 1 line".to_string(),
+            _ => format!("pinned {n} lines"),
+        })
     }
 
     /// The rows left for text: all but the status line, which needs two

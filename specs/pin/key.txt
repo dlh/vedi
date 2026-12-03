@@ -1,0 +1,80 @@
+P pins the cursor's line, or the selected lines, to the top, and says
+how many; again, it unpins them. The screen stays as it is until the
+text scrolls past them, which a rule under them marks; above them, they
+are back in place.
+
+-- size --
+30x5
+-- input --
+intro
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+fay 33
+-- keys --
+Down P
+-- screen --
+intro
+NAME AGE
+ann 31
+bob 42
+[pinned 1 line]           h help
+-- cursor --
+1 0
+-- keys --
+PgDn
+-- screen --
+NAME AGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+cy 25
+dee 19
+<stdin>  line 2/8  wrap
+-- cursor --
+0 0
+-- keys --
+PgUp
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+<stdin>  line 2/8  wrap
+-- keys --
+PgUp
+-- screen --
+intro
+NAME AGE
+ann 31
+bob 42
+<stdin>  line 2/8  wrap
+-- keys --
+P
+-- screen --
+intro
+NAME AGE
+ann 31
+bob 42
+[unpinned]                h help
+-- keys --
+Down J J P
+-- screen --
+NAME AGE
+[ann 31 ]
+[bob 42 ]
+cy 25
+[pinned 2 lines]          h help
+-- cursor --
+3 0
+-- keys --
+PgDn
+-- screen --
+[ann 31 ]
+[bob 42 ]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+dee 19
+<stdin>  line 6/8  wrap
+-- cursor --
+hidden

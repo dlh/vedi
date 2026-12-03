@@ -123,7 +123,7 @@ T
 ~
 <stdin>  line 1/1  wrap  [cycle open_cmd takes no values]
 -- resize --
-80x13
+80x14
 -- keys --
 h
 -- screen --
@@ -136,6 +136,7 @@ h
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.
   #                                       Toggle the line numbers.
+  P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
   O                                       Read through the next open_cmd.
   T                                       Cycle tab_width: 2, 4.

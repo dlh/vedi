@@ -50,6 +50,10 @@ pub struct Geometry {
     pub end_markers: bool,
     /// A scroll down may take the last row up off the bottom.
     pub scroll_past_end: bool,
+    /// Lines pinned to the top once the text scrolls past them, from
+    /// line `pin_line`.
+    pub pin_lines: usize,
+    pub pin_line: usize,
 }
 
 impl Geometry {
@@ -157,6 +161,8 @@ pub struct TextView {
     held: Option<Held<(Pos, Row)>>,
     held_anchor: Option<Held<Pos>>,
     laid: LaidCache,
+    /// The pinned lines, laid out for what they were laid out for.
+    pins_cache: Option<(PinsKey, Pins)>,
     /// A line's chars, decoded into it rather than allocated per call.
     scratch: Vec<char>,
 }
@@ -185,6 +191,7 @@ impl TextView {
             held: None,
             held_anchor: None,
             laid: LaidCache::new(geom.layout()),
+            pins_cache: None,
             scratch: Vec::new(),
         }
     }
@@ -240,18 +247,232 @@ impl TextView {
         self.geom.rows
     }
 
-    fn page_rows(&self) -> usize {
-        self.geom.rows.max(1)
+    /// The screen's rows, less the pinned lines' while they are on
+    /// it: they stay, or come to the top, as the rest pages.
+    fn page_rows(&mut self, paging: Paging) -> usize {
+        let top = self.top();
+        let pinned = match self.pins() {
+            Some(h) if self.reaches(h.start) => {
+                // The view pages from the row after the last shown, but
+                // the cursor by rows: the rule still to come takes one.
+                let n = h.screen_rows(top);
+                n + usize::from(paging == Paging::Cursor && n == h.rows)
+            }
+            _ => 0,
+        };
+        (self.geom.rows - pinned).max(1)
     }
 
-    fn half_page_rows(&self) -> usize {
-        (self.geom.rows / 2).max(1)
+    fn half_page_rows(&mut self, paging: Paging) -> usize {
+        (self.page_rows(paging) / 2).max(1)
     }
 
-    /// The first visible row, as a row start: the text or the layout
-    /// may have changed under it.
+    /// Whether row `p` is at or above the screen's last row.
+    fn reaches(&mut self, p: Row) -> bool {
+        let mut q = self.top();
+        for _ in 1..self.geom.rows {
+            if q >= p {
+                break;
+            }
+            q = self.next_row(q);
+        }
+        q >= p
+    }
+
+    /// The rows below the pinned lines.
+    fn body_rows(&mut self) -> usize {
+        let top = self.top();
+        self.geom.rows - self.shown_pins().map_or(0, |h| h.screen_rows(top))
+    }
+
+    /// The pinned lines, once a line follows them.
+    fn pins(&mut self) -> Option<Pins> {
+        let (a, k) = (self.geom.pin_line, self.geom.pin_lines);
+        if k == 0 || self.buf.len() <= a + k || self.geom.rows < 3 || self.lead == Lead::View {
+            return None;
+        }
+        // The cursor at the end of a pinned line gives it a newline row.
+        let key = PinsKey {
+            geom: self.geom,
+            edition: self.edition,
+            len: self.buf.len(),
+            cur: Some(self.cur).filter(|c| (a..a + k).contains(&c.line) && !self.hidden),
+        };
+        if let Some((k, h)) = self.pins_cache
+            && k == key
+        {
+            return Some(h);
+        }
+        let start = self.with_sep(Pos { line: a, col: 0 });
+        let body = self.with_sep(Pos {
+            line: a + k,
+            col: 0,
+        });
+        let (mut end, mut rows) = (start, 0);
+        while rows + 2 < self.geom.rows && end < body {
+            end = self.next_row(end);
+            rows += 1;
+        }
+        // A cursor on a row cut off shows it last, under the rows above.
+        let mut first = start;
+        if let Some(c) = key.cur {
+            let crow = self.snap(Row::text(c));
+            if crow >= end {
+                end = self.next_row(crow);
+                first = crow;
+                for _ in 1..rows {
+                    first = self.prev_row(first);
+                }
+            }
+        }
+        let h = Pins {
+            start,
+            first,
+            body,
+            rows,
+            end,
+        };
+        self.pins_cache = Some((key, h));
+        Some(h)
+    }
+
+    /// The pinned lines, when the view shows them at the top: from
+    /// their first line down.
+    fn shown_pins(&mut self) -> Option<Pins> {
+        let top = self.top();
+        self.pins().filter(|h| top >= h.start)
+    }
+
+    /// Whether row `p` is among the pinned rows shown at the top.
+    fn in_pins(&mut self, p: Row) -> bool {
+        self.shown_pins().is_some_and(|h| p >= h.first && p < h.end)
+    }
+
+    /// `p` as a top: a row of the pinned lines gives way to the row
+    /// after them, which then shows under them.
+    fn below_pins(&mut self, p: Row) -> Row {
+        match self.pins() {
+            Some(h) if p >= h.start && p < h.body => h.body,
+            _ => p,
+        }
+    }
+
+    /// The top a row up from top `t`: the pinned lines go back in
+    /// place, and the row above them comes in.
+    pub(super) fn top_up(&mut self, t: Row) -> Row {
+        let p = self.prev_row(t);
+        match self.pins() {
+            Some(h) if p >= h.start && p < h.body => {
+                let q = self.prev_row(h.start);
+                if q == h.start { t } else { q }
+            }
+            _ => p,
+        }
+    }
+
+    /// The top a row down from top `t`.
+    pub(super) fn top_down(&mut self, t: Row) -> Row {
+        let p = self.next_row(t);
+        self.below_pins(p)
+    }
+
+    /// Whether the screen from top `t` shows row `r`.
+    fn shows(&mut self, t: Row, r: Row) -> bool {
+        let mut rows = self.geom.rows;
+        if let Some(h) = self.pins().filter(|h| t >= h.start) {
+            if r >= h.first && r < h.end {
+                return true;
+            }
+            rows -= h.screen_rows(t);
+        }
+        let mut p = t;
+        for _ in 1..rows {
+            if p >= r {
+                break;
+            }
+            p = self.next_row(p);
+        }
+        t <= r && p >= r
+    }
+
+    /// The top that brings row `r` to the screen's last row, or the
+    /// first row when the text above it is shorter.
+    fn bottom_top(&mut self, r: Row) -> Row {
+        // Pinned at the top, the lines take their rows, and a top up
+        // steps over them.
+        let pins = self.pins().filter(|h| r >= h.body);
+        let back = self.geom.rows.saturating_sub(1) - pins.map_or(0, |h| h.rows);
+        let mut p = r;
+        for _ in 0..back {
+            let q = match pins {
+                Some(_) => self.top_up(p),
+                None => self.prev_row(p),
+            };
+            if q == p {
+                break;
+            }
+            p = q;
+        }
+        let mut p = self.below_pins(p);
+        let Some(h) = self.pins() else {
+            return p;
+        };
+        // At the top, a rule takes a row more.
+        if p >= h.body {
+            if p < r && h.screen_rows(p) > h.rows {
+                p = self.top_down(p);
+            }
+            return p;
+        }
+        // Back in place, the lines take all their rows, cut off or not.
+        for _ in 0..self.geom.rows {
+            if p >= r || self.shows(p, r) {
+                break;
+            }
+            p = self.top_down(p);
+        }
+        p
+    }
+
+    /// Top `t`, or if it is past the end, the top that brings the last
+    /// row to the screen's last. The end is looked for only a screen
+    /// down: a last line far off is not laid out.
+    pub(super) fn clamp_top(&mut self, t: Row) -> Row {
+        let mut p = t;
+        for _ in 0..self.geom.rows {
+            let q = self.next_row(p);
+            if q <= p {
+                return t.min(self.last_top());
+            }
+            p = q;
+        }
+        t
+    }
+
+    /// The top that brings the text's last row to the screen's last.
+    fn last_top(&mut self) -> Row {
+        let end = self.end_pos();
+        let mut last = self.snap(Row::text(end));
+        loop {
+            let q = self.next_row(last);
+            if q <= last {
+                break;
+            }
+            last = q;
+        }
+        self.bottom_top(last)
+    }
+
+    /// `top`, snapped and kept off the pinned lines.
+    fn snap_top(&mut self) -> Row {
+        let top = self.snap(self.top);
+        self.below_pins(top)
+    }
+
+    /// The first visible row below the pinned lines, as a row start: the
+    /// text or the layout may have changed under it.
     pub fn top(&mut self) -> Row {
-        self.top = self.snap(self.top);
+        self.top = self.snap_top();
         self.top
     }
 
@@ -270,7 +491,13 @@ impl TextView {
         if geom.mode != self.geom.mode {
             self.xoff = 0;
         }
+        let pins = (geom.pin_line, geom.pin_lines) != (self.geom.pin_line, self.geom.pin_lines);
         self.geom = geom;
+        // Unpinned at the end, the rows they and the rule took are below it.
+        if pins && !geom.scroll_past_end {
+            let top = self.top();
+            self.place_top(top);
+        }
         if shown {
             self.scroll_to_cursor();
         }
@@ -368,23 +595,17 @@ impl TextView {
             return;
         }
         let rows = self.geom.rows;
-        let back = rows as isize - 1 + s.scrolled_by as isize;
-        let end = self.end_pos();
-        let mut top = self.snap(Row::text(end));
-        for _ in 0..back {
-            top = self.prev_row(top);
+        let mut top = self.last_top();
+        for _ in 0..s.scrolled_by {
+            top = self.top_up(top);
         }
         self.top = top;
         self.cur = top.pos();
         if s.scrolled_by > 0 || s.cursor_row == 0 {
             return;
         }
-        let mut p = top;
-        let steps =
-            (s.cursor_row as isize - (self.geom.height - rows) as isize).min(rows as isize) - 1;
-        for _ in 0..steps {
-            p = self.next_row(p);
-        }
+        let y = (s.cursor_row as isize - (self.geom.height - rows) as isize).min(rows as isize) - 1;
+        let p = self.screen_row_at(y.max(0) as usize);
         let ln = self.line_layout(p.line);
         let (row, _) = ln.pos(p.pos().col);
         self.cur = Pos {
@@ -402,20 +623,22 @@ impl TextView {
         if rows == 0 || self.geom.cols == 0 || self.buf.is_empty() {
             return true;
         }
-        let top = self.snap(self.top);
+        let top = self.snap_top();
         let crow = self.snap(Row::text(self.cur));
-        if crow < top {
-            return false;
-        }
-        let mut bottom = top;
-        for _ in 0..rows - 1 {
-            if bottom >= crow {
-                break;
+        if !self.in_pins(crow) {
+            if crow < top {
+                return false;
             }
-            bottom = self.next_row(bottom);
-        }
-        if bottom < crow {
-            return false;
+            let mut bottom = top;
+            for _ in 0..self.body_rows() - 1 {
+                if bottom >= crow {
+                    break;
+                }
+                bottom = self.next_row(bottom);
+            }
+            if bottom < crow {
+                return false;
+            }
         }
         self.cursor_on(crow).is_some_and(|c| c.shown)
     }
@@ -430,27 +653,22 @@ impl TextView {
         let n = self.buf.len();
         self.cur.line = self.cur.line.min(n.saturating_sub(1));
         self.cur.col = self.cur.col.min(self.end_col(self.cur.line));
-        self.top = self.snap(self.top);
+        self.top = self.snap_top();
         if n == 0 {
             return;
         }
         let crow = self.snap(Row::text(self.cur));
-        if crow < self.top {
+        // The pinned lines show their own rows.
+        let held = self.in_pins(crow);
+        if !held && crow < self.top {
             // A row to spare for the separator.
             self.top = if rows > 1 {
                 self.with_sep(crow.pos())
             } else {
                 crow
             };
-        } else {
-            // rows-1 rows above the cursor, if below top, is the new top.
-            let mut p = crow;
-            for _ in 0..rows - 1 {
-                if self.top >= p {
-                    break;
-                }
-                p = self.prev_row(p);
-            }
+        } else if !held && !self.shows(self.top, crow) {
+            let p = self.bottom_top(crow);
             if self.top < p {
                 self.top = p;
             }
@@ -482,7 +700,11 @@ impl TextView {
             return;
         }
         let crow = self.snap(Row::text(self.cur));
-        let top = self.snap(self.top);
+        if self.in_pins(crow) {
+            return;
+        }
+        let top = self.snap_top();
+        let rows = self.body_rows();
         if crow >= top {
             let mut bottom = top;
             for _ in 0..rows - 1 {
@@ -506,8 +728,16 @@ impl TextView {
             return;
         }
         let mut p = self.snap(Row::text(self.cur));
-        for _ in 0..rows / 2 {
-            let prev = self.prev_row(p);
+        if self.in_pins(p) {
+            return;
+        }
+        // Centered below them, the pinned lines and their rule are at the top.
+        let pins = self.pins().filter(|h| p >= h.body);
+        for _ in 0..(rows - pins.map_or(0, |h| h.rows + 1)) / 2 {
+            let prev = match pins {
+                Some(_) => self.top_up(p),
+                None => self.prev_row(p),
+            };
             if prev == p {
                 break;
             }
@@ -678,6 +908,43 @@ fn part_is_empty(buf: &Buffer, part: usize) -> bool {
     parts.get(part).map_or(n == 0, |&start| {
         parts.get(part + 1).map_or(n, |&e| e.min(n)) <= start
     })
+}
+
+/// The pinned lines' rows: from `start` to `body`, where the text
+/// below them goes on, of which `rows` show, from `first` up to `end`.
+/// With the rule under them, they leave the text at least a row.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+struct Pins {
+    start: Row,
+    first: Row,
+    body: Row,
+    rows: usize,
+    end: Row,
+}
+
+impl Pins {
+    /// The screen rows they take from top `t`: with a rule when rows
+    /// are hidden among them or between them and the text under them.
+    fn screen_rows(&self, t: Row) -> usize {
+        let cut = self.first > self.start || self.end < self.body;
+        self.rows + usize::from(cut || t > self.body)
+    }
+}
+
+/// What a page moves.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+enum Paging {
+    View,
+    Cursor,
+}
+
+/// What the pinned lines' rows depend on.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+struct PinsKey {
+    geom: Geometry,
+    edition: usize,
+    len: usize,
+    cur: Option<Pos>,
 }
 
 /// A place in an input since emptied: the cursor's, with the top, or

@@ -1,0 +1,30 @@
+In nowrap mode a pinned line wider than the text under it still scrolls
+sideways into view.
+
+-- size --
+6x5
+-- args --
+-S --header 1
+-- input --
+abcdefghijkl
+1
+2
+3
+4
+5
+-- keys --
+PgDn
+-- screen --
+abcdef
+━━━━━━
+4
+5
+<stdin
+-- mouse --
+wheel right
+-- screen --
+efghij
+━━━━━━
+
+
+<stdin

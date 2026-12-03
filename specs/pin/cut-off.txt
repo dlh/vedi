@@ -1,0 +1,61 @@
+Pinned lines too many for the screen show as many as fit, a rule under
+them. The cursor on one cut off shows it as the last pinned row.
+
+-- size --
+20x5
+-- args --
+--header 4
+-- input --
+h1
+h2
+h3
+h4
+l5
+l6
+l7
+-- screen --
+h1
+h2
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 1/7  w
+-- keys --
+Down Down
+-- screen --
+h2
+h3
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 3/7  w
+-- cursor --
+1 0
+-- keys --
+Down
+-- screen --
+h3
+h4
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 4/7  w
+-- cursor --
+1 0
+-- keys --
+Down
+-- screen --
+h1
+h2
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 5/7  w
+-- cursor --
+3 0
+-- keys --
+Up
+-- screen --
+h3
+h4
+━━━━━━━━━━━━━━━━━━━━
+l5
+<stdin>  line 4/7  w
+-- cursor --
+1 0
