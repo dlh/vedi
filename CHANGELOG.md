@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.13.0 - 2026-12-03
+
+### Features
+
+- `F` follows new lines ([3b26178](https://github.com/dlh/vedi/commit/3b26178))
+- `P` pins the line or selection to the top ([307f309](https://github.com/dlh/vedi/commit/307f309))
+- `:50%`, `:goto 50%` and `+50%` go to a line by percent ([8341879](https://github.com/dlh/vedi/commit/8341879))
+
+### Fixes
+
+- the wheel scrolls at the `/` and `:` prompts ([2a1ed39](https://github.com/dlh/vedi/commit/2a1ed39))
+- page keys page at the `/`, `?` and `:` prompts ([bf279c6](https://github.com/dlh/vedi/commit/bf279c6))
+- a failed command's stderr loses its escapes ([b71a4ec](https://github.com/dlh/vedi/commit/b71a4ec))
+
+Full diff: [v2.12.0...v2.13.0](https://github.com/dlh/vedi/compare/v2.12.0...v2.13.0)
+
 ## v2.12.0 - 2026-11-28
 
 ### Features
