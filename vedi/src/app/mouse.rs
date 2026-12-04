@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::app::copy::Report;
+use crate::app::copy::By;
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
@@ -235,12 +235,7 @@ impl<T: Terminal> App<T> {
                 self.mouse.release();
                 self.views.shown.show_cursor();
                 if selected && self.settings.copy_on_select {
-                    let report = if self.settings.status_line {
-                        Report::All
-                    } else {
-                        Report::Failure
-                    };
-                    return self.copy(report);
+                    return self.copy(By::Mouse);
                 }
             }
             // Motion with the button down looks like a press.

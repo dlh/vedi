@@ -104,6 +104,8 @@ pub struct App<T: Terminal> {
     settings: Settings,
     /// What a handler last said, until the next key.
     status: Option<(Tone, String)>,
+    /// The mouse's copy brought `status`.
+    mouse_said: bool,
     focus: Focus,
     /// The / and ? prompts' line.
     search: Prompt,
@@ -159,6 +161,7 @@ impl<T: Terminal> App<T> {
             keys: opts.keys,
             settings: opts.settings,
             status: None,
+            mouse_said: false,
             focus: Focus::Viewing,
             search: Prompt::default(),
             origin: None,
@@ -433,6 +436,7 @@ impl<T: Terminal> App<T> {
         self.views.shown.end_startup();
         self.views.release();
         self.status = None;
+        self.mouse_said = false;
         self.sync_view();
     }
 
@@ -464,7 +468,7 @@ impl<T: Terminal> App<T> {
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
             Action::SetMark => v.set_mark(),
-            Action::Copy => return self.copy(copy::Report::All),
+            Action::Copy => return self.copy(copy::By::Key),
             Action::CopyAndQuit => {
                 if v.has_selection() {
                     return self.copy_and_wait();
@@ -521,10 +525,11 @@ impl<T: Terminal> App<T> {
     }
 
     /// The rows left for text: all but the status line, which needs two
-    /// rows to exist, or all of them while it is hidden.
+    /// rows to exist, or all of them while it is hidden or drawn over
+    /// the text.
     fn text_rows(&self) -> usize {
         let (_, h) = self.screen.size();
-        if !self.status_shown() || h < 2 {
+        if !self.status_shown() || h < 2 || self.status_over_text() {
             return h;
         }
         h - 1

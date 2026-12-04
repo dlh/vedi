@@ -109,8 +109,8 @@ With `status_line no`:
 - The text has the bottom row.
 - The line comes back for a prompt, a message, help or a read error, and goes
   with the next key.
-- A copy the mouse makes says nothing unless it fails, so the row stays under
-  the next click.
+- A mouse copy's message covers the bottom text row; a click there reaches the
+  text.
 
 ### view_style
 

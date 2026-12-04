@@ -6,6 +6,7 @@ release.
 20x3
 -- config --
 status_line no
+copy_on_select no
 -- input --
 one
 two

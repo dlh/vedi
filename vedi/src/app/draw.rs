@@ -36,6 +36,10 @@ impl<T: Terminal> App<T> {
         if !self.views.shown.cursor_shown() || self.focus != Focus::Viewing {
             cur = None;
         }
+        // A message over the text's bottom row covers a cursor there.
+        if self.status_over_text() {
+            cur = cur.filter(|&(_, y)| y + 1 < h);
+        }
         let at = self.views.shown.at();
         let cur = self.draw_status(&mut g, at).or(cur);
         let cur = cur.filter(|&(x, _)| x < w);

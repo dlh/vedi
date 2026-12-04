@@ -1,7 +1,8 @@
-With the status line hidden, a copy the mouse makes says nothing when
-it goes: a message would take the bottom row from the text, and the
-third click of a triple-click there would land on it. The copy keys
-still report, as the message row is theirs to bring.
+With the status line hidden, a copy the mouse makes says how it went,
+as a copy key does. Its message is over the bottom row but takes no
+click: the next one lands on the text under it, so the third click of
+a triple-click there still selects the line. A cursor under the
+message is not drawn.
 
 -- size --
 40x3
@@ -17,25 +18,37 @@ dblclick 1 0
 -- screen --
 one
 [two]
-three
+[copied 3 chars]                    h help
 -- cursor --
 1 3
 -- clipboard --
 two
 -- mouse --
+dblclick 2 0
+-- screen --
+one
+two
+[copied 5 chars]                    h help
+-- cursor --
+hidden
+-- clipboard --
+three
+-- mouse --
 tripleclick 2 0
 -- screen --
 one
 two
-[three ]
+[copied 1 line]                     h help
 -- cursor --
 hidden
 -- clipboard --
 three
 
--- keys --
-y
+-- mouse --
+click 2 0
 -- screen --
 one
 two
-[copied 1 line]                     h help
+three
+-- cursor --
+2 0

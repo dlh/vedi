@@ -13,25 +13,22 @@ pub(super) struct Copying {
     rx: Receiver<CopyResult>,
     /// How much was sent, for the status line: `3 lines`, `5 chars`.
     amount: String,
-    report: Report,
+    by: By,
     killer: Option<Killer>,
 }
 
-/// What of a copy the status line says.
+/// What made a copy.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
-pub(super) enum Report {
-    /// How much went, or why it did not.
-    All,
-    /// Why it did not, only: with the status line hidden a message
-    /// takes a row from the text, and one the mouse brought would move
-    /// the text under the next click of a double or triple click.
-    Failure,
+pub(super) enum By {
+    Key,
+    /// With the status line hidden, its message is drawn over the text.
+    Mouse,
 }
 
 impl<T: Terminal> App<T> {
     /// Starts sending the selection to the clipboard; with nothing
     /// selected, what to say. The selection stays either way.
-    fn start_copy(&mut self, report: Report) -> Result<Copying, Flow> {
+    fn start_copy(&mut self, by: By) -> Result<Copying, Flow> {
         let Some(sel) = self.views.shown.selection() else {
             return Err(Flow::Fail("nothing selected".into()));
         };
@@ -55,28 +52,25 @@ impl<T: Terminal> App<T> {
         Ok(Copying {
             rx,
             amount,
-            report,
+            by,
             killer,
         })
     }
 
-    /// Sends the selection to the clipboard and says how it went, as
-    /// far as `report` has it said. A copier that takes time reports on
-    /// `Event::Copied`; a copy started before then is ended.
-    pub(super) fn copy(&mut self, report: Report) -> Flow {
-        let c = match self.start_copy(report) {
+    /// Sends the selection to the clipboard and says how it went. A
+    /// copier that takes time reports on `Event::Copied`; a copy
+    /// started before then is ended.
+    pub(super) fn copy(&mut self, by: By) -> Flow {
+        let c = match self.start_copy(by) {
             Ok(c) => c,
             Err(flow) => return flow,
         };
+        self.mouse_said = by == By::Mouse;
         match c.rx.try_recv() {
             Ok(res) => said(&c, res),
             Err(_) => {
-                let flow = match c.report {
-                    Report::All => Flow::Say("copying".into()),
-                    Report::Failure => Flow::Continue,
-                };
                 self.copying = Some(c);
-                flow
+                Flow::Say("copying".into())
             }
         }
     }
@@ -84,7 +78,7 @@ impl<T: Terminal> App<T> {
     /// Sends the selection to the clipboard and waits for the result:
     /// quits on success, else says what went wrong.
     pub(super) fn copy_and_wait(&mut self) -> Flow {
-        let c = match self.start_copy(Report::All) {
+        let c = match self.start_copy(By::Key) {
             Ok(c) => c,
             Err(flow) => return flow,
         };
@@ -106,6 +100,8 @@ impl<T: Terminal> App<T> {
             Err(TryRecvError::Disconnected) => Err("no result".into()),
         };
         let c = self.copying.take().expect("checked");
+        // A key since the copy began has cleared it.
+        self.mouse_said = c.by == By::Mouse;
         said(&c, res)
     }
 
@@ -127,10 +123,9 @@ fn amount(text: &str, lines: usize) -> String {
     format!("{n} {noun}{s}")
 }
 
-/// The flow a finished copy's result makes under its report.
+/// The flow a finished copy's result makes.
 fn said(c: &Copying, res: CopyResult) -> Flow {
     match copied(&c.amount, res) {
-        (_, true) if c.report == Report::Failure => Flow::Continue,
         (msg, true) => Flow::Say(msg),
         (msg, false) => Flow::Fail(msg),
     }

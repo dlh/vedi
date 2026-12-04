@@ -1,5 +1,4 @@
-A copy the mouse makes with the status line hidden still says when it
-fails: the row it takes is worth it.
+A copy the mouse makes with the status line hidden says why it failed.
 
 -- size --
 40x3

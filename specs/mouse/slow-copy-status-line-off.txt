@@ -1,0 +1,31 @@
+With the status line hidden, the message of a copy the mouse made
+is over the bottom row though a click came before the clipboard
+command ended: the text under the pointer does not scroll.
+
+-- size --
+40x3
+-- config --
+status_line no
+-- args --
+--clipboard-cmd true
+-- input --
+one
+two
+three
+-- mouse --
+dblclick 2 0
+click 2 0
+-- screen --
+one
+two
+[copied 5 chars]                    h help
+-- cursor --
+hidden
+-- keys --
+Right
+-- screen --
+one
+two
+three
+-- cursor --
+2 1

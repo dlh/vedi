@@ -68,6 +68,18 @@ impl<T: Terminal> App<T> {
         !matches!(self.row(), Row::Hidden)
     }
 
+    /// Whether the status line's row is still the text's: the line is
+    /// hidden but for what the mouse's copy said. Taking the row would
+    /// scroll a cursor on it up, and the text from under the next
+    /// click of a double or triple click.
+    pub(super) fn status_over_text(&self) -> bool {
+        self.mouse_said
+            && !self.settings.status_line
+            && matches!(self.row(), Row::Message(..))
+            && self.views.role() != Role::Help
+            && self.read_error().is_none()
+    }
+
     /// Puts what a handler said on the status line, where it stays
     /// until the next key, and passes the rest of `flow` on.
     pub(super) fn say(&mut self, flow: Flow) -> Flow {
