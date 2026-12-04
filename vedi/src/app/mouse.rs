@@ -221,11 +221,14 @@ impl<T: Terminal> App<T> {
                     return Flow::Continue;
                 }
                 self.act();
+                let was = (self.views.shown.top(), self.views.shown.xoff());
                 if rows != 0 {
                     self.views.shown.scroll(rows);
                 } else {
                     self.views.shown.scroll_sideways(cols);
                 }
+                self.search_scrolled(was);
+                self.list_scrolled(was.0);
             }
             MouseKind::Release => {
                 let selected = self.mouse.dragging() && self.views.shown.has_selection();

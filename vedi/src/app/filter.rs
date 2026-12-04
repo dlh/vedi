@@ -5,7 +5,7 @@
 use std::mem;
 
 use crate::app::prompt::Edit;
-use crate::app::text_view::{Motion, Selection, Start, TextView};
+use crate::app::text_view::{Motion, Row, Selection, Start, TextView};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::key::{Key, KeyCode, Mods};
@@ -22,6 +22,9 @@ pub(super) struct Filter {
     parked: Option<TextView>,
     /// The pointer was moved at this prompt, so is drawn with no query.
     moved: bool,
+    /// The list was scrolled at this prompt, so Esc leaves the text
+    /// there.
+    scrolled: bool,
 }
 
 /// The query and what it found.
@@ -318,6 +321,7 @@ impl<T: Terminal> App<T> {
                     },
                     parked: None,
                     moved: false,
+                    scrolled: false,
                 });
                 self.relist(Vec::new(), 0);
                 self.point(0);
@@ -325,6 +329,7 @@ impl<T: Terminal> App<T> {
             }
             Some(f) => {
                 f.moved = false;
+                f.scrolled = false;
                 if let Some(list) = f.parked.take() {
                     self.views.raise(Role::List, list);
                 }
@@ -383,7 +388,8 @@ impl<T: Terminal> App<T> {
 
     /// A key at the & prompt. Ctrl+n and Ctrl+p move the pointer a
     /// line; Enter closes the prompt and leaves the list up; Esc, Ctrl+g
-    /// and Ctrl+c leave the filter; any other key edits the query, Up and
+    /// and Ctrl+c leave the filter, the text from the list's top line
+    /// if the list was scrolled; any other key edits the query, Up and
     /// Down among them, which recall earlier ones, and the list follows
     /// it. A key the query does not use and that is bound to a page or
     /// half page moves the pointer that many rows.
@@ -417,8 +423,16 @@ impl<T: Terminal> App<T> {
             }
             Edit::Submit(_) => self.focus(Focus::Viewing),
             Edit::Cancel => {
+                let top = self.views.shown.top();
+                let at = self.filter.as_ref().filter(|f| f.scrolled);
+                let line = at.and_then(|f| f.line(top.line));
                 self.close_filter();
                 self.focus(Focus::Viewing);
+                if let Some(line) = line {
+                    // The screen may have changed while the list was up.
+                    self.sync_view();
+                    self.views.shown.show_from(line, top.col.is_none());
+                }
             }
         }
         Flow::Continue
@@ -427,9 +441,21 @@ impl<T: Terminal> App<T> {
     /// Points at `line` for a key, so the pointer shows even with no
     /// query.
     fn move_pointer(&mut self, line: usize) {
+        let was = self.views.shown.top();
         self.point(line);
         if let Some(f) = &mut self.filter {
             f.moved = true;
+        }
+        self.list_scrolled(was);
+    }
+
+    /// Notes a scroll of the list from top row `was` at the & prompt.
+    pub(super) fn list_scrolled(&mut self, was: Row) {
+        if self.focus == Focus::Prompting(Kind::Filter)
+            && self.views.shown.top() != was
+            && let Some(f) = &mut self.filter
+        {
+            f.scrolled = true;
         }
     }
 
@@ -446,6 +472,7 @@ impl<T: Terminal> App<T> {
             return;
         }
         f.moved = false;
+        f.scrolled = false;
         let style = self.settings.view_style;
         let Some((text, list, state)) = self.filter_parts() else {
             return;

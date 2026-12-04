@@ -1,6 +1,6 @@
 //! The / and ? prompts, searching as the line is typed, and n and N.
 
-use crate::app::text_view::Outcome;
+use crate::app::text_view::{Outcome, Row};
 use crate::app::{App, Flow, Focus, Kind};
 use crate::text::search::Matcher;
 use crate::view::screen::Terminal;
@@ -41,8 +41,20 @@ impl<T: Terminal> App<T> {
         self.report(found)
     }
 
+    /// A scroll at the prompt from top row and column `was` outlasts
+    /// it: the origin takes the view scrolled to. One that moved
+    /// nothing leaves a match gone to as cancellable as before.
+    pub(super) fn search_scrolled(&mut self, was: (Row, usize)) {
+        let v = &mut self.views.shown;
+        if (v.top(), v.xoff()) != was
+            && let Some(o) = &mut self.origin
+        {
+            v.keep_scroll(o);
+        }
+    }
+
     /// Esc, Ctrl+g or Ctrl+c: the view as it was when the prompt
-    /// opened.
+    /// opened, or as scrolled since.
     pub(super) fn search_cancel(&mut self) {
         if let Some(o) = self.origin.take() {
             self.views.shown.back_to(&o);

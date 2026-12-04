@@ -1,0 +1,63 @@
+Esc at the prompt leaves the view where a page key or the wheel
+scrolled it, the cursor back where it was. A key typed after the
+scroll still searches from where the prompt opened. A page key with
+nowhere to scroll is no scroll: Esc puts the screen back.
+
+-- size --
+40x4
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+-- keys --
+/ "8" PgDn Esc
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/8  wrap           h help
+-- cursor --
+0 0
+-- keys --
+/ PgDn Esc
+-- screen --
+line 4
+line 5
+line 6
+<stdin>  line 4/8  wrap           h help
+-- cursor --
+hidden
+-- keys --
+/ "8"
+-- mouse --
+wheel up
+-- keys --
+Esc
+-- screen --
+line 3
+line 4
+line 5
+<stdin>  line 3/8  wrap           h help
+-- cursor --
+hidden
+-- keys --
+/ PgDn "2"
+-- screen --
+line {{2}}
+line 3
+line 4
+/2                                   1/1
+-- keys --
+Esc
+-- screen --
+line 6
+line 7
+line 8
+<stdin>  line 6/8  wrap           h help
+-- cursor --
+hidden

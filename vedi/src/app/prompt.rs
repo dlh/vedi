@@ -351,7 +351,10 @@ impl<T: Terminal> App<T> {
             }
             Edit::Unused => {
                 if let Some(m) = self.page_motion(key) {
-                    self.views.shown.scroll_page(m);
+                    let v = &mut self.views.shown;
+                    let was = (v.top(), v.xoff());
+                    v.scroll_page(m);
+                    self.search_scrolled(was);
                 }
                 Flow::Continue
             }

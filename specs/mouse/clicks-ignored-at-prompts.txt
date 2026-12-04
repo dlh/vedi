@@ -45,13 +45,13 @@ eleven twelve
 -- keys --
 Esc
 -- cursor --
-0 0
+hidden
 -- mouse --
 click 2 3
 -- screen --
-one two
-three four
-five six
-<stdin>  line 3/6  wrap           h help
+seven eight
+nine ten
+eleven twelve
+<stdin>  line 6/6  wrap           h help
 -- cursor --
 2 3

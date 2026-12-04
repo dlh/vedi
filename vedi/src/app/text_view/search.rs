@@ -111,6 +111,14 @@ impl TextView {
         }
     }
 
+    /// Has `o` go back to the view as scrolled since, the cursor off
+    /// screen or not.
+    pub fn keep_scroll(&mut self, o: &mut Origin) {
+        o.top = self.top();
+        o.xoff = self.xoff;
+        o.shown = false;
+    }
+
     /// Puts the view back where `o` was. The text may have grown or
     /// been reloaded since: the cursor and the anchor are clamped to
     /// it, the count caught up or made again, and the top row is

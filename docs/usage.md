@@ -78,7 +78,7 @@ At the prompt:
 
 - Each key goes to the first match from where the prompt opened.
 - The right of the prompt row shows the match landed on and how many there are.
-- Esc puts the screen back as it was.
+- Esc puts the cursor back where it was.
 - Enter with no pattern repeats the last search.
 
 After Enter:
@@ -140,6 +140,7 @@ has two stages: the prompt, then the list.
   lines.
 - Once there is a query or the pointer moves, the pointed line is highlighted.
 - A search whose highlight is on starts the query, its matches listed at once.
+- Esc keeps the text where the list was scrolled.
 
 ### In the list
 

@@ -42,18 +42,18 @@ l8
 l9
 /
 -- keys --
-Esc : Ctrl+f "12" Ctrl+u
+Esc : Ctrl+b "12" Ctrl+u
 -- screen --
 l4
 l5
 l6
 :
 -- keys --
-Ctrl+b
+Ctrl+f
 -- screen --
-l1
-l2
-l3
+l7
+l8
+l9
 :
 -- keys --
 Esc & "l" Ctrl+d

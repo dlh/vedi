@@ -405,6 +405,24 @@ impl TextView {
         self.place_top(top);
     }
 
+    /// Puts `line` at the top, or with `sep` the row naming its input,
+    /// the cursor where it is.
+    pub fn show_from(&mut self, line: usize, sep: bool) {
+        if self.buf.is_empty() {
+            return;
+        }
+        let p = Pos {
+            line: line.min(self.buf.len() - 1),
+            col: 0,
+        };
+        let top = if sep { self.with_sep(p) } else { Row::text(p) };
+        if self.geom.scroll_past_end {
+            self.top = self.below_pins(top);
+        } else {
+            self.place_top(top);
+        }
+    }
+
     /// Rows the text fills from the top of the screen: the screen's,
     /// unless the text ends on it.
     fn rows_shown(&mut self) -> usize {
