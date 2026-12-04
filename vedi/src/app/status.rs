@@ -92,6 +92,12 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
+    /// Puts what startup could not do on the status line, until the
+    /// first key.
+    pub fn warn(&mut self, msg: String) {
+        self.status = Some((Tone::Error, msg));
+    }
+
     /// The reader's error, else the first a line read hit.
     fn read_error(&self) -> Option<ReadError> {
         let buf = self.views.text().buf();

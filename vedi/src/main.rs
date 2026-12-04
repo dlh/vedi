@@ -92,6 +92,15 @@ fn run() -> Result<(), Fail> {
         Err(e) => return Err(e.to_string().into()),
     };
     let open_cmd = opts.open_cmd(&cfg)?;
+    // A glob brings directories among the files. One would open, fail
+    // on its first read and end the text there, with no reload after.
+    let (dirs, files): (Vec<OsString>, Vec<OsString>) = files
+        .into_iter()
+        .partition(|f| f != "-" && Path::new(f).is_dir());
+    let skipped = skipped(&dirs);
+    if let (true, Some(d)) = (files.is_empty(), dirs.first()) {
+        return Err(format!("{}: is a directory", Path::new(d).display()).into());
+    }
     let settings = opts.settings(&cfg);
     let view = settings.view_style;
 
@@ -126,6 +135,9 @@ fn run() -> Result<(), Fail> {
             let seps = settings.file_separators;
             if wait_one_page(&mut buf, &rx, size, below, seps) {
                 let _ = print_text(&mut stdout, &buf, view);
+                if let Some(msg) = &skipped {
+                    eprintln!("vedi: {}", spelled(msg));
+                }
                 return Ok(());
             }
         }
@@ -169,6 +181,9 @@ fn run() -> Result<(), Fail> {
         }),
     };
     let mut app = App::new(term, buf, 0, opts.app(&files, &cfg, runtime));
+    if let Some(msg) = skipped {
+        app.warn(msg);
+    }
     events.spawn(tx.clone());
     // Declared after the app, so dropped before the terminal is put back.
     let _watch = on_disk.then(|| {
@@ -180,6 +195,15 @@ fn run() -> Result<(), Fail> {
     drop(tx);
     app.run(rx);
     Ok(())
+}
+
+/// What to say of the directories left out of the files, if any.
+fn skipped(dirs: &[OsString]) -> Option<String> {
+    match dirs {
+        [] => None,
+        [d] => Some(format!("skipped {}: a directory", Path::new(d).display())),
+        _ => Some(format!("skipped {} directories", dirs.len())),
+    }
 }
 
 /// The inputs, opened: their sources in order, and where the buffer

@@ -233,6 +233,39 @@ fn no_input_from_dev_null_errors_with_usage() {
     );
 }
 
+// A directory alone leaves nothing to page.
+#[test]
+fn directory_alone_errors() {
+    let d = TempDir::new();
+    let p = d.path("sub");
+    fs::create_dir(&p).unwrap();
+    let out = run(vedi(&d.0, &[&p]), None);
+    assert_eq!(out.code, 1);
+    assert_eq!(out.stderr, format!("vedi: {p}: is a directory\n"));
+}
+
+// As a glob brings them: the files on either side are still read.
+#[test]
+fn one_page_skips_directories() {
+    let d = TempDir::new();
+    let a = d.file("a", "a\n");
+    let b = d.file("b", "b\n");
+    let (p, q) = (d.path("sub"), d.path("sub2"));
+    fs::create_dir(&p).unwrap();
+    fs::create_dir(&q).unwrap();
+    let out = run(vedi(&d.0, &["-F", &a, &p, &b]), None);
+    assert_eq!((out.code, out.stdout.as_str()), (0, "a\nb\n"));
+    assert_eq!(out.stderr, format!("vedi: skipped {p}: a directory\n"));
+    let out = run(vedi(&d.0, &["-F", &a, &p, &q, &b]), None);
+    assert_eq!((out.code, out.stdout.as_str()), (0, "a\nb\n"));
+    assert_eq!(out.stderr, "vedi: skipped 2 directories\n");
+    let p = d.path("x\x1b[2Jz");
+    fs::create_dir(&p).unwrap();
+    let out = run(vedi(&d.0, &["-F", &a, &p]), None);
+    let shown = d.path("x\\x1b[2Jz");
+    assert_eq!(out.stderr, format!("vedi: skipped {shown}: a directory\n"));
+}
+
 /// Runs `c` on a 40×5 pty of its own, answering the keyboard query.
 /// Each step waits for its bytes in what vedi has written since the
 /// last step, then types its keys.
@@ -320,6 +353,25 @@ fn open_cmd_key_toggles() {
     let f = d.file("f", "abc\n");
     let c = vedi(&d.0, &["--open-cmd", "sed y/abc/ABC/", &f]);
     let out = on_pty(c, &[(b"ABC", b"O"), (b"abc", b"O"), (b"ABC", b"q")]);
+    assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+}
+
+// The status line says a directory was left out, and O still reads
+// the files again.
+#[test]
+fn skipped_directory_keeps_open_cmd_key() {
+    let d = TempDir::new();
+    d.file("f", "abc\n");
+    fs::create_dir(d.path("sub")).unwrap();
+    // Short names, so the message fits the pty's 40 columns.
+    let mut c = vedi(&d.0, &["--open-cmd", "sed y/abc/ABC/", "f", "sub"]);
+    c.current_dir(&d.0);
+    let steps: &[(&[u8], &[u8])] = &[
+        (b"skipped sub: a directory", b"O"),
+        (b"abc", b"O"),
+        (b"ABC", b"q"),
+    ];
+    let out = on_pty(c, steps);
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 

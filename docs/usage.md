@@ -168,6 +168,7 @@ The status line starts with the input's name: the file, or `<stdin>`.
 - A row above each file names it. `file_separators no`, or
   `--no-file-separators`, leaves those rows out.
 - `[` and `]` go to the previous and next file.
+- A directory among the files is skipped; the status line says so.
 
 ### Titles
 
