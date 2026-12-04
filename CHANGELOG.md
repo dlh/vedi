@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.13.1 - 2026-12-04
+
+### Fixes
+
+- `Esc` keeps a scroll made at the `/`, `?` and `&` prompts ([fa43ab1](https://github.com/dlh/vedi/commit/fa43ab1))
+- a mouse copy reports with `status_line no` ([e9c7321](https://github.com/dlh/vedi/commit/e9c7321))
+- a directory among the files is skipped ([de5280c](https://github.com/dlh/vedi/commit/de5280c))
+
+Full diff: [v2.13.0...v2.13.1](https://github.com/dlh/vedi/compare/v2.13.0...v2.13.1)
+
 ## v2.13.0 - 2026-12-03
 
 ### Features
