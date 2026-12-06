@@ -33,6 +33,8 @@ with the keyboard or mouse, and copy it to the clipboard.
   to jump there.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
   hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
+- **[Open commands](docs/configuration.md#open_cmd).** Read each file
+  through a command chosen by its type, to color or format it.
 - **Reload.** A file that changes on disk is read again.
 - **[Commands](docs/commands.md).** `:` changes any setting for the rest of the
   run, and `:write FILE` saves the text or the selection.

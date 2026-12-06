@@ -154,7 +154,7 @@ copy keys copy.
 ## clipboard_cmd
 
 `clipboard_cmd` pipes copied text to a command. The command is the rest of the
-line; a pipeline needs a script.
+line, run by `sh`.
 
     clipboard_cmd xclip -selection clipboard
 
@@ -167,12 +167,11 @@ line; a pipeline needs a script.
 
 ## open_cmd
 
-`open_cmd` reads each file through a command, to color or format it. The command
-is the rest of the line; a pipeline needs a script.
+`open_cmd` reads each file through a command, to color or format it:
 
     open_cmd bat --color=always --paging=never %s
 
-- `%s` is the file name. Without `%s`, the name is the command's last argument.
+- `%s` stands for the file name; with no `%s`, the name is appended.
 - A name starting with `-` is passed as `./-name`, so the command does not take
   it for an option.
 - Text on stdin is read as it is.
@@ -193,6 +192,8 @@ A glob before the command limits it to files whose name matches, case ignored:
 - A line without a glob is a fallback.
 - A file is read through the last line whose glob matches it, else the last
   fallback.
+- `--no-fallback` before a glob keeps the fallback lines from the files it
+  matches.
 
 ### Cycling
 
@@ -204,11 +205,16 @@ reads it as it is. With the lines above:
 | `a.md` | mdcat, bat, as it is |
 | `a.json` | jq, as it is |
 
-- `--no-fallback` before a glob keeps the fallback lines from the files it
-  matches.
 - The status line names the command for the file at the cursor, or `''` for
   none.
 - The selection is cleared.
+
+### Pipelines
+
+The command is split into words as a shell would, but runs without a shell. For
+a pipeline, run a shell yourself and pass the file name as `$1`:
+
+    open_cmd *.xml bash -o pipefail -c 'xmllint --format "$1" | bat --color=always --paging=never -l xml' bash %s
 
 ## Colors
 
