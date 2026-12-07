@@ -10,7 +10,9 @@ use crate::input::action::{Action, Command};
 use crate::input::help::Section;
 use crate::text::buffer::{Buffer, Progress, Storage};
 use crate::text::index::Indexer;
+use crate::view::render::sgr;
 use crate::view::screen::Terminal;
+use crate::view::style::{Element, Style, Theme};
 
 /// How wide the help is laid out, whatever the screen: less's help is
 /// likewise fixed. A narrower screen cuts it at the edge and scrolls
@@ -23,7 +25,7 @@ impl<T: Terminal> App<T> {
     /// The search starts over: help's is its own.
     pub(super) fn show_help(&mut self) {
         self.end_drag();
-        let help = TextView::view_led(help_buffer(&self.keys.help()));
+        let help = TextView::view_led(help_buffer(&self.keys.help(), &self.settings.theme));
         self.views.raise(Role::Help, help);
         self.sync_view();
     }
@@ -58,9 +60,9 @@ impl<T: Terminal> App<T> {
     }
 }
 
-/// The bindings laid out as text, read in full.
-fn help_buffer(secs: &[Section]) -> Buffer {
-    let text = help_text(secs);
+/// The bindings laid out as text in `theme`, read in full.
+fn help_buffer(secs: &[Section], theme: &Theme) -> Buffer {
+    let text = help_text(secs, theme);
     let mut ix = Indexer::new();
     let mut buf = Buffer::new(Storage::Memory(Vec::new()), false);
     buf.apply(Progress::Data {
@@ -80,12 +82,14 @@ fn help_buffer(secs: &[Section]) -> Buffer {
 
 /// Lays out the help screen as text: a centered title, a note on the
 /// modifier glyphs, the first section's rows with no heading, then each
-/// section's name centered in capitals between dashed rules. Rows are
-/// indented two, the keys two spaces apart in a column as wide as the
-/// widest list but at most half the room, the doc beside with a period;
+/// section's name centered in bold between rules in the separators'
+/// style. Rows are indented two, the keys in the help_key style two
+/// spaces apart in a column as wide as the widest list but at most half
+/// the room, the doc beside with a period;
 /// a list or a doc wider than its column continues on the next line, in
 /// its column, and a key wider than the column has a line to itself.
-fn help_text(secs: &[Section]) -> String {
+fn help_text(secs: &[Section], theme: &Theme) -> String {
+    let key = theme[Element::HelpKey];
     let glyphs = |keys: &[String]| -> Vec<String> { keys.iter().map(|k| help_glyphs(k)).collect() };
     let keyw = secs
         .iter()
@@ -95,12 +99,18 @@ fn help_text(secs: &[Section]) -> String {
         .unwrap_or(0)
         .min((HELP_COLS - 4) / 2);
     let docw = HELP_COLS - 4 - keyw;
-    let rule = format!(" {}\n", "-".repeat(HELP_COLS - 2));
+    let rule = styled(theme[Element::Separator], &"━".repeat(HELP_COLS - 2));
+    let rule = format!(" {rule}\n");
     let mut out = format!("{}\n\n", help_center("SUMMARY OF VEDI COMMANDS"));
     out.push_str("      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\n");
-    for s in secs {
+    for (i, s) in secs.iter().enumerate() {
+        if i > 0 {
+            out.push_str(&rule);
+        }
         if !s.name.is_empty() {
-            out.push_str(&format!("\n{}\n\n", help_center(&s.name.to_uppercase())));
+            let pad = help_center(&s.name).len() - s.name.len();
+            let name = styled(Style::default().bold(), &s.name);
+            out.push_str(&format!("\n{}{name}\n\n", " ".repeat(pad)));
         }
         for r in &s.rows {
             let kl = wrap_words(&glyphs(&r.keys), "  ", keyw);
@@ -113,14 +123,31 @@ fn help_text(secs: &[Section]) -> String {
                 let k = kl.get(j).map_or("", String::as_str);
                 let d = dl.get(j).map_or("", String::as_str);
                 let pad = " ".repeat(keyw.saturating_sub(k.chars().count()));
+                // A key name has no double space: the list's separator.
+                let k = match k {
+                    "" => String::new(),
+                    k => k
+                        .split("  ")
+                        .map(|w| styled(key, w))
+                        .collect::<Vec<_>>()
+                        .join("  "),
+                };
                 let line = format!("  {k}{pad}  {d}");
                 out.push_str(line.trim_end_matches(' '));
                 out.push('\n');
             }
         }
-        out.push_str(&rule);
     }
     out
+}
+
+/// `text` in `st`, as SGR, then a reset.
+fn styled(st: Style, text: &str) -> String {
+    let mut out = Vec::new();
+    sgr(&mut out, st);
+    out.extend_from_slice(text.as_bytes());
+    out.extend_from_slice(b"\x1b[0m");
+    String::from_utf8(out).expect("SGR is ASCII")
 }
 
 /// Centers `text` in `HELP_COLS`.
@@ -186,7 +213,8 @@ mod tests {
         }
     }
 
-    /// The layout of less's help, 80 columns wide whatever the screen.
+    /// The layout of less's help, 80 columns wide whatever the screen,
+    /// with the keys in their style and the headings bold.
     #[test]
     fn help_text_layout() {
         let secs = [
@@ -205,16 +233,32 @@ mod tests {
                 ],
             },
         ];
-        let want = "                            SUMMARY OF VEDI COMMANDS\n\
-            \n      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\
-            \n  h                              Show the key bindings.\n \
-            ------------------------------------------------------------------------------\n\
-            \n                                     MOVING\n\
-            \n  Up  Down  j                    Move the cursor.\n  \
-            ⌃F  ⌥Shift+Left  ⌘Shift+G  ⌥<  Copy the selection and quit; with none, down a\n                                 \
-            line.\n \
-            ------------------------------------------------------------------------------\n";
-        assert_eq!(help_text(&secs), want);
+        let k = |key: &str| format!("\x1b[0;32m{key}\x1b[0m");
+        let rule = format!(" \x1b[0;36m{}\x1b[0m\n", "━".repeat(78));
+        let want = [
+            format!("{}SUMMARY OF VEDI COMMANDS\n\n", " ".repeat(28)),
+            "      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\n".into(),
+            format!("  {}{}Show the key bindings.\n", k("h"), " ".repeat(30)),
+            rule.clone(),
+            format!("\n{}\x1b[0;1mMoving\x1b[0m\n\n", " ".repeat(37)),
+            format!(
+                "  {}  {}  {}{}Move the cursor.\n",
+                k("Up"),
+                k("Down"),
+                k("j"),
+                " ".repeat(20)
+            ),
+            format!(
+                "  {}  {}  {}  {}  Copy the selection and quit; with none, down a\n",
+                k("⌃F"),
+                k("⌥Shift+Left"),
+                k("⌘Shift+G"),
+                k("⌥<")
+            ),
+            format!("{}line.\n", " ".repeat(33)),
+        ]
+        .concat();
+        assert_eq!(help_text(&secs, &Theme::default()), want);
     }
 
     #[test]

@@ -132,6 +132,9 @@ pub const HINT: Style = PLAIN.fg(Color::Palette(0)).bg(Color::Palette(14)).bold(
 pub const SEP_RULE: Style = PLAIN.fg(Color::Palette(6));
 /// A control character, drawn as ^X.
 pub const CONTROL: Style = PLAIN.reverse();
+/// A key on the help screen: green, which no other element uses, where
+/// yellow would match the search matches and read poorly on white.
+pub const HELP_KEY: Style = PLAIN.fg(Color::Palette(2));
 /// The status line, but for a prompt's row, which stays plain so the
 /// terminal's cursor shows as it does in the text.
 pub const STATUS: Style = PLAIN.reverse();
@@ -169,6 +172,7 @@ elements![
     (Separator, "separator", SEP_RULE),
     (SeparatorName, "separator_name", SEP_NAME),
     (LineNumber, "line_number", LINE_NUMBER),
+    (HelpKey, "help_key", HELP_KEY),
 ];
 
 impl Element {

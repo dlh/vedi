@@ -1,7 +1,8 @@
 h replaces the text with the key bindings and their meaning, laid
 out as less lays out its help: a title, a note on the modifier
 glyphs, the keys that show help, quit and toggle wrap, then sections
-with their names centered in capitals between rules. Each row is the
+with their names centered in bold between rules drawn as the rows
+naming the inputs are. Each row is the
 keys bound to an action, two spaces apart, and what they do beside.
 The key column is as wide as the widest list, up to half the room;
 a list or a doc too wide for its column continues on the next line.
@@ -29,9 +30,9 @@ Down h
   P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
   O                                       Read through the next open_cmd.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                     MOVING
+                                     Moving
 
   Up  Down  Left  Right  Home  End  j  k  Move the cursor.
   0  $  Enter  ⌘Left  ⌘Right
@@ -48,9 +49,9 @@ Down h
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
   :                                       Command prompt; N goes to line N.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                   SELECTING
+                                   Selecting
 
   J  K  Shift+Up  Shift+Down  Shift+Left  Extend the selection.
   Shift+Right  Shift+Home  Shift+End
@@ -63,22 +64,22 @@ Down h
   ⌃A  ⌘A                                  Select all.
   Esc                                     Clear the selection, then the search
                                           highlight.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                     MOUSE
+                                     Mouse
 
   Click, drag                             Move the cursor, select; with Shift,
                                           extend; held at an edge, scroll.
   Double-, triple-click                   Select the word, the line.
   Wheel                                   Scroll; with Shift, sideways.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                    COPYING
+                                    Copying
 
   ⌃C  ⌘C  y                               Copy the selection as plain text.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                   SEARCHING
+                                   Searching
 
   /                                       Search as typed; ignores case if
                                           lowercase; empty repeats.
@@ -86,9 +87,9 @@ Down h
   n  N  ⌘G  ⌘Shift+G                      Next and previous match; ? swaps them.
   &                                       Filter: list the lines that match;
                                           Enter goes to one.
- ------------------------------------------------------------------------------
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                    PROMPTS
+                                    Prompts
 
   Up  Down                                Recall earlier lines at this prompt.
   ⌃N  ⌃P                                  Move the & pointer a line.

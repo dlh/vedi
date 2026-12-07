@@ -161,7 +161,9 @@ impl<T: Terminal> App<T> {
         // row: the cursor can rest on it, and it shows as one reverse
         // cell when selected.
         let end = seg.end + usize::from(segi + 1 == ln.rows());
-        let colored = self.settings.view_style == ViewStyle::Color;
+        // Help's keys are colored whatever the text's view style.
+        let colored =
+            self.settings.view_style == ViewStyle::Color || self.views.role() == Role::Help;
         let theme = &self.settings.theme;
         let mut ri = 0;
         let mut i = seg.start;

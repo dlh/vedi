@@ -240,6 +240,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 | `separator` | `cyan` | The row naming each input. |
 | `separator_name` | `bold` | The input's name on that row. |
 | `line_number` | `dim` | The numbers of `line_numbers`. |
+| `help_key` | `green` | The keys on the help screen. |
 
 ### Styles
 

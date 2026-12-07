@@ -786,6 +786,24 @@ fn theme_styles_each_element() {
     assert_eq!(style(&a, 2, 0), Style::default());
 }
 
+/// Help's keys are in the help_key style and its rules in the
+/// separators', whatever the view style; the docs are plain.
+#[test]
+fn theme_styles_help_keys() {
+    let t = numbered_theme();
+    for view_style in [ViewStyle::Color, ViewStyle::Plain] {
+        let mut opts = themed();
+        opts.settings.view_style = view_style;
+        let mut a = app(60, 14, "abc", opts);
+        press(&mut a, "h");
+        assert!(row(&a, 4).starts_with("  h "), "{:?}", row(&a, 4));
+        assert_eq!(style(&a, 2, 4), t[Element::HelpKey], "{view_style:?}");
+        assert_eq!(style(&a, 42, 4), Style::default(), "{view_style:?}");
+        assert!(row(&a, 12).starts_with(" ━━"), "{:?}", row(&a, 12));
+        assert_eq!(style(&a, 1, 12), t[Element::Separator], "{view_style:?}");
+    }
+}
+
 /// A control character's style is drawn over the text's: its colors
 /// where it sets them, and both attributes.
 #[test]

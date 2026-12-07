@@ -26,29 +26,29 @@ help  motion scrolls, / searches, any other key returns
 -- keys --
 G
 -- screen --
-  ⌥Backspace  ⌃Backspace  ⌃W              Delete the word be
-  ⌘Backspace  ⌃U                          Delete to the star
-  Tab                                     Complete; again, t
-  Esc  ⌃G  ⌃C                             Cancel.
- -----------------------------------------------------------
-help  motion scrolls, / searches, any other key returns
--- keys --
-Down
--- screen --
-  ⌥Backspace  ⌃Backspace  ⌃W              Delete the word be
-  ⌘Backspace  ⌃U                          Delete to the star
-  Tab                                     Complete; again, t
-  Esc  ⌃G  ⌃C                             Cancel.
- -----------------------------------------------------------
-help  motion scrolls, / searches, any other key returns
--- keys --
-u
--- screen --
-  Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
   ⌥Backspace  ⌃Backspace  ⌃W              Delete the word be
   ⌘Backspace  ⌃U                          Delete to the star
   Tab                                     Complete; again, t
+  Esc  ⌃G  ⌃C                             Cancel.
+help  motion scrolls, / searches, any other key returns
+-- keys --
+Down
+-- screen --
+  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
+  ⌥Backspace  ⌃Backspace  ⌃W              Delete the word be
+  ⌘Backspace  ⌃U                          Delete to the star
+  Tab                                     Complete; again, t
+  Esc  ⌃G  ⌃C                             Cancel.
+help  motion scrolls, / searches, any other key returns
+-- keys --
+u
+-- screen --
+  PgDn  PgUp  ⌃F  ⌃B                      Page the text, or
+  Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
+  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
+  ⌥Backspace  ⌃Backspace  ⌃W              Delete the word be
+  ⌘Backspace  ⌃U                          Delete to the star
 help  motion scrolls, / searches, any other key returns
 -- keys --
 g k
