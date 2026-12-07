@@ -1,4 +1,4 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt tidy release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt fmt-check tidy release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -53,8 +53,11 @@ media-themes: build
 media-social: build
 	$(MEDIA_ENV) bin/social-preview
 
-# Shows what rustfmt would change and fails; never rewrites.
 fmt:
+	cargo fmt --all
+
+# Shows what rustfmt would change and fails; never rewrites.
+fmt-check:
 	cargo fmt --all --check
 
 # Fails when Cargo.lock is out of date; never rewrites.
