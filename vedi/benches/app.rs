@@ -73,8 +73,12 @@ fn options() -> Options {
 }
 
 fn empty() -> App<TestTerminal> {
+    empty_with(options())
+}
+
+fn empty_with(opts: Options) -> App<TestTerminal> {
     let buf = Buffer::new(Storage::Memory(Vec::new()), false);
-    App::new(TestTerminal::new(W, H), buf, GEN, options())
+    App::new(TestTerminal::new(W, H), buf, GEN, opts)
 }
 
 /// Feeds `input` as the reader would, a burst per chunk, to EOF.
@@ -108,7 +112,11 @@ fn read(a: &mut App<TestTerminal>, input: &[u8]) {
 
 /// An app over `LINES` lines, read in full, with the first frame drawn.
 fn app() -> App<TestTerminal> {
-    let mut a = empty();
+    app_with(options())
+}
+
+fn app_with(opts: Options) -> App<TestTerminal> {
+    let mut a = empty_with(opts);
     read(&mut a, &input(LINES));
     draw(&mut a);
     a
@@ -169,6 +177,18 @@ fn keys(c: &mut Criterion) {
             })
         });
     }
+    // Pinned lines above, at the end, where the text scrolls under them.
+    let mut opts = options();
+    opts.settings.pin_lines = 3;
+    let mut a = app_with(opts);
+    press(&mut a, "G");
+    let mut flip = false;
+    g.bench_function("down/pinned", |b| {
+        b.iter(|| {
+            flip = !flip;
+            press(&mut a, if flip { "k" } else { "j" });
+        })
+    });
     g.finish();
 }
 
@@ -179,6 +199,22 @@ fn search(c: &mut Criterion) {
         press(&mut a, k);
     }
     c.bench_function("app/search/next", |b| b.iter(|| press(&mut a, "n")));
+}
+
+/// A key and its undo at the / prompt: each searches from where the
+/// prompt opened and counts the matches again, on one line in a
+/// hundred, then on every line.
+fn search_type(c: &mut Criterion) {
+    let mut a = app();
+    for k in ["/", "0", "0", ":"] {
+        press(&mut a, k);
+    }
+    c.bench_function("app/search/type", |b| {
+        b.iter(|| {
+            press(&mut a, "Backspace");
+            press(&mut a, ":");
+        })
+    });
 }
 
 fn mouse(c: &mut Criterion) {
@@ -279,6 +315,7 @@ criterion_group!(
     progress,
     keys,
     search,
+    search_type,
     mouse,
     wheel_long_tail,
     resize,
