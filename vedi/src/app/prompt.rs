@@ -331,6 +331,35 @@ impl<T: Terminal> App<T> {
         }
     }
 
+    /// Scrolls the shown view with `f`, noting a scroll for the open
+    /// prompt: Esc at / or ? goes back to the view scrolled to, and at
+    /// & shows the text from the list's top line. A scroll that moved
+    /// nothing is not noted, so Esc still undoes the search.
+    pub(super) fn scroll_view(&mut self, f: impl FnOnce(&mut Self)) {
+        let v = &mut self.views.shown;
+        let was = (v.top(), v.xoff());
+        f(self);
+        let v = &mut self.views.shown;
+        match self.focus {
+            Focus::Prompting(Kind::Search { .. }) => {
+                if (v.top(), v.xoff()) != was
+                    && let Some(o) = &mut self.origin
+                {
+                    v.keep_scroll(o);
+                }
+            }
+            // Esc keeps the list's top line, not its column.
+            Focus::Prompting(Kind::Filter) => {
+                if v.top() != was.0
+                    && let Some(f) = &mut self.filter
+                {
+                    f.scrolled = true;
+                }
+            }
+            Focus::Viewing | Focus::Prompting(Kind::Command) => {}
+        }
+    }
+
     /// Gives a key to the open prompt. A line submitted runs once the
     /// prompt has closed, so the status line's row is the text's again
     /// by then. The & prompt's keys are its own; the / prompt's line is
@@ -351,10 +380,9 @@ impl<T: Terminal> App<T> {
             }
             Edit::Unused => {
                 if let Some(m) = self.page_motion(key) {
-                    let v = &mut self.views.shown;
-                    let was = (v.top(), v.xoff());
-                    v.scroll_page(m);
-                    self.search_scrolled(was);
+                    self.scroll_view(|a| {
+                        a.views.shown.scroll_page(m);
+                    });
                 }
                 Flow::Continue
             }

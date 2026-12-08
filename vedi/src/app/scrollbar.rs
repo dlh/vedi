@@ -4,8 +4,8 @@
 //! matches and its letter where m marked. Button 1 on the track jumps there; on the thumb, or after
 //! the jump, dragging moves the view as far as the pointer moved.
 
+use crate::app::App;
 use crate::app::views::Role;
-use crate::app::{App, Focus};
 use crate::text::buffer::Pos;
 use crate::view::screen::{Grid, Terminal};
 use crate::view::style::{Attrs, Color, Element, Style};
@@ -289,26 +289,23 @@ impl<T: Terminal> App<T> {
     /// Scrolls the view to `place`.
     fn scroll_to(&mut self, place: Place) {
         self.act();
-        let v = &mut self.views.shown;
-        let was = (v.top(), v.xoff());
-        let n = v.buf().len().saturating_sub(1);
-        let to = match place {
-            Place::End => Pos {
-                line: n,
-                col: v.line_len(n),
-            },
-            Place::Lines(start) => {
-                let line = (start as usize).min(n);
-                let len = v.line_len(line);
-                let col = ((start - line as f64) * len as f64) as usize;
-                Pos { line, col }
-            }
-        };
-        v.scroll_to(to);
-        if self.focus != Focus::Viewing {
-            self.search_scrolled(was);
-            self.list_scrolled(was.0);
-        }
+        self.scroll_view(|a| {
+            let v = &mut a.views.shown;
+            let n = v.buf().len().saturating_sub(1);
+            let to = match place {
+                Place::End => Pos {
+                    line: n,
+                    col: v.line_len(n),
+                },
+                Place::Lines(start) => {
+                    let line = (start as usize).min(n);
+                    let len = v.line_len(line);
+                    let col = ((start - line as f64) * len as f64) as usize;
+                    Pos { line, col }
+                }
+            };
+            v.scroll_to(to);
+        });
     }
 }
 

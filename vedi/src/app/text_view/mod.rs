@@ -256,7 +256,7 @@ impl TextView {
 
     /// The screen's rows, less the pinned lines' while they are on
     /// it: they stay, or come to the top, as the rest pages.
-    fn page_rows(&mut self, paging: Paging) -> usize {
+    pub(super) fn page_rows(&mut self, paging: Paging) -> usize {
         let top = self.top();
         let pinned = match self.pins() {
             Some(h) if self.reaches(h.start) => {
@@ -270,7 +270,7 @@ impl TextView {
         (self.geom.rows - pinned).max(1)
     }
 
-    fn half_page_rows(&mut self, paging: Paging) -> usize {
+    pub(super) fn half_page_rows(&mut self, paging: Paging) -> usize {
         (self.page_rows(paging) / 2).max(1)
     }
 
@@ -914,7 +914,7 @@ impl Pins {
 
 /// What a page moves.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
-enum Paging {
+pub(super) enum Paging {
     View,
     Cursor,
 }

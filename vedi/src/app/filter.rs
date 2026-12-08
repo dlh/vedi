@@ -5,7 +5,7 @@
 use std::mem;
 
 use crate::app::prompt::Edit;
-use crate::app::text_view::{Motion, Row, Selection, Start, TextView};
+use crate::app::text_view::{Motion, Paging, Selection, Start, TextView};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::key::{Key, KeyCode, Mods};
@@ -24,7 +24,7 @@ pub(super) struct Filter {
     moved: bool,
     /// The list was scrolled at this prompt, so Esc leaves the text
     /// there.
-    scrolled: bool,
+    pub(super) scrolled: bool,
 }
 
 /// The query and what it found.
@@ -408,16 +408,15 @@ impl<T: Terminal> App<T> {
         match self.query.key(key, text) {
             Edit::Editing => self.query_changed(),
             Edit::Unused => {
-                let rows = self.views.shown.rows() as isize;
-                let half = (rows / 2).max(1);
-                let by = match self.page_motion(key) {
-                    Some(Motion::PageUp) => -rows,
-                    Some(Motion::PageDown) => rows,
-                    Some(Motion::HalfPageUp) => -half,
-                    Some(Motion::HalfPageDown) => half,
+                let m = self.page_motion(key);
+                let v = &mut self.views.shown;
+                let by = match m {
+                    Some(Motion::PageUp) => -(v.page_rows(Paging::Cursor) as isize),
+                    Some(Motion::PageDown) => v.page_rows(Paging::Cursor) as isize,
+                    Some(Motion::HalfPageUp) => -(v.half_page_rows(Paging::Cursor) as isize),
+                    Some(Motion::HalfPageDown) => v.half_page_rows(Paging::Cursor) as isize,
                     _ => return Flow::Continue,
                 };
-                let v = &mut self.views.shown;
                 let line = v.line_rows_from(v.cursor().line, by);
                 self.move_pointer(line);
             }
@@ -441,21 +440,9 @@ impl<T: Terminal> App<T> {
     /// Points at `line` for a key, so the pointer shows even with no
     /// query.
     fn move_pointer(&mut self, line: usize) {
-        let was = self.views.shown.top();
-        self.point(line);
+        self.scroll_view(|a| a.point(line));
         if let Some(f) = &mut self.filter {
             f.moved = true;
-        }
-        self.list_scrolled(was);
-    }
-
-    /// Notes a scroll of the list from top row `was` at the & prompt.
-    pub(super) fn list_scrolled(&mut self, was: Row) {
-        if self.focus == Focus::Prompting(Kind::Filter)
-            && self.views.shown.top() != was
-            && let Some(f) = &mut self.filter
-        {
-            f.scrolled = true;
         }
     }
 
