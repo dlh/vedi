@@ -1,0 +1,79 @@
+m and Backspace clears the marks on the cursor's line. :mark_clear
+clears the marks it names, refusing a letter with no mark and leaving
+the rest; alone, it clears them all, as the mark_clear action does.
+
+-- size --
+60x4
+-- config --
+map X mark_clear
+-- input --
+line 1
+line 2
+line 3
+-- keys --
+m a m b j m c m Backspace
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 2/3  wrap  [cleared mark c]               h help
+-- keys --
+m Backspace
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 2/3  wrap  [no mark on this line]         h help
+-- keys --
+' c
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 2/3  wrap  [no mark c]                    h help
+-- keys --
+: "mark_clear a z" Enter
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 2/3  wrap  [no mark z]                    h help
+-- keys --
+' a
+-- cursor --
+0 0
+-- keys --
+: "mark_clear a" Enter
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/3  wrap  [cleared mark a]               h help
+-- keys --
+: "mark_clear" Enter
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/3  wrap  [cleared all marks]            h help
+-- keys --
+' b
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/3  wrap  [no mark b]                    h help
+-- keys --
+: "mark_clear" Enter
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/3  wrap  [no marks]                     h help
+-- keys --
+m a X ' a
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/3  wrap  [no mark a]                    h help

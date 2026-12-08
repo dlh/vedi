@@ -30,6 +30,8 @@ These are the defaults. `h` shows the bindings in effect, and
 | T, M, B | Top, middle, bottom of the shown text |
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |
+| m | Mark the place as a letter |
+| ' | To a mark; ' to before the last jump |
 | : | Command prompt; N goes to line N |
 
 ## Selecting
@@ -107,9 +109,10 @@ Any key can be rebound in `vedi.conf`; see
 
 A key with no binding says so on the status line.
 
-Two actions are unbound by default:
+Three actions are unbound by default:
 
 | Action | Does |
 |---|---|
 | `toggle_selection` | Starts a selection that every motion extends, as `v` does in vim. |
 | `copy_and_quit` | Copies the selection and quits. With no selection, moves down a line. |
+| `mark_clear` | Clears all [marks](usage.md#marks), as `:mark_clear` does. |

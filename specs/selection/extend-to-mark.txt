@@ -1,0 +1,16 @@
+select_goto_mark extends the selection to the mark typed next.
+
+-- size --
+20x4
+-- config --
+map Alt+' select_goto_mark
+-- input --
+line 1
+line 2
+line 3
+-- keys --
+m a G Alt+' a y
+-- clipboard --
+line 1
+line 2
+line 3

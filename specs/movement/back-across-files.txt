@@ -1,0 +1,27 @@
+'' comes back to the place in another input the last jump left from.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+-- keys --
+] g
+-- cursor --
+1 0
+-- keys --
+' '
+-- screen --
+a2
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b.txt 2/2  line 1/2  wrap
+-- cursor --
+2 0

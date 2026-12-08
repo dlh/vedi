@@ -14,6 +14,7 @@ there.
 | `:color <element> <style>` | Set a [color](configuration.md#colors), as in the config file. |
 | `:write FILE` | [Save](#write) the text or the selection to a new file. |
 | `:write! FILE` | Save the text or the selection, replacing a file that exists. |
+| `:mark_clear [letter...]` | Clear the [marks](usage.md#marks) named, or all of them. |
 
 ## Settings
 

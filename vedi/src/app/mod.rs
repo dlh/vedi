@@ -12,6 +12,7 @@ mod filter;
 mod help;
 mod hint;
 mod input;
+mod marks;
 mod mouse;
 mod prompt;
 mod scrollbar;
@@ -45,6 +46,7 @@ use crate::text::reader::Gen;
 use crate::view::screen::{Grid, Screen, Terminal};
 use filter::Filter;
 use input::{Applied, Input};
+use marks::Marking;
 use prompt::Prompt;
 use status::Tone;
 use text_view::{Geometry, Motion, Origin, Start, TextView};
@@ -93,6 +95,8 @@ pub struct App<T: Terminal> {
     filter: Option<Filter>,
     /// What was typed of a hint's label, while the labels are up.
     hint: Option<String>,
+    /// What the next key does to a mark, after m or '.
+    marking: Option<Marking>,
     /// The readers: the text's, and a reload's.
     input: Input,
     copier: Box<dyn Copier>,
@@ -149,6 +153,7 @@ impl<T: Terminal> App<T> {
             views: Views::new(TextView::new(buffer, start, Geometry::default())),
             filter: None,
             hint: None,
+            marking: None,
             input: Input::new(
                 opts.runtime.open,
                 opts.runtime.open_cmd,
@@ -423,6 +428,7 @@ impl<T: Terminal> App<T> {
                 self.help_key(cmd)
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
+            Focus::Viewing if self.marking.is_some() => self.mark_key(k),
             Focus::Viewing => {
                 if let Some(flow) = self.list_key(k) {
                     return flow;
@@ -470,6 +476,9 @@ impl<T: Terminal> App<T> {
             Action::ScreenBottom => v.go(Motion::ScreenBottom, e),
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
+            Action::Mark => return self.open_mark(Marking::Set),
+            Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),
+            Action::MarkClear => return self.mark_clear(&[]).unwrap_or_else(Flow::Fail),
             Action::Follow => v.follow(),
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),

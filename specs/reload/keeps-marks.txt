@@ -1,0 +1,29 @@
+A mark keeps its line in its input across a reload: a file above it
+that grew does not move it.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+b2
+-- keys --
+G m a g
+-- reload a.txt --
+a1
+a2
+a3
+-- keys --
+' a
+-- screen --
+a3
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b.txt 2/2  line 2/2  wrap
+-- cursor --
+3 2

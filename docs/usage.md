@@ -4,6 +4,7 @@
 - [Selecting and copying](#selecting-and-copying)
 - [Search](#search)
 - [Hints](#hints)
+- [Marks](#marks)
 - [Pinned lines](#pinned-lines)
 - [Filter](#filter)
 - [Files and titles](#files-and-titles)
@@ -25,8 +26,8 @@ their [other keys](keys.md#moving). Scrolling down stops with the last line at
 the bottom; `scroll_past_end yes` lets it go on.
 
 A scrollbar sits right of the text: click it to jump, or drag its thumb. While
-a search is highlighted, a • marks each of its rows holding a match.
-`scrollbar no` removes it.
+a search is highlighted, a • marks each of its rows holding a match; a
+[mark](#marks) shows its letter on its row. `scrollbar no` removes it.
 
 With the cursor off screen:
 
@@ -105,6 +106,21 @@ one on each line with text.
 - Type a hint's label to move the cursor to that match or line.
 - In the filter's list, a hint goes to that place in the text, as Enter does.
 - Any other key takes the hints down.
+
+## Marks
+
+`m` and a letter marks the cursor's place; `'` and that letter goes back to it,
+with the view as it was. `''` goes back to before the last jump, and again
+returns. A jump is `g`, `G` and the other keys to the ends, `[` and `]`, `F`,
+`:N`, a search, `n` and `N`, a hint, a filter's Enter, and going to a mark.
+
+- Each letter, `a` to `z` and `A` to `Z`, holds one mark; marking it again
+  moves it.
+- `m` and Backspace clears the marks on the cursor's line. `:mark_clear a`
+  clears mark `a`, and `:mark_clear` alone clears them all, as does the
+  `mark_clear` action, which no key is bound to by default.
+- A mark stays in its file across a reload.
+- Marks belong to the text: the filter's list has none.
 
 ## Pinned lines
 

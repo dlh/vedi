@@ -42,6 +42,8 @@ Alt+h
   T  M  B                                 Top, middle, bottom of the shown text.
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
+  m                                       Mark the place as a letter.
+  '                                       To a mark; ' to before the last jump.
   :                                       Command prompt; N goes to line N.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -89,6 +91,4 @@ Alt+h
   ⌃N  ⌃P                                  Move the & pointer a line.
   PgDn  PgUp  ⌃F  ⌃B                      Page the text, or the & pointer.
   Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
-  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-  ⌥Backspace  ⌃Backspace  ⌃W              Delete the word before the cursor.
 help  motion scrolls, / searches, any other key returns

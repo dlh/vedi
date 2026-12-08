@@ -144,6 +144,9 @@ pub const SCROLLBAR_THUMB: Style = PLAIN.reverse();
 pub const SCROLLBAR_THUMB_HELD: Style = PLAIN.fg(Color::Palette(15)).bg(Color::Palette(4));
 /// The scrollbar's dot for a search match: the matches' yellow.
 pub const SCROLLBAR_MATCH: Style = PLAIN.fg(Color::Palette(11));
+/// The scrollbar's letter for a mark: the hints' cyan, as a mark too
+/// is a place to jump to.
+pub const SCROLLBAR_MARK: Style = PLAIN.fg(Color::Palette(14));
 /// The status line, but for a prompt's row, which stays plain so the
 /// terminal's cursor shows as it does in the text.
 pub const STATUS: Style = PLAIN.reverse();
@@ -190,6 +193,7 @@ elements![
         SCROLLBAR_THUMB_HELD
     ),
     (ScrollbarMatch, "scrollbar_match", SCROLLBAR_MATCH),
+    (ScrollbarMark, "scrollbar_mark", SCROLLBAR_MARK),
 ];
 
 impl Element {

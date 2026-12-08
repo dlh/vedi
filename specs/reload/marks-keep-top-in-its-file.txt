@@ -1,0 +1,41 @@
+A mark keeps the view's top in the top's own file: a file between the
+top and the cursor that grew does not move it.
+
+-- size --
+28x5
+-- args --
+--no-file-separators a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+b3
+b4
+b5
+b6
+b7
+b8
+-- keys --
+g
+-- mouse --
+wheel down
+-- keys --
+m a
+-- reload a.txt --
+a1
+a2
+a3
+a4
+-- keys --
+' a
+-- screen --
+b2
+b3
+b4
+b5
+b.txt 2/2  line 2/8  wrap
+-- cursor --
+hidden

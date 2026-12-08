@@ -27,6 +27,9 @@ pub enum Action {
     ScreenBottom,
     PrevFile,
     NextFile,
+    GotoMark,
+    Mark,
+    MarkClear,
     Follow,
     SelectAll,
     ClearSelection,
@@ -48,7 +51,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 39] = [
+const NAMES: [(Action, &str); 42] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -70,6 +73,9 @@ const NAMES: [(Action, &str); 39] = [
     (Action::ScreenBottom, "screen_bottom"),
     (Action::PrevFile, "prev_file"),
     (Action::NextFile, "next_file"),
+    (Action::GotoMark, "goto_mark"),
+    (Action::Mark, "mark"),
+    (Action::MarkClear, "mark_clear"),
     (Action::Follow, "follow"),
     (Action::SelectAll, "select_all"),
     (Action::ClearSelection, "clear_selection"),
@@ -105,7 +111,7 @@ impl Action {
     };
 
     pub fn is_movement(self) -> bool {
-        (Action::Up as u8..=Action::NextFile as u8).contains(&(self as u8))
+        (Action::Up as u8..=Action::GotoMark as u8).contains(&(self as u8))
     }
 
     fn name(self) -> &'static str {

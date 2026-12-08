@@ -225,6 +225,18 @@ Put a hint on each search match shown, or each line with text while no
 search is highlighted; typing a hint goes there.
 .It Ic \&[ , Ic \&]
 Previous, next input or title.
+.It Ic m Ar letter
+Mark the cursor's place, and the view, as
+.Ar letter .
+.It Ic m Ic Backspace
+Clear the marks on the cursor's line.
+.It Ic ' Ar letter
+Go to the mark
+.Ar letter .
+.It Ic ''
+Back to before the last jump: to an end, an input, a hint, a search
+match, a filter's line, a line number or a mark.
+Again, return.
 .It Ic J , Ic K , Ic Shift+Up , Ic Shift+Down , Ic Shift+Left , \
 Ic Shift+Right , Ic Shift+Home , Ic Shift+End , Ic Ctrl+Shift+Home , \
 Ic Ctrl+Shift+End , Ic Cmd+Shift+Left , Ic Cmd+Shift+Right , \
@@ -348,6 +360,8 @@ Any setting the prompt takes accepts two or more different values:
 Bind a key, as in the config file.
 .It Cm color Ar element style
 Set an element's style, as in the config file.
+.It Cm mark_clear Op Ar letter ...
+Clear the marks named, or all of them.
 .It Cm help , Cm reload , Cm quit
 What
 .Ic h ,
@@ -423,9 +437,9 @@ sets how vedi draws an element:
 .Cm selection , Cm match , Cm current_match , Cm hint , Cm note , Cm error ,
 .Cm status , Cm edge_marker , Cm control , Cm guide , Cm separator ,
 .Cm separator_name , Cm line_number , Cm help_key , Cm scrollbar_track ,
-.Cm scrollbar_thumb , Cm scrollbar_thumb_held
+.Cm scrollbar_thumb , Cm scrollbar_thumb_held , Cm scrollbar_match
 or
-.Cm scrollbar_match .
+.Cm scrollbar_mark .
 A style is
 .Oo Ar color Oc Oo Cm on Ar color Oc Op Ar attribute ... ,
 replacing the element's default.

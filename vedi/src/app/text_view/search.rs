@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::app::text_view::{Row, TextView, within};
+use crate::app::text_view::{Jump, Row, TextView, within};
 use crate::text::buffer::Pos;
 use crate::text::search::{self, Matcher};
 
@@ -34,6 +34,7 @@ pub struct Origin {
     backward: bool,
     highlight: bool,
     count: Option<Count>,
+    jumped: Option<Jump>,
     /// The text's edition then: a count from another is made again.
     edition: usize,
 }
@@ -126,6 +127,7 @@ impl TextView {
             backward: self.backward,
             highlight: self.highlight,
             count: self.count.clone(),
+            jumped: self.jumped,
             edition: self.edition,
         }
     }
@@ -151,6 +153,7 @@ impl TextView {
         self.backward = o.backward;
         self.highlight = o.highlight;
         self.count = o.count.clone();
+        self.jumped = o.jumped;
         if self.buf.is_empty() {
             self.cur = Pos::default();
             self.anchor = None;
@@ -175,7 +178,7 @@ impl TextView {
     }
 
     /// `p` within the text, which is not empty.
-    fn clamped(&mut self, p: Pos) -> Pos {
+    pub(super) fn clamped(&mut self, p: Pos) -> Pos {
         let line = p.line.min(self.buf.len() - 1);
         Pos {
             line,
@@ -222,6 +225,7 @@ impl TextView {
         if n == 0 {
             return;
         }
+        let from = self.here();
         let line = pos.line.min(n - 1);
         let col = pos.col.min(self.line_len(line));
         self.cur = Pos { line, col };
@@ -229,6 +233,7 @@ impl TextView {
         self.center_cursor_row();
         self.scroll_to_cursor();
         self.recount();
+        self.jumped_from(from);
     }
 
     pub fn find_next(&mut self) -> Outcome {
@@ -265,6 +270,7 @@ impl TextView {
             });
             return Outcome::NotFound;
         };
+        let was = self.here();
         self.cur = f.pos;
         self.drop();
         // Stepping from the match landed on spares a pass over the text.
@@ -282,6 +288,7 @@ impl TextView {
         }
         self.cursor_row_to_top();
         self.scroll_to_cursor();
+        self.jumped_from(was);
         if f.wrapped {
             Outcome::Wrapped
         } else {

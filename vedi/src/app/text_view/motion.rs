@@ -1,9 +1,11 @@
 //! Where the cursor and the view go: rows, columns, words, inputs, the
 //! selection and the scrolls that leave the cursor where it is.
 
+use std::mem;
+
 use unicode_width::UnicodeWidthChar;
 
-use crate::app::text_view::{Lead, Paging, Row, Selection, TextView};
+use crate::app::text_view::{Jump, Lead, Paging, Row, Selection, TextView};
 use crate::text::buffer::Pos;
 use crate::view::layout::Mode;
 
@@ -103,7 +105,26 @@ pub enum Motion {
     ScreenBottom,
     PrevInput,
     NextInput,
+    /// To where the last jump left from.
+    Back,
+    /// To the mark set as this letter.
+    Mark(char),
     To(Pos),
+}
+
+impl Motion {
+    /// Whether `''` comes back from it.
+    fn is_jump(self) -> bool {
+        matches!(
+            self,
+            Motion::First
+                | Motion::Last
+                | Motion::PrevInput
+                | Motion::NextInput
+                | Motion::Mark(_)
+                | Motion::To(_)
+        )
+    }
 }
 
 impl TextView {
@@ -127,8 +148,11 @@ impl TextView {
         } else {
             self.drop();
         }
+        let from = m.is_jump().then(|| self.here());
         // Rows a row motion had nowhere to take.
         let mut left = 0;
+        // A place gone back to with the cursor scrolled off keeps it off.
+        let mut to_cursor = true;
         match m {
             Motion::Up => left = self.move_rows(-1),
             Motion::Down => left = self.move_rows(1),
@@ -163,7 +187,16 @@ impl TextView {
             }
             Motion::PrevInput => self.prev_input(),
             Motion::NextInput => self.next_input(),
+            Motion::Back => to_cursor = self.back(),
+            Motion::Mark(c) => {
+                if let Some(&j) = self.marks.get(&c) {
+                    to_cursor = self.restore(j);
+                }
+            }
             Motion::To(p) => self.cur = p,
+        }
+        if let Some(from) = from {
+            self.jumped_from(from);
         }
         // Extending past the last row, by Shift or toggle_selection, takes the
         // rest of the last line; past the first, the start of the first.
@@ -171,6 +204,9 @@ impl TextView {
             self.cur = self.end_pos();
         } else if extending && left < 0 {
             self.cur = Pos::default();
+        }
+        if !to_cursor {
+            return;
         }
         // The end of the text is a place in the file, not in the line:
         // with wrap off the view keeps its side scroll and the cursor
@@ -633,6 +669,120 @@ impl TextView {
         };
     }
 
+    /// Where the cursor and the view are, for `''` or a mark to come
+    /// back to.
+    pub(super) fn here(&mut self) -> Jump {
+        let top = self.top();
+        Jump {
+            spot: self.spot(self.cur.line),
+            col: self.cur.col,
+            top: self.spot(top.line),
+            top_col: top.col,
+            xoff: self.xoff,
+            shown: self.cursor_visible(),
+        }
+    }
+
+    /// The line `j` is on in the text as it is now, kept in its input.
+    fn jump_line(&self, j: &Jump) -> usize {
+        j.spot.kept(&self.buf).min(self.buf.len() - 1)
+    }
+
+    /// Whether `''` has a place to go back to.
+    pub fn jumped(&self) -> bool {
+        self.jumped.is_some()
+    }
+
+    /// Makes `from` the place `''` goes back to, if the cursor left it.
+    pub(super) fn jumped_from(&mut self, from: Jump) {
+        let was = Pos {
+            line: from.spot.line(&self.buf),
+            col: from.col,
+        };
+        if self.cur != was {
+            self.jumped = Some(from);
+        }
+    }
+
+    /// Swaps the cursor and the view with the place the last jump left
+    /// from; whether the cursor was on screen there.
+    fn back(&mut self) -> bool {
+        let Some(j) = self.jumped.take() else {
+            return true;
+        };
+        self.jumped = Some(self.here());
+        self.restore(j)
+    }
+
+    /// Marks the cursor's place, and the view's, as `c`.
+    pub fn put_mark(&mut self, c: char) {
+        let j = self.here();
+        self.marks.insert(c, j);
+    }
+
+    pub fn has_mark(&self, c: char) -> bool {
+        self.marks.contains_key(&c)
+    }
+
+    /// Removes mark `c`; false if there was none.
+    pub fn clear_mark(&mut self, c: char) -> bool {
+        self.marks.remove(&c).is_some()
+    }
+
+    /// Removes every mark and says how many there were.
+    pub fn clear_marks(&mut self) -> usize {
+        mem::take(&mut self.marks).len()
+    }
+
+    /// Removes the marks on the cursor's line and gives their letters.
+    pub fn clear_line_marks(&mut self) -> Vec<char> {
+        let line = self.cur.line;
+        let on: Vec<char> = (self.mark_lines().into_iter())
+            .filter(|&(l, _)| l == line)
+            .map(|(_, c)| c)
+            .collect();
+        for c in &on {
+            self.marks.remove(c);
+        }
+        on
+    }
+
+    /// The marks' lines, as going to them would find them, with their
+    /// letters, ascending.
+    pub fn mark_lines(&self) -> Vec<(usize, char)> {
+        if self.buf.is_empty() {
+            return Vec::new();
+        }
+        let mut lines: Vec<(usize, char)> = (self.marks.iter())
+            .map(|(&c, j)| (self.jump_line(j), c))
+            .collect();
+        lines.sort_unstable();
+        lines
+    }
+
+    /// Puts the cursor and the view where `j` had them; whether the
+    /// cursor was on screen there.
+    fn restore(&mut self, j: Jump) -> bool {
+        self.xoff = j.xoff;
+        if self.buf.is_empty() {
+            self.cur = Pos::default();
+            self.top = Row::sep(0);
+            return j.shown;
+        }
+        let line = self.jump_line(&j);
+        self.cur = self.clamped(Pos { line, col: j.col });
+        let top = Row {
+            line: j.top.kept(&self.buf),
+            col: j.top_col,
+        };
+        if self.geom.scroll_past_end {
+            self.top = self.below_pins(top);
+        } else {
+            self.place_top(top);
+        }
+        j.shown
+    }
+
     /// Scrolls a view-led view by `m`, no further than its ends: a row,
     /// a page, to the ends; Left and Right a step, the line keys to the
     /// sides. A motion to a screen row, an input or a position moves
@@ -667,6 +817,8 @@ impl TextView {
             | Motion::ParagraphDown
             | Motion::PrevInput
             | Motion::NextInput
+            | Motion::Back
+            | Motion::Mark(_)
             | Motion::To(_) => {}
         }
     }

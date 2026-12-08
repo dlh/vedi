@@ -889,6 +889,31 @@ fn theme_styles_scrollbar_match() {
     );
 }
 
+/// A mark's pointer on the scrollbar takes scrollbar_mark's color over
+/// a search's dot on its row, as scrollbar_match's takes the thumb.
+#[test]
+fn theme_styles_scrollbar_mark() {
+    let text = "x\n2\n3\n4\n5\n6\n7\n8\nx\n10\n";
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "m a G k m b / x Enter g");
+    let m = t[Element::ScrollbarMark];
+    assert_eq!(style(&a, 19, 0), m, "thumb");
+    assert_eq!(style(&a, 19, 2), m, "track");
+    let mut opts = options();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "m a G k m b / x Enter g");
+    let cyan = Color::Palette(14);
+    assert_eq!(style(&a, 19, 0), Style::default().bg(cyan).reverse());
+    assert_eq!(
+        style(&a, 19, 2),
+        Style::default().fg(cyan).bg(Color::Palette(8))
+    );
+}
+
 /// The rule under pinned lines takes the separators' style.
 #[test]
 fn theme_styles_pin_rule() {

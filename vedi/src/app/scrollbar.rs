@@ -1,7 +1,7 @@
 //! The scrollbar: a column right of the text, kept from it, with a
 //! thumb where the view is in the text while it does not fit, a mark
-//! where each input after the first begins, and a dot where the search
-//! matches. Button 1 on the track jumps there; on the thumb, or after
+//! where each input after the first begins, a dot where the search
+//! matches and its letter where m marked. Button 1 on the track jumps there; on the thumb, or after
 //! the jump, dragging moves the view as far as the pointer moved.
 
 use crate::app::views::Role;
@@ -131,7 +131,8 @@ impl<T: Terminal> App<T> {
     /// first marks the row its first line falls on, the track spanning
     /// the lines evenly, and a row holding a highlighted match a dot,
     /// on the thumb too, or its input mark the dot's color; the & list,
-    /// all matches, has none. It takes the wrap_width bar's column, when
+    /// all matches, has none. A row holding a line m marked shows the
+    /// mark's letter instead, the first line's, in the text alone. It takes the wrap_width bar's column, when
     /// there is one, rather than keep to the screen's edge, apart from
     /// the text by the screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
@@ -166,6 +167,10 @@ impl<T: Terminal> App<T> {
         } else {
             theme[Element::ScrollbarThumb]
         };
+        let marked = match role {
+            Role::Text => v.mark_lines(),
+            Role::List | Role::Help => Vec::new(),
+        };
         let found = match role {
             Role::List => None,
             Role::Text | Role::Help => v.match_lines(),
@@ -185,14 +190,20 @@ impl<T: Terminal> App<T> {
                 theme[Element::ScrollbarTrack]
             };
             let found = found.is_some_and(|f| holds(f, lo));
-            if found {
+            let i = marked.partition_point(|&(l, _)| l < lo);
+            let letter = marked.get(i).filter(|&&(l, _)| l < hi).map(|&(_, c)| c);
+            if letter.is_some() {
+                st = mark(theme[Element::ScrollbarMark], st);
+            } else if found {
                 st = mark(theme[Element::ScrollbarMatch], st);
             }
             // Line 0 starts the text, which the track's top shows.
-            let s = match (holds(buf.parts(), lo.max(1)), found) {
-                (true, _) => "━",
-                (false, true) => "•",
-                (false, false) => " ",
+            let mut c = [0; 4];
+            let s = match (letter, holds(buf.parts(), lo.max(1)), found) {
+                (Some(l), ..) => &*l.encode_utf8(&mut c),
+                (None, true, _) => "━",
+                (None, false, true) => "•",
+                (None, false, false) => " ",
             };
             g.put(x, y, s, st, None);
         }

@@ -1,0 +1,72 @@
+A mark set with the cursor scrolled off screen gives back that view,
+the cursor still off it; '' does the same. A cursor on screen when
+marked stays on screen however the view changed size. With
+scroll_past_end, a view scrolled past the last screenful comes back as
+it was.
+
+-- size --
+20x4
+-- config --
+status_line no
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+PgDn m a G ' a
+-- screen --
+line 5
+line 6
+line 7
+line 8
+-- cursor --
+hidden
+-- keys --
+' '
+-- screen --
+line 7
+line 8
+line 9
+line 10
+-- keys --
+' '
+-- screen --
+line 5
+line 6
+line 7
+line 8
+-- cursor --
+hidden
+-- keys --
+G m b g
+-- resize --
+20x2
+-- keys --
+' b
+-- screen --
+line 9
+line 10
+-- cursor --
+1 7
+-- resize --
+20x4
+-- keys --
+: "scroll_past_end yes" Enter g
+-- mouse --
+wheel down 9
+-- keys --
+m c g ' c
+-- screen --
+line 10
+~
+~
+~
+-- cursor --
+hidden

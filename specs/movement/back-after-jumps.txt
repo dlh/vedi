@@ -1,0 +1,89 @@
+'' comes back from a hint, :N, F, a search, n and a filter's Enter. A
+search the prompt cancelled was no jump: '' goes back from the one
+before it.
+
+-- size --
+20x3
+-- config --
+status_line no
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+s 3
+-- cursor --
+2 0
+-- keys --
+' '
+-- cursor --
+0 0
+-- keys --
+: "5" Enter
+-- screen --
+line 3
+line 4
+line 5
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+-- cursor --
+0 0
+-- keys --
+F
+-- cursor --
+2 7
+-- keys --
+' '
+-- cursor --
+0 0
+-- keys --
+/ "6" Enter
+-- screen --
+line {{6}}
+line 7
+line 8
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+-- keys --
+n
+-- cursor --
+0 5
+-- keys --
+' '
+-- cursor --
+0 0
+-- keys --
+/ "9" Esc ' '
+-- screen --
+line {{6}}
+line 7
+line 8
+-- cursor --
+0 5
+-- keys --
+& Ctrl+u "7" Enter Enter
+-- screen --
+line 6
+line {{7}}
+line 8
+-- cursor --
+1 5
+-- keys --
+' '
+-- cursor --
+0 5

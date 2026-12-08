@@ -9,6 +9,8 @@ mod rows;
 mod search;
 mod selection;
 
+use std::collections::BTreeMap;
+
 use crate::app::{StartLine, StartScreen};
 use crate::input::setting::Side;
 use crate::text::buffer::{Buffer, Pos, Progress};
@@ -159,6 +161,10 @@ pub struct TextView {
     /// emptied; where the anchor was in its own.
     held: Option<Held<(Pos, Row)>>,
     held_anchor: Option<Held<Pos>>,
+    /// Where the last jump left from.
+    jumped: Option<Jump>,
+    /// The places marked, by letter.
+    marks: BTreeMap<char, Jump>,
     laid: LaidCache,
     /// The pinned lines, laid out for what they were laid out for.
     pins_cache: Option<(PinsKey, Pins)>,
@@ -189,6 +195,8 @@ impl TextView {
             edition: 0,
             held: None,
             held_anchor: None,
+            jumped: None,
+            marks: BTreeMap::new(),
             laid: LaidCache::new(geom.layout()),
             pins_cache: None,
             scratch: Vec::new(),
@@ -563,11 +571,13 @@ impl TextView {
 
     /// Follows as +G does, until the next key.
     pub fn follow(&mut self) {
+        let from = self.here();
         self.deselect();
         self.start.follow = true;
         self.appended();
         // appended scrolls only to a cursor it moved or one in view.
         self.scroll_to_cursor();
+        self.jumped_from(from);
     }
 
     /// Whether new lines move the cursor: +G or F, until a key.
@@ -850,7 +860,7 @@ impl TextView {
             ));
         }
         if let (Some(a), Some(spot)) = (&mut self.anchor, place.anchor) {
-            a.line = within(buf, spot.part, spot.line(buf));
+            a.line = spot.kept(buf);
             *a = clamp(*a, scratch);
         }
         self.laid.clear();
@@ -957,6 +967,22 @@ struct Held<T> {
     was: T,
 }
 
+/// Where the cursor and the view were, each line kept in its input: a
+/// reload of an input above it moves its lines.
+#[derive(Copy, Clone, Debug)]
+struct Jump {
+    /// The cursor's line, and its column.
+    spot: Spot,
+    col: usize,
+    /// The top row's line, and its column; none for a separator.
+    top: Spot,
+    top_col: Option<usize>,
+    xoff: usize,
+    /// The cursor was on screen: going back keeps it there, as the view
+    /// may have changed size since.
+    shown: bool,
+}
+
 /// A line, as one of its input's.
 #[derive(Copy, Clone, Debug)]
 struct Spot {
@@ -967,6 +993,11 @@ struct Spot {
 impl Spot {
     fn line(self, buf: &Buffer) -> usize {
         buf.parts().get(self.part).copied().unwrap_or(0) + self.off
+    }
+
+    /// The line now, kept in its input; see `within`.
+    fn kept(self, buf: &Buffer) -> usize {
+        within(buf, self.part, self.line(buf))
     }
 }
 

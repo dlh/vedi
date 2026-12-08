@@ -33,6 +33,8 @@ pub(super) enum Args {
     Map,
     /// An element, then a style: color.
     Color,
+    /// Mark letters, or none for all: mark_clear.
+    Marks,
 }
 
 /// What the : prompt runs itself; the config verbs follow.
@@ -43,6 +45,7 @@ const BUILTINS: &[(&str, Args)] = &[
     ("reload", Args::None),
     ("quit", Args::None),
     ("write", Args::Write),
+    ("mark_clear", Args::Marks),
 ];
 
 /// What the : prompt takes.
@@ -89,7 +92,8 @@ impl<T: Terminal> App<T> {
     /// clamped to the input, or with % that far through it; cycle
     /// steps a setting; help, reload and quit do what their keys do;
     /// write saves the input to the file named by the rest of the line,
-    /// after a form flag when there is one; a config verb sets what it
+    /// after a form flag when there is one; mark_clear clears the marks
+    /// named, or all; a config verb sets what it
     /// would in a file, for the rest of the run. Nothing typed does
     /// nothing.
     fn command(&mut self, line: &str) -> Result<Flow, String> {
@@ -121,6 +125,7 @@ impl<T: Terminal> App<T> {
                 }
                 return self.write(name, verb == "write!", form);
             }
+            (Some(Args::Marks), letters) => return self.mark_clear(letters),
             (Some(Args::Setting(_) | Args::Map | Args::Color), _) => self.set(line)?,
             (None, _) => return Err(format!("unknown command {verb:?}")),
         }

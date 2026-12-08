@@ -1,0 +1,58 @@
+A mark whose file shrank below the cursor gives the cursor the file's
+last line, and the view its own top: a cursor off screen when marked
+stays off it.
+
+-- size --
+20x4
+-- config --
+status_line no
+-- args --
+f.txt
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+-- keys --
+G PgUp PgUp m a
+-- reload --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+-- keys --
+' a
+-- screen --
+line 9
+line 10
+line 11
+line 12
+-- cursor --
+hidden

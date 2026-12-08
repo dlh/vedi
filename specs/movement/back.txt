@@ -1,0 +1,57 @@
+'' goes back to where the cursor was before the last jump, with the
+view as it was then. A jump is g, G and the other keys to the ends, [
+and ], F, :N, a search, n and N, a hint, a filter's Enter and ' to a
+mark; other motions are not. Again, it returns: '' is a jump too. With
+no jump yet, it says so.
+
+-- size --
+60x4
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/10  wrap  [no previous position]        h help
+-- keys --
+Down G
+-- screen --
+line 8
+line 9
+line 10
+<stdin>  line 10/10  wrap                             h help
+-- cursor --
+2 7
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 2/10  wrap                              h help
+-- cursor --
+1 0
+-- keys --
+k ' '
+-- screen --
+line 8
+line 9
+line 10
+<stdin>  line 10/10  wrap                             h help
+-- cursor --
+2 7
+-- keys --
+' '
+-- cursor --
+0 0
