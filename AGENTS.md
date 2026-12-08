@@ -21,6 +21,8 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   `.Dd` date; tests check it names each and that `mandoc -T lint` passes.
 - `CHANGELOG.md` is built from commit subjects by `make changelog` at release
   time; a feature commit never edits it.
+- A commit that changes what the gifs or theme screenshots in `docs/media/`
+  show re-records them with `make -B media`.
 - `make test` must pass before every commit.
 - `docs/development.md` says how to check, commit and release.
 - When updating the benchmarks in `docs/comparison.md`, its vedi version is the
