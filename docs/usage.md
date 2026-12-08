@@ -24,6 +24,9 @@ scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
 their [other keys](keys.md#moving). Scrolling down stops with the last line at
 the bottom; `scroll_past_end yes` lets it go on.
 
+A scrollbar sits right of the text: click it to jump, or drag its thumb.
+`scrollbar no` removes it.
+
 With the cursor off screen:
 
 | To | Use |
@@ -168,6 +171,7 @@ The status line starts with the input's name: the file, or `<stdin>`.
 - A row above each file names it. `file_separators no`, or
   `--no-file-separators`, leaves those rows out.
 - `[` and `]` go to the previous and next file.
+- The scrollbar marks where each file begins.
 - A directory among the files is skipped; the status line says so.
 
 ### Titles

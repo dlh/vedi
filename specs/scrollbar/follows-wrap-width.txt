@@ -1,0 +1,55 @@
+With wrap_width the scrollbar takes its bar's column, line numbers on
+the right following it, rather than keep to the screen's edge. A press
+on it there scrolls as at the edge. Once the text fits, the wrap_width
+bar is back; without it, as in nowrap, the scrollbar is at the edge.
+
+-- size --
+20x4
+-- config --
+scrollbar yes
+line_numbers yes
+line_numbers_side right
+wrap_width 10
+status_line no
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+-- screen --
+line 1    [ ] 1
+line 2    [ ] 2
+line 3      3
+line 4      4
+-- mouse --
+click 3 10
+-- screen --
+line 5      5
+line 6      6
+line 7    [ ] 7
+line 8    [ ] 8
+-- keys --
+w
+-- screen --
+line 5            5
+line 6            6
+line 7            7[ ]
+line 8            8[ ]
+-- keys --
+w g
+-- resize --
+20x9
+-- screen --
+line 1    │ 1
+line 2    │ 2
+line 3    │ 3
+line 4    │ 4
+line 5    │ 5
+line 6    │ 6
+line 7    │ 7
+line 8    │ 8
+~         │

@@ -1,0 +1,36 @@
+The scrollbar marks with ━ the row each input after the first starts
+on, the track spanning the lines evenly. A line that sets a window
+title is not marked; b3 here starts with a raw OSC 2 sequence,
+ESC ] 2 ; t BEL.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- config --
+scrollbar yes
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+]2;tb3
+b4
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━[ ]
+a1                         [ ]
+a2                         ━
+a3
+a.txt 1/2  line 1/4  wrap
+-- keys --
+G
+-- screen --
+b1
+b2
+b3                         [━]
+b4                         [ ]
+b.txt 2/2  line 4/4  wrap

@@ -1,6 +1,7 @@
 //! Button 1 places the cursor and drags the selection, with Shift
-//! extends it, the cell under the pointer held either way; the wheel
-//! scrolls, sideways too, the bindings as well.
+//! extends it, the cell under the pointer held either way, unless it is
+//! on the scrollbar; the wheel scrolls, sideways too, the bindings as
+//! well.
 
 use std::time::{Duration, Instant};
 
@@ -42,6 +43,8 @@ enum Button {
     Held,
     /// Down on the text: motion selects.
     Dragging(Anchor),
+    /// Down on the scrollbar: motion scrolls.
+    Bar,
 }
 
 /// What a drag selects from.
@@ -94,7 +97,7 @@ impl State {
                 self.button = Button::Held;
                 Down::Press
             }
-            Button::Held => Down::Held,
+            Button::Held | Button::Bar => Down::Held,
             Button::Dragging(_) => Down::Drag,
         }
     }
@@ -126,6 +129,23 @@ impl State {
     pub fn release(&mut self) {
         self.button = Button::Up;
         self.ticking = None;
+    }
+
+    /// Button 1 went down on the scrollbar, which it holds until the
+    /// release; false when it was already down.
+    pub fn grab_bar(&mut self) -> bool {
+        if self.button != Button::Up {
+            return false;
+        }
+        self.button = Button::Bar;
+        self.ticking = None;
+        true
+    }
+
+    /// Whether button 1 holds the scrollbar.
+    #[inline]
+    pub fn on_bar(&self) -> bool {
+        self.button == Button::Bar
     }
 
     /// The press selected a word or a line: the drag extends that
@@ -208,6 +228,17 @@ impl<T: Terminal> App<T> {
     /// that went to help or the status line leaves an older selection
     /// be.
     pub(super) fn handle_mouse(&mut self, m: Mouse) -> Flow {
+        // The scrollbar takes button 1 whatever has the keys.
+        let taken = match m.kind {
+            MouseKind::Press | MouseKind::Drag => {
+                self.scrollbar_mouse(m.kind == MouseKind::Press, m.x, m.y)
+            }
+            MouseKind::Release => self.scrollbar_release(),
+            MouseKind::Wheel { .. } => false,
+        };
+        if taken {
+            return Flow::Continue;
+        }
         if self.focus != Focus::Viewing {
             self.mouse.release();
             if !matches!(m.kind, MouseKind::Wheel { .. }) {

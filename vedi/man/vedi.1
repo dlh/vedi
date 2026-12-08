@@ -1,4 +1,4 @@
-.Dd December 7, 2026
+.Dd December 8, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -126,6 +126,9 @@ Default: on.
 .It Fl \-scroll\-past\-end , Fl \-no\-scroll\-past\-end
 Let a scroll down take the last line up the screen.
 Default: off.
+.It Fl \-scrollbar , Fl \-no\-scrollbar
+Show a scrollbar right of the text.
+Default: on.
 .It Fl \-status\-line , Fl \-no\-status\-line
 Draw the status line; off, only for a prompt or a message.
 Default: on.
@@ -331,9 +334,9 @@ percent through the file.
 Step a setting to its next value, wrapping to the first.
 Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
-.Cm end_markers , Cm scroll_past_end , Cm auto_reload , Cm status_line ,
-.Cm view_style , Cm copy_on_select , Cm hint_order , Cm line_numbers ,
-.Cm line_numbers_side
+.Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
+.Cm status_line , Cm view_style , Cm copy_on_select , Cm hint_order ,
+.Cm line_numbers , Cm line_numbers_side
 or
 .Cm open_cmd .
 .Pp
@@ -390,10 +393,10 @@ A setting is named as its flag, with
 for
 .Ql \- :
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
-.Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm auto_reload ,
-.Cm status_line , Cm view_style , Cm copy_on_select , Cm hint_order ,
-.Cm line_numbers , Cm line_numbers_side , Cm pin , Cm one_page_rows_below ,
-.Cm clipboard_cmd
+.Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
+.Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
+.Cm hint_order , Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm one_page_rows_below , Cm clipboard_cmd
 and
 .Cm open_cmd .
 A glob before an
@@ -419,9 +422,10 @@ is the home directory; a relative name is from this file's directory.
 sets how vedi draws an element:
 .Cm selection , Cm match , Cm current_match , Cm hint , Cm note , Cm error ,
 .Cm status , Cm edge_marker , Cm control , Cm guide , Cm separator ,
-.Cm separator_name , Cm line_number
+.Cm separator_name , Cm line_number , Cm help_key , Cm scrollbar_track ,
+.Cm scrollbar_thumb
 or
-.Cm help_key .
+.Cm scrollbar_thumb_held .
 A style is
 .Oo Ar color Oc Oo Cm on Ar color Oc Op Ar attribute ... ,
 replacing the element's default.

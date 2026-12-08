@@ -706,6 +706,21 @@ impl TextView {
         self.top = top;
     }
 
+    /// Brings the row holding `p` to the top, stopping at the last
+    /// screenful; a view-led view brings `p`'s line. The cursor keeps
+    /// its place, as `scroll` leaves it.
+    pub fn scroll_to(&mut self, p: Pos) {
+        if self.lead == Lead::View {
+            let n = p.line as isize - self.top.line as isize;
+            return self.scroll_within(n);
+        }
+        if self.geom.rows == 0 || self.buf.is_empty() {
+            return;
+        }
+        let top = self.snap(self.with_sep(p));
+        self.place_top(top);
+    }
+
     /// Moves the view `n` columns (negative is left), no further right
     /// than brings the widest row on screen and its newline to the right
     /// edge; already past that, after scrolling down to narrower rows, a

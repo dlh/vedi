@@ -99,6 +99,7 @@ const SECTIONS: &[HelpSection] = {
                     "Toggle the rows naming the inputs",
                 ),
                 bound(&[Cyc("end_markers")], "Toggle the end markers"),
+                bound(&[Cyc("scrollbar")], "Toggle the scrollbar"),
                 bound(&[Cyc("line_numbers")], "Toggle the line numbers"),
                 bound(
                     &[Cyc("line_numbers_side")],

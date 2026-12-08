@@ -57,6 +57,7 @@ from this file's directory.
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
 | `scroll_past_end` | `no`, `yes` | `no` | Let a scroll down take the last line up the screen, not stop with it at the bottom. | `--[no-]scroll-past-end` |
+| `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
@@ -241,6 +242,9 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 | `separator_name` | `bold` | The input's name on that row. |
 | `line_number` | `dim` | The numbers of `line_numbers`. |
 | `help_key` | `green` | The keys on the help screen. |
+| `scrollbar_track` | `on bright_black` | The scrollbar's track. |
+| `scrollbar_thumb` | `reverse` | The scrollbar's thumb. |
+| `scrollbar_thumb_held` | `bright_white on blue` | The thumb while the mouse holds it. |
 
 ### Styles
 

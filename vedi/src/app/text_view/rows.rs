@@ -196,7 +196,17 @@ impl LaidCache {
 }
 
 impl TextView {
-    pub(super) fn line_len(&mut self, i: usize) -> usize {
+    /// How far into the text `p` is, in lines: its line, and the share
+    /// of the line's chars before it.
+    pub fn lines_to(&mut self, p: Pos) -> f64 {
+        if p.col == 0 {
+            return p.line as f64;
+        }
+        let n = self.line_len(p.line).max(1);
+        p.line as f64 + p.col.min(n) as f64 / n as f64
+    }
+
+    pub fn line_len(&mut self, i: usize) -> usize {
         self.buf.text(i, &mut self.scratch);
         self.scratch.len()
     }

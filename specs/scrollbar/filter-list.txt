@@ -1,0 +1,29 @@
+The & prompt's list has a scrollbar while it scrolls, and a press on
+the bar scrolls the list with the prompt still open.
+
+-- size --
+20x4
+-- input --
+a1
+a2
+a3
+a4
+a5
+a6
+a7
+-- args --
+--scrollbar
+-- keys --
+& "a" PgDn
+-- screen --
+{a}2                 [ ]
+{a}3                 [ ]
+{{a}}[4]
+&a               7/7
+-- mouse --
+click 2 19
+-- screen --
+{a}5
+{a}6                 [ ]
+{a}7                 [ ]
+&a               7/7

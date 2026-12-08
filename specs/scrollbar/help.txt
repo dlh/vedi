@@ -1,0 +1,27 @@
+Help has a scrollbar too. Dragging its thumb scrolls the bindings, and
+help stays up.
+
+-- size --
+40x4
+-- config --
+scrollbar yes
+-- input --
+abc
+-- keys --
+h
+-- mouse --
+wheel down
+-- screen --
+                                       [ ]
+  h                                    [ ]
+  q
+help  motion scrolls, / searches, any ot
+-- mouse --
+press 1 39
+move 0 39
+release 0 39
+-- screen --
+                            SUMMARY OF [ ]
+                                       [ ]
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F i
+help  motion scrolls, / searches, any ot

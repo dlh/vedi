@@ -5,6 +5,7 @@ use crate::app::text_view::{Selection, Shown, TextRow};
 use crate::app::views::Role;
 use crate::app::{App, Focus, Kind, STDIN};
 use crate::text::ansi::{Link, Run, ViewStyle};
+use crate::text::buffer::Pos;
 use crate::view::layout::{self, Layout, Mode};
 use crate::view::screen::{Grid, Region, Terminal};
 use crate::view::style::{Color, Element, Style};
@@ -29,8 +30,10 @@ impl<T: Terminal> App<T> {
         }
         let mut cur = None;
         if !self.views.shown.start_pending() {
-            cur = self.draw_text(&mut g);
+            let end;
+            (cur, end) = self.draw_text(&mut g);
             self.draw_hints(&mut g);
+            self.draw_scrollbar(&mut g, end);
         }
         // A prompt has the cursor.
         if !self.views.shown.cursor_shown() || self.focus != Focus::Viewing {
@@ -51,11 +54,12 @@ impl<T: Terminal> App<T> {
         self.pending = false;
     }
 
-    /// Draws the visible rows and returns the cursor's cell, if shown.
-    /// A row below the text starts with a ~, as in less, unless end_markers
-    /// is off. Every row carries the wrap_width bar when there is one,
-    /// and a line's first row its number when they are on.
-    fn draw_text(&mut self, g: &mut Grid) -> Option<(usize, usize)> {
+    /// Draws the visible rows and returns the cursor's cell, if shown,
+    /// and the place after the last text row drawn, if any. A row below
+    /// the text starts with a ~, as in less, unless end_markers is off.
+    /// Every row carries the wrap_width bar when there is one, and a
+    /// line's first row its number when they are on.
+    fn draw_text(&mut self, g: &mut Grid) -> (Option<(usize, usize)>, Option<Pos>) {
         let rows = self.views.shown.rows();
         let geom = self.views.shown.geometry();
         let area = geom.text_area();
@@ -63,6 +67,7 @@ impl<T: Terminal> App<T> {
         let guide_st = self.settings.theme[Element::Guide];
         let mut shown = self.views.shown.shown_rows();
         let mut cur = None;
+        let mut end = None;
         let mut y = 0;
         let mut matches = Vec::new();
         let mut match_line = None;
@@ -89,6 +94,15 @@ impl<T: Terminal> App<T> {
                     if r.segment().start == 0 {
                         self.draw_number(g, y, r.line);
                     }
+                    let col = r.segment().end;
+                    end = Some(if col + 1 >= r.ln.cells().len() {
+                        Pos {
+                            line: r.line + 1,
+                            col: 0,
+                        }
+                    } else {
+                        Pos { line: r.line, col }
+                    });
                     x
                 }
             };
@@ -108,7 +122,7 @@ impl<T: Terminal> App<T> {
                 g.put(x, y, "│", guide_st, None);
             }
         }
-        cur
+        (cur, end)
     }
 
     /// Draws text row `r` on screen row `y`, with `matches` the line's

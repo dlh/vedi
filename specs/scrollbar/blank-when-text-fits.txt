@@ -1,0 +1,14 @@
+Text that fits shows no scrollbar, but its column stays kept: the text
+wraps before it.
+
+-- size --
+20x3
+-- config --
+scrollbar yes
+status_line no
+-- input --
+abcdefghijklmnopqrst
+-- screen --
+abcdefghijklmnopqrs
+t
+~

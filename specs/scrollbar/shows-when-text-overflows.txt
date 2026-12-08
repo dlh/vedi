@@ -1,0 +1,55 @@
+With scrollbar on, the screen's last column is the scrollbar's, kept
+from the text. While the text does not fit, from the first screen on,
+it holds a thumb two rows at least that spans the share of the text on
+screen, reaching the bottom once the last line is on it.
+
+-- size --
+40x6
+-- config --
+scrollbar yes
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+-- screen --
+line 1                                 [ ]
+line 2                                 [ ]
+line 3
+line 4
+line 5
+<stdin>  line 1/20  wrap          h help
+-- keys --
+PgDn
+-- screen --
+line 6
+line 7                                 [ ]
+line 8                                 [ ]
+line 9
+line 10
+<stdin>  line 6/20  wrap          h help
+-- keys --
+G
+-- screen --
+line 16
+line 17
+line 18
+line 19                                [ ]
+line 20                                [ ]
+<stdin>  line 20/20  wrap         h help

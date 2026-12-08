@@ -1,0 +1,31 @@
+On a track of two rows the thumb is one, so it has a row to travel:
+dragging it down reaches the end.
+
+-- size --
+20x2
+-- config --
+scrollbar yes
+status_line no
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- mouse --
+wheel down
+-- screen --
+line 4             [ ]
+line 5
+-- mouse --
+press 0 19
+move 1 19
+release 1 19
+-- screen --
+line 9
+line 10            [ ]

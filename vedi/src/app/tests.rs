@@ -46,10 +46,15 @@ impl Copier for Slow {
     }
 }
 
+/// Options for a test: the defaults, but for the scrollbar's column,
+/// which would narrow every screen. Its own tests turn it on.
 fn options() -> Options {
     Options {
         names: vec![STDIN.to_string()],
-        settings: Settings::default(),
+        settings: Settings {
+            scrollbar: false,
+            ..Settings::default()
+        },
         start_line: None,
         follow: false,
         screen: None,
@@ -741,13 +746,9 @@ fn numbered_theme() -> Theme {
 }
 
 fn themed() -> Options {
-    Options {
-        settings: Settings {
-            theme: numbered_theme(),
-            ..Settings::default()
-        },
-        ..options()
-    }
+    let mut opts = options();
+    opts.settings.theme = numbered_theme();
+    opts
 }
 
 /// Each element is drawn in the theme's style for it.
@@ -840,6 +841,26 @@ fn theme_styles_separators() {
     a.draw();
     assert_eq!(style(&a, 0, 0), t[Element::Separator]);
     assert_eq!(style(&a, 3, 0), t[Element::SeparatorName]);
+}
+
+/// The scrollbar's thumb and track take their own styles; the thumb
+/// held takes its held style.
+#[test]
+fn theme_styles_scrollbar() {
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", opts);
+    press(&mut a, "PgDn");
+    assert_eq!(row(&a, 0), "4");
+    for y in [0, 1] {
+        assert_eq!(style(&a, 19, y), t[Element::ScrollbarThumb], "row {y}");
+    }
+    assert_eq!(style(&a, 19, 2), t[Element::ScrollbarTrack]);
+    mouse(&mut a, MouseKind::Press, 19, 0);
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarThumbHeld]);
+    mouse(&mut a, MouseKind::Release, 19, 0);
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarThumb]);
 }
 
 /// The rule under pinned lines takes the separators' style.

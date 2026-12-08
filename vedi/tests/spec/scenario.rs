@@ -139,7 +139,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         h: 6,
         args: Vec::new(),
         env: String::new(),
-        config: Config::default(),
+        config: no_scrollbar(),
         buf: Some(buf),
         ix: Indexer::new(),
         nl: false,
@@ -219,6 +219,13 @@ impl Scenario<'_, '_> {
                 setup(self.started)?;
                 self.config =
                     config::parse("config", &sec.body).map_err(|e| fail(e.to_string()))?;
+                if !sec
+                    .body
+                    .lines()
+                    .any(|l| l.split_whitespace().next() == Some("scrollbar"))
+                {
+                    self.config.settings.scrollbar = false;
+                }
             }
             "input" => {
                 if self.finished {
@@ -792,6 +799,15 @@ impl Copier for Recorder {
         done(Ok(()));
         None
     }
+}
+
+/// The config a scenario starts from: the defaults, but for the
+/// scrollbar, whose column would narrow every screen. Its own
+/// scenarios turn it on.
+fn no_scrollbar() -> Config {
+    let mut c = Config::default();
+    c.settings.scrollbar = false;
+    c
 }
 
 #[cfg(test)]

@@ -66,6 +66,7 @@ _vedi() {
             --file-separators --no-file-separators
             --end-markers --no-end-markers
             --scroll-past-end --no-scroll-past-end
+            --scrollbar --no-scrollbar
             --status-line --no-status-line
             --view-style --hint-order
             --line-numbers --no-line-numbers --line-numbers-side

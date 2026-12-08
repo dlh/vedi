@@ -28,6 +28,8 @@ _arguments -S \
     '(--end-markers --no-end-markers)--no-end-markers[leave the rows below the text blank]' \
     '(--scroll-past-end --no-scroll-past-end)--scroll-past-end[let a scroll down take the last line up the screen]' \
     '(--scroll-past-end --no-scroll-past-end)--no-scroll-past-end[stop a scroll down with the last line at the bottom]' \
+    '(--scrollbar --no-scrollbar)--scrollbar[show a scrollbar right of the text]' \
+    '(--scrollbar --no-scrollbar)--no-scrollbar[show no scrollbar]' \
     '(--status-line --no-status-line)--status-line[draw the status line]' \
     '(--status-line --no-status-line)--no-status-line[draw the status line only for a prompt or a message]' \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \

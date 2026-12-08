@@ -52,7 +52,7 @@ line 2
 ~
 [color takes an element and a style]
 -- keys --
-: "color s" Tab
+: "color se" Tab
 -- screen --
 line 1
 line 2

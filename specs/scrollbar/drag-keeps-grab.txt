@@ -1,0 +1,50 @@
+A press on the scrollbar's thumb scrolls nothing. Dragging then moves
+the view as many track rows as the pointer moves from the press, so
+motion along the row, off the bar or not, moves nothing.
+
+-- size --
+40x6
+-- config --
+scrollbar yes
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+-- mouse --
+wheel down
+press 0 39
+move 0 38
+-- screen --
+line 4
+line 5
+line 6
+line 7
+line 8
+<stdin>  line 4/20  wrap          h help
+-- mouse --
+move 1 38
+release 1 38
+-- screen --
+line 9
+line 10                                [ ]
+line 11                                [ ]
+line 12
+line 13
+<stdin>  line 9/20  wrap          h help
