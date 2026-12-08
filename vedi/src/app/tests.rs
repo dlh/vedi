@@ -863,6 +863,32 @@ fn theme_styles_scrollbar() {
     assert_eq!(style(&a, 19, 0), t[Element::ScrollbarThumb]);
 }
 
+/// A search's dot on the scrollbar takes scrollbar_match's color: as
+/// the glyph's, or as the cell's background on a thumb that reverses
+/// the colors, where it would otherwise color the cell.
+#[test]
+fn theme_styles_scrollbar_match() {
+    let text = "x\n2\n3\n4\n5\n6\n7\n8\nx\n10\n";
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "/ x Enter");
+    let m = t[Element::ScrollbarMatch];
+    assert_eq!(style(&a, 19, 0), m, "thumb");
+    assert_eq!(style(&a, 19, 2), m, "track");
+    let mut opts = options();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "/ x Enter");
+    let yellow = Color::Palette(11);
+    assert_eq!(style(&a, 19, 0), Style::default().bg(yellow).reverse());
+    assert_eq!(
+        style(&a, 19, 2),
+        Style::default().fg(yellow).bg(Color::Palette(8))
+    );
+}
+
 /// The rule under pinned lines takes the separators' style.
 #[test]
 fn theme_styles_pin_rule() {

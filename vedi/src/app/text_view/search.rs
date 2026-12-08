@@ -1,5 +1,7 @@
 //! The search in the text: its pattern, direction and highlight.
 
+use std::rc::Rc;
+
 use crate::app::text_view::{Row, TextView, within};
 use crate::text::buffer::Pos;
 use crate::text::search::{self, Matcher};
@@ -37,11 +39,14 @@ pub struct Origin {
 }
 
 /// The pattern's matches, counted when a search lands.
-#[derive(Copy, Clone, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Count {
     /// Matches up to the cursor: the one landed on, from 1.
     at: usize,
     of: usize,
+    /// The lines holding one, ascending; shared with the `Origin`s
+    /// holding the count.
+    lines: Rc<Vec<usize>>,
     /// Lines counted; those after join as they come.
     scanned: usize,
     /// Where the search landed: n and N step `at` while the cursor is
@@ -61,7 +66,18 @@ impl TextView {
     /// The match the cursor landed on, from 1, and how many there are,
     /// while the highlight is on.
     pub fn count(&self) -> Option<(usize, usize)> {
-        self.count.filter(|_| self.highlight).map(|c| (c.at, c.of))
+        self.count
+            .as_ref()
+            .filter(|_| self.highlight)
+            .map(|c| (c.at, c.of))
+    }
+
+    /// The lines holding a match, ascending, while the highlight is on.
+    pub fn match_lines(&self) -> Option<&[usize]> {
+        self.count
+            .as_ref()
+            .filter(|_| self.highlight)
+            .map(|c| c.lines.as_slice())
     }
 
     pub fn backward(&self) -> bool {
@@ -72,12 +88,14 @@ impl TextView {
     /// n and N step from here.
     pub fn recount(&mut self) {
         let cur = self.cur;
-        let (at, of) = search::position(&self.buf, &self.matcher, cur);
+        let mut lines = Vec::new();
+        let (at, of) = search::position(&self.buf, &self.matcher, cur, &mut lines);
         self.buf.text(cur.line, &mut self.scratch);
         let on_match = self.matcher.find(&self.scratch, cur.col) == Some(cur.col);
         self.count = Some(Count {
             at,
             of,
+            lines: Rc::new(lines),
             scanned: self.buf.len(),
             landed: on_match.then_some(cur),
         });
@@ -89,7 +107,8 @@ impl TextView {
         if let Some(c) = &mut self.count
             && c.scanned < n
         {
-            c.of += search::count(&self.buf, &self.matcher, c.scanned..n);
+            let lines = Rc::make_mut(&mut c.lines);
+            c.of += search::count(&self.buf, &self.matcher, c.scanned..n, lines);
             c.scanned = n;
         }
     }
@@ -106,7 +125,7 @@ impl TextView {
             matcher: self.matcher.clone(),
             backward: self.backward,
             highlight: self.highlight,
-            count: self.count,
+            count: self.count.clone(),
             edition: self.edition,
         }
     }
@@ -131,7 +150,7 @@ impl TextView {
         self.matcher = o.matcher.clone();
         self.backward = o.backward;
         self.highlight = o.highlight;
-        self.count = o.count;
+        self.count = o.count.clone();
         if self.buf.is_empty() {
             self.cur = Pos::default();
             self.anchor = None;
@@ -240,6 +259,7 @@ impl TextView {
             self.count = Some(Count {
                 at: 0,
                 of: 0,
+                lines: Rc::default(),
                 scanned: self.buf.len(),
                 landed: None,
             });
@@ -248,18 +268,14 @@ impl TextView {
         self.cur = f.pos;
         self.drop();
         // Stepping from the match landed on spares a pass over the text.
-        match self.count {
+        match &mut self.count {
             Some(c) if c.landed == Some(from) && c.of > 0 && f.pos != from => {
-                let at = if backward {
+                c.at = if backward {
                     if c.at <= 1 { c.of } else { c.at - 1 }
                 } else {
                     c.at % c.of + 1
                 };
-                self.count = Some(Count {
-                    at,
-                    landed: Some(f.pos),
-                    ..c
-                });
+                c.landed = Some(f.pos);
             }
             Some(c) if c.landed == Some(from) && f.pos == from => {}
             _ => self.recount(),

@@ -142,6 +142,8 @@ pub const SCROLLBAR_THUMB: Style = PLAIN.reverse();
 /// The thumb while button 1 holds it: blue, which no other element
 /// uses as a background.
 pub const SCROLLBAR_THUMB_HELD: Style = PLAIN.fg(Color::Palette(15)).bg(Color::Palette(4));
+/// The scrollbar's dot for a search match: the matches' yellow.
+pub const SCROLLBAR_MATCH: Style = PLAIN.fg(Color::Palette(11));
 /// The status line, but for a prompt's row, which stays plain so the
 /// terminal's cursor shows as it does in the text.
 pub const STATUS: Style = PLAIN.reverse();
@@ -187,6 +189,7 @@ elements![
         "scrollbar_thumb_held",
         SCROLLBAR_THUMB_HELD
     ),
+    (ScrollbarMatch, "scrollbar_match", SCROLLBAR_MATCH),
 ];
 
 impl Element {

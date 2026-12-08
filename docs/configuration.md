@@ -245,6 +245,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 | `scrollbar_track` | `on bright_black` | The scrollbar's track. |
 | `scrollbar_thumb` | `reverse` | The scrollbar's thumb. |
 | `scrollbar_thumb_held` | `bright_white on blue` | The thumb while the mouse holds it. |
+| `scrollbar_match` | `bright_yellow` | The scrollbar's dot for a search match. |
 
 ### Styles
 

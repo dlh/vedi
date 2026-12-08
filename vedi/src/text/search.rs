@@ -348,8 +348,9 @@ pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     }
 }
 
-/// How many matches `lines` hold, each one n would visit.
-pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>) -> usize {
+/// How many matches `lines` hold, each one n would visit; appends to
+/// `out` the lines holding one, ascending.
+pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize>) -> usize {
     let lines = lines.start..lines.end.min(buf.len());
     if lines.is_empty() || m.is_empty() {
         return 0;
@@ -357,27 +358,35 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>) -> usize {
     let mut n = 0;
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, |_, text| {
-            n += m.starts(text).count();
+        w.scan(k, &lines, Dir::Forward, |li, text| {
+            let k = m.starts(text).count();
+            if k > 0 {
+                out.push(li);
+            }
+            n += k;
             None::<()>
         });
     }
     n
 }
 
-/// How many matches start at or before `at`, and how many there are.
-pub fn position(buf: &Buffer, m: &Matcher, at: Pos) -> (usize, usize) {
+/// How many matches start at or before `at`, and how many there are;
+/// appends to `out` the lines holding one, ascending.
+pub fn position(buf: &Buffer, m: &Matcher, at: Pos, out: &mut Vec<usize>) -> (usize, usize) {
     let n = buf.len();
     if at.line >= n {
-        let all = count(buf, m, 0..n);
+        let all = count(buf, m, 0..n, out);
         return (all, all);
     }
-    let before = count(buf, m, 0..at.line);
+    let before = count(buf, m, 0..at.line, out);
     let mut w = Walk::new(buf, m);
     let (upto, on) = m
         .starts(w.line(at.line))
         .fold((0, 0), |(u, o), i| (u + usize::from(i <= at.col), o + 1));
-    let after = count(buf, m, at.line + 1..n);
+    if on > 0 {
+        out.push(at.line);
+    }
+    let after = count(buf, m, at.line + 1..n, out);
     (before + upto, before + on + after)
 }
 
@@ -501,17 +510,18 @@ mod tests {
     }
 
     /// Matches are counted as n visits them, overlapping ones each;
-    /// a position is how many start at or before it.
+    /// a position is how many start at or before it. Each line holding
+    /// one is listed once.
     #[test]
     fn counts() {
         let b = mk(&["foo", "bar foo", "foo", "zzz"]);
         let m = Matcher::new("foo");
-        assert_eq!(count(&b, &m, 0..4), 3);
-        assert_eq!(count(&b, &m, 1..2), 1);
-        assert_eq!(count(&b, &m, 2..99), 1);
-        assert_eq!(count(&b, &m, 4..4), 0);
-        assert_eq!(count(&b, &Matcher::new(""), 0..4), 0);
-        assert_eq!(count(&b, &Matcher::new("zzz"), 0..4), 1);
+        assert_eq!(count(&b, &m, 0..4, &mut Vec::new()), 3);
+        assert_eq!(count(&b, &m, 1..2, &mut Vec::new()), 1);
+        assert_eq!(count(&b, &m, 2..99, &mut Vec::new()), 1);
+        assert_eq!(count(&b, &m, 4..4, &mut Vec::new()), 0);
+        assert_eq!(count(&b, &Matcher::new(""), 0..4, &mut Vec::new()), 0);
+        assert_eq!(count(&b, &Matcher::new("zzz"), 0..4, &mut Vec::new()), 1);
         for (p, want) in [
             (at(0, 0), (1, 3)),
             (at(1, 3), (1, 3)),
@@ -520,15 +530,24 @@ mod tests {
             (at(3, 0), (3, 3)),
             (at(9, 0), (3, 3)),
         ] {
-            assert_eq!(position(&b, &m, p), want, "{p:?}");
+            assert_eq!(position(&b, &m, p, &mut Vec::new()), want, "{p:?}");
         }
-        assert_eq!(position(&b, &Matcher::new("q"), at(0, 0)), (0, 0));
+        assert_eq!(
+            position(&b, &Matcher::new("q"), at(0, 0), &mut Vec::new()),
+            (0, 0)
+        );
+        let mut lines = Vec::new();
+        position(&b, &m, at(1, 4), &mut lines);
+        assert_eq!(lines, [0, 1, 2]);
+        lines.clear();
+        assert_eq!(count(&b, &m, 1..4, &mut lines), 2);
+        assert_eq!(lines, [1, 2]);
         let b = mk(&["banana"]);
         let m = Matcher::new("ana");
-        assert_eq!(count(&b, &m, 0..1), 2);
-        assert_eq!(position(&b, &m, at(0, 0)), (0, 2));
-        assert_eq!(position(&b, &m, at(0, 1)), (1, 2));
-        assert_eq!(position(&b, &m, at(0, 3)), (2, 2));
+        assert_eq!(count(&b, &m, 0..1, &mut Vec::new()), 2);
+        assert_eq!(position(&b, &m, at(0, 0), &mut Vec::new()), (0, 2));
+        assert_eq!(position(&b, &m, at(0, 1), &mut Vec::new()), (1, 2));
+        assert_eq!(position(&b, &m, at(0, 3), &mut Vec::new()), (2, 2));
     }
 
     #[test]

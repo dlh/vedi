@@ -1,0 +1,17 @@
+A search in help marks the scrollbar as one in the text does.
+
+-- size --
+61x6
+-- config --
+scrollbar yes
+-- input --
+abc
+-- keys --
+h / "Cancel" Enter g
+-- screen --
+                            SUMMARY OF VEDI COMMANDS        [ ]
+                                                            [ ]
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+
+  h                                       Show the key bindi•
+help  motion scrolls, / searches, any other key returns

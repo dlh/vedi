@@ -1,13 +1,14 @@
 //! The scrollbar: a column right of the text, kept from it, with a
-//! thumb where the view is in the text while it does not fit, and a
-//! mark where each input after the first begins. Button 1 on the track
-//! jumps there; on the thumb, or after the jump, dragging moves the
-//! view as far as the pointer moved.
+//! thumb where the view is in the text while it does not fit, a mark
+//! where each input after the first begins, and a dot where the search
+//! matches. Button 1 on the track jumps there; on the thumb, or after
+//! the jump, dragging moves the view as far as the pointer moved.
 
+use crate::app::views::Role;
 use crate::app::{App, Focus};
 use crate::text::buffer::Pos;
 use crate::view::screen::{Grid, Terminal};
-use crate::view::style::Element;
+use crate::view::style::{Attrs, Color, Element, Style};
 
 /// The thumb's least height, track allowing: one row reads as a mark.
 const MIN_THUMB: usize = 2;
@@ -109,15 +110,33 @@ pub(super) struct Bar {
     grab: Option<Grab>,
 }
 
+/// `m`'s color as the glyph's on a cell styled `under`: its background
+/// where `under` reverses the colors, so the thumb's mark still shows it.
+fn mark(m: Style, under: Style) -> Style {
+    let st = m.over(under);
+    if under.attrs.contains(Attrs::REVERSE) && m.fg != Color::Default {
+        Style {
+            fg: under.fg,
+            bg: m.fg,
+            ..st
+        }
+    } else {
+        st
+    }
+}
+
 impl<T: Terminal> App<T> {
     /// Draws the bar on the text rows when the text does not fit; `end`
     /// is the place after the last row drawn. Each input after the
     /// first marks the row its first line falls on, the track spanning
-    /// the lines evenly. It takes the wrap_width bar's column, when there
-    /// is one, rather than keep to the screen's edge, apart from the text
-    /// by the screen's width.
+    /// the lines evenly, and a row holding a highlighted match a dot,
+    /// on the thumb too, or its input mark the dot's color; the & list,
+    /// all matches, has none. It takes the wrap_width bar's column, when
+    /// there is one, rather than keep to the screen's edge, apart from
+    /// the text by the screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
         self.bar.drawn = None;
+        let role = self.views.role();
         let v = &mut self.views.shown;
         let rows = v.rows();
         let Some(end) = end else {
@@ -147,21 +166,35 @@ impl<T: Terminal> App<T> {
         } else {
             theme[Element::ScrollbarThumb]
         };
+        let found = match role {
+            Role::List => None,
+            Role::Text | Role::Help => v.match_lines(),
+        };
         let buf = v.buf();
         let total = buf.len();
         for y in 0..rows {
-            let st = if (a..b).contains(&y) {
+            let lo = (y * total).div_ceil(rows);
+            let hi = ((y + 1) * total).div_ceil(rows);
+            let holds = |lines: &[usize], lo: usize| {
+                let i = lines.partition_point(|&l| l < lo);
+                lines.get(i).is_some_and(|&l| l < hi)
+            };
+            let mut st = if (a..b).contains(&y) {
                 thumb
             } else {
                 theme[Element::ScrollbarTrack]
             };
+            let found = found.is_some_and(|f| holds(f, lo));
+            if found {
+                st = mark(theme[Element::ScrollbarMatch], st);
+            }
             // Line 0 starts the text, which the track's top shows.
-            let lo = (y * total).div_ceil(rows).max(1);
-            let hi = ((y + 1) * total).div_ceil(rows);
-            let parts = buf.parts();
-            let i = parts.partition_point(|&s| s < lo);
-            let marked = parts.get(i).is_some_and(|&s| s < hi);
-            g.put(x, y, if marked { "━" } else { " " }, st, None);
+            let s = match (holds(buf.parts(), lo.max(1)), found) {
+                (true, _) => "━",
+                (false, true) => "•",
+                (false, false) => " ",
+            };
+            g.put(x, y, s, st, None);
         }
         self.bar.drawn = Some((span, rows, x));
     }
