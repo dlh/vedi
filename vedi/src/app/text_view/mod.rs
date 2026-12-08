@@ -409,17 +409,7 @@ impl TextView {
         // steps over them.
         let pins = self.pins().filter(|h| r >= h.body);
         let back = self.geom.rows.saturating_sub(1) - pins.map_or(0, |h| h.rows);
-        let mut p = r;
-        for _ in 0..back {
-            let q = match pins {
-                Some(_) => self.top_up(p),
-                None => self.prev_row(p),
-            };
-            if q == p {
-                break;
-            }
-            p = q;
-        }
+        let p = self.back_rows(r, back, pins);
         let mut p = self.below_pins(p);
         let Some(h) = self.pins() else {
             return p;
@@ -437,6 +427,22 @@ impl TextView {
                 break;
             }
             p = self.top_down(p);
+        }
+        p
+    }
+
+    /// Row `p` moved up `n` rows, or to the first; with `pins`, a top
+    /// up that steps over them.
+    fn back_rows(&mut self, mut p: Row, n: usize, pins: Option<Pins>) -> Row {
+        for _ in 0..n {
+            let q = match pins {
+                Some(_) => self.top_up(p),
+                None => self.prev_row(p),
+            };
+            if q == p {
+                break;
+            }
+            p = q;
         }
         p
     }
@@ -635,24 +641,9 @@ impl TextView {
         if rows == 0 || self.geom.cols == 0 || self.buf.is_empty() {
             return true;
         }
-        let top = self.snap_top();
+        let top = self.top();
         let crow = self.snap(Row::text(self.cur));
-        if !self.in_pins(crow) {
-            if crow < top {
-                return false;
-            }
-            let mut bottom = top;
-            for _ in 0..self.body_rows() - 1 {
-                if bottom >= crow {
-                    break;
-                }
-                bottom = self.next_row(bottom);
-            }
-            if bottom < crow {
-                return false;
-            }
-        }
-        self.cursor_on(crow).is_some_and(|c| c.shown)
+        self.shows(top, crow) && self.cursor_on(crow).is_some_and(|c| c.shown)
     }
 
     /// Moves `top` and `xoff` the least that brings the cursor on
@@ -712,24 +703,10 @@ impl TextView {
             return;
         }
         let crow = self.snap(Row::text(self.cur));
-        if self.in_pins(crow) {
-            return;
+        let top = self.top();
+        if !self.shows(top, crow) {
+            self.place_top(crow);
         }
-        let top = self.snap_top();
-        let rows = self.body_rows();
-        if crow >= top {
-            let mut bottom = top;
-            for _ in 0..rows - 1 {
-                if bottom >= crow {
-                    break;
-                }
-                bottom = self.next_row(bottom);
-            }
-            if bottom >= crow {
-                return;
-            }
-        }
-        self.place_top(crow);
     }
 
     /// Puts the cursor's row in the middle of the screen, or as near
@@ -739,22 +716,13 @@ impl TextView {
         if rows == 0 || self.buf.is_empty() {
             return;
         }
-        let mut p = self.snap(Row::text(self.cur));
+        let p = self.snap(Row::text(self.cur));
         if self.in_pins(p) {
             return;
         }
         // Centered below them, the pinned lines and their rule are at the top.
         let pins = self.pins().filter(|h| p >= h.body);
-        for _ in 0..(rows - pins.map_or(0, |h| h.rows + 1)) / 2 {
-            let prev = match pins {
-                Some(_) => self.top_up(p),
-                None => self.prev_row(p),
-            };
-            if prev == p {
-                break;
-            }
-            p = prev;
-        }
+        let p = self.back_rows(p, (rows - pins.map_or(0, |h| h.rows + 1)) / 2, pins);
         self.place_top(p);
     }
 
