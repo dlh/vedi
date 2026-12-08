@@ -44,7 +44,7 @@ shoot() {
     # The path goes in the environment, not the tape, so any character in it
     # is taken as is.
     sed "s|@NAME@|$1|g; s|@TERMINAL@|$term|g" docs/media/themes/theme.tape |
-        VEDI_CONF=$dir/vedi.conf vhs -q -o /dev/null
+        VEDI_CONF=$dir/vedi.conf vhs -q -o "$dir/discard.gif"
 }
 
 main "$@"
