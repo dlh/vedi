@@ -238,16 +238,23 @@ impl<T: Terminal> App<T> {
     }
 
     /// Puts a finished reload in the text's place, decoded as the view
-    /// style has it. After `O`, lines stay pinned only where they read
-    /// the same.
+    /// style has it. Pinned lines keep their input; after `O`, they
+    /// stay pinned only where they read the same.
     pub(super) fn swap_if_done(&mut self) -> Flow {
         let Some((mut buf, names_open_cmd)) = self.input.take_finished() else {
             return Flow::Continue;
         };
         buf.set_literal(self.settings.view_style == ViewStyle::Raw);
-        if names_open_cmd && !self.pins_read_the_same(&buf) {
+        let (old, at) = (self.views.text(), self.settings.pin_line);
+        // A pin past the end waits for its line, wherever it lands.
+        if self.pin_spot.is_none() && at < old.buf().len() {
+            self.pin_spot = Some(old.spot(at));
+        }
+        let pin = self.pin_spot.map_or(at, |s| s.kept(&buf));
+        if names_open_cmd && !self.pins_read_the_same(&buf, pin) {
             self.settings.pin_lines = 0;
         }
+        self.settings.pin_line = pin;
         self.put(buf);
         let b = self.views.text().buf();
         let failed = matches!(b.finished(), Some(Err(_))) || b.read_error().is_some();
@@ -258,16 +265,16 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Whether the pinned lines read the same in `buf`: another
-    /// open_cmd may print them elsewhere, or not at all.
-    fn pins_read_the_same(&self, buf: &Buffer) -> bool {
+    /// Whether the pinned lines read the same in `buf` from line `at`:
+    /// another open_cmd may print them elsewhere, or not at all.
+    fn pins_read_the_same(&self, buf: &Buffer, at: usize) -> bool {
         let old = self.views.text().buf();
         let (a, b) = (&mut Vec::new(), &mut Vec::new());
-        let at = self.settings.pin_line;
-        (at..at + self.settings.pin_lines).all(|i| {
-            old.text(i, a);
-            buf.text(i, b);
-            i < buf.len() && a == b
+        let was = self.settings.pin_line;
+        (0..self.settings.pin_lines).all(|i| {
+            old.text(was + i, a);
+            buf.text(at + i, b);
+            at + i < buf.len() && a == b
         })
     }
 

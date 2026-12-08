@@ -49,7 +49,7 @@ use input::{Applied, Input};
 use marks::Marking;
 use prompt::Prompt;
 use status::Tone;
-use text_view::{Geometry, Motion, Origin, Start, TextView};
+use text_view::{Geometry, Motion, Origin, Spot, Start, TextView};
 use views::{Role, Views};
 
 /// How often the reader's data is drawn, at most.
@@ -107,6 +107,10 @@ pub struct App<T: Terminal> {
     names: Vec<String>,
     keys: Keymap,
     settings: Settings,
+    /// The first pinned line, held in its input since the pin was set:
+    /// a reload that empties the input and one that fills it again
+    /// give the line back.
+    pin_spot: Option<Spot>,
     /// What a handler last said, until the next key.
     status: Option<(Tone, String)>,
     /// The mouse's copy brought `status`.
@@ -167,6 +171,7 @@ impl<T: Terminal> App<T> {
             names: opts.names,
             keys: opts.keys,
             settings: opts.settings,
+            pin_spot: None,
             status: None,
             mouse_said: false,
             focus: Focus::Viewing,
@@ -532,6 +537,7 @@ impl<T: Terminal> App<T> {
             return Flow::Say("no line below to pin over".to_string());
         }
         (self.settings.pin_line, self.settings.pin_lines) = (line, n);
+        self.pin_spot = None;
         Flow::Say(match n {
             0 => "unpinned".to_string(),
             1 => "pinned 1 line".to_string(),

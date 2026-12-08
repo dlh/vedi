@@ -1,0 +1,33 @@
+Pinned lines in a file emptied on disk are back in place when its lines
+are: a save may truncate the file, then write it.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+a3
+-- next-file --
+-- input --
+b1
+b2
+b3
+b4
+b5
+-- keys --
+g Down P G
+-- reload a.txt --
+-- reload a.txt --
+a1
+a2
+a3
+-- screen --
+a2
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b4
+b5
+b.txt 2/2  line 5/5  wrap
+-- cursor --
+3 2

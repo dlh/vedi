@@ -891,7 +891,8 @@ impl TextView {
         }
     }
 
-    fn spot(&self, line: usize) -> Spot {
+    /// Line `line`, held in its input.
+    pub fn spot(&self, line: usize) -> Spot {
         let (part, lines) = self.buf.part(line);
         Spot {
             part,
@@ -985,7 +986,7 @@ struct Jump {
 
 /// A line, as one of its input's.
 #[derive(Copy, Clone, Debug)]
-struct Spot {
+pub struct Spot {
     part: usize,
     off: usize,
 }
@@ -996,7 +997,7 @@ impl Spot {
     }
 
     /// The line now, kept in its input; see `within`.
-    fn kept(self, buf: &Buffer) -> usize {
+    pub fn kept(self, buf: &Buffer) -> usize {
         within(buf, self.part, self.line(buf))
     }
 }

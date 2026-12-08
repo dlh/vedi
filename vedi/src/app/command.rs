@@ -169,6 +169,9 @@ impl<T: Terminal> App<T> {
     /// change asked for during the current one.
     fn apply_settings(&mut self, new: Settings) {
         let old = mem::replace(&mut self.settings, new);
+        if (old.pin_line, old.pin_lines) != (self.settings.pin_line, self.settings.pin_lines) {
+            self.pin_spot = None;
+        }
         self.sync_view();
         if self.settings.view_style != old.view_style {
             let raw = self.settings.view_style == ViewStyle::Raw;
