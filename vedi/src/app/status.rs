@@ -1,6 +1,7 @@
 //! The status line: a message, a read error, or the input's name and
 //! the cursor's line, with the help hint at the right edge.
 
+use crate::app::copy::By;
 use crate::app::draw::runes;
 use crate::app::prompt::Prompt;
 use crate::app::text_view::At;
@@ -20,6 +21,14 @@ use crate::view::style::{Element, Style};
 pub(super) enum Tone {
     Note,
     Error,
+}
+
+/// A message on the status line, and what brought it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) struct Said {
+    pub(super) tone: Tone,
+    pub(super) msg: String,
+    pub(super) by: By,
 }
 
 /// What the status line shows, the first of these that applies.
@@ -50,8 +59,8 @@ impl<T: Terminal> App<T> {
         if self.views.role() == Role::Help && self.status.is_none() {
             return Row::HelpHint;
         }
-        if let Some((tone, s)) = &self.status {
-            return Row::Message(*tone, s);
+        if let Some(s) = &self.status {
+            return Row::Message(s.tone, &s.msg);
         }
         if let Some(e) = self.read_error() {
             return Row::ReadError(e);
@@ -73,7 +82,7 @@ impl<T: Terminal> App<T> {
     /// scroll a cursor on it up, and the text from under the next
     /// click of a double or triple click.
     pub(super) fn status_over_text(&self) -> bool {
-        self.mouse_said
+        self.status.as_ref().is_some_and(|s| s.by == By::Mouse)
             && !self.settings.status_line
             && matches!(self.row(), Row::Message(..))
             && self.views.role() != Role::Help
@@ -83,19 +92,31 @@ impl<T: Terminal> App<T> {
     /// Puts what a handler said on the status line, where it stays
     /// until the next key, and passes the rest of `flow` on.
     pub(super) fn say(&mut self, flow: Flow) -> Flow {
-        let said = match flow {
+        self.say_by(flow, By::Key)
+    }
+
+    /// `say`, for what `by` brought.
+    // Kept out of `handle`, which every event runs: inlined, it grew
+    // `handle` and slowed the wheel.
+    #[inline(never)]
+    pub(super) fn say_by(&mut self, flow: Flow, by: By) -> Flow {
+        let (tone, msg) = match flow {
             Flow::Say(m) => (Tone::Note, m),
             Flow::Fail(m) => (Tone::Error, m),
             flow => return flow,
         };
-        self.status = Some(said);
+        self.status = Some(Said { tone, msg, by });
         Flow::Continue
     }
 
     /// Puts what startup could not do on the status line, until the
     /// first key.
     pub fn warn(&mut self, msg: String) {
-        self.status = Some((Tone::Error, msg));
+        self.status = Some(Said {
+            tone: Tone::Error,
+            msg,
+            by: By::Key,
+        });
     }
 
     /// The reader's error, else the first a line read hit.

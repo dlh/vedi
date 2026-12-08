@@ -48,7 +48,7 @@ use filter::Filter;
 use input::{Applied, Input};
 use marks::Marking;
 use prompt::Prompt;
-use status::Tone;
+use status::Said;
 use text_view::{Geometry, Motion, Origin, Spot, Start, TextView};
 use views::{Role, Views};
 
@@ -112,9 +112,7 @@ pub struct App<T: Terminal> {
     /// give the line back.
     pin_spot: Option<Spot>,
     /// What a handler last said, until the next key.
-    status: Option<(Tone, String)>,
-    /// The mouse's copy brought `status`.
-    mouse_said: bool,
+    status: Option<Said>,
     focus: Focus,
     /// The / and ? prompts' line.
     search: Prompt,
@@ -173,7 +171,6 @@ impl<T: Terminal> App<T> {
             settings: opts.settings,
             pin_spot: None,
             status: None,
-            mouse_said: false,
             focus: Focus::Viewing,
             search: Prompt::default(),
             origin: None,
@@ -453,7 +450,6 @@ impl<T: Terminal> App<T> {
         self.views.shown.end_startup();
         self.views.release();
         self.status = None;
-        self.mouse_said = false;
         self.sync_view();
     }
 

@@ -9,7 +9,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::*;
+use crate::app::copy::By;
 use crate::app::event::{Mouse, MouseKind};
+use crate::app::status::Tone;
 use crate::app::text_view::{Geometry, Motion, Row, Start, TextView};
 use crate::input::config;
 use crate::input::key::Key;
@@ -152,12 +154,20 @@ fn style(a: &App<TestTerminal>, x: usize, y: usize) -> Style {
     a.terminal().cell(x, y).style
 }
 
-fn note(m: &str) -> Option<(Tone, String)> {
-    Some((Tone::Note, m.to_string()))
+fn note(m: &str) -> Option<Said> {
+    said(Tone::Note, m)
 }
 
-fn error(m: &str) -> Option<(Tone, String)> {
-    Some((Tone::Error, m.to_string()))
+fn error(m: &str) -> Option<Said> {
+    said(Tone::Error, m)
+}
+
+fn said(tone: Tone, msg: &str) -> Option<Said> {
+    Some(Said {
+        tone,
+        msg: msg.to_string(),
+        by: By::Key,
+    })
 }
 
 /// Feeds keys by name, redrawing after each, and reports whether the
@@ -1172,6 +1182,30 @@ fn open_cmd_toggle_replaces_pending_reload() {
     assert!(row(&a, 3).ends_with("  open_cmd ''"), "{:?}", row(&a, 3));
     finish_reload(&mut a, &gens, 0, "stale\n");
     assert_eq!(row(&a, 0), "new");
+}
+
+/// With the status line hidden, O's message landing after a mouse
+/// copy's takes its own row: only what the mouse's copy said is drawn
+/// over the text.
+#[test]
+fn open_cmd_status_after_mouse_copy_takes_a_row() {
+    let (open, gens) = opener(0);
+    let mut opts = open_cmd_options(open);
+    opts.settings.status_line = false;
+    let mut a = app(40, 4, "old\n", opts);
+    press(&mut a, "O");
+    mouse(&mut a, MouseKind::Press, 0, 0);
+    mouse(&mut a, MouseKind::Drag, 2, 0);
+    mouse(&mut a, MouseKind::Release, 2, 0);
+    assert_eq!(row(&a, 3), "copied 3 chars                    h help");
+    assert_eq!(
+        a.views.shown.rows(),
+        4,
+        "the copy's message is over the text"
+    );
+    finish_reload(&mut a, &gens, 0, "bat\n");
+    assert_eq!(row(&a, 3), "open_cmd bat a.md                 h help");
+    assert_eq!(a.views.shown.rows(), 3, "the message has its own row");
 }
 
 /// Progress before a draw shares one deadline; the draw clears it, and

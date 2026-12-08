@@ -65,14 +65,14 @@ impl<T: Terminal> App<T> {
             Ok(c) => c,
             Err(flow) => return flow,
         };
-        self.mouse_said = by == By::Mouse;
-        match c.rx.try_recv() {
+        let flow = match c.rx.try_recv() {
             Ok(res) => said(&c, res),
             Err(_) => {
                 self.copying = Some(c);
                 Flow::Say("copying".into())
             }
-        }
+        };
+        self.say_by(flow, by)
     }
 
     /// Sends the selection to the clipboard and waits for the result:
@@ -100,9 +100,7 @@ impl<T: Terminal> App<T> {
             Err(TryRecvError::Disconnected) => Err("no result".into()),
         };
         let c = self.copying.take().expect("checked");
-        // A key since the copy began has cleared it.
-        self.mouse_said = c.by == By::Mouse;
-        said(&c, res)
+        self.say_by(said(&c, res), c.by)
     }
 
     /// A copy's result is still to come.
