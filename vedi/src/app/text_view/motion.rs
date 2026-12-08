@@ -684,7 +684,7 @@ impl TextView {
     }
 
     /// The line `j` is on in the text as it is now, kept in its input.
-    fn jump_line(&self, j: &Jump) -> usize {
+    pub(super) fn jump_line(&self, j: &Jump) -> usize {
         j.spot.kept(&self.buf).min(self.buf.len() - 1)
     }
 

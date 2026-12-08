@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::app::text_view::{Jump, Row, TextView, within};
+use crate::app::text_view::{Jump, Row, Spot, TextView};
 use crate::text::buffer::Pos;
 use crate::text::search::{self, Matcher};
 
@@ -19,17 +19,10 @@ pub enum Outcome {
 /// Where a view was when a search prompt opened: searched from as the
 /// line is typed, and gone back to.
 pub struct Origin {
-    cur: Pos,
-    anchor: Option<Pos>,
-    /// The cursor's input, and the anchor's: a reload keeps each in
-    /// its own.
-    cur_part: usize,
-    anchor_part: Option<usize>,
-    /// The cursor was on screen, so it stays on screen when the screen
-    /// has shrunk since.
-    shown: bool,
-    top: Row,
-    xoff: usize,
+    /// The cursor and the view.
+    at: Jump,
+    /// The anchor's line, kept in its input, and its column.
+    anchor: Option<(Spot, usize)>,
     matcher: Matcher,
     backward: bool,
     highlight: bool,
@@ -116,13 +109,8 @@ impl TextView {
 
     pub fn origin(&mut self) -> Origin {
         Origin {
-            cur: self.cur,
-            anchor: self.anchor,
-            cur_part: self.buf.part_at(self.cur.line),
-            anchor_part: self.anchor.map(|a| self.buf.part_at(a.line)),
-            shown: self.cursor_visible(),
-            top: self.top(),
-            xoff: self.xoff,
+            at: self.here(),
+            anchor: self.anchor.map(|a| (self.spot(a.line), a.col)),
             matcher: self.matcher.clone(),
             backward: self.backward,
             highlight: self.highlight,
@@ -135,9 +123,10 @@ impl TextView {
     /// Has `o` go back to the view as scrolled since, the cursor off
     /// screen or not.
     pub fn keep_scroll(&mut self, o: &mut Origin) {
-        o.top = self.top();
-        o.xoff = self.xoff;
-        o.shown = false;
+        let top = self.top();
+        (o.at.top, o.at.top_col) = (self.spot(top.line), top.col);
+        o.at.xoff = self.xoff;
+        o.at.shown = false;
     }
 
     /// Puts the view back where `o` was. The text may have grown or
@@ -145,10 +134,7 @@ impl TextView {
     /// it, the count caught up or made again, and the top row is
     /// snapped when next read.
     pub fn back_to(&mut self, o: &Origin) {
-        self.cur = o.cur;
-        self.anchor = o.anchor;
-        self.top = o.top;
-        self.xoff = o.xoff;
+        self.xoff = o.at.xoff;
         self.matcher = o.matcher.clone();
         self.backward = o.backward;
         self.highlight = o.highlight;
@@ -157,13 +143,22 @@ impl TextView {
         if self.buf.is_empty() {
             self.cur = Pos::default();
             self.anchor = None;
+            self.top = Row::sep(0);
         } else {
-            self.cur.line = within(&self.buf, o.cur_part, self.cur.line);
-            self.cur = self.clamped(self.cur);
-            if let (Some(mut a), Some(part)) = (self.anchor, o.anchor_part) {
-                a.line = within(&self.buf, part, a.line);
-                self.anchor = Some(self.clamped(a));
-            }
+            let line = self.jump_line(&o.at);
+            self.cur = self.clamped(Pos {
+                line,
+                col: o.at.col,
+            });
+            // Set as it was, not placed: a scroll past the end stays.
+            self.top = Row {
+                line: o.at.top.kept(&self.buf),
+                col: o.at.top_col,
+            };
+            self.anchor = o.anchor.map(|(spot, col)| {
+                let line = spot.kept(&self.buf);
+                self.clamped(Pos { line, col })
+            });
         }
         if self.edition != o.edition {
             if self.count.is_some() {
@@ -172,7 +167,7 @@ impl TextView {
         } else {
             self.extend_count();
         }
-        if o.shown {
+        if o.at.shown {
             self.scroll_to_cursor();
         }
     }

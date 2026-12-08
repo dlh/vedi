@@ -1,0 +1,48 @@
+Esc at the prompt keeps the cursor and the view in their input across
+a reload: a file above them that grew does not move them. A scroll made
+at the prompt keeps its top in its own input, and a file above it that
+shrank does not move it.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- keys --
+G / "x"
+-- reload a.txt --
+a1
+a2
+a3
+-- keys --
+Esc
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b3
+b.txt 2/2  line 3/3  wrap
+-- cursor --
+3 2
+-- keys --
+g / "x"
+-- mouse --
+wheel down 9
+-- reload a.txt --
+a1
+-- keys --
+Esc
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b3
+b.txt 2/2  line 1/3  wrap
+-- cursor --
+hidden
