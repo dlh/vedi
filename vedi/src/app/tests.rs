@@ -581,15 +581,18 @@ fn highlight_keeps_link() {
 
 /// A listed line is drawn in the colors the text shows it in, those it
 /// carries in from an earlier line included, though that line is not
-/// listed.
+/// listed; the pointed one on the selection's background.
 #[test]
 fn list_keeps_carried_colors() {
-    let mut a = app(20, 4, "\x1b[31mred\nstill red\x1b[0m\nplain\n", options());
+    let mut opts = options();
+    let blue = Color::Palette(4);
+    opts.settings.theme[Element::Selection] = Style::default().bg(blue);
+    let mut a = app(20, 4, "\x1b[31mred\nstill red\x1b[0m\nplain\n", opts);
     press(&mut a, "& s t i l l");
     assert_eq!(row(&a, 0), "still red");
     // Past the match, which has its own style.
-    assert_eq!(style(&a, 6, 0).fg, Color::Palette(1));
-    assert!(style(&a, 6, 0).attrs.contains(Attrs::REVERSE), "pointed");
+    let red = Style::default().fg(Color::Palette(1));
+    assert_eq!(style(&a, 6, 0), red.bg(blue), "pointed");
     assert_eq!(row(&a, 3), "&still           1/3");
     press(
         &mut a,
@@ -600,14 +603,17 @@ fn list_keeps_carried_colors() {
 }
 
 /// A line listed as its bytes came may leave a color on; a line listed
-/// apart from it is drawn in its own.
+/// apart from it is drawn in its own. The pointed line, under a
+/// selection with no background, is the selection.
 #[test]
 fn list_resets_after_a_raw_line() {
     let mut a = app(20, 4, "\x1b[31mred a\n\x1b[0mb\nplain a\n", options());
-    press(&mut a, "& a");
+    press(&mut a, "& a Ctrl+n");
     assert_eq!((row(&a, 0), row(&a, 1)), ("red a".into(), "plain a".into()));
     assert_eq!(style(&a, 0, 0).fg, Color::Palette(1));
-    assert_eq!(style(&a, 0, 1).fg, Color::Default);
+    assert_eq!(style(&a, 0, 1), SELECTION, "pointed");
+    press(&mut a, "Ctrl+p");
+    assert_eq!(style(&a, 0, 0), SELECTION, "pointed, though red");
 }
 
 /// A line listed apart from the one before it is decoded, and leaves

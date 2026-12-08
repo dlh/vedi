@@ -7,7 +7,7 @@ use crate::app::{App, Focus, Kind, STDIN};
 use crate::text::ansi::{Link, Run, ViewStyle};
 use crate::view::layout::{self, Layout, Mode};
 use crate::view::screen::{Grid, Region, Terminal};
-use crate::view::style::{Element, Style};
+use crate::view::style::{Color, Element, Style};
 
 impl<T: Terminal> App<T> {
     /// Renders the text from `top`, the selection and search matches in
@@ -16,8 +16,8 @@ impl<T: Terminal> App<T> {
     /// known until then. While help is up the bindings are the text, and
     /// no cursor is shown; nor is one scrolled off the side. An open
     /// prompt has the cursor; at the & prompt the list's pointed line
-    /// is in reverse video instead, once there is a query or the pointer
-    /// has moved.
+    /// is in the selection style instead, once there is a query or the
+    /// pointer has moved.
     pub fn draw(&mut self) {
         self.sync_view();
         let (w, h) = self.screen.size();
@@ -199,7 +199,7 @@ impl<T: Terminal> App<T> {
                 if is_control(line.text[i]) {
                     theme[Element::Control].over(st)
                 } else if pointed {
-                    st.reverse()
+                    pointer(theme[Element::Selection], st)
                 } else {
                     st
                 }
@@ -305,6 +305,21 @@ fn style_at(runs: &[Run], ri: usize, i: usize) -> Style {
     match runs.get(ri) {
         Some(r) if r.start <= i => r.style,
         _ => Style::default(),
+    }
+}
+
+/// The & list's pointed line over the text's style `st`: the text's
+/// colors on the selection's background. A selection without one, as
+/// `reverse`, is drawn as is: the text's colors reversed run by run
+/// would read as stripes.
+fn pointer(sel: Style, st: Style) -> Style {
+    if sel.bg == Color::Default {
+        return sel;
+    }
+    Style {
+        bg: sel.bg,
+        attrs: st.attrs | sel.attrs,
+        ..st
     }
 }
 

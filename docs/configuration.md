@@ -227,7 +227,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 
 | Element | Default | Draws |
 | --- | --- | --- |
-| `selection` | `reverse` | The selection. |
+| `selection` | `reverse` | The selection, and the `&` list's pointed line: its background, with the line's colors, or all of it when it sets no background. |
 | `match` | `black on bright_yellow` | Search matches. |
 | `current_match` | `bright_white on magenta` | The match the cursor is in. |
 | `hint` | `black on bright_cyan bold` | `s`'s labels. |

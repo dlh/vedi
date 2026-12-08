@@ -1,6 +1,6 @@
 & opens a prompt, and as the query is typed the text rows list only
 the lines that match, the query highlighted and the pointed line in
-reverse video; the right of the prompt row counts the lines listed
+the selection style; the right of the prompt row counts the lines listed
 of the text's. Ctrl+n and Ctrl+p move the pointer. Enter keeps the list and
 gives it the keys, and the status line names the query, the pointed
 line of those listed and the text's line it is. Enter there goes to
