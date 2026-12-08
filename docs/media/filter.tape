@@ -26,21 +26,23 @@ Sleep 500ms
 Enter
 Sleep 1.5s
 
-# &: each letter typed narrows the list to the lines that match.
+# &: each letter typed narrows the list to the lines that match; "fn "
+# leaves an outline of the file's functions, and "read" one of them.
 Type "&"
 Sleep 400ms
-Type@200ms "error"
+Type@200ms "fn "
+Sleep 1.5s
+Type@200ms "read"
 Sleep 1.2s
 
-# Enter keeps the list and gives it the keys; 0 goes to the start of
-# the line, j moves down to fn read_error, and Enter goes to it in the
-# file.
+# Enter keeps the list and gives it the keys, Enter again goes to the
+# match in the file, and 0 to the start of its line.
 Enter
-Sleep 600ms
-Type@200ms "0jjjjjjjj"
 Sleep 600ms
 Enter
 Sleep 1.5s
+Type "0"
+Sleep 600ms
 
 # P extends the selection by paragraph from the fn line, and Ctrl+c
 # copies it.
