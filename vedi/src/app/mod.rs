@@ -473,7 +473,7 @@ impl<T: Terminal> App<T> {
             Action::Follow => v.follow(),
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
-            Action::SetMark => v.set_mark(),
+            Action::ToggleSelection => v.toggle_selection(),
             Action::Copy => return self.copy(copy::By::Key),
             Action::CopyAndQuit => {
                 if v.has_selection() {

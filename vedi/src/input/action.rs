@@ -30,7 +30,7 @@ pub enum Action {
     Follow,
     SelectAll,
     ClearSelection,
-    SetMark,
+    ToggleSelection,
     Copy,
     CopyAndQuit,
     Search,
@@ -73,7 +73,7 @@ const NAMES: [(Action, &str); 39] = [
     (Action::Follow, "follow"),
     (Action::SelectAll, "select_all"),
     (Action::ClearSelection, "clear_selection"),
-    (Action::SetMark, "set_mark"),
+    (Action::ToggleSelection, "toggle_selection"),
     (Action::Copy, "copy"),
     (Action::CopyAndQuit, "copy_and_quit"),
     (Action::Search, "search"),
@@ -372,7 +372,7 @@ mod tests {
             assert!(name.parse::<Command>().is_err(), "{name:?} parsed");
         }
         assert_eq!(cmd(Action::CopyAndQuit).to_string(), "copy_and_quit");
-        assert_eq!(cmd(Action::SetMark).to_string(), "set_mark");
+        assert_eq!(cmd(Action::ToggleSelection).to_string(), "toggle_selection");
         assert_eq!(cmd(Action::SelectAll).to_string(), "select_all");
     }
 

@@ -1,9 +1,10 @@
-set_mark starts a selection at the cursor that every motion then
-extends, Shift or not, as v does in vim and Ctrl+Space in emacs.
-set_mark again ends it, the cursor staying, and motions move alone.
+toggle_selection starts a selection at the cursor that every motion
+then extends, Shift or not, as v does in vim and Ctrl+Space in emacs.
+toggle_selection again ends it, the cursor staying, and motions move
+alone.
 
 -- config --
-map v set_mark
+map v toggle_selection
 -- input --
 abc
 def

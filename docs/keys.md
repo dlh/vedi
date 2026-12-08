@@ -111,5 +111,5 @@ Two actions are unbound by default:
 
 | Action | Does |
 |---|---|
-| `set_mark` | Starts a selection that every motion extends, as `v` does in vim. |
+| `toggle_selection` | Starts a selection that every motion extends, as `v` does in vim. |
 | `copy_and_quit` | Copies the selection and quits. With no selection, moves down a line. |

@@ -137,8 +137,8 @@ pub struct TextView {
     cur: Pos,
     /// The selection anchor; `None` when there is no selection.
     anchor: Option<Pos>,
-    /// The mark is set: motions extend the selection.
-    marking: bool,
+    /// toggle_selection is on: motions extend the selection.
+    selecting: bool,
     /// The cursor is not drawn: button 1 is down, and the pointer marks
     /// the selection's end.
     hidden: bool,
@@ -175,7 +175,7 @@ impl TextView {
             lead: Lead::Cursor,
             cur: Pos::default(),
             anchor: None,
-            marking: false,
+            selecting: false,
             hidden: false,
             // The first row: line 0's separator, if it has one.
             top: Row::sep(0),

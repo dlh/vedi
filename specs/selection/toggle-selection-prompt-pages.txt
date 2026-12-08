@@ -1,10 +1,10 @@
-At a prompt, a page scrolls the view and leaves a set_mark selection as
-it was.
+At a prompt, a page scrolls the view and leaves a toggle_selection
+selection as it was.
 
 -- size --
 40x5
 -- config --
-map v set_mark
+map v toggle_selection
 -- input --
 a
 b

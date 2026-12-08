@@ -1,8 +1,8 @@
-Ctrl+Space is a key: the terminal sends NUL for it. Here it sets the
-mark, as in emacs.
+Ctrl+Space is a key: the terminal sends NUL for it. Here it starts a
+selection, as setting the mark does in emacs.
 
 -- config --
-map Ctrl+Space set_mark
+map Ctrl+Space toggle_selection
 -- input --
 abc
 -- keys --

@@ -1,7 +1,7 @@
-A click ends a selection the mark started, as it clears any other.
+A click ends a selection toggle_selection started, as it clears any other.
 
 -- config --
-map v set_mark
+map v toggle_selection
 -- input --
 abc
 def

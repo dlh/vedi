@@ -188,7 +188,7 @@ const SECTIONS: &[HelpSection] = {
                     "Extend by paragraph",
                 ),
                 bound(
-                    &[Act(SetMark)],
+                    &[Act(ToggleSelection)],
                     "Start a selection that motions extend; again, end it",
                 ),
                 bound(&[Act(SelectAll)], "Select all"),

@@ -322,8 +322,9 @@ The [defaults](#defaults) below name every action but these:
 
 - Each movement has a `select_` twin that extends the selection instead of
   clearing it: `left` and `select_left`, `page_down` and `select_page_down`.
-- `set_mark` starts a selection that every motion then extends until `set_mark`
-  again, `clear_selection` or a click ends it: vim's `v`, emacs's `Ctrl+Space`.
+- `toggle_selection` starts a selection that every motion then extends until
+  `toggle_selection` again, `clear_selection` or a click ends it: vim's `v`,
+  emacs's `Ctrl+Space`.
 - `cycle <setting> [value...]` steps a setting, as
   [`:cycle`](commands.md#cycle) does. It is the one action that takes an
   argument.
@@ -436,8 +437,8 @@ map Shift+PgDn select_page_down
 # Extend to the top, middle, bottom row of the screen: select_screen_top,
 # select_screen_middle, select_screen_bottom; unbound by default
 
-# Start a selection that motions extend; again, end it: set_mark, as
-# v in vim or Ctrl+Space in emacs; unbound by default
+# Start a selection that motions extend; again, end it:
+# toggle_selection, as v in vim or Ctrl+Space in emacs; unbound by default
 
 # Extend by word
 map Ctrl+Shift+Left select_word_left
@@ -530,7 +531,7 @@ map B select_word_left
 map { paragraph_up
 map } paragraph_down
 # v starts a selection that motions extend, and ends it
-map v set_mark
+map v toggle_selection
 ```
 
 ## emacs
@@ -551,6 +552,6 @@ map Ctrl+r search_back
 # Alt+w copies; Ctrl+g clears the selection, like Esc
 map Alt+w copy
 map Ctrl+g clear_selection
-# Ctrl+Space sets the mark: motions extend the selection until Ctrl+g
-map Ctrl+Space set_mark
+# Ctrl+Space starts a selection that motions extend until Ctrl+g
+map Ctrl+Space toggle_selection
 ```

@@ -108,7 +108,7 @@ pub enum Motion {
 
 impl TextView {
     /// Moves the cursor by `m` and brings it on screen, extending the
-    /// selection if `extend` or the mark is set, else dropping it. A
+    /// selection if `extend` or toggle_selection is on, else dropping it. A
     /// page that does not extend scrolls the view instead and leaves the
     /// cursor and the selection as they are. A view-led view scrolls
     /// by `m` instead.
@@ -116,7 +116,7 @@ impl TextView {
         if self.lead == Lead::View {
             return self.scroll_by(m);
         }
-        let extending = extend || self.marking;
+        let extending = extend || self.selecting;
         if !extending && self.scroll_page(m) {
             return;
         }
@@ -165,7 +165,7 @@ impl TextView {
             Motion::NextInput => self.next_input(),
             Motion::To(p) => self.cur = p,
         }
-        // Extending past the last row, by Shift or the mark, takes the
+        // Extending past the last row, by Shift or toggle_selection, takes the
         // rest of the last line; past the first, the start of the first.
         if extending && left > 0 {
             self.cur = self.end_pos();
@@ -564,17 +564,17 @@ impl TextView {
         };
     }
 
-    /// Clears the selection, unless the mark is set.
+    /// Clears the selection, unless toggle_selection is on.
     pub(super) fn drop(&mut self) {
-        if !self.marking {
+        if !self.selecting {
             self.anchor = None;
         }
     }
 
-    /// Clears the selection and the mark.
+    /// Clears the selection and ends toggle_selection.
     pub fn deselect(&mut self) {
         self.anchor = None;
-        self.marking = false;
+        self.selecting = false;
     }
 
     pub fn select_all(&mut self) {
@@ -583,7 +583,7 @@ impl TextView {
         self.scroll_to_cursor();
     }
 
-    /// Clears the selection and the mark; with no selection, the
+    /// Clears the selection and ends toggle_selection; with no selection, the
     /// search highlight.
     pub fn clear_selection(&mut self) {
         if self.anchor.is_some() {
@@ -593,12 +593,12 @@ impl TextView {
         }
     }
 
-    /// Sets the mark, so motions extend the selection; again, ends it.
-    pub fn set_mark(&mut self) {
-        if self.marking {
+    /// Starts a selection that motions extend; again, ends it.
+    pub fn toggle_selection(&mut self) {
+        if self.selecting {
             self.deselect();
         } else {
-            self.marking = true;
+            self.selecting = true;
             self.extend();
         }
     }

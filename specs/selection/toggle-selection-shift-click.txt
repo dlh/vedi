@@ -1,8 +1,9 @@
-Shift+click moves the cursor and keeps the mark: the selection runs
-from the mark through the cell, and motions go on extending it.
+Shift+click moves the cursor and keeps a toggle_selection selection:
+it runs from its anchor through the cell, and motions go on extending
+it.
 
 -- config --
-map v set_mark
+map v toggle_selection
 -- input --
 abc
 def

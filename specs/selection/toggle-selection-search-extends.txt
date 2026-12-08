@@ -1,8 +1,8 @@
-With the mark set, a search extends the selection to the match, as
+With toggle_selection on, a search extends the selection to the match, as
 in vim's visual mode; without it a search clears the selection.
 
 -- config --
-map v set_mark
+map v toggle_selection
 -- input --
 foo
 bar foo
