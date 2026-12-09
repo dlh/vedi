@@ -4,7 +4,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 
 | Terminal | See |
 |---|---|
-| kitty | [Shift+click](#shiftclick), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
+| kitty | [Shift+click](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
@@ -37,6 +37,13 @@ mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
       mouse_map shift+left triplepress grabbed
 
   Each removes a kitty default.
+
+## Scrollbar
+
+kitty 0.51 and earlier take clicks on the right part of the screen's last
+column for kitty's own scrollbar, even while vedi has the mouse, so vedi's
+scrollbar at the screen's edge gets only those on its left part. The next kitty
+release fixes it.
 
 ## Cmd keys
 
