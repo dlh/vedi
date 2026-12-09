@@ -28,6 +28,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | g, G, <, >, Alt+<, Alt+>, Ctrl+Home, Ctrl+End, Cmd+Up, Cmd+Down | Start, end of the text |
 | F | End of the text, following new lines |
 | T, M, B | Top, middle, bottom of the shown text |
+| z | Scroll back to the cursor |
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |
 | m | Mark as a letter; Enter, a free one |

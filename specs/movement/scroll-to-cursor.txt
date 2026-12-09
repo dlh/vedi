@@ -1,0 +1,68 @@
+z scrolls the view back to the cursor, its row in the middle of the screen
+as near as the text's ends allow. With the cursor's row on screen, the
+view stays where it is.
+
+-- size --
+40x6
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+-- keys --
+Down Down Down z
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 4/20  wrap          h help
+-- cursor --
+3 0
+-- keys --
+PgDn PgDn
+-- cursor --
+hidden
+-- keys --
+z
+-- screen --
+line 2
+line 3
+line 4
+line 5
+line 6
+<stdin>  line 4/20  wrap          h help
+-- cursor --
+2 0
+-- keys --
+: "12" Enter PgUp PgUp
+-- cursor --
+hidden
+-- keys --
+z
+-- screen --
+line 10
+line 11
+line 12
+line 13
+line 14
+<stdin>  line 12/20  wrap         h help
+-- cursor --
+2 0

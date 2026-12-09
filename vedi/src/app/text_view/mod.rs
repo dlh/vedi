@@ -695,6 +695,19 @@ impl TextView {
         }
     }
 
+    /// scroll_to_cursor: a cursor's row off screen comes to the middle,
+    /// as a search lands; a row on screen stays where it is.
+    pub fn reveal_cursor(&mut self) {
+        if self.geom.rows > 0 && !self.buf.is_empty() {
+            let crow = self.snap(Row::text(self.cur));
+            let top = self.top();
+            if !self.shows(top, crow) {
+                self.center_cursor_row();
+            }
+        }
+        self.scroll_to_cursor();
+    }
+
     /// Makes the cursor's row the top one if it is off the screen,
     /// stopping at the last screenful.
     fn cursor_row_to_top(&mut self) {

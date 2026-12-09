@@ -1,4 +1,4 @@
-Only a motion brings a view scrolled off the cursor back to it, Enter
+Only a motion or z brings a view scrolled off the cursor back to it, Enter
 with no selection among them, even on the last line where it has
 nowhere to go. Esc, w, an unbound key and a setting leave the view
 where it is.

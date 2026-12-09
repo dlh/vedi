@@ -34,7 +34,7 @@ With the cursor off screen:
 
 | To | Use |
 |---|---|
-| Go back to the cursor | Any key that moves it, such as an arrow |
+| Go back to the cursor | z, which centers its row, or any key that moves it |
 | Bring the cursor to the screen | T, M or B: the top, middle or bottom row |
 | Select from the cursor to a place on screen | Shift+click |
 

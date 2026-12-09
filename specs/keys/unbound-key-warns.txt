@@ -4,14 +4,14 @@ it. A key that came with text is named as the key.
 -- input --
 abc
 -- keys --
-z
+x
 -- screen --
 abc
 ~
 ~
 ~
 ~
-<stdin>  line 1/1  wrap  [not bound: z]
+<stdin>  line 1/1  wrap  [not bound: x]
 -- keys --
 Right
 -- screen --

@@ -477,6 +477,7 @@ impl<T: Terminal> App<T> {
             Action::ScreenBottom => v.go(Motion::ScreenBottom, e),
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
+            Action::ScrollToCursor => v.reveal_cursor(),
             Action::Mark => return self.open_mark(Marking::Set),
             Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),
             Action::PrevMark => return self.step_mark(Step::Prev, e),

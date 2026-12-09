@@ -37,6 +37,7 @@ h
   ⌘Down
   F                                       End of the text, following new lines.
   T  M  B                                 Top, middle, bottom of the shown text.
+  z                                       Scroll back to the cursor.
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
   m                                       Mark as a letter; Enter, a free one.
@@ -87,5 +88,4 @@ h
 
   Up  Down                                Recall earlier lines at this prompt.
   ⌃N  ⌃P                                  Move the & pointer a line.
-  PgDn  PgUp  ⌃F  ⌃B                      Page the text, or the & pointer.
 help  motion scrolls, / searches, any other key returns

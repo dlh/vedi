@@ -535,7 +535,7 @@ mod tests {
             ),
             ("G never extends", Key::new(ch('G'), Mods::SHIFT), "last"),
             ("enter", Key::new(Enter, Mods::NONE), "down"),
-            ("unbound rune", Key::new(ch('z'), Mods::NONE), "none"),
+            ("unbound rune", Key::new(ch('x'), Mods::NONE), "none"),
             (
                 "unlisted modifier is unbound",
                 Key::new(Home, Mods::ALT),

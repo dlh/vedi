@@ -143,6 +143,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(ScreenTop), Act(ScreenMiddle), Act(ScreenBottom)],
                     "Top, middle, bottom of the shown text",
                 ),
+                bound(&[Act(ScrollToCursor)], "Scroll back to the cursor"),
                 bound(&[Act(Hint)], "Jump to a match or line by hint"),
                 bound(
                     &[Cyc("hint_order")],
