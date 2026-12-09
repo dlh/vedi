@@ -354,21 +354,40 @@ impl<T: Terminal> App<T> {
     /// highlighted as a search that found it there; n and N go on from
     /// it.
     pub(super) fn jump(&mut self) {
-        let Some(f) = &self.filter else {
-            return;
-        };
-        let p = self.views.shown.cursor();
-        let Some(line) = f.line(p.line) else {
+        let (Some(f), Some(p)) = (&self.filter, self.listed_pos()) else {
             return;
         };
         let m = f.state.matcher.clone();
+        self.park_list();
+        self.views.shown.land(m, p);
+    }
+
+    /// Shows the text, the list set aside for & to bring back.
+    pub(super) fn park_list(&mut self) {
         let list = self.views.lower(Role::List);
         if let Some(f) = &mut self.filter {
             f.parked = Some(list);
         }
         // The screen may have changed while the list was up.
         self.sync_view();
-        self.views.shown.land(m, Pos { line, col: p.col });
+    }
+
+    /// The text's place the list's cursor is on.
+    pub(super) fn listed_pos(&self) -> Option<Pos> {
+        let p = self.views.shown.cursor();
+        let line = self.filter.as_ref()?.line(p.line)?;
+        Some(Pos { line, col: p.col })
+    }
+
+    /// The text's marks on listed lines, as the list's lines, ascending.
+    pub(super) fn listed_marks(&self) -> Vec<(usize, char)> {
+        let Some(f) = &self.filter else {
+            return Vec::new();
+        };
+        let lines = &f.state.lines;
+        (self.views.text().mark_lines().into_iter())
+            .filter_map(|(l, c)| Some((lines.binary_search(&l).ok()?, c)))
+            .collect()
     }
 
     /// The list's own keys, as at a prompt, before the map: Enter with

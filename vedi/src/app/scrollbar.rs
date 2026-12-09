@@ -5,6 +5,7 @@
 //! the jump, dragging moves the view as far as the pointer moved.
 
 use crate::app::App;
+use crate::app::text_view::Shown;
 use crate::app::views::Role;
 use crate::text::buffer::Pos;
 use crate::view::screen::{Grid, Terminal};
@@ -132,12 +133,19 @@ impl<T: Terminal> App<T> {
     /// the lines evenly, and a row holding a highlighted match a dot,
     /// on the thumb too, or its input mark the dot's color; the & list,
     /// all matches, has none. A row holding a line m marked shows the
-    /// mark's letter instead, the first line's, in the text alone. It takes the wrap_width bar's column, when
+    /// mark's letter instead, the first line's; in the list, of the
+    /// marked lines listed, which keep the bar, thumbless, when the
+    /// list fits, each letter then beside its line. It takes the wrap_width bar's column, when
     /// there is one, rather than keep to the screen's edge, apart from
     /// the text by the screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
         self.bar.drawn = None;
         let role = self.views.role();
+        let marked = match role {
+            Role::Text => self.views.shown.mark_lines(),
+            Role::List => self.listed_marks(),
+            Role::Help => Vec::new(),
+        };
         let v = &mut self.views.shown;
         let rows = v.rows();
         let Some(end) = end else {
@@ -153,10 +161,13 @@ impl<T: Terminal> App<T> {
             end: v.lines_to(end),
             total: v.buf().len() as f64,
         };
-        if span.fits() {
+        // A list that fits keeps the bar for its marks, with no thumb
+        // and nothing to scroll.
+        let fits = span.fits();
+        if fits && (role != Role::List || marked.is_empty()) {
             return;
         }
-        let (a, b) = span.thumb(rows);
+        let (a, b) = if fits { (0, 0) } else { span.thumb(rows) };
         let geom = v.geometry();
         let x = geom
             .guide_col()
@@ -167,10 +178,21 @@ impl<T: Terminal> App<T> {
         } else {
             theme[Element::ScrollbarThumb]
         };
-        let marked = match role {
-            Role::Text => v.mark_lines(),
-            Role::List | Role::Help => Vec::new(),
-        };
+        // The whole list is on screen, so a letter goes beside its
+        // line's first row.
+        let beside = fits.then(|| {
+            let mut letters = Vec::with_capacity(rows);
+            let mut walk = v.shown_rows();
+            while let Some(row) = walk.next(v) {
+                letters.push(match row {
+                    Shown::Text(r) if r.seg == 0 => (marked.iter())
+                        .find(|&&(l, _)| l == r.line)
+                        .map(|&(_, c)| c),
+                    _ => None,
+                });
+            }
+            letters
+        });
         let found = match role {
             Role::List => None,
             Role::Text | Role::Help => v.match_lines(),
@@ -190,8 +212,13 @@ impl<T: Terminal> App<T> {
                 theme[Element::ScrollbarTrack]
             };
             let found = found.is_some_and(|f| holds(f, lo));
-            let i = marked.partition_point(|&(l, _)| l < lo);
-            let letter = marked.get(i).filter(|&&(l, _)| l < hi).map(|&(_, c)| c);
+            let letter = match &beside {
+                Some(b) => b.get(y).copied().flatten(),
+                None => {
+                    let i = marked.partition_point(|&(l, _)| l < lo);
+                    marked.get(i).filter(|&&(l, _)| l < hi).map(|&(_, c)| c)
+                }
+            };
             if letter.is_some() {
                 st = mark(theme[Element::ScrollbarMark], st);
             } else if found {
@@ -199,7 +226,8 @@ impl<T: Terminal> App<T> {
             }
             // Line 0 starts the text, which the track's top shows.
             let mut c = [0; 4];
-            let s = match (letter, holds(buf.parts(), lo.max(1)), found) {
+            let starts = beside.is_none() && holds(buf.parts(), lo.max(1));
+            let s = match (letter, starts, found) {
                 (Some(l), ..) => &*l.encode_utf8(&mut c),
                 (None, true, _) => "━",
                 (None, false, true) => "•",
@@ -207,7 +235,9 @@ impl<T: Terminal> App<T> {
             };
             g.put(x, y, s, st, None);
         }
-        self.bar.drawn = Some((span, rows, x));
+        if !fits {
+            self.bar.drawn = Some((span, rows, x));
+        }
     }
 
     /// Takes button 1 for the bar: a press on it while drawn, motion and

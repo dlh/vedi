@@ -717,6 +717,17 @@ impl TextView {
         self.marks.insert(c, j);
     }
 
+    /// Marks `p` as `c`, with the view a jump there leaves: the cursor's
+    /// row centered. The cursor and the view stay.
+    pub fn put_mark_at(&mut self, c: char, p: Pos) {
+        let was = (self.cur, self.top, self.xoff);
+        self.cur = p;
+        self.center_cursor_row();
+        self.scroll_to_cursor();
+        self.put_mark(c);
+        (self.cur, self.top, self.xoff) = was;
+    }
+
     pub fn has_mark(&self, c: char) -> bool {
         self.marks.contains_key(&c)
     }
@@ -731,9 +742,8 @@ impl TextView {
         mem::take(&mut self.marks).len()
     }
 
-    /// Removes the marks on the cursor's line and gives their letters.
-    pub fn clear_line_marks(&mut self) -> Vec<char> {
-        let line = self.cur.line;
+    /// Removes the marks on `line` and gives their letters.
+    pub fn clear_line_marks(&mut self, line: usize) -> Vec<char> {
         let on: Vec<char> = (self.mark_lines().into_iter())
             .filter(|&(l, _)| l == line)
             .map(|(_, c)| c)

@@ -1,7 +1,7 @@
 //! Marks: m and a letter marks the cursor's place and the view; ' and
 //! the letter goes back to it, '' to before the last jump. m and
-//! Backspace, or :mark_clear, clears them. They are the text's: the &
-//! list and help have none.
+//! Backspace, or :mark_clear, clears them. They are the text's: in the
+//! & list they act on the pointed line's place in the text.
 
 use crate::app::text_view::Motion;
 use crate::app::views::Role;
@@ -22,9 +22,6 @@ pub(super) enum Marking {
 impl<T: Terminal> App<T> {
     /// Waits for the letter `m` takes.
     pub(super) fn open_mark(&mut self, m: Marking) -> Flow {
-        if self.views.role() != Role::Text {
-            return Flow::Fail("no marks in the list".to_string());
-        }
         self.marking = Some(m);
         Flow::Say(match m {
             Marking::Set => "mark: type a letter".to_string(),
@@ -34,14 +31,24 @@ impl<T: Terminal> App<T> {
 
     /// A key after m or ': a letter sets or goes to its mark, Backspace
     /// after m clears the cursor's line's, and ' after ' goes back. Any
-    /// other key does nothing.
+    /// other key does nothing. In the list, the line is the pointed
+    /// one's in the text, and going to a mark shows the text, as Enter
+    /// does.
     pub(super) fn mark_key(&mut self, k: Key) -> Flow {
         let Some(m) = self.marking.take() else {
             return Flow::Continue;
         };
+        let listing = self.views.role() == Role::List;
+        let at = match listing {
+            true => self.listed_pos(),
+            false => Some(self.views.shown.cursor()),
+        };
         let k = k.normalized();
         if m == Marking::Set && k == Key::new(KeyCode::Backspace, Mods::NONE) {
-            let on = self.views.shown.clear_line_marks();
+            let Some(at) = at else {
+                return Flow::Fail("no line listed".to_string());
+            };
+            let on = self.views.text_mut().clear_line_marks(at.line);
             return match &on[..] {
                 [] => Flow::Fail("no mark on this line".to_string()),
                 _ => Flow::Say(cleared(&on)),
@@ -53,35 +60,45 @@ impl<T: Terminal> App<T> {
         if k.mods != Mods::NONE {
             return Flow::Continue;
         }
-        let v = &mut self.views.shown;
-        match m {
+        let to = match m {
             Marking::Set if c.is_ascii_alphabetic() => {
-                v.put_mark(c);
+                if !listing {
+                    self.views.shown.put_mark(c);
+                } else if let Some(at) = at {
+                    let g = self.geometry();
+                    let text = self.views.text_mut();
+                    text.resize(g);
+                    text.put_mark_at(c, at);
+                } else {
+                    return Flow::Fail("no line listed".to_string());
+                }
                 return Flow::Say(format!("marked {c}"));
             }
             Marking::Go { extend } if c == '\'' => {
-                if !v.jumped() {
+                if !self.views.text().jumped() {
                     return Flow::Fail("no previous position".to_string());
                 }
-                v.go(Motion::Back, extend);
+                (Motion::Back, extend)
             }
             Marking::Go { extend } if c.is_ascii_alphabetic() => {
-                if !v.has_mark(c) {
+                if !self.views.text().has_mark(c) {
                     return Flow::Fail(format!("no mark {c}"));
                 }
-                v.go(Motion::Mark(c), extend);
+                (Motion::Mark(c), extend)
             }
-            _ => {}
+            _ => return Flow::Continue,
+        };
+        if listing {
+            self.park_list();
         }
+        // A selection in the list is not the text's to extend.
+        self.views.shown.go(to.0, to.1 && !listing);
         Flow::Continue
     }
 
     /// :mark_clear: the marks `letters` name, or every one.
     pub(super) fn mark_clear(&mut self, letters: &[&str]) -> Result<Flow, String> {
-        if self.views.role() != Role::Text {
-            return Err("no marks in the list".to_string());
-        }
-        let v = &mut self.views.shown;
+        let v = self.views.text_mut();
         if letters.is_empty() {
             return match v.clear_marks() {
                 0 => Err("no marks".to_string()),

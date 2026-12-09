@@ -120,7 +120,9 @@ returns. A jump is `g`, `G` and the other keys to the ends, `[` and `]`, `F`,
   clears mark `a`, and `:mark_clear` alone clears them all, as does the
   `mark_clear` action, which no key is bound to by default.
 - A mark stays in its file across a reload.
-- Marks belong to the text: the filter's list has none.
+- In the filter's list, `m` marks the pointed line's place in the text, and
+  `'` goes to a mark in the text, as Enter does. A list that fits keeps the
+  scrollbar for the marks on its lines, each letter beside its line.
 
 ## Pinned lines
 
