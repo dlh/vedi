@@ -19,8 +19,8 @@ use crate::view::layout::{Layout, Mode, WrapStyle};
 use crate::view::screen::Region;
 pub use motion::Motion;
 pub(crate) use motion::is_word;
-use rows::LaidCache;
 pub use rows::{At, Row, Shown, TextRow};
+use rows::{Clamp, LaidCache};
 use search::Count;
 pub use search::{Origin, Outcome};
 pub use selection::Selection;
@@ -507,9 +507,9 @@ impl TextView {
         let pins = (geom.pin_line, geom.pin_lines) != (self.geom.pin_line, self.geom.pin_lines);
         self.geom = geom;
         // Unpinned at the end, the rows they and the rule took are below it.
-        if pins && !geom.scroll_past_end {
+        if pins {
             let top = self.top();
-            self.place_top(top);
+            self.place_top(top, Clamp::UnlessPastEnd);
         }
         if shown {
             self.scroll_to_cursor();
@@ -705,7 +705,7 @@ impl TextView {
         let crow = self.snap(Row::text(self.cur));
         let top = self.top();
         if !self.shows(top, crow) {
-            self.place_top(crow);
+            self.place_top(crow, Clamp::Always);
         }
     }
 
@@ -723,7 +723,7 @@ impl TextView {
         // Centered below them, the pinned lines and their rule are at the top.
         let pins = self.pins().filter(|h| p >= h.body);
         let p = self.back_rows(p, (rows - pins.map_or(0, |h| h.rows + 1)) / 2, pins);
-        self.place_top(p);
+        self.place_top(p, Clamp::Always);
     }
 
     /// Decodes the text as raw or as colored. The lines' text changes

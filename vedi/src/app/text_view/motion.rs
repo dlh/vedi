@@ -5,6 +5,7 @@ use std::mem;
 
 use unicode_width::UnicodeWidthChar;
 
+use crate::app::text_view::rows::Clamp;
 use crate::app::text_view::{Jump, Lead, Paging, Row, Selection, TextView};
 use crate::text::buffer::Pos;
 use crate::view::layout::Mode;
@@ -438,7 +439,7 @@ impl TextView {
     fn jump_to_input(&mut self, line: usize) {
         self.cur = Pos { line, col: 0 };
         let top = self.with_sep(self.cur);
-        self.place_top(top);
+        self.place_top(top, Clamp::Always);
     }
 
     /// Puts `line` at the top, or with `sep` the row naming its input,
@@ -452,11 +453,7 @@ impl TextView {
             col: 0,
         };
         let top = if sep { self.with_sep(p) } else { Row::text(p) };
-        if self.geom.scroll_past_end {
-            self.top = self.below_pins(top);
-        } else {
-            self.place_top(top);
-        }
+        self.place_top(top, Clamp::UnlessPastEnd);
     }
 
     /// Rows the text fills from the top of the screen: the screen's,
@@ -771,15 +768,13 @@ impl TextView {
         }
         let line = self.jump_line(&j);
         self.cur = self.clamped(Pos { line, col: j.col });
-        let top = Row {
-            line: j.top.kept(&self.buf),
-            col: j.top_col,
-        };
-        if self.geom.scroll_past_end {
-            self.top = self.below_pins(top);
-        } else {
-            self.place_top(top);
-        }
+        self.place_top(
+            Row {
+                line: j.top.kept(&self.buf),
+                col: j.top_col,
+            },
+            Clamp::UnlessPastEnd,
+        );
         j.shown
     }
 
@@ -848,9 +843,9 @@ impl TextView {
             }
             top = next;
         }
-        if n > 0 && !self.geom.scroll_past_end {
+        if n > 0 {
             // Not back past where the scroll started.
-            top = self.clamp_top(top).max(was);
+            top = self.settle(top, Clamp::UnlessPastEnd).max(was);
         }
         for _ in n..0 {
             top = self.top_up(top);
@@ -870,7 +865,8 @@ impl TextView {
             return;
         }
         let top = self.snap(self.with_sep(p));
-        self.place_top(top);
+        // The thumb at the track's bottom is the last screenful.
+        self.place_top(top, Clamp::Always);
     }
 
     /// Moves the view `n` columns (negative is left), no further right

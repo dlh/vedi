@@ -8,6 +8,14 @@ use crate::app::text_view::TextView;
 use crate::text::buffer::Pos;
 use crate::view::layout::{Laid, Layout, Mode, Segment};
 
+/// Whether a top stops at the last screenful.
+#[derive(Copy, Clone)]
+pub(super) enum Clamp {
+    Always,
+    /// Unless `scroll_past_end`: a top the user scrolled to.
+    UnlessPastEnd,
+}
+
 /// How many lines are kept laid out before starting over.
 const LAID_LINES: usize = 1024;
 
@@ -420,11 +428,19 @@ impl TextView {
         p
     }
 
-    /// Makes row `p` the top one, stopping at the last screenful: each
-    /// row missing below the text is one more above it.
-    pub(super) fn place_top(&mut self, p: Row) {
+    /// Makes row `p` the top one, stopping at the last screenful as
+    /// `how` says: each row missing below the text is one more above it.
+    pub(super) fn place_top(&mut self, p: Row, how: Clamp) {
         let top = self.below_pins(p);
-        self.top = self.clamp_top(top);
+        self.top = self.settle(top, how);
+    }
+
+    /// Top `t`, stopped at the last screenful as `how` says.
+    pub(super) fn settle(&mut self, t: Row, how: Clamp) -> Row {
+        match how {
+            Clamp::UnlessPastEnd if self.geom.scroll_past_end => t,
+            Clamp::Always | Clamp::UnlessPastEnd => self.clamp_top(t),
+        }
     }
 
     /// Clamps `p` to the buffer and moves it back to the start of its
