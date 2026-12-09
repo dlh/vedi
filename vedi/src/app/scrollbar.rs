@@ -135,7 +135,9 @@ impl<T: Terminal> App<T> {
     /// all matches, has none. A row holding a line m marked shows the
     /// mark's letter instead, the first line's; in the list, of the
     /// marked lines listed, which keep the bar, thumbless, when the
-    /// list fits, each letter then beside its line. It takes the wrap_width bar's column, when
+    /// list fits, each letter then beside its line. The cursor's row
+    /// shows a ▌ over the rest, or a letter, the cursor's line's ahead
+    /// of the row's others, in a color for both. It takes the wrap_width bar's column, when
     /// there is one, rather than keep to the screen's edge, apart from
     /// the text by the screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
@@ -147,6 +149,13 @@ impl<T: Terminal> App<T> {
             Role::Help => Vec::new(),
         };
         let v = &mut self.views.shown;
+        let cur = match role {
+            Role::Help => None,
+            Role::Text | Role::List => Some(v.cursor().line),
+        };
+        let cur_mark = (marked.iter())
+            .find(|&&(l, _)| Some(l) == cur)
+            .map(|&(_, c)| c);
         let rows = v.rows();
         let Some(end) = end else {
             return;
@@ -185,10 +194,13 @@ impl<T: Terminal> App<T> {
             let mut walk = v.shown_rows();
             while let Some(row) = walk.next(v) {
                 letters.push(match row {
-                    Shown::Text(r) if r.seg == 0 => (marked.iter())
-                        .find(|&&(l, _)| l == r.line)
-                        .map(|&(_, c)| c),
-                    _ => None,
+                    Shown::Text(r) if r.seg == 0 => (
+                        (marked.iter())
+                            .find(|&&(l, _)| l == r.line)
+                            .map(|&(_, c)| c),
+                        Some(r.line) == cur,
+                    ),
+                    _ => (None, false),
                 });
             }
             letters
@@ -212,23 +224,30 @@ impl<T: Terminal> App<T> {
                 theme[Element::ScrollbarTrack]
             };
             let found = found.is_some_and(|f| holds(f, lo));
-            let letter = match &beside {
-                Some(b) => b.get(y).copied().flatten(),
+            let (letter, here) = match &beside {
+                Some(b) => b.get(y).copied().unwrap_or((None, false)),
                 None => {
-                    let i = marked.partition_point(|&(l, _)| l < lo);
-                    marked.get(i).filter(|&&(l, _)| l < hi).map(|&(_, c)| c)
+                    let here = cur.is_some_and(|l| (lo..hi).contains(&l));
+                    let first = || {
+                        let i = marked.partition_point(|&(l, _)| l < lo);
+                        (marked.get(i).filter(|&&(l, _)| l < hi)).map(|&(_, c)| c)
+                    };
+                    (cur_mark.filter(|_| here).or_else(first), here)
                 }
             };
-            if letter.is_some() {
-                st = mark(theme[Element::ScrollbarMark], st);
-            } else if found {
-                st = mark(theme[Element::ScrollbarMatch], st);
+            match letter {
+                Some(_) if here => st = theme[Element::ScrollbarCursorMark],
+                Some(_) => st = mark(theme[Element::ScrollbarMark], st),
+                None if here => st = mark(theme[Element::ScrollbarCursor], st),
+                None if found => st = mark(theme[Element::ScrollbarMatch], st),
+                None => {}
             }
             // Line 0 starts the text, which the track's top shows.
             let mut c = [0; 4];
             let starts = beside.is_none() && holds(buf.parts(), lo.max(1));
             let s = match (letter, starts, found) {
                 (Some(l), ..) => &*l.encode_utf8(&mut c),
+                _ if here => "▌",
                 (None, true, _) => "━",
                 (None, false, true) => "•",
                 (None, false, false) => " ",

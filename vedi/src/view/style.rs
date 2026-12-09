@@ -147,6 +147,12 @@ pub const SCROLLBAR_MATCH: Style = PLAIN.fg(Color::Palette(11));
 /// The scrollbar's letter for a mark: the hints' cyan, as a mark too
 /// is a place to jump to.
 pub const SCROLLBAR_MARK: Style = PLAIN.fg(Color::Palette(14));
+/// The scrollbar's ▌ on the cursor's row: the current match's magenta,
+/// as the cursor's own place.
+pub const SCROLLBAR_CURSOR: Style = PLAIN.fg(Color::Palette(13));
+/// A mark's letter on the cursor's row: the cursor's magenta, whole
+/// over the track or thumb, as a hint's label is cyan.
+pub const SCROLLBAR_CURSOR_MARK: Style = PLAIN.fg(Color::Palette(0)).bg(Color::Palette(13)).bold();
 /// The status line, but for a prompt's row, which stays plain so the
 /// terminal's cursor shows as it does in the text.
 pub const STATUS: Style = PLAIN.reverse();
@@ -194,6 +200,12 @@ elements![
     ),
     (ScrollbarMatch, "scrollbar_match", SCROLLBAR_MATCH),
     (ScrollbarMark, "scrollbar_mark", SCROLLBAR_MARK),
+    (ScrollbarCursor, "scrollbar_cursor", SCROLLBAR_CURSOR),
+    (
+        ScrollbarCursorMark,
+        "scrollbar_cursor_mark",
+        SCROLLBAR_CURSOR_MARK
+    ),
 ];
 
 impl Element {

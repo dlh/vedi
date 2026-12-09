@@ -32,7 +32,7 @@ wheel down
 press 0 39
 move 0 38
 -- screen --
-line 4
+line 4                                 ▌
 line 5
 line 6
 line 7
@@ -42,7 +42,7 @@ line 8
 move 1 38
 release 1 38
 -- screen --
-line 9
+line 9                                 ▌
 line 10                                [ ]
 line 11                                [ ]
 line 12

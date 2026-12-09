@@ -20,12 +20,12 @@ line 10
 -- mouse --
 wheel down
 -- screen --
-line 4             [ ]
+line 4             [▌]
 line 5
 -- mouse --
 press 0 19
 move 1 19
 release 1 19
 -- screen --
-line 9
+line 9             ▌
 line 10            [ ]

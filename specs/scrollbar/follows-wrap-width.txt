@@ -21,21 +21,21 @@ line 6
 line 7
 line 8
 -- screen --
-line 1    [ ] 1
+line 1    [▌] 1
 line 2    [ ] 2
 line 3      3
 line 4      4
 -- mouse --
 click 3 10
 -- screen --
-line 5      5
+line 5    ▌ 5
 line 6      6
 line 7    [ ] 7
 line 8    [ ] 8
 -- keys --
 w
 -- screen --
-line 5            5
+line 5            5▌
 line 6            6
 line 7            7[ ]
 line 8            8[ ]

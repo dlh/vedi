@@ -32,7 +32,7 @@ PgDn
 press 2 39
 move 3 39
 -- screen --
-line 11
+line 11                                ▌
 line 12
 line 13
 line 14
@@ -41,7 +41,7 @@ line 15
 -- mouse --
 move 2 39
 -- screen --
-line 6
+line 6                                 ▌
 line 7
 line 8
 line 9
@@ -50,7 +50,7 @@ line 10
 -- mouse --
 release 2 39
 -- screen --
-line 6
+line 6                                 ▌
 line 7                                 [ ]
 line 8                                 [ ]
 line 9

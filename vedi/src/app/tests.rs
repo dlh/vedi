@@ -862,15 +862,13 @@ fn theme_styles_scrollbar() {
     opts.settings.scrollbar = true;
     let mut a = app(20, 4, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", opts);
     press(&mut a, "PgDn");
-    assert_eq!(row(&a, 0), "4");
-    for y in [0, 1] {
-        assert_eq!(style(&a, 19, y), t[Element::ScrollbarThumb], "row {y}");
-    }
+    assert_eq!(row(&a, 0), format!("4{}▌", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 1), t[Element::ScrollbarThumb]);
     assert_eq!(style(&a, 19, 2), t[Element::ScrollbarTrack]);
-    mouse(&mut a, MouseKind::Press, 19, 0);
-    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarThumbHeld]);
-    mouse(&mut a, MouseKind::Release, 19, 0);
-    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarThumb]);
+    mouse(&mut a, MouseKind::Press, 19, 1);
+    assert_eq!(style(&a, 19, 1), t[Element::ScrollbarThumbHeld]);
+    mouse(&mut a, MouseKind::Release, 19, 1);
+    assert_eq!(style(&a, 19, 1), t[Element::ScrollbarThumb]);
 }
 
 /// A search's dot on the scrollbar takes scrollbar_match's color: as
@@ -878,21 +876,21 @@ fn theme_styles_scrollbar() {
 /// the colors, where it would otherwise color the cell.
 #[test]
 fn theme_styles_scrollbar_match() {
-    let text = "x\n2\n3\n4\n5\n6\n7\n8\nx\n10\n";
+    let text = "x\n2\n3\n4\nx\n6\n7\n8\nx\n10\n";
     let t = numbered_theme();
     let mut opts = themed();
     opts.settings.scrollbar = true;
     let mut a = app(20, 4, text, opts);
-    press(&mut a, "/ x Enter");
+    press(&mut a, "/ x Enter g");
     let m = t[Element::ScrollbarMatch];
-    assert_eq!(style(&a, 19, 0), m, "thumb");
+    assert_eq!(style(&a, 19, 1), m, "thumb");
     assert_eq!(style(&a, 19, 2), m, "track");
     let mut opts = options();
     opts.settings.scrollbar = true;
     let mut a = app(20, 4, text, opts);
-    press(&mut a, "/ x Enter");
+    press(&mut a, "/ x Enter g");
     let yellow = Color::Palette(11);
-    assert_eq!(style(&a, 19, 0), Style::default().bg(yellow).reverse());
+    assert_eq!(style(&a, 19, 1), Style::default().bg(yellow).reverse());
     assert_eq!(
         style(&a, 19, 2),
         Style::default().fg(yellow).bg(Color::Palette(8))
@@ -903,24 +901,83 @@ fn theme_styles_scrollbar_match() {
 /// a search's dot on its row, as scrollbar_match's takes the thumb.
 #[test]
 fn theme_styles_scrollbar_mark() {
-    let text = "x\n2\n3\n4\n5\n6\n7\n8\nx\n10\n";
+    let text = "x\n2\n3\n4\nx\n6\n7\n8\nx\n10\n";
     let t = numbered_theme();
     let mut opts = themed();
     opts.settings.scrollbar = true;
     let mut a = app(20, 4, text, opts);
-    press(&mut a, "m a G k m b / x Enter g");
+    press(&mut a, "j j j j m a G k m b / x Enter g");
     let m = t[Element::ScrollbarMark];
-    assert_eq!(style(&a, 19, 0), m, "thumb");
+    assert_eq!(style(&a, 19, 1), m, "thumb");
     assert_eq!(style(&a, 19, 2), m, "track");
     let mut opts = options();
     opts.settings.scrollbar = true;
     let mut a = app(20, 4, text, opts);
-    press(&mut a, "m a G k m b / x Enter g");
+    press(&mut a, "j j j j m a G k m b / x Enter g");
     let cyan = Color::Palette(14);
-    assert_eq!(style(&a, 19, 0), Style::default().bg(cyan).reverse());
+    assert_eq!(style(&a, 19, 1), Style::default().bg(cyan).reverse());
     assert_eq!(
         style(&a, 19, 2),
         Style::default().fg(cyan).bg(Color::Palette(8))
+    );
+}
+
+/// A mark on the cursor's line takes scrollbar_cursor_mark's style
+/// whole, over the thumb, ahead of another on its row.
+#[test]
+fn theme_styles_scrollbar_cursor_line_mark() {
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n", opts);
+    press(&mut a, "j m b k m a");
+    assert_eq!(row(&a, 0), format!("1{}a", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarCursorMark]);
+    press(&mut a, "j");
+    assert_eq!(row(&a, 0), format!("1{}b", " ".repeat(18)));
+}
+
+/// The scrollbar's ▌ for a cursor off screen takes
+/// scrollbar_cursor's color, as the cell's background on a thumb that
+/// reverses the colors.
+#[test]
+fn theme_styles_scrollbar_cursor() {
+    let text = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n";
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "PgDn");
+    assert_eq!(row(&a, 0), format!("4{}▌", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarCursor]);
+    let mut opts = options();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "PgDn");
+    let magenta = Color::Palette(13);
+    assert_eq!(style(&a, 19, 0), Style::default().bg(magenta).reverse());
+}
+
+/// A mark's letter on the row of a cursor off screen takes
+/// scrollbar_cursor_mark's style whole, in place of the ▌.
+#[test]
+fn theme_styles_scrollbar_cursor_mark() {
+    let text = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n";
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "m a PgDn");
+    assert_eq!(row(&a, 0), format!("4{}a", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarCursorMark]);
+    let mut opts = options();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "m a PgDn");
+    let magenta = Color::Palette(13);
+    assert_eq!(
+        style(&a, 19, 0),
+        Style::default().fg(Color::Palette(0)).bg(magenta).bold()
     );
 }
 

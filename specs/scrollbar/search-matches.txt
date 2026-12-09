@@ -30,7 +30,7 @@ line 20
 -- keys --
 / "x"
 -- screen --
-line 1                                 [•]
+line 1                                 [▌]
 line 2 {{x}}                               [ ]
 line 3
 line 4                                 •
@@ -39,7 +39,7 @@ line 5                                 •
 -- keys --
 Enter Esc
 -- screen --
-line 1                                 [ ]
+line 1                                 [▌]
 line 2 x                               [ ]
 line 3
 line 4

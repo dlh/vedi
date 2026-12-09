@@ -4,7 +4,8 @@ the row listing it. ' and a letter goes to the mark in the text, as
 Enter does, and & brings the list back. m and Backspace and
 :mark_clear clear the text's marks. A list that fits shows the
 scrollbar while a listed line is marked, with no thumb and the letter
-beside its line.
+beside its line. The pointed line's row shows the cursor's ▌, or its
+letter in the cursor's color, as the cursor's does in the text.
 
 -- size --
 40x4
@@ -25,14 +26,14 @@ b10
 & "a" Enter Down Down m x
 -- screen --
 {a}1                                     [ ]
-{a}3                                     [x]
+{a}3                                     x
 {{a}}5
 &a  3/5  line 5/10  wrap  [marked x]
 -- keys --
 ' x
 -- screen --
 b4                                     [ ]
-a5                                     [x]
+a5                                     x
 b6
 <stdin>  line 5/10  wrap          h help
 -- cursor --
@@ -41,21 +42,21 @@ b6
 &
 -- screen --
 {a}1                                     [ ]
-{a}3                                     [x]
+{a}3                                     x
 {{a}}[5]
 &a                                  5/10
 -- keys --
 Enter m Backspace
 -- screen --
 {a}1                                     [ ]
-{a}3                                     [ ]
+{a}3                                     [▌]
 {{a}}5
 &a  3/5  line 5/10  wrap  [cleared mark x]
 -- keys --
 m y : "mark_clear y" Enter ' y
 -- screen --
 {a}1                                     [ ]
-{a}3                                     [ ]
+{a}3                                     [▌]
 {{a}}5
 &a  3/5  line 5/10  wrap  [no mark y]
 -- resize --
@@ -78,3 +79,12 @@ b{{1}}0                                    x
 ~
 ~
 &1  2/2  line 10/10  wrap  [marked x]
+-- keys --
+Up
+-- screen --
+a{{1}}                                     ▌
+b{1}0                                    x
+~
+~
+~
+&1  1/2  line 1/10  wrap          h help

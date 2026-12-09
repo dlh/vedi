@@ -1,6 +1,7 @@
 A mark's letter shows on the scrollbar row holding its line, on the
 thumb as on the track, over a search's dot. Of two marks on one row,
-the first line's shows.
+the first line's shows, but on the cursor's row the cursor's line's
+goes first, in a color for the cursor and a mark.
 
 -- size --
 40x6
@@ -34,7 +35,7 @@ line 16                                a
 line 17
 line 18
 line 19 x                              [ ]
-line 20                                [b]
+line 20                                b
 <stdin>  line 20/20  wrap  [marked b]
 -- keys --
 ? "x" Enter
@@ -43,14 +44,32 @@ line 16                                a
 line 17
 line 18
 line 19 {{x}}                              [ ]
-line 20                                [b]
+line 20                                b
 <stdin>  line 19/20  ?x  1/1  wrap
 -- keys --
 g m c
 -- screen --
-line 1                                 [c]
+line 1                                 c
 line 2                                 [ ]
 line 3
 line 4
 line 5                                 b
 [marked c]                          h help
+-- keys --
+' a
+-- screen --
+line 1                                 a
+line 2                                 [ ]
+line 3
+line 4
+line 5                                 b
+<stdin>  line 3/20  ?x  1/1  wrap
+-- mouse --
+wheel down 2
+-- screen --
+line 7                                 a
+line 8                                 [ ]
+line 9                                 [ ]
+line 10
+line 11                                b
+<stdin>  line 7/20  ?x  1/1  wrap

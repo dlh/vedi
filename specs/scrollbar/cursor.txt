@@ -1,0 +1,48 @@
+A ▌ on the scrollbar marks the row holding the cursor's line, over a
+search's dot there, with the cursor off screen as on it.
+
+-- size --
+40x6
+-- config --
+scrollbar yes
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18 x
+line 19
+line 20
+-- keys --
+G ? "x" Enter
+-- mouse --
+wheel up 5
+-- screen --
+line 1                                 [ ]
+line 2                                 [ ]
+line 3
+line 4
+line 5                                 ▌
+<stdin>  line 1/20  ?x  1/1  wrap
+-- keys --
+M
+-- screen --
+line 1                                 [▌]
+line 2                                 [ ]
+line 3
+line 4
+line 5                                 •
+<stdin>  line 3/20  ?x  1/1  wrap

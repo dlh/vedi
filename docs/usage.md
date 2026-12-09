@@ -27,7 +27,8 @@ the bottom; `scroll_past_end yes` lets it go on.
 
 A scrollbar sits right of the text: click it to jump, or drag its thumb. While
 a search is highlighted, a • marks each of its rows holding a match; a
-[mark](#marks) shows its letter on its row. `scrollbar no` removes it.
+[mark](#marks) shows its letter on its row. A ▌ marks the cursor's row, or a
+mark's letter there takes the cursor's color. `scrollbar no` removes it.
 
 With the cursor off screen:
 

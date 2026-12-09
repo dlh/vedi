@@ -33,7 +33,7 @@ PgDn
 -- mouse --
 click 4 39
 -- screen --
-line 16
+line 16                                ▌
 line 17
 line 18
 line 19                                [ ]
@@ -44,7 +44,7 @@ hidden
 -- mouse --
 press 0 39
 -- screen --
-line 1
+line 1                                 ▌
 line 2
 line 3
 line 4
@@ -53,7 +53,7 @@ line 5
 -- mouse --
 move 2 39
 -- screen --
-line 11
+line 11                                ▌
 line 12
 line 13
 line 14
@@ -62,7 +62,7 @@ line 15
 -- mouse --
 release 2 39
 -- screen --
-line 11
+line 11                                ▌
 line 12
 line 13                                [ ]
 line 14                                [ ]
