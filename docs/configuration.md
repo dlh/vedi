@@ -137,8 +137,8 @@ With `line_numbers yes`:
 
 - Each line's first row has its number. A wrapped line's other rows have none.
 - Lines are counted within their input, as the status line counts.
-- The column is as wide as the text's line count, and the text has the columns
-  left.
+- The number column is as wide as the text's line count, and the text gets the
+  rest.
 - With `line_numbers_side right`, the numbers are at the screen's edge, or after
   the `wrap_width` bar when there is one.
 - In the filter's list, a line has the number it has in the text.
@@ -162,7 +162,7 @@ line, run by `sh`.
 - It runs in the background, and the status line says `copying` until it is
   done.
 - `copy_and_quit` waits for it.
-- A second copy before then ends it, as does quitting.
+- A second copy while it runs ends it, as does quitting.
 
 [Terminals](terminals.md#clipboard) says when one is needed.
 
@@ -193,8 +193,8 @@ A glob before the command limits it to files whose name matches, case ignored:
 - A line without a glob is a fallback.
 - A file is read through the last line whose glob matches it, else the last
   fallback.
-- `--no-fallback` before a glob keeps the fallback lines from the files it
-  matches.
+- With `--no-fallback` before a glob, the files it matches use no fallback
+  line.
 
 ### Cycling
 
@@ -228,7 +228,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 
 | Element | Default | Draws |
 | --- | --- | --- |
-| `selection` | `reverse` | The selection, and the `&` list's pointed line: its background, with the line's colors, or all of it when it sets no background. |
+| `selection` | `reverse` | The selection. Also the `&` list's pointed line: the style's background under the line's own colors, or the whole style when it sets no background. |
 | `match` | `black on bright_yellow` | Search matches. |
 | `current_match` | `bright_white on magenta` | The match the cursor is in. |
 | `hint` | `black on bright_cyan bold` | `s`'s labels. |
@@ -268,8 +268,8 @@ then attributes.
   theme. `#rrggbb` does not.
 - A line replaces the element's whole style: `color match on blue` is the
   default foreground on blue, not bold.
-- A `control` style is drawn over the text's own, which shows where it sets no
-  color.
+- The `control` style is laid over the text's own: where it sets no color, the
+  text's shows.
 
 ### Themes
 

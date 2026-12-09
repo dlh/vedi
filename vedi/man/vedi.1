@@ -130,7 +130,8 @@ Default: off.
 Show a scrollbar right of the text.
 Default: on.
 .It Fl \-status\-line , Fl \-no\-status\-line
-Draw the status line; off, only for a prompt or a message.
+Draw the status line.
+Off, it shows only for a prompt or a message.
 Default: on.
 .It Fl \-view\-style Ar style
 Draw the text in color
@@ -154,7 +155,7 @@ Default:
 Number the lines, each input's from 1.
 Default: off.
 .It Fl \-line\-numbers\-side Ar side
-Number them at the
+Put the line numbers at the
 .Cm left
 or
 .Cm right
@@ -212,7 +213,7 @@ Up half a page.
 Ic Alt+f
 Move by word.
 .It Ic Alt+Up , Ic Alt+Down
-To the blank line before, after a paragraph.
+Up to the blank line before a paragraph, down to the one after.
 .It Ic g , Ic G , Ic < , Ic > , Ic Alt+< , Ic Alt+> , Ic Ctrl+Home , \
 Ic Ctrl+End , Ic Cmd+Up , Ic Cmd+Down
 Start, end of the text.
@@ -240,7 +241,7 @@ then
 .Ar A
 to
 .Ar Z ;
-on a marked line, as its letter.
+a marked line keeps its letter.
 .It Ic m Ic Backspace
 Clear the marks on the cursor's line.
 .It Ic ' Ar letter
@@ -250,9 +251,10 @@ Go to the mark
 Go to the nearest mark above, below the cursor's line,
 wrapping past the ends.
 .It Ic ''
-Back to before the last jump: to an end, an input, a hint, a search
-match, a filter's line, a line number or a mark.
-Again, return.
+Go back to where the cursor was before the last jump: to an end, an input,
+a hint, a search match, a filter's line, a line number or a mark.
+.Ic ''
+again returns.
 .It Ic J , Ic K , Ic Shift+Up , Ic Shift+Down , Ic Shift+Left , \
 Ic Shift+Right , Ic Shift+Home , Ic Shift+End , Ic Ctrl+Shift+Home , \
 Ic Ctrl+Shift+End , Ic Cmd+Shift+Left , Ic Cmd+Shift+Right , \
@@ -291,8 +293,10 @@ Wrap at 80 cells, or at the screen's edge again.
 .It Ic #
 Toggle the line numbers.
 .It Ic P
-Pin the cursor's line, or the selected lines, to the top, ruled off, once the
-text scrolls past them; again, unpin them.
+Pin the cursor's line, or the selected lines: they stay at the top, above a
+rule, once the text scrolls past them.
+.Ic P
+again unpins them.
 .It Ic R
 Reload the file.
 .It Ic O
@@ -325,7 +329,7 @@ the text.
 .Pp
 .Ic &
 lists the lines that match a query as it is typed.
-A search whose highlight is on starts the query; Ctrl+u clears it.
+While a search is highlighted, its pattern starts the query; Ctrl+u clears it.
 Ctrl+n and Ctrl+p move the pointer a line, and a page key a page or half; Up
 and Down recall earlier queries.
 .Pp
@@ -436,8 +440,9 @@ and
 A glob before an
 .Cm open_cmd
 command limits it to the files it matches;
+with
 .Fl \-no\-fallback
-before the glob keeps the lines without a glob from those files.
+before the glob, those files use no line without a glob.
 .Pp
 .Cm map Ar key action
 binds a key; later lines win, and the action

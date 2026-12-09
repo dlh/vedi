@@ -42,10 +42,10 @@ mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
 
 ## Scrollbar
 
-kitty 0.51 and earlier take clicks on the right part of the screen's last
-column for kitty's own scrollbar, even while vedi has the mouse, so vedi's
-scrollbar at the screen's edge gets only those on its left part. The next kitty
-release fixes it.
+kitty 0.51 and earlier keep clicks on the right part of the screen's last
+column for kitty's own scrollbar, even while vedi has the mouse. vedi's
+scrollbar is in that column, so only clicks on its left part reach it. The next
+kitty release fixes that.
 
 ## Cmd keys
 
@@ -58,9 +58,10 @@ release fixes it.
 On macOS the Option key composes a character: Option+v, Option+b and Option+f
 type `√`, `∫` and `ƒ`.
 
+Ghostty as shipped sends Option keys as Alt keys, with no character.
+
 A terminal with the kitty keyboard protocol may report the key along with the
-character, as kitty does, so the Alt+ keys work there as they are. Ghostty as
-shipped sends Option keys as Alt keys, with no character.
+character, as kitty does, so the Alt+ keys work there as they are:
 
 - The key's binding runs. Without one, the character's does: `map √ quit` works
   once `Alt+v` is unbound.

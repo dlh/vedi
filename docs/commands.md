@@ -1,7 +1,7 @@
 # Commands
 
 `:` opens a prompt on the status line. A command that fails shows an error
-there. A line `:goto` goes to off the screen comes to its middle.
+there. When `:goto` goes to a line off screen, that line is centered.
 
 | Command | Effect |
 | --- | --- |
@@ -59,13 +59,8 @@ setting: `w` is `map w cycle wrap`.
 | `:write --raw FILE` | The input itself, byte for byte; a selection's lines whole. |
 | `:write --color FILE` | What the screen shows, with its colors and links as SGR and OSC 8. |
 
-`:write` refuses a file that exists. `:write!` takes the same flags and replaces
-it:
-
-| Command | When FILE exists |
-| --- | --- |
-| `:write FILE` | An error; nothing is written. |
-| `:write! FILE` | FILE is replaced, the file being viewed included. |
+`:write` refuses a file that exists, and writes nothing. `:write!` takes the
+same flags and replaces it, even the file being viewed.
 
 The file name is the rest of the line. A leading `~` is the home directory.
 

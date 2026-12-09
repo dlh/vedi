@@ -25,12 +25,15 @@ scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
 their [other keys](keys.md#moving). Scrolling down stops with the last line at
 the bottom; `scroll_past_end yes` lets it go on.
 
-A scrollbar sits right of the text: click it to jump, or drag its thumb. While
-a search is highlighted, a • marks each of its rows holding a match; a
-[mark](#marks) shows its letter on its row. A ▌ marks the cursor's row, and one
-in another color each row the selection covers; a ▛ does if a file starts
-there. A mark's letter on the cursor's row takes the cursor's color.
-`scrollbar no` removes it.
+A scrollbar sits right of the text: click it to jump, or drag its thumb.
+`scrollbar no` removes it. It marks these rows:
+
+| Mark | Row |
+|---|---|
+| • | One with a match, while a search is highlighted |
+| A letter | One with that [mark](#marks); on the cursor's row it takes the cursor's color |
+| ▌ | The cursor's row; in another color, each row the selection covers |
+| ━ | One where a file after the first starts; ▛ when the cursor or selection is there too |
 
 With the cursor off screen:
 
@@ -113,9 +116,10 @@ one on each line with text.
 ## Marks
 
 `m` and a letter marks the cursor's place; `'` and that letter goes back to it,
-with the view as it was. `''` goes back to before the last jump, and again
-returns. A jump is `g`, `G` and the other keys to the ends, `[` and `]`, `F`,
-`:N`, a search, `n` and `N`, a hint, a filter's Enter, and going to a mark.
+with the view as it was. `''` goes back to where the cursor was before the last
+jump, and `''` again returns. A jump is `g`, `G` and the other keys to the ends,
+`[` and `]`, `F`, `:N`, a search, `n` and `N`, a hint, a filter's Enter, and
+going to a mark.
 
 - Each letter, `a` to `z` and `A` to `Z`, holds one mark; marking it again
   moves it.
@@ -131,8 +135,8 @@ returns. A jump is `g`, `G` and the other keys to the ends, `[` and `]`, `F`,
   `mark_clear` action, which no key is bound to by default.
 - A mark stays in its file across a reload.
 - In the filter's list, `m` marks the pointed line's place in the text, and
-  `'` goes to a mark in the text, as Enter does. A list that fits keeps the
-  scrollbar for the marks on its lines, each letter beside its line.
+  `'` goes to a mark in the text, as Enter does. The list's scrollbar shows
+  each mark's letter beside its line, even when the list fits the screen.
 
 ## Pinned lines
 
@@ -141,11 +145,11 @@ names. They scroll as any line until they reach the top of the screen, then stay
 there as the rest scrolls below them. Once lines are hidden under them, a rule
 in the file separators' color marks where they end. `P` again unpins them.
 
-- Scrolled back above them, they are in place again.
+- Scrolling back above them puts them back in place.
 - The cursor moves onto them as onto any line, and they scroll sideways with the
   text.
-- They and the rule leave the text at least one row. Too many for that, they
-  show as many as fit, the cursor's line among them.
+- The text always keeps at least one row. When the pinned lines do not all
+  fit, as many show as do, the cursor's line among them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
   `--pin 5` line 5 alone. `:pin 0` unpins.
 - `--header N` pins the first N lines, as less's does.
@@ -171,8 +175,9 @@ has two stages: the prompt, then the list.
 - The right of the prompt row counts the matching lines against the text's
   lines.
 - Once there is a query or the pointer moves, the pointed line is highlighted.
-- A search whose highlight is on starts the query, its matches listed at once.
-- Esc keeps the text where the list was scrolled.
+- While a search is highlighted, its pattern starts the query, and its matches
+  are listed at once.
+- After Esc, the text stays scrolled to where the list was.
 
 ### In the list
 
@@ -184,10 +189,10 @@ selects and copies. So `y` copies the matching lines, and `:write` saves them.
 | Enter | Go to the pointed line in the text |
 | Esc | Clear a selection, then leave the list |
 
-After Enter, the query becomes the search pattern for `n` and `N`, and `&`
-brings the list back as it was. Esc forgets the query.
+Once Enter has gone to a line, the query is the search pattern for `n` and `N`,
+and `&` brings the list back as it was. Esc forgets the query.
 
-Lines still being read join the list as they come, and a reload makes it again.
+Lines still being read join the list as they come, and a reload rebuilds it.
 
 ## Files and titles
 
@@ -196,7 +201,8 @@ The status line starts with the input's name: the file, or `<stdin>`.
 ### Several files
 
 - The name is the file the cursor is in and its number among them, `b.txt 2/3`.
-- Lines are numbered within each file, and `:N` goes to line N of the cursor's.
+- Lines are numbered within each file, and `:N` goes to line N of the cursor's
+  file.
 - A row above each file names it. `file_separators no`, or
   `--no-file-separators`, leaves those rows out.
 - `[` and `]` go to the previous and next file.

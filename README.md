@@ -31,8 +31,8 @@ with the keyboard or mouse, and copy it to the clipboard.
   a match, or select and copy from the list.
 - **[Hints](docs/usage.md#hints).** `s` labels each match or line; type a label
   to jump there.
-- **[Marks](docs/usage.md#marks).** `m` and Enter, or a letter, bookmarks a
-  place to jump back to.
+- **[Marks](docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
+  the letter jumps back to it.
 - **[Scrollbar](docs/usage.md#scrolling).** The scrollbar shows matches, marks
   and the cursor; click or drag it to scroll.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8

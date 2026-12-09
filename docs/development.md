@@ -131,10 +131,10 @@ defaults otherwise: the config home is `docs/media`, which holds no config.
 screenshot beside it. A new theme needs its terminal colors added to the
 script.
 
-`bin/social-preview` records `docs/media/social/shot.tape`, vedi on
-`hello.diff` beside it in the Dracula theme, and sets it in `card.html` as
-`docs/media/social/preview.png`, the repository's social preview on GitHub. It
-needs bat and Chrome. After it changes, upload it in the repository's settings.
+`bin/social-preview` makes `preview.png`, the repository's social preview on
+GitHub, in `docs/media/social/`. It records `shot.tape`, vedi showing
+`hello.diff` in the Dracula theme, and sets the shot in `card.html`. It needs
+bat and Chrome. After the png changes, upload it in the repository's settings.
 
 | Command | Records |
 |---|---|
@@ -245,7 +245,7 @@ To load them from a 1Password item whose fields carry the same names:
 
 ### Trying a release locally
 
-To try a release locally without tagging:
+To build a snapshot without tagging:
 
     goreleaser build --snapshot --clean --single-target
 

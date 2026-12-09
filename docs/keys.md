@@ -110,7 +110,8 @@ Any key can be rebound in `vedi.conf`; see
 
 A key with no binding says so on the status line.
 
-Five actions are unbound by default:
+These actions are unbound by default, as are a few `select_` ones that
+[Defaults](configuration.md#defaults) lists:
 
 | Action | Does |
 |---|---|
