@@ -1,7 +1,7 @@
 # Commands
 
 `:` opens a prompt on the status line. A command that fails shows an error
-there.
+there. A line `:goto` goes to off the screen comes to its middle.
 
 | Command | Effect |
 | --- | --- |

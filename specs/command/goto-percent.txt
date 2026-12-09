@@ -22,36 +22,36 @@ line 10
 -- keys --
 Down Down : "50%" Enter
 -- screen --
-line 1
-line 2
-line 3
-line 4
-line 5
-b.txt 2/2  line 5/10  wrap        h help
--- cursor --
-4 0
--- keys --
-: "goto 25%" Enter
--- screen --
-line 1
-line 2
-line 3
-line 4
-line 5
-b.txt 2/2  line 3/10  wrap        h help
--- cursor --
-2 0
--- keys --
-: "goto 51%" Enter
--- screen --
-line 2
 line 3
 line 4
 line 5
 line 6
+line 7
+b.txt 2/2  line 5/10  wrap        h help
+-- cursor --
+2 0
+-- keys --
+: "goto 25%" Enter
+-- screen --
+line 3
+line 4
+line 5
+line 6
+line 7
+b.txt 2/2  line 3/10  wrap        h help
+-- cursor --
+0 0
+-- keys --
+: "goto 51%" Enter
+-- screen --
+line 3
+line 4
+line 5
+line 6
+line 7
 b.txt 2/2  line 6/10  wrap        h help
 -- cursor --
-4 0
+3 0
 -- keys --
 : "100%" Enter
 -- cursor --
@@ -66,14 +66,14 @@ b.txt 2/2  line 10/10  wrap       h help
 -- keys --
 : "0%" Enter
 -- screen --
+a1
+a2
 line 1
 line 2
 line 3
-line 4
-line 5
 b.txt 2/2  line 1/10  wrap        h help
 -- cursor --
-0 0
+2 0
 -- keys --
 : "99999999999999999999%" Enter
 -- screen --

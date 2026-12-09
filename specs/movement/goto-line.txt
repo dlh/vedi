@@ -38,14 +38,14 @@ line 10
 -- keys --
 : "3" Enter
 -- screen --
+line 1
+line 2
 line 3
 line 4
 line 5
-line 6
-line 7
 <stdin>  line 3/10  wrap          h help
 -- cursor --
-0 0
+2 0
 -- keys --
 : "99" Enter
 -- cursor --

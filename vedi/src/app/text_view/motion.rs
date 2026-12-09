@@ -111,6 +111,9 @@ pub enum Motion {
     /// To the mark set as this letter.
     Mark(char),
     To(Pos),
+    /// To this position, a row off the screen brought to the middle as
+    /// a search lands.
+    Goto(Pos),
 }
 
 impl Motion {
@@ -124,6 +127,7 @@ impl Motion {
                 | Motion::NextInput
                 | Motion::Mark(_)
                 | Motion::To(_)
+                | Motion::Goto(_)
         )
     }
 }
@@ -194,7 +198,7 @@ impl TextView {
                     to_cursor = self.restore(j);
                 }
             }
-            Motion::To(p) => self.cur = p,
+            Motion::To(p) | Motion::Goto(p) => self.cur = p,
         }
         if let Some(from) = from {
             self.jumped_from(from);
@@ -213,7 +217,11 @@ impl TextView {
         // with wrap off the view keeps its side scroll and the cursor
         // may sit off the right edge.
         let xoff = self.xoff;
-        self.scroll_to_cursor();
+        if matches!(m, Motion::Goto(_)) {
+            self.reveal_cursor();
+        } else {
+            self.scroll_to_cursor();
+        }
         if m == Motion::Last && self.geom.mode == Mode::NoWrap {
             self.xoff = xoff;
         }
@@ -843,7 +851,8 @@ impl TextView {
             | Motion::NextInput
             | Motion::Back
             | Motion::Mark(_)
-            | Motion::To(_) => {}
+            | Motion::To(_)
+            | Motion::Goto(_) => {}
         }
     }
 

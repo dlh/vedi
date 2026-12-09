@@ -155,7 +155,7 @@ impl<T: Terminal> App<T> {
             .saturating_sub(1)
             .min(lines.end.saturating_sub(1))
             .max(lines.start);
-        v.go(Motion::To(Pos { line, col: 0 }), false);
+        v.go(Motion::Goto(Pos { line, col: 0 }), false);
     }
 
     /// Sets what a config line would.

@@ -43,14 +43,14 @@ line 5
 -- keys --
 ' ]
 -- screen --
-line 4
-line 5
 line 6
 line 7
 line 8
+line 9
+line 10
 <stdin>  line 8/10  wrap                              h help
 -- cursor --
-4 0
+2 0
 -- keys --
 ' ]
 -- screen --
@@ -65,11 +65,11 @@ line 5
 -- keys --
 ' [
 -- screen --
-line 4
-line 5
 line 6
 line 7
 line 8
+line 9
+line 10
 <stdin>  line 8/10  wrap  [marks wrapped]               h help
 -- keys --
 ' '
@@ -83,11 +83,11 @@ line 5
 -- keys --
 Alt+p
 -- screen --
-line 4
-line 5
 line 6
 line 7
 line 8
+line 9
+line 10
 <stdin>  line 8/10  wrap  [marks wrapped]               h help
 -- keys --
 Alt+n
