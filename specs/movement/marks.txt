@@ -1,6 +1,7 @@
 m and a letter marks the cursor's place; ' and the letter goes back
 to it, with the view as it was. Each waits for the letter on the status
 line. Marking a letter again moves its mark, and a and A are two marks.
+A line holds one mark: marking it replaces another letter's there.
 Going to a mark is a jump: '' comes back. A letter with no mark says
 so; a key that is no letter does nothing, Down and Esc among them.
 
@@ -63,9 +64,27 @@ m A g ' A
 -- cursor --
 2 7
 -- keys --
-m a g ' a
+' a
 -- cursor --
-2 7
+2 0
+-- keys --
+k m a G ' a
+-- cursor --
+1 0
+-- keys --
+G m c
+-- screen --
+line 8
+line 9
+line 10
+<stdin>  line 10/10  wrap  [marked c, replaced A]       h help
+-- keys --
+' A
+-- screen --
+line 8
+line 9
+line 10
+<stdin>  line 10/10  wrap  [no mark A]                  h help
 -- keys --
 m Esc k
 -- cursor --
@@ -77,4 +96,4 @@ m Esc k
 -- keys --
 ' a
 -- cursor --
-2 7
+1 0

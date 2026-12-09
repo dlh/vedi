@@ -11,7 +11,7 @@ line 1
 line 2
 line 3
 -- keys --
-m a m b j m c m Backspace
+m a G m b k m c m Backspace
 -- screen --
 line 1
 line 2

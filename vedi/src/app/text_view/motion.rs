@@ -711,21 +711,30 @@ impl TextView {
         self.restore(j)
     }
 
-    /// Marks the cursor's place, and the view's, as `c`.
-    pub fn put_mark(&mut self, c: char) {
+    /// Marks the cursor's place, and the view's, as `c`, and gives the
+    /// letters of the marks it replaced on that line.
+    pub fn put_mark(&mut self, c: char) -> Vec<char> {
         let j = self.here();
+        let mut gone = match self.buf.is_empty() {
+            true => mem::take(&mut self.marks).into_keys().collect(),
+            false => self.clear_line_marks(self.jump_line(&j)),
+        };
+        gone.retain(|&g| g != c);
         self.marks.insert(c, j);
+        gone
     }
 
     /// Marks `p` as `c`, with the view a jump there leaves: the cursor's
-    /// row centered. The cursor and the view stay.
-    pub fn put_mark_at(&mut self, c: char, p: Pos) {
+    /// row centered. The cursor and the view stay. Gives the letters
+    /// of the marks it replaced, as `put_mark` does.
+    pub fn put_mark_at(&mut self, c: char, p: Pos) -> Vec<char> {
         let was = (self.cur, self.top, self.xoff);
         self.cur = p;
         self.center_cursor_row();
         self.scroll_to_cursor();
-        self.put_mark(c);
+        let gone = self.put_mark(c);
         (self.cur, self.top, self.xoff) = was;
+        gone
     }
 
     pub fn has_mark(&self, c: char) -> bool {

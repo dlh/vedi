@@ -1,5 +1,6 @@
 //! Marks: m and a letter marks the cursor's place and the view; ' and
-//! the letter goes back to it, '' to before the last jump. m and
+//! the letter goes back to it, '' to before the last jump. A line
+//! holds one mark: marking it replaces another letter's. m and
 //! Backspace, or :mark_clear, clears them. They are the text's: in the
 //! & list they act on the pointed line's place in the text.
 
@@ -62,17 +63,21 @@ impl<T: Terminal> App<T> {
         }
         let to = match m {
             Marking::Set if c.is_ascii_alphabetic() => {
-                if !listing {
-                    self.views.shown.put_mark(c);
+                let gone = if !listing {
+                    self.views.shown.put_mark(c)
                 } else if let Some(at) = at {
                     let g = self.geometry();
                     let text = self.views.text_mut();
                     text.resize(g);
-                    text.put_mark_at(c, at);
+                    text.put_mark_at(c, at)
                 } else {
                     return Flow::Fail("no line listed".to_string());
-                }
-                return Flow::Say(format!("marked {c}"));
+                };
+                let gone: Vec<String> = gone.iter().map(char::to_string).collect();
+                return Flow::Say(match &gone[..] {
+                    [] => format!("marked {c}"),
+                    _ => format!("marked {c}, replaced {}", gone.join(" ")),
+                });
             }
             Marking::Go { extend } if c == '\'' => {
                 if !self.views.text().jumped() {
