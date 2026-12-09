@@ -31,6 +31,10 @@ with the keyboard or mouse, and copy it to the clipboard.
   a match, or select and copy from the list.
 - **[Hints](docs/usage.md#hints).** `s` labels each match or line; type a label
   to jump there.
+- **[Marks](docs/usage.md#marks).** `m` and Enter, or a letter, bookmarks a
+  place to jump back to.
+- **[Scrollbar](docs/usage.md#scrolling).** The scrollbar shows matches, marks
+  and the cursor; click or drag it to scroll.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
   hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
 - **[Open commands](docs/configuration.md#open_cmd).** Read each file
@@ -106,7 +110,7 @@ however it is started.
       --[no-]file-separators       with several inputs, draw a row naming each (default: on)
       --[no-]end-markers           start each row below the text with ~ (default: on)
       --[no-]scroll-past-end       let a scroll down take the last line up the screen (default: off)
-  --[no-]scrollbar             show a scrollbar right of the text (default: on)
+      --[no-]scrollbar             show a scrollbar right of the text (default: on)
       --[no-]status-line           draw the status line; off, only for a prompt or a message (default: on)
       --view-style STYLE           draw the text in color, without (plain) or with its escapes as text (raw)
       --hint-order ORDER           number hints from the top (top_down) or the bottom (bottom_up)
