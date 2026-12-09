@@ -737,6 +737,16 @@ impl TextView {
         gone
     }
 
+    /// The letter m and Enter marks `line` as: its own mark's, so marking
+    /// it again keeps the letter, or the first free, a to z, then A to Z.
+    pub fn free_mark(&self, line: usize) -> Option<char> {
+        let lines = self.mark_lines();
+        if let Some(&(_, c)) = lines.iter().find(|&&(l, _)| l == line) {
+            return Some(c);
+        }
+        ('a'..='z').chain('A'..='Z').find(|c| !self.has_mark(*c))
+    }
+
     pub fn has_mark(&self, c: char) -> bool {
         self.marks.contains_key(&c)
     }

@@ -152,7 +152,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(PrevFile), Act(NextFile)],
                     "Previous, next input or title",
                 ),
-                bound(&[Act(Mark)], "Mark the place as a letter"),
+                bound(&[Act(Mark)], "Mark as a letter; Enter, a free one"),
                 bound(&[Act(GotoMark)], "To a mark; ' to before the last jump"),
                 bound(&[Act(MarkClear)], "Clear all marks"),
                 bound(&[Act(CommandPrompt)], "Command prompt; N goes to line N"),

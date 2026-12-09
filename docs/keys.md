@@ -30,7 +30,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | T, M, B | Top, middle, bottom of the shown text |
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |
-| m | Mark the place as a letter |
+| m | Mark as a letter; Enter, a free one |
 | ' | To a mark; ' to before the last jump |
 | : | Command prompt; N goes to line N |
 

@@ -1,6 +1,7 @@
 //! Marks: m and a letter marks the cursor's place and the view; ' and
-//! the letter goes back to it, '' to before the last jump. A line
-//! holds one mark: marking it replaces another letter's. m and
+//! the letter goes back to it, '' to before the last jump. m and Enter
+//! takes the first free letter. A line holds one mark: marking it
+//! replaces another letter's. m and
 //! Backspace, or :mark_clear, clears them. They are the text's: in the
 //! & list they act on the pointed line's place in the text.
 
@@ -25,16 +26,16 @@ impl<T: Terminal> App<T> {
     pub(super) fn open_mark(&mut self, m: Marking) -> Flow {
         self.marking = Some(m);
         Flow::Say(match m {
-            Marking::Set => "mark: type a letter".to_string(),
+            Marking::Set => "mark: type a letter, or Enter".to_string(),
             Marking::Go { .. } => "go to mark: type a letter, or '".to_string(),
         })
     }
 
-    /// A key after m or ': a letter sets or goes to its mark, Backspace
-    /// after m clears the cursor's line's, and ' after ' goes back. Any
-    /// other key does nothing. In the list, the line is the pointed
-    /// one's in the text, and going to a mark shows the text, as Enter
-    /// does.
+    /// A key after m or ': a letter sets or goes to its mark, Enter after
+    /// m sets the first free one, Backspace after m clears the cursor's
+    /// line's, and ' after ' goes back. Any other key does nothing. In
+    /// the list, the line is the pointed one's in the text, and going to
+    /// a mark shows the text, as Enter does.
     pub(super) fn mark_key(&mut self, k: Key) -> Flow {
         let Some(m) = self.marking.take() else {
             return Flow::Continue;
@@ -55,12 +56,22 @@ impl<T: Terminal> App<T> {
                 _ => Flow::Say(cleared(&on)),
             };
         }
-        let KeyCode::Char(c) = k.code else {
-            return Flow::Continue;
-        };
         if k.mods != Mods::NONE {
             return Flow::Continue;
         }
+        let c = match k.code {
+            KeyCode::Char(c) => c,
+            KeyCode::Enter if m == Marking::Set => {
+                let Some(at) = at else {
+                    return Flow::Fail("no line listed".to_string());
+                };
+                match self.views.text().free_mark(at.line) {
+                    Some(c) => c,
+                    None => return Flow::Fail("no free letter".to_string()),
+                }
+            }
+            _ => return Flow::Continue,
+        };
         let to = match m {
             Marking::Set if c.is_ascii_alphabetic() => {
                 let gone = if !listing {
