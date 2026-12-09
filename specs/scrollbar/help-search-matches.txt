@@ -14,4 +14,4 @@ h / "Cancel" Enter g
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
 
   h                                       Show the key bindi•
-help  motion scrolls, / searches, any other key returns
+help  Esc clears the search, q returns

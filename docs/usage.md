@@ -102,6 +102,9 @@ After Enter:
 Matches are highlighted over the text's own colors, and the one the cursor is in
 has a color of its own.
 
+The key bindings `h` shows are searched the same way. Esc clears the highlight
+there, and a second Esc returns to the text.
+
 ## Hints
 
 `s` puts a hint on each search match shown. With no search highlighted, it puts

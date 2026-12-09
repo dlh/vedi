@@ -1,0 +1,37 @@
+Esc over help with a search highlighted clears the highlight and stays,
+and the hint says so while the highlight is on; with none Esc returns,
+like any other key. Esc at the prompt cancels the search and stays.
+
+-- size --
+60x4
+-- input --
+page 1
+page 2
+-- keys --
+h / "half" Enter
+-- screen --
+  d  ⌃D                                   Down {{half}} a page.
+  u  ⌃U                                   Up {half} a page.
+  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
+help  Esc clears the search, q returns
+-- keys --
+Esc
+-- screen --
+  d  ⌃D                                   Down half a page.
+  u  ⌃U                                   Up half a page.
+  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
+help  motion scrolls, / searches, any other key returns
+-- keys --
+/ "word" Esc
+-- screen --
+  d  ⌃D                                   Down half a page.
+  u  ⌃U                                   Up half a page.
+  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
+help  motion scrolls, / searches, any other key returns
+-- keys --
+Esc
+-- screen --
+page 1
+page 2
+~
+<stdin>  line 1/2  wrap                               h help

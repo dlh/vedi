@@ -247,12 +247,31 @@ impl<T: Terminal> App<T> {
         };
         let text = match row {
             Row::Prompt(p) => p.line(),
-            Row::HelpHint => "help  motion scrolls, / searches, any other key returns".into(),
+            Row::HelpHint => self.help_hint(),
             Row::Message(_, s) => self.lead(s, width, at),
             Row::Summary => self.summary(width, at),
             Row::ReadError(_) | Row::Hidden => String::new(),
         };
         (text, said)
+    }
+
+    /// What the keys do over help. With a search highlighted it names
+    /// the key that clears it, which then does not return, and one
+    /// that does.
+    fn help_hint(&self) -> String {
+        let key = |action| {
+            self.keys.find(&Command {
+                action,
+                extend: false,
+                cycle: None,
+            })
+        };
+        match (key(Action::ClearSelection), key(Action::Quit)) {
+            (Some(clear), Some(quit)) if self.views.shown.highlight() => {
+                format!("help  {clear} clears the search, {quit} returns")
+            }
+            _ => "help  motion scrolls, / searches, any other key returns".into(),
+        }
     }
 
     /// The summary `said` follows, and the gap between them. Nothing

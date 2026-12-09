@@ -31,7 +31,7 @@ Enter
   d  ⌃D                                   Down {{half}} a page.
   u  ⌃U                                   Up {half} a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-help  motion scrolls, / searches, any other key returns
+help  Esc clears the search, q returns
 -- cursor --
 hidden
 -- keys --
@@ -47,7 +47,7 @@ G ? Enter
   u  ⌃U                                   Up {{half}} a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
   ⌥Up  ⌥Down                              Move by paragraph.
-help  motion scrolls, / searches, any other key returns
+help  Esc clears the search, q returns
 -- keys --
 q
 -- screen --

@@ -42,18 +42,21 @@ impl<T: Terminal> App<T> {
     /// Scrolls the bindings by a motion and searches them by the search
     /// keys, as the text's keys do on a view-led view; any other key
     /// returns. The search is the text's: its pattern, direction and
-    /// highlight carry over, as less's do.
+    /// highlight carry over, as less's do. Clearing a highlight stays,
+    /// so a search can be dropped without leaving.
     pub(super) fn help_key(&mut self, cmd: Option<Command>) -> Flow {
+        let highlit = self.views.shown.highlight();
         let stays = |c: &Command| {
             matches!(
                 c.action,
                 Action::Search | Action::SearchBack | Action::SearchNext | Action::SearchPrev
-            ) || (c.action.is_movement()
-                && !c.extend
-                && !matches!(
-                    c.action,
-                    Action::GotoMark | Action::PrevMark | Action::NextMark
-                ))
+            ) || (c.action == Action::ClearSelection && highlit)
+                || (c.action.is_movement()
+                    && !c.extend
+                    && !matches!(
+                        c.action,
+                        Action::GotoMark | Action::PrevMark | Action::NextMark
+                    ))
         };
         match cmd {
             Some(c) if stays(&c) => self.view_key(c),
