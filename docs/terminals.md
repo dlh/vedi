@@ -6,6 +6,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 |---|---|
 | kitty | [Shift+click](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
+| Rex | [Shift+click](#shiftclick) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
 
@@ -39,6 +40,7 @@ mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
       mouse_map shift+left triplepress grabbed
 
   Each removes a kitty default.
+- Rex does not pass Shift+click to vedi, and has no setting for it.
 
 ## Scrollbar
 
