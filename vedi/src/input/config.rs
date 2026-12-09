@@ -1121,6 +1121,57 @@ open_cmd cat %s
         assert!(n > 0, "no themes in {}", dir.display());
     }
 
+    /// Each shipped theme's scrollbar thumb stands out from its track,
+    /// held or not, and each glyph from all three: no glyph takes the
+    /// held thumb's color. Catppuccin Latte's yellow, a mid-tone, bounds
+    /// the glyphs' floor.
+    #[test]
+    fn themes_scrollbar_contrast() {
+        fn lum(c: Color) -> Option<f64> {
+            let Color::Rgb(r, g, b) = c else {
+                return None;
+            };
+            let lin = |v: u8| {
+                let v = f64::from(v) / 255.0;
+                if v <= 0.03928 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            Some(0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b))
+        }
+        let ratio = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("themes");
+        for entry in fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let t = load(&path).unwrap().settings.theme;
+            let bg = |e: Element| lum(t[e].bg);
+            let (Some(track), Some(thumb), Some(held)) = (
+                bg(Element::ScrollbarTrack),
+                bg(Element::ScrollbarThumb),
+                bg(Element::ScrollbarThumbHeld),
+            ) else {
+                continue;
+            };
+            let name = path.display();
+            assert!(ratio(thumb, track) >= 1.4, "{name}: thumb on track");
+            assert!(ratio(held, thumb) >= 1.15, "{name}: held on thumb");
+            for glyph in [
+                Element::ScrollbarMatch,
+                Element::ScrollbarMark,
+                Element::ScrollbarCursor,
+                Element::ScrollbarSelection,
+            ] {
+                let fg = lum(t[glyph].fg).unwrap();
+                for under in [track, thumb, held] {
+                    let r = ratio(fg, under);
+                    assert!(r >= 1.2, "{name}: {}: {r:.2}", glyph.name());
+                }
+            }
+        }
+    }
+
     fn rows(secs: &[Section]) -> Vec<&Row> {
         secs.iter().flat_map(|s| &s.rows).collect()
     }

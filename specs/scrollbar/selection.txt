@@ -1,0 +1,47 @@
+A ▌ on the scrollbar marks every row the selection covers, besides
+the cursor's, which keeps its ▌ when the selection ends at the start of
+its line. Esc leaves the cursor's alone.
+
+-- size --
+40x6
+-- config --
+scrollbar yes
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+-- keys --
+Down Shift+Down Shift+Down Shift+Down Shift+Down Shift+Down Shift+Down Shift+Down Shift+Down Shift+Down
+-- screen --
+[line 7 ]                                ▌
+[line 8 ]                                [▌]
+[line 9 ]                                [▌]
+[line 10 ]
+line 11
+<stdin>  line 11/20  wrap         h help
+-- keys --
+Esc
+-- screen --
+line 7
+line 8                                 [ ]
+line 9                                 [▌]
+line 10
+line 11
+<stdin>  line 11/20  wrap         h help

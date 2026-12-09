@@ -138,9 +138,10 @@ impl<T: Terminal> App<T> {
     /// list fits, each letter then beside its line. The cursor's row
     /// shows a ▌ over a dot, a ▛ where an input starts, or a letter,
     /// the cursor's line's ahead of the row's others, in a color for
-    /// both. It takes the wrap_width bar's column, when
-    /// there is one, rather than keep to the screen's edge, apart from
-    /// the text by the screen's width.
+    /// both; each other row the selection covers, a ▌ or ▛ in its own.
+    /// It takes the wrap_width guide's column, when there is one, rather
+    /// than keep to the screen's edge, apart from the text by the
+    /// screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
         self.bar.drawn = None;
         let role = self.views.role();
@@ -157,6 +158,13 @@ impl<T: Terminal> App<T> {
         let cur_mark = (marked.iter())
             .find(|&&(l, _)| Some(l) == cur)
             .map(|&(_, c)| c);
+        // The lines a ▌ covers: the selection's, with the cursor's even
+        // where the selection ends at its line's start.
+        let lit = cur.map(|c| match v.selection() {
+            Some(s) => s.start.line.min(c)..(s.start.line + s.lines()).max(c + 1),
+            None => c..c + 1,
+        });
+        let lit_line = |l: usize| lit.as_ref().is_some_and(|r| r.contains(&l));
         let rows = v.rows();
         let Some(end) = end else {
             return;
@@ -200,8 +208,9 @@ impl<T: Terminal> App<T> {
                             .find(|&&(l, _)| l == r.line)
                             .map(|&(_, c)| c),
                         Some(r.line) == cur,
+                        lit_line(r.line),
                     ),
-                    _ => (None, false),
+                    _ => (None, false, false),
                 });
             }
             letters
@@ -225,21 +234,23 @@ impl<T: Terminal> App<T> {
                 theme[Element::ScrollbarTrack]
             };
             let found = found.is_some_and(|f| holds(f, lo));
-            let (letter, here) = match &beside {
-                Some(b) => b.get(y).copied().unwrap_or((None, false)),
+            let (letter, on_cur, here) = match &beside {
+                Some(b) => b.get(y).copied().unwrap_or((None, false, false)),
                 None => {
-                    let here = cur.is_some_and(|l| (lo..hi).contains(&l));
+                    let on_cur = cur.is_some_and(|l| (lo..hi).contains(&l));
+                    let here = lit.as_ref().is_some_and(|r| r.start < hi && lo < r.end);
                     let first = || {
                         let i = marked.partition_point(|&(l, _)| l < lo);
                         (marked.get(i).filter(|&&(l, _)| l < hi)).map(|&(_, c)| c)
                     };
-                    (cur_mark.filter(|_| here).or_else(first), here)
+                    (cur_mark.filter(|_| on_cur).or_else(first), on_cur, here)
                 }
             };
             match letter {
-                Some(_) if here => st = theme[Element::ScrollbarCursorMark],
+                Some(_) if on_cur => st = theme[Element::ScrollbarCursorMark],
                 Some(_) => st = mark(theme[Element::ScrollbarMark], st),
-                None if here => st = mark(theme[Element::ScrollbarCursor], st),
+                None if on_cur => st = mark(theme[Element::ScrollbarCursor], st),
+                None if here => st = mark(theme[Element::ScrollbarSelection], st),
                 None if found => st = mark(theme[Element::ScrollbarMatch], st),
                 None => {}
             }

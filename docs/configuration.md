@@ -248,6 +248,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 | `scrollbar_match` | `bright_yellow` | The scrollbar's dot for a search match. |
 | `scrollbar_mark` | `bright_cyan` | The scrollbar's letter for a mark. |
 | `scrollbar_cursor` | `bright_magenta` | The scrollbar's `▌` or `▛` on the cursor's row. |
+| `scrollbar_selection` | `bright_blue` | The scrollbar's `▌` or `▛` on the selection's other rows. |
 | `scrollbar_cursor_mark` | `black on bright_magenta bold` | A mark's letter on that row. |
 
 ### Styles

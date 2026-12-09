@@ -981,6 +981,28 @@ fn theme_styles_scrollbar_cursor_mark() {
     );
 }
 
+/// The scrollbar's ▌ on a row the selection covers, the cursor's
+/// apart, takes scrollbar_selection's color; a mark's letter there
+/// keeps scrollbar_mark's.
+#[test]
+fn theme_styles_scrollbar_selection() {
+    let text = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n";
+    let t = numbered_theme();
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "J J J J J J J J J");
+    assert_eq!(row(&a, 0), format!("8{}▌", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarSelection]);
+    assert_eq!(style(&a, 19, 2), t[Element::ScrollbarCursor]);
+    let mut opts = themed();
+    opts.settings.scrollbar = true;
+    let mut a = app(20, 4, text, opts);
+    press(&mut a, "m a J J J J J J J J J");
+    assert_eq!(row(&a, 0), format!("8{}a", " ".repeat(18)));
+    assert_eq!(style(&a, 19, 0), t[Element::ScrollbarMark]);
+}
+
 /// The rule under pinned lines takes the separators' style.
 #[test]
 fn theme_styles_pin_rule() {

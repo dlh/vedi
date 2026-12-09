@@ -150,6 +150,9 @@ pub const SCROLLBAR_MARK: Style = PLAIN.fg(Color::Palette(14));
 /// The scrollbar's ▌ on the cursor's row: the current match's magenta,
 /// as the cursor's own place.
 pub const SCROLLBAR_CURSOR: Style = PLAIN.fg(Color::Palette(13));
+/// The scrollbar's ▌ on the selection's other rows: blue, apart from
+/// the cursor's magenta, the marks' cyan and the matches' yellow.
+pub const SCROLLBAR_SELECTION: Style = PLAIN.fg(Color::Palette(12));
 /// A mark's letter on the cursor's row: the cursor's magenta, whole
 /// over the track or thumb, as a hint's label is cyan.
 pub const SCROLLBAR_CURSOR_MARK: Style = PLAIN.fg(Color::Palette(0)).bg(Color::Palette(13)).bold();
@@ -201,6 +204,11 @@ elements![
     (ScrollbarMatch, "scrollbar_match", SCROLLBAR_MATCH),
     (ScrollbarMark, "scrollbar_mark", SCROLLBAR_MARK),
     (ScrollbarCursor, "scrollbar_cursor", SCROLLBAR_CURSOR),
+    (
+        ScrollbarSelection,
+        "scrollbar_selection",
+        SCROLLBAR_SELECTION
+    ),
     (
         ScrollbarCursorMark,
         "scrollbar_cursor_mark",

@@ -25,12 +25,13 @@ Enter
 Type "mag"
 # Matches, the current one, and a selection to it from a toggled
 # anchor, which a search extends where it would clear a selection;
-# copying it puts a note on the status line.
-Type "jjv"
+# copying it puts a note on the status line. The anchor ends line 3,
+# so the selection's scrollbar rows show above the cursor's.
+Type "jj$v"
 Type "/dolor"
 Enter
 Sleep 300ms
-Type "nny"
+Type "y"
 Sleep 500ms
 Show
 Sleep 200ms
