@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.14.0 - 2026-12-08
+
+### Features
+
+- `m` marks a place, or with Enter the first free letter, and `'` goes back to it, in the text and the filter list ([f52765e](https://github.com/dlh/vedi/commit/f52765e), [77d1452](https://github.com/dlh/vedi/commit/77d1452), [e171fe8](https://github.com/dlh/vedi/commit/e171fe8), [e3c3dce](https://github.com/dlh/vedi/commit/e3c3dce))
+- a scrollbar, marking the cursor, search matches and marks ([bd7c10e](https://github.com/dlh/vedi/commit/bd7c10e), [cc15eb2](https://github.com/dlh/vedi/commit/cc15eb2), [35d4629](https://github.com/dlh/vedi/commit/35d4629), [211ed00](https://github.com/dlh/vedi/commit/211ed00))
+- `'[` and `']` go to the previous and next mark ([f60590b](https://github.com/dlh/vedi/commit/f60590b))
+- `:goto` takes a mark ([aa0a130](https://github.com/dlh/vedi/commit/aa0a130))
+- `set_mark` is now `toggle_selection` ([c3bfd30](https://github.com/dlh/vedi/commit/c3bfd30))
+- `z` scrolls back to the cursor ([cef0a85](https://github.com/dlh/vedi/commit/cef0a85))
+- `:goto` centers a line off the screen ([8e51544](https://github.com/dlh/vedi/commit/8e51544))
+- `help_key` colors the keys on the help screen ([e786f9d](https://github.com/dlh/vedi/commit/e786f9d))
+
+### Fixes
+
+- the `&` list's pointed line keeps its colors on the selection background ([f870ca4](https://github.com/dlh/vedi/commit/f870ca4))
+- `Esc` at `/` keeps the cursor and view in their file across a reload ([9251b71](https://github.com/dlh/vedi/commit/9251b71))
+- pinned lines keep their file across a reload ([7f42c75](https://github.com/dlh/vedi/commit/7f42c75))
+- a message landing after a mouse copy's takes its own row ([8faa077](https://github.com/dlh/vedi/commit/8faa077))
+
+Full diff: [v2.13.1...v2.14.0](https://github.com/dlh/vedi/compare/v2.13.1...v2.14.0)
+
 ## v2.13.1 - 2026-12-04
 
 ### Fixes
