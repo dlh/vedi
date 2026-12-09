@@ -91,4 +91,4 @@ line 7
 line 8
 line 9
 line 10
-[goto takes a line or a percent]    h help
+[goto takes a line, a percent or a mark]

@@ -1,0 +1,53 @@
+goto and a letter goes to that mark, with the view as it was, as ' and
+the letter does; it is a jump, so '' comes back. A letter with no mark
+says so, as does more than one letter.
+
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+G m a g : "goto a" Enter
+-- screen --
+line 6
+line 7
+line 8
+line 9
+line 10
+<stdin>  line 10/10  wrap         h help
+-- cursor --
+4 7
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 1/10  wrap          h help
+-- keys --
+: "goto b" Enter
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 1/10  wrap  [no mark b]
+-- keys --
+: "goto ab" Enter
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+[goto takes a line, a percent or a mark]

@@ -90,26 +90,42 @@ impl<T: Terminal> App<T> {
                     _ => format!("marked {c}, replaced {}", gone.join(" ")),
                 });
             }
-            Marking::Go { extend } if c == '\'' => {
+            Marking::Go { .. } if c == '\'' => {
                 if !self.views.text().jumped() {
                     return Flow::Fail("no previous position".to_string());
                 }
-                (Motion::Back, extend)
+                Motion::Back
             }
-            Marking::Go { extend } if c.is_ascii_alphabetic() => {
+            Marking::Go { .. } if c.is_ascii_alphabetic() => {
                 if !self.views.text().has_mark(c) {
                     return Flow::Fail(format!("no mark {c}"));
                 }
-                (Motion::Mark(c), extend)
+                Motion::Mark(c)
             }
             _ => return Flow::Continue,
         };
+        self.go_text(to, m == Marking::Go { extend: true });
+        Flow::Continue
+    }
+
+    /// :goto and a letter: to its mark.
+    pub(super) fn goto_mark(&mut self, c: char) -> Result<Flow, String> {
+        if !self.views.text().has_mark(c) {
+            return Err(format!("no mark {c}"));
+        }
+        self.go_text(Motion::Mark(c), false);
+        Ok(Flow::Continue)
+    }
+
+    /// Moves by `to` in the text; from the list, showing the text, as
+    /// Enter does.
+    fn go_text(&mut self, to: Motion, extend: bool) {
+        let listing = self.views.role() == Role::List;
         if listing {
             self.park_list();
         }
         // A selection in the list is not the text's to extend.
-        self.views.shown.go(to.0, to.1 && !listing);
-        Flow::Continue
+        self.views.shown.go(to, extend && !listing);
     }
 
     /// :mark_clear: the marks `letters` name, or every one.
@@ -123,11 +139,7 @@ impl<T: Terminal> App<T> {
         }
         let mut cs = Vec::new();
         for l in letters {
-            let mut chars = l.chars();
-            match (chars.next(), chars.next()) {
-                (Some(c), None) if c.is_ascii_alphabetic() => cs.push(c),
-                _ => return Err(format!("not a mark: {l}")),
-            }
+            cs.push(letter(l).ok_or_else(|| format!("not a mark: {l}"))?);
         }
         if let Some(c) = cs.iter().find(|&&c| !v.has_mark(c)) {
             return Err(format!("no mark {c}"));
@@ -136,6 +148,15 @@ impl<T: Terminal> App<T> {
             v.clear_mark(c);
         }
         Ok(Flow::Say(cleared(&cs)))
+    }
+}
+
+/// The mark `s` names: a letter alone.
+pub(super) fn letter(s: &str) -> Option<char> {
+    let mut chars = s.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if c.is_ascii_alphabetic() => Some(c),
+        _ => None,
     }
 }
 

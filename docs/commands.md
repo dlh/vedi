@@ -7,6 +7,7 @@ there.
 | --- | --- |
 | `:22`, `:goto 22` | Go to line 22. |
 | `:50%`, `:goto 50%` | Go to the line halfway through the file. |
+| `:goto a` | Go to [mark](usage.md#marks) `a`, as `'a` does. |
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |

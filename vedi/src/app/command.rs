@@ -5,6 +5,7 @@ use std::mem;
 use std::rc::Rc;
 
 use crate::app::complete::Completion;
+use crate::app::marks;
 use crate::app::text_view::{Motion, percent_line};
 use crate::app::write::{self, Form};
 use crate::app::{App, Flow, Focus, Kind, status};
@@ -21,7 +22,7 @@ use crate::view::screen::Terminal;
 pub(super) enum Args {
     /// Nothing: help, reload, quit.
     None,
-    /// A line number or a percent: goto.
+    /// A line number, a percent or a mark: goto.
     Line,
     /// A setting, then values to step through: cycle.
     Cycle,
@@ -89,7 +90,8 @@ impl<T: Terminal> App<T> {
     }
 
     /// A number alone, or goto and a number, goes to that 1-based line,
-    /// clamped to the input, or with % that far through it; cycle
+    /// clamped to the input, or with % that far through it; goto and a
+    /// letter goes to its mark; cycle
     /// steps a setting; help, reload and quit do what their keys do;
     /// write saves the input to the file named by the rest of the line,
     /// after a form flag when there is one; mark_clear clears the marks
@@ -104,7 +106,14 @@ impl<T: Terminal> App<T> {
         match (args(verb), rest) {
             (_, []) if is_place(verb) => self.goto(verb),
             (Some(Args::Line), [n]) if is_place(n) => self.goto(n),
-            (Some(Args::Line), _) => return Err(format!("{verb} takes a line or a percent")),
+            (Some(Args::Line), _) => {
+                let mark = match rest {
+                    [n] => marks::letter(n),
+                    _ => None,
+                };
+                let c = mark.ok_or_else(|| format!("{verb} takes a line, a percent or a mark"))?;
+                return self.goto_mark(c);
+            }
             (Some(Args::None), [_, ..]) => return Err(format!("{verb} takes no argument")),
             (Some(Args::None | Args::Cycle), _) => {
                 let c: Command = line.parse().map_err(|e| format!("{e}"))?;

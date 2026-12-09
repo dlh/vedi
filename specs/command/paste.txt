@@ -24,6 +24,6 @@ line 2
 ~
 ~
 ~
-[goto takes a line or a percent]    h help
+[goto takes a line, a percent or a mark]
 -- cursor --
 0 0
