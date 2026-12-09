@@ -40,7 +40,7 @@ main() {
 # Screenshots NAME with the theme file CONF.
 shoot() {
     term=$(terminal "$1")
-    printf 'include %s\nmap m toggle_selection\n' "$2" >"$dir/vedi.conf"
+    printf 'include %s\nmap v toggle_selection\n' "$2" >"$dir/vedi.conf"
     # The path goes in the environment, not the tape, so any character in it
     # is taken as is.
     sed "s|@NAME@|$1|g; s|@TERMINAL@|$term|g" docs/media/themes/theme.tape |

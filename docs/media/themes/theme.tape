@@ -5,7 +5,6 @@
 
 Set Shell bash
 Set FontSize 14
-# Over 80 cells wide, so the guide shows in the 81st.
 Set Width 860
 Set Height 340
 Set Padding 12
@@ -13,17 +12,21 @@ Set TypingSpeed 0
 Set Theme @TERMINAL@
 
 Hide
-Type `cd docs/media && export VEDI="--wrap-style word --wrap-width 80 --view-style plain" && clear`
+Type `cd docs/media && export VEDI="--wrap-style word --view-style plain" && clear`
 Enter
 Type `vedi --config "$VEDI_CONF" sample.txt`
 Enter
 # vedi takes a moment to start; a key typed sooner is lost.
 Sleep 2s
 
-# Matches, the current one, and a selection to it from a mark, which
-# a search extends where it would clear a selection; copying it puts a
-# note on the status line. Rows wrap at 80 cells to draw the guide.
-Type "jjm"
+# Mark a, on a line with no match, so its letter shows on the scrollbar.
+Type ":33"
+Enter
+Type "mag"
+# Matches, the current one, and a selection to it from a toggled
+# anchor, which a search extends where it would clear a selection;
+# copying it puts a note on the status line.
+Type "jjv"
 Type "/dolor"
 Enter
 Sleep 300ms
