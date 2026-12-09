@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.14.1 - 2026-12-09
+
+### Fixes
+
+- the scrollbar shows the selection ([e4cb1a1](https://github.com/dlh/vedi/commit/e4cb1a1))
+- `Esc` clears the search highlight in help ([2c0a4c1](https://github.com/dlh/vedi/commit/2c0a4c1))
+
+Full diff: [v2.14.0...v2.14.1](https://github.com/dlh/vedi/compare/v2.14.0...v2.14.1)
+
 ## v2.14.0 - 2026-12-08
 
 ### Features
