@@ -31,7 +31,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |
 | m | Mark as a letter; Enter, a free one |
-| ' | To a mark; ' to before the last jump |
+| ' | To a mark; ' to before the last jump; [, ] the previous, next |
 | : | Command prompt; N goes to line N |
 
 ## Selecting
@@ -109,10 +109,11 @@ Any key can be rebound in `vedi.conf`; see
 
 A key with no binding says so on the status line.
 
-Three actions are unbound by default:
+Five actions are unbound by default:
 
 | Action | Does |
 |---|---|
 | `toggle_selection` | Starts a selection that every motion extends, as `v` does in vim. |
 | `copy_and_quit` | Copies the selection and quits. With no selection, moves down a line. |
+| `prev_mark`, `next_mark` | Goes to the nearest [mark](usage.md#marks) above, below the cursor's line, wrapping past the ends, as `'[`, `']` do. |
 | `mark_clear` | Clears all [marks](usage.md#marks), as `:mark_clear` does. |

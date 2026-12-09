@@ -48,7 +48,12 @@ impl<T: Terminal> App<T> {
             matches!(
                 c.action,
                 Action::Search | Action::SearchBack | Action::SearchNext | Action::SearchPrev
-            ) || (c.action.is_movement() && !c.extend && c.action != Action::GotoMark)
+            ) || (c.action.is_movement()
+                && !c.extend
+                && !matches!(
+                    c.action,
+                    Action::GotoMark | Action::PrevMark | Action::NextMark
+                ))
         };
         match cmd {
             Some(c) if stays(&c) => self.view_key(c),

@@ -11,6 +11,13 @@ use crate::app::{App, Flow};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::view::screen::Terminal;
 
+/// Which way prev_mark and next_mark go.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub(super) enum Step {
+    Prev,
+    Next,
+}
+
 /// What the letter typed next does.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub(super) enum Marking {
@@ -27,13 +34,14 @@ impl<T: Terminal> App<T> {
         self.marking = Some(m);
         Flow::Say(match m {
             Marking::Set => "mark: type a letter, or Enter".to_string(),
-            Marking::Go { .. } => "go to mark: type a letter, or '".to_string(),
+            Marking::Go { .. } => "go to mark: type a letter, ', [ or ]".to_string(),
         })
     }
 
     /// A key after m or ': a letter sets or goes to its mark, Enter after
     /// m sets the first free one, Backspace after m clears the cursor's
-    /// line's, and ' after ' goes back. Any other key does nothing. In
+    /// line's, ' after ' goes back, and [ and ] after ' go to the
+    /// previous and next mark. Any other key does nothing. In
     /// the list, the line is the pointed one's in the text, and going to
     /// a mark shows the text, as Enter does.
     pub(super) fn mark_key(&mut self, k: Key) -> Flow {
@@ -90,6 +98,8 @@ impl<T: Terminal> App<T> {
                     _ => format!("marked {c}, replaced {}", gone.join(" ")),
                 });
             }
+            Marking::Go { extend } if c == '[' => return self.step_mark(Step::Prev, extend),
+            Marking::Go { extend } if c == ']' => return self.step_mark(Step::Next, extend),
             Marking::Go { .. } if c == '\'' => {
                 if !self.views.text().jumped() {
                     return Flow::Fail("no previous position".to_string());
@@ -115,6 +125,41 @@ impl<T: Terminal> App<T> {
         }
         self.go_text(Motion::Mark(c), false);
         Ok(Flow::Continue)
+    }
+
+    /// prev_mark and next_mark: to the nearest mark above or below the
+    /// cursor's line, or in the list the pointed line's in the text,
+    /// wrapping past the ends.
+    pub(super) fn step_mark(&mut self, s: Step, extend: bool) -> Flow {
+        let line = match self.views.role() {
+            Role::List => self.listed_pos().map(|p| p.line),
+            _ => Some(self.views.shown.cursor().line),
+        };
+        let Some(line) = line else {
+            return Flow::Fail("no line listed".to_string());
+        };
+        let marks = self.views.text().mark_lines();
+        let ahead = match s {
+            Step::Prev => marks.iter().rfind(|&&(l, _)| l < line),
+            Step::Next => marks.iter().find(|&&(l, _)| l > line),
+        };
+        let wrapped = ahead.is_none();
+        let around = match s {
+            Step::Prev => marks.last(),
+            Step::Next => marks.first(),
+        };
+        let Some(&(l, c)) = ahead.or(around) else {
+            return Flow::Fail("no marks".to_string());
+        };
+        // A line holds one mark: wrapping to this one means it is the only one.
+        if l == line {
+            return Flow::Fail("no other mark".to_string());
+        }
+        self.go_text(Motion::Mark(c), extend);
+        if wrapped {
+            return Flow::Say("marks wrapped".to_string());
+        }
+        Flow::Continue
     }
 
     /// Moves by `to` in the text; from the list, showing the text, as

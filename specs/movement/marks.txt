@@ -38,7 +38,7 @@ G '
 line 8
 line 9
 line 10
-<stdin>  line 10/10  wrap  [go to mark: type a letter, or ']
+[go to mark: type a letter, ', [ or ]]                  h help
 -- keys --
 a
 -- screen --

@@ -1,0 +1,109 @@
+' and [ goes to the nearest mark above the cursor's line, ' and ] the
+nearest below, with the view as it was; each is a jump, so '' comes
+back. With none that way it wraps to the farthest the other way and
+says so; with none at all, or only the cursor line's, it says so.
+prev_mark and next_mark do the same.
+
+-- size --
+60x6
+-- config --
+map Alt+p prev_mark
+map Alt+n next_mark
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- keys --
+' ]
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 1/10  wrap  [no marks]                    h help
+-- keys --
+Down Down m a : "8" Enter m b g ' ]
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 3/10  wrap                              h help
+-- cursor --
+2 0
+-- keys --
+' ]
+-- screen --
+line 4
+line 5
+line 6
+line 7
+line 8
+<stdin>  line 8/10  wrap                              h help
+-- cursor --
+4 0
+-- keys --
+' ]
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 3/10  wrap  [marks wrapped]               h help
+-- cursor --
+2 0
+-- keys --
+' [
+-- screen --
+line 4
+line 5
+line 6
+line 7
+line 8
+<stdin>  line 8/10  wrap  [marks wrapped]               h help
+-- keys --
+' '
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 3/10  wrap                              h help
+-- keys --
+Alt+p
+-- screen --
+line 4
+line 5
+line 6
+line 7
+line 8
+<stdin>  line 8/10  wrap  [marks wrapped]               h help
+-- keys --
+Alt+n
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 3/10  wrap  [marks wrapped]               h help
+-- keys --
+: "mark_clear b" Enter ' ]
+-- screen --
+line 1
+line 2
+line 3
+line 4
+line 5
+<stdin>  line 3/10  wrap  [no other mark]               h help

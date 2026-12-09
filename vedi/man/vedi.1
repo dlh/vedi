@@ -244,6 +244,9 @@ Clear the marks on the cursor's line.
 .It Ic ' Ar letter
 Go to the mark
 .Ar letter .
+.It Ic '[ , Ic ']
+Go to the nearest mark above, below the cursor's line,
+wrapping past the ends.
 .It Ic ''
 Back to before the last jump: to an end, an input, a hint, a search
 match, a filter's line, a line number or a mark.

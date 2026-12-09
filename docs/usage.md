@@ -121,6 +121,9 @@ returns. A jump is `g`, `G` and the other keys to the ends, `[` and `]`, `F`,
   on a marked line it keeps that line's letter.
 - A line holds one mark; marking it with another letter replaces the one
   there.
+- `'[` and `']` go to the nearest mark above and below the cursor's line,
+  wrapping past the last and first, as the `prev_mark` and `next_mark` actions
+  do.
 - `m` and Backspace clears the marks on the cursor's line. `:mark_clear a`
   clears mark `a`, and `:mark_clear` alone clears them all, as does the
   `mark_clear` action, which no key is bound to by default.

@@ -46,7 +46,7 @@ use crate::text::reader::Gen;
 use crate::view::screen::{Grid, Screen, Terminal};
 use filter::Filter;
 use input::{Applied, Input};
-use marks::Marking;
+use marks::{Marking, Step};
 use prompt::Prompt;
 use status::Said;
 use text_view::{Geometry, Motion, Origin, Spot, Start, TextView};
@@ -479,6 +479,8 @@ impl<T: Terminal> App<T> {
             Action::NextFile => v.go(Motion::NextInput, e),
             Action::Mark => return self.open_mark(Marking::Set),
             Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),
+            Action::PrevMark => return self.step_mark(Step::Prev, e),
+            Action::NextMark => return self.step_mark(Step::Next, e),
             Action::MarkClear => return self.mark_clear(&[]).unwrap_or_else(Flow::Fail),
             Action::Follow => v.follow(),
             Action::SelectAll => v.select_all(),

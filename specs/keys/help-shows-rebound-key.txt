@@ -43,7 +43,8 @@ Alt+h
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
   m                                       Mark as a letter; Enter, a free one.
-  '                                       To a mark; ' to before the last jump.
+  '                                       To a mark; ' to before the last jump;
+                                          [, ] the previous, next.
   :                                       Command prompt; N goes to line N.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -90,5 +91,4 @@ Alt+h
   Up  Down                                Recall earlier lines at this prompt.
   ⌃N  ⌃P                                  Move the & pointer a line.
   PgDn  PgUp  ⌃F  ⌃B                      Page the text, or the & pointer.
-  Left  Right  Home  End  ⌘Left  ⌘Right   Move in the line.
 help  motion scrolls, / searches, any other key returns
