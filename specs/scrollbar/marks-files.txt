@@ -1,7 +1,7 @@
 The scrollbar marks with ━ the row each input after the first starts
-on, the track spanning the lines evenly. A line that sets a window
-title is not marked; b3 here starts with a raw OSC 2 sequence,
-ESC ] 2 ; t BEL.
+on, the track spanning the lines evenly, and with ▛ when the cursor's
+line is on it too. A line that sets a window title is not marked; b3
+here starts with a raw OSC 2 sequence, ESC ] 2 ; t BEL.
 
 -- size --
 28x5
@@ -34,3 +34,11 @@ b2
 b3                         [━]
 b4                         [▌]
 b.txt 2/2  line 4/4  wrap
+-- keys --
+k k k
+-- screen --
+b1
+b2
+b3                         [▛]
+b4                         [ ]
+b.txt 2/2  line 1/4  wrap

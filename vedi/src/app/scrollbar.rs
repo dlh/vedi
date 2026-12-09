@@ -136,8 +136,9 @@ impl<T: Terminal> App<T> {
     /// mark's letter instead, the first line's; in the list, of the
     /// marked lines listed, which keep the bar, thumbless, when the
     /// list fits, each letter then beside its line. The cursor's row
-    /// shows a ▌ over the rest, or a letter, the cursor's line's ahead
-    /// of the row's others, in a color for both. It takes the wrap_width bar's column, when
+    /// shows a ▌ over a dot, a ▛ where an input starts, or a letter,
+    /// the cursor's line's ahead of the row's others, in a color for
+    /// both. It takes the wrap_width bar's column, when
     /// there is one, rather than keep to the screen's edge, apart from
     /// the text by the screen's width.
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
@@ -247,6 +248,7 @@ impl<T: Terminal> App<T> {
             let starts = beside.is_none() && holds(buf.parts(), lo.max(1));
             let s = match (letter, starts, found) {
                 (Some(l), ..) => &*l.encode_utf8(&mut c),
+                (None, true, _) if here => "▛",
                 _ if here => "▌",
                 (None, true, _) => "━",
                 (None, false, true) => "•",

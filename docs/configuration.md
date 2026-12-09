@@ -247,7 +247,7 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
 | `scrollbar_thumb_held` | `bright_white on blue` | The thumb while the mouse holds it. |
 | `scrollbar_match` | `bright_yellow` | The scrollbar's dot for a search match. |
 | `scrollbar_mark` | `bright_cyan` | The scrollbar's letter for a mark. |
-| `scrollbar_cursor` | `bright_magenta` | The scrollbar's `▌` on the cursor's row. |
+| `scrollbar_cursor` | `bright_magenta` | The scrollbar's `▌` or `▛` on the cursor's row. |
 | `scrollbar_cursor_mark` | `black on bright_magenta bold` | A mark's letter on that row. |
 
 ### Styles
