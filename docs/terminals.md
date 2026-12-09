@@ -11,8 +11,8 @@ What a terminal needs before every key and the clipboard work in vedi.
 
 ## Clipboard
 
-Copy uses OSC 52, which works in kitty, xterm, tmux (`set-clipboard on`) and
-over SSH. Where it does not, set a command in the config:
+Copy uses OSC 52, which reaches your local clipboard, including over SSH. For
+a terminal without it, set a command in the config:
 
 | System | Line in `vedi.conf` |
 |---|---|
@@ -22,6 +22,8 @@ over SSH. Where it does not, set a command in the config:
 
 `--clipboard-cmd CMD` sets the command for one run. Terminal.app does not
 support OSC 52, so vedi uses `pbcopy` there by itself.
+
+In tmux, `set -g set-clipboard on` lets OSC 52 through.
 
 ## Shift+click
 
