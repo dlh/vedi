@@ -696,12 +696,19 @@ impl TextView {
     }
 
     /// scroll_to_cursor: a cursor's row off screen comes to the middle,
-    /// as a search lands; a row on screen stays where it is.
+    /// as a search lands; a row on screen stays where it is. A pinned
+    /// row held at the top counts as off screen: its place is below.
     pub fn reveal_cursor(&mut self) {
         if self.geom.rows > 0 && !self.buf.is_empty() {
             let crow = self.snap(Row::text(self.cur));
             let top = self.top();
-            if !self.shows(top, crow) {
+            let held = self
+                .pins()
+                .is_some_and(|h| top > h.body && crow >= h.start && crow < h.body);
+            if held {
+                let p = self.back_rows(crow, self.geom.rows / 2, None);
+                self.place_top(p, Clamp::Always);
+            } else if !self.shows(top, crow) {
                 self.center_cursor_row();
             }
         }

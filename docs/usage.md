@@ -151,6 +151,7 @@ in the file separators' color marks where they end. `P` again unpins them.
 - Scrolling back above them puts them back in place.
 - The cursor moves onto them as onto any line, and they scroll sideways with the
   text.
+- `z` on a pinned line scrolls back to where it sits in the text, as `:N` does.
 - The text always keeps at least one row. When the pinned lines do not all
   fit, as many show as do, the cursor's line among them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and

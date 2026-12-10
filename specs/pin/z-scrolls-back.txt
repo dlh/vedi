@@ -1,0 +1,53 @@
+z on a pinned line held at the top scrolls back to the line's own place,
+its row in the middle of the screen, as :N to that line does.
+
+-- size --
+30x6
+-- args --
+--pin 4
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+-- keys --
+Down Down Down PgDn PgDn PgDn
+-- screen --
+line 4
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+line 10
+line 11
+line 12
+<stdin>  line 4/12  wrap
+-- cursor --
+0 0
+-- keys --
+z
+-- screen --
+line 2
+line 3
+line 4
+line 5
+line 6
+<stdin>  line 4/12  wrap
+-- cursor --
+2 0
+-- keys --
+PgDn PgDn PgDn : "4" Enter
+-- screen --
+line 2
+line 3
+line 4
+line 5
+line 6
+<stdin>  line 4/12  wrap
+-- cursor --
+2 0
