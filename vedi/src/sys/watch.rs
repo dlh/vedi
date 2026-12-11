@@ -41,22 +41,32 @@ enum Notify {
     Skip,
 }
 
+/// Files stamped, for a watch started later to compare with: a change
+/// in between is one.
+pub struct Stamped(Vec<File>);
+
 impl Watch {
-    pub fn files(names: &[OsString], changed: impl FnMut() + Send + 'static) -> Watch {
-        Watch::spawn(names, changed, Notify::Try, None, || {})
+    /// Stamps `names`, before they are first read.
+    pub fn stamp(names: &[OsString]) -> Stamped {
+        Stamped(names.iter().map(|n| File::new(n)).collect())
+    }
+}
+
+impl Stamped {
+    pub fn watch(self, changed: impl FnMut() + Send + 'static) -> Watch {
+        self.spawn(changed, Notify::Try, None, || {})
     }
 
     /// `every` overrides the default tick; `ready` is called once
     /// `notify` watches.
     fn spawn(
-        names: &[OsString],
+        self,
         changed: impl FnMut() + Send + 'static,
         notify: Notify,
         every: Option<Duration>,
         ready: impl FnOnce() + Send + 'static,
     ) -> Watch {
-        // Stamped now, so a change once this returns is one.
-        let files: Vec<File> = names.iter().map(|n| File::new(n)).collect();
+        let files = self.0;
         let (tx, rx) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
         let mut w = Checker {
@@ -288,7 +298,7 @@ mod tests {
         let changed = move || {
             let _ = tx.send(());
         };
-        let w = Watch::spawn(&names, changed, notify, every, move || {
+        let w = Watch::stamp(&names).spawn(changed, notify, every, move || {
             let _ = ready_tx.send(());
         });
         // A change before the watch is up would be seen by the tick
@@ -330,6 +340,28 @@ mod tests {
         let (_w, rx) = start(&[&name], Notify::Try, None);
         fs::write(&name, "ab\n").unwrap();
         assert!(fired(&rx), "a write did not fire");
+    }
+
+    // A change between the stamp and the watch's start, as while the
+    // terminal is set up, is one.
+    #[test]
+    fn change_before_start_fires() {
+        let d = Dir::new();
+        let name = d.file("f");
+        fs::write(&name, "a\n").unwrap();
+        age(&name);
+        let stamped = Watch::stamp(&[OsString::from(&name)]);
+        fs::write(&name, "b\n").unwrap();
+        let (tx, rx) = mpsc::channel();
+        let _w = stamped.spawn(
+            move || {
+                let _ = tx.send(());
+            },
+            Notify::Try,
+            Some(Duration::from_millis(10)),
+            || {},
+        );
+        assert!(fired(&rx), "a change before the start did not fire");
     }
 
     #[test]
@@ -407,7 +439,7 @@ mod tests {
     // Watching a file in a big directory must not hold up the caller,
     // as watching the directory would on kqueue.
     #[test]
-    fn files_returns_at_once() {
+    fn watch_returns_at_once() {
         let d = Dir::new();
         for i in 0..4000 {
             fs::write(d.file(&format!("f{i}")), "").unwrap();
@@ -415,7 +447,7 @@ mod tests {
         let name = d.file("f");
         fs::write(&name, "a\n").unwrap();
         let before = Instant::now();
-        let w = Watch::files(&[name.into()], || {});
+        let w = Watch::stamp(&[name.into()]).watch(|| {});
         let took = before.elapsed();
         drop(w);
         assert!(took < Duration::from_millis(20), "files took {took:?}");
@@ -474,7 +506,7 @@ mod tests {
         age(&name);
         let (entered_tx, entered) = mpsc::channel();
         let (release_tx, release) = mpsc::channel::<()>();
-        let w = Watch::files(&[OsString::from(&name)], move || {
+        let w = Watch::stamp(&[OsString::from(&name)]).watch(move || {
             let _ = entered_tx.send(());
             let _ = release.recv();
         });

@@ -117,6 +117,9 @@ fn run() -> Result<(), Fail> {
     let device = term::open();
     let names: Vec<String> = files.iter().map(|f| f.to_string_lossy().into()).collect();
     let first = pick_open_cmds(open_cmd.as_ref(), &names, Some(0));
+    // Before the first read: the terminal can take seconds to answer
+    // before the watch starts, and a change meanwhile must reload.
+    let stamped = Watch::stamp(&files);
     let input = open_input(&files, &first, Opening::First, &readers.0).map_err(|msg| Fail {
         msg,
         usage: files.is_empty(),
@@ -188,7 +191,7 @@ fn run() -> Result<(), Fail> {
     // Declared after the app, so dropped before the terminal is put back.
     let _watch = on_disk.then(|| {
         let tx = tx.clone();
-        Watch::files(&files, move || {
+        stamped.watch(move || {
             let _ = tx.send(Event::Changed);
         })
     });
