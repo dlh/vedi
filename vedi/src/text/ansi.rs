@@ -9,6 +9,8 @@ use crate::view::render::{osc8, sgr};
 use crate::view::style::{Attrs, Color, Style};
 
 const ESC: u8 = 0x1b;
+const CAN: u8 = 0x18;
+const SUB: u8 = 0x1a;
 
 /// The most chars a line's cursor forwards and repeats add together:
 /// wider than any screen, so a capture loses nothing, and bounded so a few
@@ -494,11 +496,25 @@ fn counted_fill(esc: &[u8], room: &mut usize) -> Option<Fill> {
 }
 
 /// Scans the sequence at `b[0] == ESC` into its length and kind; `None`
-/// when `b` ends first.
+/// when `b` ends first. As in a terminal, CAN or SUB cancels a sequence,
+/// and an ESC cancels it and starts the next.
 fn escape(b: &[u8]) -> Option<(usize, Escape<'_>)> {
     match *b.get(1)? {
         b'[' => {
-            let i = 2 + b[2..].iter().position(|c| (0x40..=0x7e).contains(c))?;
+            // Parameters and intermediates first: one range check, as the
+            // index scans every escape.
+            let mut i = 2 + b[2..].iter().position(|c| !(0x20..=0x3f).contains(c))?;
+            if !(0x40..=0x7e).contains(&b[i]) {
+                // Any other control, DEL or high byte does not end it.
+                i += b[i..]
+                    .iter()
+                    .position(|&c| matches!(c, 0x40..=0x7e | CAN | SUB | ESC))?;
+                match b[i] {
+                    ESC => return Some((i, Escape::Other)),
+                    CAN | SUB => return Some((i + 1, Escape::Other)),
+                    _ => {}
+                }
+            }
             let kind = if b[i] == b'm' && is_sgr(&b[2..i]) {
                 Escape::Sgr(&b[2..i])
             } else {
@@ -509,24 +525,29 @@ fn escape(b: &[u8]) -> Option<(usize, Escape<'_>)> {
         // OSC, DCS, APC, PM, SOS: a string ending at ESC \, or BEL for OSC.
         kind @ (b']' | b'P' | b'_' | b'^' | b'X') => {
             let osc = kind == b']';
-            (2..b.len()).find_map(|i| {
+            for i in 2..b.len() {
                 let n = match b[i] {
                     0x07 if osc => i + 1,
-                    ESC if b.get(i + 1) == Some(&b'\\') => i + 2,
-                    _ => return None,
+                    ESC if *b.get(i + 1)? == b'\\' => i + 2,
+                    ESC => return Some((i, Escape::Other)),
+                    CAN | SUB => return Some((i + 1, Escape::Other)),
+                    _ => continue,
                 };
-                Some((
-                    n,
-                    if osc {
-                        Escape::Osc(&b[2..i])
-                    } else {
-                        Escape::Other
-                    },
-                ))
-            })
+                let kind = if osc {
+                    Escape::Osc(&b[2..i])
+                } else {
+                    Escape::Other
+                };
+                return Some((n, kind));
+            }
+            None
         }
-        // Charset select: one more byte.
-        b'(' | b')' | b'*' | b'+' => (b.len() >= 3).then_some((3, Escape::Other)),
+        ESC => Some((1, Escape::Other)),
+        // Intermediates, as in a charset select, then a final byte.
+        0x20..=0x2f => {
+            let i = 2 + b[2..].iter().position(|c| !(0x20..=0x2f).contains(c))?;
+            Some((if b[i] == ESC { i } else { i + 1 }, Escape::Other))
+        }
         _ => Some((2, Escape::Other)),
     }
 }
@@ -783,6 +804,18 @@ mod tests {
             ("repeat after forward", b"a\x1b[C\x1b[2b", "a "),
             ("repeat after tab", b"a\t\x1b[2b", "a\t"),
             ("repeat across a dropped escape", b"a\x1b[2K\x1b[2b", "aaa"),
+            ("can cancels csi", b"x\x1b[3\x18abc", "xabc"),
+            ("sub cancels csi", b"x\x1b[3\x1aabc", "xabc"),
+            ("esc ends dcs", b"a\x1bPq\x1b[Kb", "ab"),
+            ("can cancels osc", b"a\x1b]0;t\x18b", "ab"),
+            ("esc after esc", b"a\x1b\x1b[2Kb", "ab"),
+            ("intermediate #", b"x\x1b#8y", "xy"),
+            ("intermediate %", b"x\x1b%Gy", "xy"),
+            ("intermediate space", b"x\x1b Fy", "xy"),
+            ("intermediate -", b"x\x1b-Ay", "xy"),
+            ("two intermediates", b"x\x1b(%5y", "xy"),
+            ("esc cancels intermediate", b"x\x1b#\x1b[2Ky", "xy"),
+            ("truncated intermediate", b"abc\x1b#", "abc"),
         ];
         for &(name, input, want) in tests {
             let (text, runs) = parse(&mut Parser::default(), input);
@@ -1007,6 +1040,16 @@ mod tests {
                 b"\x1b[m\x1b[31mx",
                 vec![run(0, 1, red)],
             ),
+            (
+                "esc cancels csi",
+                b"\x1b[31\x1b[1mbold",
+                vec![run(0, 4, d.bold())],
+            ),
+            (
+                "esc ends osc",
+                b"a\x1b]0;t\x1b[31mb\x07c",
+                vec![run(0, 1, d), run(1, 3, red)],
+            ),
         ];
         for (name, input, want) in tests {
             assert_eq!(&runs_of(input), want, "{name}");
@@ -1131,6 +1174,9 @@ mod tests {
             "\x1b[38;2;1;2;3mrgb ü \x1b[4:0mno underline".as_bytes(),
             b"\x1b]0;title\x07title",
             b"\x1b]2;\x07cleared",
+            b"\x1b]8;;http://x\x1b[1mcut by esc",
+            b"\x1b[3\x1b[0mcsi cut by esc",
+            b"\x1b#\x1b]8;;\x07cut intermediate",
             b"",
         ];
         let (mut by_parse, mut by_skip) = (Parser::default(), Parser::default());
@@ -1237,6 +1283,10 @@ mod tests {
             (b"a\x1b[C\x1b[2b", b"a "),
             (b"\t\x1b[2b", b"\t"),
             (b"\x1b[2b", b""),
+            (b"a\x1b[3\x1b[1mb", b"ab"),
+            (b"a\x1b[3\x18b", b"ab"),
+            (b"a\x1b]0;t\x1b[31mb\x07c", b"ab\x07c"),
+            (b"x\x1b#8y\x1b Fz", b"xyz"),
         ];
         let mut dst = b"stale".to_vec();
         for &(input, want) in tests {
@@ -1326,6 +1376,9 @@ mod tests {
             (b"\x1b[31ma\x1b[2b", b"\x1b[31maaa"),
             (b"a\t\x1b[2b", b"a\t"),
             (b"a\x1b[C\x1b[2b", b"a "),
+            (b"\x1b[31\x1b[1mb", b"\x1b[1mb"),
+            (b"a\x1b]8;;http://x\x1b[1mb", b"a\x1b[1mb"),
+            (b"x\x1b#8y\x1b[3\x18z", b"xyz"),
         ];
         for &(input, want) in tests {
             let got = printed(&mut Printer::new(ViewStyle::Color), input);

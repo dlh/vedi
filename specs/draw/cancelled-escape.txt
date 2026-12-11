@@ -1,0 +1,17 @@
+An escape sequence ends where a terminal ends it. An ESC inside one
+cancels it and starts the next, a string's included; CAN or SUB
+cancels it. An escape with intermediate bytes, ESC # 8, takes its
+final byte along. The input holds raw escapes.
+
+-- input --
+[31[1mbold
+x[3abc
+a]0;t[31mbc
+x#8y%Gy Fy-Ay
+-- screen --
+bold
+xabc
+abc
+xyyyy
+~
+<stdin>  line 1/4  wrap           h help
