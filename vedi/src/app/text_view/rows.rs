@@ -172,7 +172,9 @@ pub(super) struct LaidCache {
     lines: HashMap<usize, Rc<Laid>>,
     /// The cursor's line with its newline row, and the layout it was
     /// made from, so the row is not laid again while nothing changed.
-    newline: Option<(usize, Rc<Laid>, Rc<Laid>)>,
+    /// Its layout is kept apart from the lines': a resize that drops
+    /// the edge markers' column can leave the lines' unchanged.
+    newline: Option<(usize, Rc<Laid>, Layout, Rc<Laid>)>,
 }
 
 impl LaidCache {
@@ -191,14 +193,15 @@ impl LaidCache {
     }
 
     fn newline_row(&mut self, i: usize, src: Rc<Laid>, l: Layout) -> Rc<Laid> {
-        if let Some((line, s, d)) = &self.newline
+        if let Some((line, s, nl, d)) = &self.newline
             && *line == i
             && Rc::ptr_eq(s, &src)
+            && *nl == l
         {
             return Rc::clone(d);
         }
         let d = Rc::new(l.newline_row((*src).clone()));
-        self.newline = Some((i, src, Rc::clone(&d)));
+        self.newline = Some((i, src, l, Rc::clone(&d)));
         d
     }
 }

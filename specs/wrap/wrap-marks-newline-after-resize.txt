@@ -1,0 +1,21 @@
+A resize too narrow for edge markers takes the marker's column from the
+cursor's newline: a line as wide as the screen opens a row for it.
+
+-- size --
+3x4
+-- config --
+edge_markers yes
+-- input --
+abcd
+ef
+-- keys --
+End
+-- resize --
+2x4
+-- screen --
+ab
+cd
+
+<s
+-- cursor --
+2 0
