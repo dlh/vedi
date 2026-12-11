@@ -33,7 +33,7 @@ pub use input::pick_open_cmds;
 pub use onepage::{Verdict, one_page};
 pub use options::{
     Clock, Copier, CopyResult, Done, Entry, Lister, OpenCmdFor, Opener, Options, Runtime, STDIN,
-    Sink, StartLine, StartScreen, Suspend, Wake, Writer,
+    Sink, StartLine, StartScreen, Stop, Wake, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -103,7 +103,8 @@ pub struct App<T: Terminal> {
     /// A copy whose result is still to come.
     copying: Option<copy::Copying>,
     wake: Wake,
-    suspend: Suspend,
+    stop: Stop,
+    suspend: Option<Stop>,
     clock: Clock,
     names: Vec<String>,
     keys: Keymap,
@@ -166,6 +167,7 @@ impl<T: Terminal> App<T> {
             copier: opts.runtime.copier,
             copying: None,
             wake: opts.runtime.wake,
+            stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
             clock: opts.clock,
             names: opts.names,
@@ -332,6 +334,13 @@ impl<T: Terminal> App<T> {
         self.views.shown.resize(g);
     }
 
+    /// After a stop: what ran meanwhile drew over the screen, perhaps at
+    /// another size.
+    fn resumed(&mut self) {
+        self.screen.sync();
+        self.sync_view();
+    }
+
     fn geometry(&self) -> Geometry {
         let (width, height) = self.screen.size();
         // The scrollbar keeps its column whether the text fits or not,
@@ -405,9 +414,8 @@ impl<T: Terminal> App<T> {
             Event::Copied => return self.copy_done(),
             Event::Hangup => return Flow::Quit,
             Event::Suspend => {
-                self.screen.terminal_mut().suspend();
-                self.screen.sync();
-                self.sync_view();
+                self.screen.terminal_mut().suspend(&*self.stop);
+                self.resumed();
             }
             Event::Changed => {
                 if self.settings.auto_reload {
@@ -523,7 +531,12 @@ impl<T: Terminal> App<T> {
             Action::Help => self.show_help(),
             Action::Reload => return self.reload(true),
             Action::Quit => return Flow::Quit,
-            Action::Suspend => (self.suspend)(),
+            Action::Suspend => {
+                if let Some(stop) = &self.suspend {
+                    self.screen.terminal_mut().suspend(&**stop);
+                    self.resumed();
+                }
+            }
         }
         Flow::Continue
     }

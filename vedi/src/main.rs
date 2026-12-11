@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use vedi::app::{App, Event, Opener, Runtime, Verdict, one_page, pick_open_cmds};
+use vedi::app::{App, Event, Opener, Runtime, Stop, Verdict, one_page, pick_open_cmds};
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
 use vedi::sys::opencmd;
@@ -185,7 +185,14 @@ fn run() -> Result<(), Fail> {
             let _ = wake_tx.send(Event::Copied);
         }),
         open_cmd,
-        suspend: Box::new(proc::suspend),
+        stop: Box::new(proc::stop),
+        suspend: proc::job_control().then(|| {
+            let stopping = [readers.0.clone(), copies.clone()];
+            Box::new(move || {
+                stopping.iter().for_each(Killers::stop_all);
+                proc::stop_job();
+            }) as Stop
+        }),
         open: on_disk.then(|| {
             let (files, readers, tx) = (files.clone(), readers.clone(), tx.clone());
             Box::new(move |generation, argvs: &[Option<Vec<String>>]| {

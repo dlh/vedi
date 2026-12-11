@@ -8,7 +8,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::input::{Input, Parser};
-use super::{proc, tty};
+use super::tty;
 use crate::app::Event;
 use crate::view::render::Renderer;
 use crate::view::screen::{Cell, Terminal};
@@ -188,12 +188,12 @@ impl Terminal for Term {
         self.out.extend_from_slice(bytes);
     }
 
-    fn suspend(&mut self) {
+    fn suspend(&mut self, stop: &dyn Fn()) {
         self.take_raw();
         let mut out = std::mem::take(&mut self.out);
         self.renderer.reset(&mut out);
         restore(&mut self.tty, out);
-        proc::stop();
+        stop();
         // Failing, keys come a line at a time, with nothing better to
         // fall back to.
         let _ = tty::raw(&self.tty);

@@ -286,25 +286,33 @@ pub fn on_stop_signal(
         .expect("spawn stop thread");
 }
 
-/// Sends vedi's process group SIGTSTP, as the terminal's suspend key
-/// does in a shell: the whole job stops, what pipes into vedi too, or
-/// the shell waits on it. With SIGTSTP ignored, as without job control,
-/// does nothing, lest it stop a parent that no one continues.
-pub fn suspend() {
-    if ignored(SIGTSTP) {
-        return;
-    }
-    // SAFETY: kill touches no memory.
-    unsafe { libc::kill(0, SIGTSTP) };
+/// Whether SIGTSTP is heeded: ignored, as without job control, no one
+/// would continue what it stops.
+pub fn job_control() -> bool {
+    !ignored(SIGTSTP)
 }
 
 /// Stops vedi until SIGCONT. By SIGTSTP, not SIGSTOP, so the shell
 /// says vedi was suspended.
 pub fn stop() {
+    // SAFETY: raise takes no pointers.
+    stopped_by(|| unsafe { libc::raise(SIGTSTP) });
+}
+
+/// Stops vedi's process group until SIGCONT, as the terminal's suspend
+/// key does in a shell: what pipes into vedi too, or the shell waits on
+/// it.
+pub fn stop_job() {
+    // SAFETY: kill takes no pointers.
+    stopped_by(|| unsafe { libc::kill(0, SIGTSTP) });
+}
+
+/// Calls `send`, which sends vedi SIGTSTP, with the handler set aside
+/// so vedi stops before `send` returns.
+fn stopped_by(send: impl FnOnce() -> libc::c_int) {
     // SAFETY: sigaction is plain data, zeroed is valid, and the call
-    // reads the new action and writes the old through live pointers;
-    // raise takes none. The old action, the handler, is put back as it
-    // was.
+    // reads the new action and writes the old through live pointers.
+    // The old action, the handler, is put back as it was.
     unsafe {
         let mut dfl: libc::sigaction = std::mem::zeroed();
         dfl.sa_sigaction = libc::SIG_DFL;
@@ -312,7 +320,7 @@ pub fn stop() {
         if libc::sigaction(SIGTSTP, &dfl, &mut was) != 0 {
             return;
         }
-        libc::raise(SIGTSTP);
+        send();
         libc::sigaction(SIGTSTP, &was, std::ptr::null_mut());
     }
 }

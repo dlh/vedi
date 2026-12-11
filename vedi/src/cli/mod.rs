@@ -246,7 +246,8 @@ mod tests {
             wake: Arc::new(|| {}),
             open: None,
             open_cmd: None,
-            suspend: Box::new(|| {}),
+            stop: Box::new(|| {}),
+            suspend: None,
         }
     }
 

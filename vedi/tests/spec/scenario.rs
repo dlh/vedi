@@ -655,7 +655,8 @@ impl Scenario<'_, '_> {
                 }) as Opener
             }),
             open_cmd,
-            suspend: Box::new(|| {}),
+            stop: Box::new(|| {}),
+            suspend: None,
         };
         let mut opts = flags.app(&files, cfg, runtime);
         let files = names(&files);

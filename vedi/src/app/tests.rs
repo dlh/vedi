@@ -75,7 +75,8 @@ fn runtime() -> Runtime {
         wake: Arc::new(|| {}),
         open: None,
         open_cmd: None,
-        suspend: Box::new(|| {}),
+        stop: Box::new(|| {}),
+        suspend: None,
     }
 }
 
@@ -249,30 +250,35 @@ fn selection_style_is_constant() {
     }
 }
 
-// SIGTSTP hands the terminal back; once vedi is continued, every cell
-// is drawn again, as what ran meanwhile may have drawn over them.
+// SIGTSTP stops vedi alone and Ctrl+z its job, each once the terminal
+// is handed back; once vedi is continued, every cell is drawn again, as
+// what ran meanwhile may have drawn over them.
 #[test]
 fn suspend_redraws_all() {
-    let mut a = app(10, 3, "ab\n", options());
+    let stops = Rc::new(Cell::new((0, 0)));
+    let mut opts = options();
+    let n = Rc::clone(&stops);
+    opts.runtime.stop = Box::new(move || n.set((n.get().0 + 1, n.get().1)));
+    let n = Rc::clone(&stops);
+    opts.runtime.suspend = Some(Box::new(move || n.set((n.get().0, n.get().1 + 1))));
+    let mut a = app(10, 3, "ab\n", opts);
     a.terminal_mut().take_draws();
     a.handle(Event::Suspend);
     a.draw();
-    assert_eq!(a.terminal().suspends(), 1);
+    assert_eq!((stops.get(), a.terminal().suspends()), ((1, 0), 1));
+    assert_eq!(a.terminal_mut().take_draws().len(), 10 * 3);
+    assert_eq!(press(&mut a, "Ctrl+z"), Flow::Continue);
+    assert_eq!((stops.get(), a.terminal().suspends()), ((1, 1), 2));
     assert_eq!(a.terminal_mut().take_draws().len(), 10 * 3);
     assert_eq!(row(&a, 0), "ab");
 }
 
-// Ctrl+z stops vedi as SIGTSTP does, so the redraw waits for the signal's
-// event.
+// Without job control Ctrl+z keeps the terminal.
 #[test]
-fn ctrl_z_suspends() {
-    let asked = Rc::new(Cell::new(0));
-    let mut opts = options();
-    let n = Rc::clone(&asked);
-    opts.runtime.suspend = Box::new(move || n.set(n.get() + 1));
-    let mut a = app(10, 3, "ab\n", opts);
+fn ctrl_z_without_job_control() {
+    let mut a = app(10, 3, "ab\n", options());
     assert_eq!(press(&mut a, "Ctrl+z"), Flow::Continue);
-    assert_eq!((asked.get(), a.terminal().suspends()), (1, 0));
+    assert_eq!(a.terminal().suspends(), 0);
 }
 
 /// Drawing a screen again sends the terminal nothing, wide and linked

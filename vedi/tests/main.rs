@@ -492,6 +492,30 @@ fn stop_and_continue() {
     }
 }
 
+// Under a parent the shell waits on instead, as when another pager
+// runs vedi, the shell takes the terminal as soon as the parent stops:
+// vedi puts it back first.
+#[test]
+fn ctrl_z_under_a_parent() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let script = format!(
+        "sh -c '{} {f}; :'; echo stopped >/dev/tty; fg",
+        env!("CARGO_BIN_EXE_vedi")
+    );
+    let mut bash = Command::new("bash");
+    bash.args(["--norc", "--noprofile", "-i", "-c", &script]);
+    let steps: &[(&[u8], Then)] = &[
+        (b"hello", Then::Type(b"\x1a")),
+        (b"\x1b[?1049l", Then::Type(b"")),
+        (b"stopped", Then::Type(b"")),
+        (b"\x1b[?1049h", Then::Type(b"")),
+        (b"hello", Then::Type(b"q")),
+    ];
+    let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+}
+
 // Ctrl+z stops the whole job, so the shell is back at once though
 // what pipes into vedi is still running.
 #[test]
