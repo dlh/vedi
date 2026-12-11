@@ -10,9 +10,9 @@ use crate::view::style::{Attrs, Color, Style};
 
 const ESC: u8 = 0x1b;
 
-/// The most chars a cursor forward or a repeat adds: wider than any
-/// screen, so a capture loses nothing, and bounded so a few bytes cannot
-/// grow a line without limit.
+/// The most chars a line's cursor forwards and repeats add together:
+/// wider than any screen, so a capture loses nothing, and bounded so a few
+/// bytes cannot grow a line without limit.
 const MAX_COUNT: usize = 4096;
 
 /// An OSC 8 hyperlink. An empty `url` is no link, though it may carry
@@ -127,6 +127,7 @@ impl Parser {
         // Where the last cursor forward's spaces end: a repeat there has
         // no char to repeat.
         let mut gap_end = 0;
+        let mut room = MAX_COUNT;
         let mut i = 0;
         while i < line.len() {
             match line[i] {
@@ -135,7 +136,7 @@ impl Parser {
                         break;
                     };
                     match esc {
-                        Escape::Other => match fill(&line[i..i + n]) {
+                        Escape::Other => match fill(&line[i..i + n], &mut room) {
                             Some(Fill::Forward(k)) => {
                                 if style != Style::default() || link.is_some() {
                                     close_run(&mut runs, &mut start, text.len(), style, &link);
@@ -211,12 +212,13 @@ fn close_run(
 pub fn strip(mut line: &[u8], dst: &mut Vec<u8>) {
     dst.clear();
     let mut gap_end = 0;
+    let mut room = MAX_COUNT;
     while let Some(i) = line.iter().position(|&c| c == ESC) {
         dst.extend_from_slice(&line[..i]);
         let Some((n, _)) = escape(&line[i..]) else {
             return;
         };
-        match fill(&line[i..i + n]) {
+        match fill(&line[i..i + n], &mut room) {
             Some(Fill::Forward(k)) => {
                 dst.resize(dst.len() + k, b' ');
                 gap_end = dst.len();
@@ -330,6 +332,7 @@ impl Printer {
         out.clear();
         // The bytes in `out` of the char a repeat repeats.
         let mut last: Option<std::ops::Range<usize>> = None;
+        let mut room = MAX_COUNT;
         let mut i = 0;
         while i < line.len() {
             match line[i] {
@@ -355,7 +358,7 @@ impl Printer {
                                 self.linked = !url.is_empty();
                             }
                         }
-                        Escape::Other => match fill(&line[i..i + n]) {
+                        Escape::Other => match fill(&line[i..i + n], &mut room) {
                             Some(Fill::Forward(k)) => {
                                 let (style, link) = self.state.state();
                                 let styled =
@@ -455,20 +458,20 @@ enum Fill {
     Repeat(usize),
 }
 
-/// The fill `esc`, a whole escape `escape` read as `Other`, stands for.
-/// Kept out of `escape`, which the index runs on every escape: there it
+/// The fill `esc`, a whole escape `escape` read as `Other`, stands for,
+/// its count taken from `room`. Kept out of `escape`, which the index runs on every escape: there it
 /// cost 5 to 10% though the index never reads a fill. The final byte is
 /// checked inline, since search strips every escape of every line.
 #[inline]
-fn fill(esc: &[u8]) -> Option<Fill> {
+fn fill(esc: &[u8], room: &mut usize) -> Option<Fill> {
     match esc.last() {
-        Some(b'C' | b'b') => counted_fill(esc),
+        Some(b'C' | b'b') => counted_fill(esc, room),
         _ => None,
     }
 }
 
 #[inline(never)]
-fn counted_fill(esc: &[u8]) -> Option<Fill> {
+fn counted_fill(esc: &[u8], room: &mut usize) -> Option<Fill> {
     let [ESC, b'[', params @ .., last] = esc else {
         return None;
     };
@@ -485,7 +488,9 @@ fn counted_fill(esc: &[u8]) -> Option<Fill> {
         n.saturating_mul(10).saturating_add((c - b'0').into())
     });
     // None or 0 is 1.
-    Some(kind(n.clamp(1, MAX_COUNT)))
+    let k = n.max(1).min(*room);
+    *room -= k;
+    (k > 0).then(|| kind(k))
 }
 
 /// Scans the sequence at `b[0] == ESC` into its length and kind; `None`
@@ -792,15 +797,37 @@ mod tests {
         }
     }
 
-    // A huge count stops at MAX_COUNT.
+    // A huge count stops at MAX_COUNT, as do a line's counts together;
+    // strip and Printer fill as parse does.
     #[test]
     fn counts_are_bounded() {
-        for (esc, want) in [
-            (&b"\x1b[99999999999999999999C"[..], MAX_COUNT),
-            (b"a\x1b[99999b", MAX_COUNT + 1),
+        let many = |esc: &[u8]| {
+            let mut line = b"a".to_vec();
+            for _ in 0..3 {
+                line.extend_from_slice(esc);
+            }
+            line.push(b'z');
+            line
+        };
+        for (line, want) in [
+            (b"\x1b[99999999999999999999C".to_vec(), MAX_COUNT),
+            (b"a\x1b[99999b".to_vec(), MAX_COUNT + 1),
+            (many(b"\x1b[9999b"), MAX_COUNT + 2),
+            (many(b"\x1b[3000C"), MAX_COUNT + 2),
+            (many(b"\x1b[3000b\x1b[3000C"), MAX_COUNT + 2),
         ] {
-            let (text, _) = parse(&mut Parser::default(), esc);
-            assert_eq!(text.chars().count(), want, "{esc:?}");
+            let (text, _) = parse(&mut Parser::default(), &line);
+            assert_eq!(text.chars().count(), want, "{line:?}");
+            let mut dst = Vec::new();
+            strip(&line, &mut dst);
+            assert_eq!(dst.len(), want, "strip {line:?}");
+            let out = printed(&mut Printer::new(ViewStyle::Plain), &line);
+            assert_eq!(out.len(), want, "print {line:?}");
+        }
+        // Each line has its own.
+        let mut p = Parser::default();
+        for _ in 0..2 {
+            assert_eq!(parse(&mut p, &many(b"\x1b[9999b")).0.len(), MAX_COUNT + 2);
         }
     }
 
