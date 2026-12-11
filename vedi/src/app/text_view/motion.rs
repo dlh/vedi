@@ -542,8 +542,7 @@ impl TextView {
         let a = self.anchor?;
         let (start, mut end) = (a.min(self.cur), a.max(self.cur));
         let n = self.line_len(end.line);
-        // Past its line's newline: the end row, or what was the end row
-        // before more lines came in.
+        // Past its line's newline: the end row.
         let newline = end.col > n;
         end.col = end.col.min(n);
         Some(Selection {

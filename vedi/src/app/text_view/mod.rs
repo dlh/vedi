@@ -537,6 +537,10 @@ impl TextView {
     pub fn appended(&mut self) {
         let eof = self.buf.finished().is_some();
         let n = self.buf.len();
+        self.cur = self.past_old_end(self.cur);
+        if let Some(a) = self.anchor {
+            self.anchor = Some(self.past_old_end(a));
+        }
         let (cur, xoff) = (self.cur, self.xoff);
         let shown = self.cursor_visible();
         let line = match self.start.line {
@@ -567,6 +571,18 @@ impl TextView {
         if self.cur == cur && self.geom.mode == Mode::NoWrap {
             self.xoff = xoff;
         }
+    }
+
+    /// `p`, or the start of the line after it when `p` was on the end
+    /// row before more lines came in: that is where they start.
+    fn past_old_end(&mut self, p: Pos) -> Pos {
+        if p.col > 0 && p.line + 1 < self.buf.len() && p.col > self.line_len(p.line) {
+            return Pos {
+                line: p.line + 1,
+                col: 0,
+            };
+        }
+        p
     }
 
     /// The user did something: a place held for an emptied input is

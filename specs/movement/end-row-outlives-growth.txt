@@ -1,0 +1,25 @@
+The cursor on the end row stays where the end row was when more lines
+come in: on the first of them.
+
+-- size --
+20x6
+-- input --
+a
+bc
+
+-- keys --
+G
+-- input --
+de
+fg
+
+-- screen --
+a
+bc
+de
+fg
+
+<stdin>  line 3/4  w
+-- cursor --
+2 0
+-- eof --

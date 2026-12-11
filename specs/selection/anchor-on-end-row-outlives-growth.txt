@@ -1,0 +1,22 @@
+A selection anchored on the end row starts where the end row was when
+more lines come in: at the first of them, without the newline before.
+
+-- size --
+20x6
+-- input --
+a
+bc
+
+-- keys --
+G Shift+Up
+-- input --
+de
+fg
+
+-- keys --
+Shift+Down Shift+Down Shift+Down y
+-- clipboard --
+de
+fg
+
+-- eof --
