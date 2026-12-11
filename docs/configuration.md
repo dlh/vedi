@@ -315,6 +315,9 @@ A key is a name or a single character, with any modifiers in front: `q`,
 - Under the kitty keyboard protocol a shifted character with `Alt+` or `Cmd+`,
   as `Alt+<`, is the one the terminal reports for its layout. A terminal that
   reports none is read as on a US layout.
+- Under the kitty keyboard protocol a `Ctrl+` key on a layout without Latin
+  letters is the key in its place on a US layout: Ctrl+с on a Russian layout
+  is `Ctrl+c`.
 - Under the kitty keyboard protocol a key with `Ctrl+`, `Alt+` or `Cmd+` that
   types a character, as Option+v types `√` on macOS, runs its own binding, or
   the character's if it has none.

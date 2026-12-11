@@ -378,6 +378,7 @@ fn pressed(field: &str) -> Option<Mods> {
 /// A `CSI key:shifted ; modifiers:event ; text u` report.
 fn kitty(code: &str, mods: &str, text: &str, out: &mut Vec<Input>) {
     let shifted = sub(code, 1).and_then(char::from_u32);
+    let base = sub(code, 2).and_then(char::from_u32);
     let (Some(code), Some(mods)) = (sub(code, 0), pressed(mods)) else {
         return;
     };
@@ -419,6 +420,16 @@ fn kitty(code: &str, mods: &str, text: &str, out: &mut Vec<Input>) {
         // them, and 0, a report that is text alone.
         0 | 0xe000..=0xf8ff => None,
         c => char::from_u32(c).map(KeyCode::Char),
+    };
+    // A Ctrl key binds only a Latin letter or Space, so on another
+    // layout it is the base layout's key: Ctrl+с is Ctrl+c.
+    let code = match (code, base) {
+        (Some(KeyCode::Char(c)), Some(b))
+            if mods.contains(Mods::CTRL) && c != ' ' && !c.is_ascii_alphabetic() =>
+        {
+            Some(KeyCode::Char(b))
+        }
+        (code, _) => code,
     };
     // Shift+Space types what Space does, so it is told apart only here.
     let shift_space = code == Some(KeyCode::Char(' ')) && mods.contains(Mods::SHIFT);
@@ -691,6 +702,11 @@ mod tests {
         (b"\x1b[102:70;8u", &["Ctrl+Alt+Shift+f"]),
         (b"\x1b[102:70;14u", &["Ctrl+Cmd+Shift+f"]),
         (b"\x1b[102;3u", &["Alt+f"]),
+        // Ctrl on another layout is the base layout's key: Ctrl+с is
+        // Ctrl+c.
+        (b"\x1b[1089::99;5u", &["Ctrl+c"]),
+        (b"\x1b[1089:1057:99;6u", &["Ctrl+Shift+c"]),
+        (b"\x1b[1089::99;3u", &["Alt+с"]),
         (b"\x1b[99;9u", &["Cmd+c"]),
         (b"\x1b[103;10u", &["Cmd+Shift+g"]),
         (b"\x1b[99;33u", &["Cmd+c"]),
