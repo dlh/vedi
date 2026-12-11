@@ -169,7 +169,8 @@ impl Key {
     /// Otherwise Shift is dropped from a character, Shift+g is G,
     /// except under Cmd, where the kitty protocol sends ⇧⌘G as G with
     /// Shift, so an uppercase letter with Cmd is the lowercase one with
-    /// Shift.
+    /// Shift; on a character without case, Shift is dropped, as the
+    /// protocol reports ⇧⌘< as < with Cmd.
     pub fn normalized(self) -> Key {
         let Key { mut code, mut mods } = self;
         if let KeyCode::Char(c) = code {
@@ -214,6 +215,7 @@ impl Key {
                 code = KeyCode::Char(c.to_lowercase().next().unwrap_or(c));
                 mods.insert(Mods::SHIFT);
             }
+            KeyCode::Char(c) if !c.is_lowercase() => mods.remove(Mods::SHIFT),
             _ => {}
         }
         Key::new(code, mods)
@@ -377,6 +379,7 @@ mod tests {
                 ch('/', SHIFT | CMD),
                 ch('?', CMD),
             ),
+            ("cmd shift < is cmd <", ch('<', CMD | SHIFT), ch('<', CMD)),
             ("legacy alt < is alt <", ch('<', ALT), ch('<', ALT)),
             ("ctrl space", ch(' ', CTRL), ch(' ', CTRL)),
             ("shift space", ch(' ', SHIFT), ch(' ', SHIFT)),
@@ -462,6 +465,9 @@ mod tests {
             ("Cmd+c", ch('c', CMD)),
             ("Cmd+Shift+g", ch('g', CMD | SHIFT)),
             ("Cmd+G", ch('g', CMD | SHIFT)),
+            ("Cmd+Shift+<", ch('<', CMD)),
+            ("Cmd+Shift+?", ch('?', CMD)),
+            ("Cmd+Shift+,", ch('<', CMD)),
             ("Cmd+Up", key(Up, CMD)),
             ("F1", key(F(1), NONE)),
             ("Shift+F5", key(F(5), SHIFT)),

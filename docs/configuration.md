@@ -304,6 +304,8 @@ A key is a name or a single character, with any modifiers in front: `q`,
 - Only `Ctrl+` and `Cmd+` take `Shift+` on a character, and Space takes it
   alone. `Cmd+G` is `Cmd+Shift+g`: Cmd keys come only under the kitty keyboard
   protocol.
+- `Cmd+Shift+` on a character without case is `Cmd+` on its shifted form:
+  `Cmd+Shift+<` and `Cmd+Shift+,` are both `Cmd+<`.
 - `Shift+Space` comes only under the kitty keyboard protocol; elsewhere it is
   `Space`.
 - Most terminals send `F1` to `F12`, some up to `F20`. Media keys and `F21` up
