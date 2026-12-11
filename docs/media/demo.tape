@@ -13,9 +13,10 @@ Source docs/media/terminal/dracula.tape
 
 # OSC 52 has nowhere to land here, so VEDI sends the copy to a temp
 # file, and a pbpaste function reads it back. VEDI also wraps rows at
-# words, and its temp config includes the Dracula theme.
+# words, and its temp config includes the Dracula theme. vhs cannot send
+# Alt+Shift+Down, so the config binds its select_paragraph_down to P.
 Hide
-Type `conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip' --config $conf" && pbpaste() { cat "$clip"; } && clear`
+Type `conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 
@@ -27,18 +28,17 @@ Sleep 1.5s
 # Search: matches light up, and the cursor lands on the first.
 Type "/"
 Sleep 300ms
-Type "quis autem"
+Type "duis ac"
 Sleep 500ms
 Enter
 Sleep 1s
 
-# n goes to the next match, which starts the paragraph's last
-# sentence; J extends the selection down the wrapped rows to the end
-# of the line.
+# n goes to the next match, which starts a paragraph far down the
+# text; P selects to its end, and the scrollbar marks the rows.
 Type "n"
 Sleep 1s
-Type@250ms "JJJ"
-Sleep 800ms
+Type "P"
+Sleep 400ms
 
 # Ctrl+c copies; the status line says so. Then quit and paste.
 Ctrl+C
