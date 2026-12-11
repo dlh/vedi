@@ -43,12 +43,7 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
             dest: None,
         });
     }
-    // A unique name beside the destination, on its file system, so the
-    // rename is one.
-    let base = dest
-        .file_name()
-        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
-    let at = dest.with_file_name(format!(".{base}.vedi-{}", std::process::id()));
+    let at = beside(&dest);
     // Only a file of the user's own lends its mode: another's was set
     // by whoever put it there. Made with it, as the umask allows: given
     // after, a reader could open the file in between and keep it.
@@ -70,6 +65,24 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
         dest: Some(dest),
     })
 }
+
+/// A unique name beside `dest`, on its file system, so the rename is
+/// one. `dest`'s name is cut short, lest it fill the limit alone.
+fn beside(dest: &Path) -> PathBuf {
+    let suffix = format!(".vedi-{}", std::process::id());
+    let mut base = dest
+        .file_name()
+        .map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let mut keep = base.len().min(NAME_MAX - 1 - suffix.len());
+    while !base.is_char_boundary(keep) {
+        keep -= 1;
+    }
+    base.truncate(keep);
+    dest.with_file_name(format!(".{base}{suffix}"))
+}
+
+/// The longest file name most file systems take, in bytes.
+const NAME_MAX: usize = 255;
 
 /// A FIFO or a device, opened to write to as it is. Non-blocking, lest a
 /// FIFO with no reader hold up the pager; blocking again once open, so
@@ -330,6 +343,19 @@ mod tests {
         assert!(fs::symlink_metadata(&p).unwrap().file_type().is_fifo());
         save(Path::new("/dev/null"), true, b"gone").unwrap();
         assert_eq!(d.names(), ["p"]);
+    }
+
+    /// A file whose name is as long as names go is replaced, its temp
+    /// file's name cut short.
+    #[test]
+    fn replaces_longest_name() {
+        let d = Dir::new();
+        let long = format!("{}é", "L".repeat(NAME_MAX - 2));
+        let f = d.path(&long);
+        fs::write(&f, b"old").unwrap();
+        save(&f, true, b"new").unwrap();
+        assert_eq!(fs::read(&f).unwrap(), b"new");
+        assert_eq!(d.names(), [long]);
     }
 
     /// A save dropped before done leaves the file as it was, or none.
