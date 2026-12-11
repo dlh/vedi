@@ -38,7 +38,11 @@ impl Prefilter {
 /// `char`'s simple lower case, the full mapping's first char: one char
 /// for one keeps a match's length, and only İ lowers to more than one.
 fn lower(c: char) -> char {
-    c.to_lowercase().next().unwrap_or(c)
+    match c {
+        // Σ lowers to σ alone, so a word's final ς would match no capital.
+        'ς' => 'σ',
+        _ => c.to_lowercase().next().unwrap_or(c),
+    }
 }
 
 /// The usual bytes of text, from the most frequent.
@@ -492,6 +496,9 @@ mod tests {
         assert_eq!(Matcher::new("abc").find(&chars("xABCx"), 0), Some(1));
         assert_eq!(Matcher::new("Abc").find(&chars("xabcx"), 0), None);
         assert_eq!(Matcher::new("Abc").find(&chars("xAbcx"), 0), Some(1));
+        assert_eq!(Matcher::new("οδος").find(&chars("ΟΔΟΣ"), 0), Some(0));
+        assert_eq!(Matcher::new("οδοσ").find(&chars("οδος"), 0), Some(0));
+        assert_eq!(Matcher::new("ΟΔΟΣ").find(&chars("οδος"), 0), None);
         assert_eq!(Matcher::new("").find(&chars("abc"), 0), None);
         assert!(Matcher::new("").is_empty());
         assert_eq!(Matcher::new("Abc").pattern(), "Abc");

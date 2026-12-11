@@ -1,0 +1,14 @@
+A lowercase pattern ending in the final sigma ς matches the capital Σ,
+as one with σ does.
+
+-- input --
+ΟΔΟΣ
+-- keys --
+/ "οδος" Enter
+-- screen --
+{{ΟΔΟΣ}}
+~
+~
+~
+~
+<stdin>  line 1/1  /οδος  1/1  wrap
