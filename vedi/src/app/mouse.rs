@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::app::copy::By;
+use crate::app::copy::{By, Then};
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
@@ -265,7 +265,7 @@ impl<T: Terminal> App<T> {
                 self.mouse.release();
                 self.views.shown.show_cursor();
                 if selected && self.settings.copy_on_select {
-                    return self.copy(By::Mouse);
+                    return self.copy(By::Mouse, Then::Stay);
                 }
             }
             // Motion with the button down looks like a press.

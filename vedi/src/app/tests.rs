@@ -4,7 +4,7 @@ use std::io;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Sender, channel};
+use std::sync::mpsc::channel;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -1573,29 +1573,47 @@ fn copy_supersedes_one_under_way() {
     assert_eq!(a.status, error("copy failed: late"));
 }
 
-// Enter quits on success, so it waits for the result.
-#[test]
-fn copy_and_quit_waits_for_the_copier() {
-    let (tx, rx) = channel::<Done>();
-    struct Handoff(Sender<Done>);
-    impl Copier for Handoff {
-        fn copy(&mut self, _: &str, done: Done) -> Option<Killer> {
-            self.0.send(done).unwrap();
-            None
-        }
-    }
-    let answer = thread::spawn(move || {
-        let done = rx.recv().unwrap();
-        thread::sleep(Duration::from_millis(50));
-        done(Err("late".into()));
-    });
+/// An app over "ab\ncd\n" whose Enter copies and quits, its copier
+/// holding each result for the test to give.
+fn copy_and_quit_app(done: &Rc<RefCell<Vec<Done>>>) -> App<TestTerminal> {
     let mut opts = options();
-    opts.runtime.copier = Box::new(Handoff(tx));
+    opts.runtime.copier = Box::new(Slow(Rc::clone(done)));
     opts.keys = opts
         .keys
         .apply(&config::parse("t", "map Enter copy_and_quit").unwrap().keys);
-    let mut a = app(20, 3, "ab\n", opts);
+    app(20, 3, "ab\ncd\n", opts)
+}
+
+// Enter quits once the copy is in, and keys work while it is under
+// way: a clipboard command that hangs must not hold them.
+#[test]
+fn copy_and_quit_quits_when_the_copy_is_in() {
+    let done = Rc::new(RefCell::new(Vec::new()));
+    let mut a = copy_and_quit_app(&done);
     assert_eq!(press(&mut a, "Shift+Right Enter"), Flow::Continue);
+    assert_eq!(a.status, note("copying"));
+    assert_eq!(press(&mut a, "Down"), Flow::Continue);
+    assert_eq!(a.cursor(), Pos { line: 1, col: 1 });
+    done.borrow_mut().remove(0)(Ok(()));
+    assert_eq!(a.handle(Event::Copied), Flow::Quit);
+}
+
+// q quits with the copy still under way.
+#[test]
+fn copy_and_quit_leaves_the_quit_key() {
+    let done = Rc::new(RefCell::new(Vec::new()));
+    let mut a = copy_and_quit_app(&done);
+    press(&mut a, "Shift+Right Enter");
+    assert_eq!(press(&mut a, "q"), Flow::Quit);
+}
+
+// A copy that fails says so and stays.
+#[test]
+fn copy_and_quit_stays_on_failure() {
+    let done = Rc::new(RefCell::new(Vec::new()));
+    let mut a = copy_and_quit_app(&done);
+    press(&mut a, "Shift+Right Enter");
+    done.borrow_mut().remove(0)(Err("late".into()));
+    assert_eq!(a.handle(Event::Copied), Flow::Continue);
     assert_eq!(a.status, error("copy failed: late"));
-    answer.join().unwrap();
 }

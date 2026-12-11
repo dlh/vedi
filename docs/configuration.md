@@ -161,7 +161,7 @@ line, run by `sh`.
 
 - It runs in the background, and the status line says `copying` until it is
   done.
-- `copy_and_quit` waits for it.
+- `copy_and_quit` quits once it is done; the keys work meanwhile.
 - A second copy while it runs ends it, as does quitting.
 
 [Terminals](terminals.md#clipboard) says when one is needed.

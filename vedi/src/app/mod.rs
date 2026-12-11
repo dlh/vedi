@@ -488,10 +488,10 @@ impl<T: Terminal> App<T> {
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
             Action::ToggleSelection => v.toggle_selection(),
-            Action::Copy => return self.copy(copy::By::Key),
+            Action::Copy => return self.copy(copy::By::Key, copy::Then::Stay),
             Action::CopyAndQuit => {
                 if v.has_selection() {
-                    return self.copy_and_wait();
+                    return self.copy(copy::By::Key, copy::Then::Quit);
                 }
                 v.go(Motion::Down, false);
             }
