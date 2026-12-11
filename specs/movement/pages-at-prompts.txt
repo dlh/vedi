@@ -1,7 +1,8 @@
 At a prompt, a key the prompt has no use for still pages when it is
 bound to a page or half page: at / and : it scrolls the view, at & it
 moves the pointer. A key the prompt uses, as Ctrl+u, stays the
-prompt's.
+prompt's. A character with Alt or Cmd that came with no text is a key,
+not typing.
 
 -- size --
 20x4
@@ -54,6 +55,13 @@ Ctrl+f
 l7
 l8
 l9
+:
+-- keys --
+Alt+v Alt+x Cmd+v
+-- screen --
+l4
+l5
+l6
 :
 -- keys --
 Esc & "l" Ctrl+d

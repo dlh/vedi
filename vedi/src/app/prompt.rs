@@ -145,7 +145,11 @@ impl Prompt {
         if !self.edit(key) {
             match (typed, key.code) {
                 (Some(typed), _) => self.paste(typed),
-                (None, KeyCode::Char(c)) if !key.mods.contains(Mods::CTRL) => {
+                (None, KeyCode::Char(c))
+                    if [Mods::CTRL, Mods::ALT, Mods::CMD]
+                        .iter()
+                        .all(|&m| !key.mods.contains(m)) =>
+                {
                     self.text.insert(self.cursor, c);
                     self.cursor += 1;
                 }
