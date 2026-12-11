@@ -48,8 +48,13 @@ impl Drop for TempDir {
 /// `home`, where there is none.
 fn vedi(home: &Path, args: &[&str]) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_vedi"));
-    c.args(args)
-        .env_remove("VEDI")
+    c.args(args);
+    in_session(c, home)
+}
+
+/// `c`, run as `vedi` runs vedi.
+fn in_session(mut c: Command, home: &Path) -> Command {
+    c.env_remove("VEDI")
         .env_remove("COLUMNS")
         .env_remove("LINES")
         .env("XDG_CONFIG_HOME", home)
@@ -296,19 +301,31 @@ fn on_pty(c: Command, steps: &[(&'static [u8], &'static [u8])]) -> Out {
         .iter()
         .map(|&(want, keys)| (want, Then::Type(keys)))
         .collect();
-    on_pty_then(c, &steps)
+    on_pty_then(c, Streams::Given, &steps)
 }
 
 /// What a step of `on_pty_then` does once its bytes are seen.
 #[derive(Clone, Copy)]
 enum Then {
     Type(&'static [u8]),
+    /// Sends the terminal's foreground process group the signal.
+    Signal(libc::c_int),
     /// Closes the terminal.
     Hangup,
 }
 
-/// `on_pty`, whose steps may also close the terminal.
-fn on_pty_then(mut c: Command, steps: &[(&'static [u8], Then)]) -> Out {
+/// Where a command on the pty has its standard streams.
+enum Streams {
+    /// stdin, stdout and stderr as given, so the test reads what is
+    /// printed.
+    Given,
+    /// All three on the pty, as an interactive shell needs: one with
+    /// job control sets the terminal's modes through them.
+    Pty,
+}
+
+/// `on_pty`, whose steps may also signal or close the terminal.
+fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]) -> Out {
     let (mut parent, mut child) = (0, 0);
     let mut size = libc::winsize {
         ws_row: 5,
@@ -350,6 +367,11 @@ fn on_pty_then(mut c: Command, steps: &[(&'static [u8], Then)]) -> Out {
             Ok(())
         });
     }
+    if let Streams::Pty = streams {
+        c.stdin(child.try_clone().unwrap())
+            .stdout(child.try_clone().unwrap())
+            .stderr(child.try_clone().unwrap());
+    }
     let steps = steps.to_vec();
     let mut w = parent.try_clone().unwrap();
     let mut r = parent;
@@ -373,6 +395,11 @@ fn on_pty_then(mut c: Command, steps: &[(&'static [u8], Then)]) -> Out {
                 match then {
                     Then::Type(keys) => {
                         let _ = w.write_all(keys);
+                    }
+                    Then::Signal(sig) => {
+                        use std::os::fd::AsRawFd;
+                        // SAFETY: neither call touches memory.
+                        unsafe { libc::kill(-libc::tcgetpgrp(r.as_raw_fd()), sig) };
                     }
                     Then::Hangup => return,
                 }
@@ -435,8 +462,32 @@ fn terminal_gone_ends_vedi() {
             Ok(())
         });
     }
-    let out = on_pty_then(c, &[(b"hello", Then::Hangup)]);
+    let out = on_pty_then(c, Streams::Given, &[(b"hello", Then::Hangup)]);
     assert_eq!((out.code, out.signal), (0, None), "{}", out.stderr);
+}
+
+// SIGTSTP puts the terminal back before vedi stops, and once
+// continued vedi takes it again, raw, and redraws.
+#[test]
+fn stop_and_continue() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let script = format!(
+        "{} {f}; echo stopped >/dev/tty; fg",
+        env!("CARGO_BIN_EXE_vedi")
+    );
+    let mut bash = Command::new("bash");
+    // Interactive for job control, which stops vedi and continues it.
+    bash.args(["--norc", "--noprofile", "-i", "-c", &script]);
+    let steps: &[(&[u8], Then)] = &[
+        (b"hello", Then::Signal(libc::SIGTSTP)),
+        (b"\x1b[?1049l", Then::Type(b"")),
+        (b"stopped", Then::Type(b"")),
+        (b"\x1b[?1049h", Then::Type(b"")),
+        (b"hello", Then::Type(b"q")),
+    ];
+    let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
+    assert_eq!(out.code, 0, "{}", out.stderr);
 }
 
 #[test]

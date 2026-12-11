@@ -248,6 +248,19 @@ fn selection_style_is_constant() {
     }
 }
 
+// SIGTSTP hands the terminal back; once vedi is continued, every cell
+// is drawn again, as what ran meanwhile may have drawn over them.
+#[test]
+fn suspend_redraws_all() {
+    let mut a = app(10, 3, "ab\n", options());
+    a.terminal_mut().take_draws();
+    a.handle(Event::Suspend);
+    a.draw();
+    assert_eq!(a.terminal().suspends(), 1);
+    assert_eq!(a.terminal_mut().take_draws().len(), 10 * 3);
+    assert_eq!(row(&a, 0), "ab");
+}
+
 /// Drawing a screen again sends the terminal nothing, wide and linked
 /// cells included; a cursor move off the first row changes the status
 /// row alone.

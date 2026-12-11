@@ -26,6 +26,8 @@ pub enum Event {
     Copied,
     /// The terminal's input ended: it is gone.
     Hangup,
+    /// SIGTSTP: the terminal is to be handed back and vedi stopped.
+    Suspend,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]

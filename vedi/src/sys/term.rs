@@ -8,7 +8,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use super::input::{Input, Parser};
-use super::tty;
+use super::{proc, tty};
 use crate::app::Event;
 use crate::view::render::Renderer;
 use crate::view::screen::{Cell, Terminal};
@@ -82,6 +82,8 @@ pub struct Term {
     renderer: Renderer,
     raw_tx: Sender<Vec<u8>>,
     raw: Receiver<Vec<u8>>,
+    /// What pushed the keyboard flags, to push them again on resuming.
+    keys_on: Vec<u8>,
 }
 
 impl Term {
@@ -104,6 +106,7 @@ impl Term {
             renderer: Renderer::new(),
             raw_tx,
             raw,
+            keys_on: Vec::new(),
         };
         t.out.extend_from_slice(ALT_SCREEN_ON);
         t.out.extend_from_slice(MOUSE_ON);
@@ -115,7 +118,8 @@ impl Term {
         t.out.extend_from_slice(KEYS_QUERY);
         t.flush()?;
         if events.keyboard_flags()?.is_some() {
-            write!(t.out, "\x1b[>{KEYS}u")?;
+            write!(t.keys_on, "\x1b[>{KEYS}u")?;
+            t.out.extend_from_slice(&t.keys_on);
             PUSHED.store(true, Ordering::SeqCst);
             t.out.extend_from_slice(KEYS_QUERY);
             t.flush()?;
@@ -125,6 +129,7 @@ impl Term {
             // guess. With the one flag text comes bare, which every
             // such terminal gets right.
             if events.keyboard_flags()?.is_none_or(|f| f & KEYS != KEYS) {
+                t.keys_on.extend_from_slice(b"\x1b[=1u");
                 t.out.extend_from_slice(b"\x1b[=1u");
             }
         }
@@ -181,6 +186,28 @@ impl Terminal for Term {
 
     fn write_raw(&mut self, bytes: &[u8]) {
         self.out.extend_from_slice(bytes);
+    }
+
+    fn suspend(&mut self) {
+        self.take_raw();
+        let mut out = std::mem::take(&mut self.out);
+        self.renderer.reset(&mut out);
+        restore(&mut self.tty, out);
+        proc::stop();
+        // Failing, keys come a line at a time, with nothing better to
+        // fall back to.
+        let _ = tty::raw(&self.tty);
+        set_size(tty::size(&self.tty));
+        ENTERED.store(true, Ordering::SeqCst);
+        self.out.extend_from_slice(ALT_SCREEN_ON);
+        self.out.extend_from_slice(MOUSE_ON);
+        self.out.extend_from_slice(PASTE_ON);
+        if !self.keys_on.is_empty() {
+            self.out.extend_from_slice(&self.keys_on);
+            PUSHED.store(true, Ordering::SeqCst);
+        }
+        self.out.extend_from_slice(SHIFT_ESCAPE_ON);
+        let _ = self.flush();
     }
 }
 

@@ -161,6 +161,17 @@ fn run() -> Result<(), Fail> {
         }
     }));
     let (term, events) = device.and_then(Term::enter).map_err(|e| e.to_string())?;
+    // Once the terminal is up: until then a stop has nothing to undo.
+    let stopping = [readers.0.clone(), copies.clone()];
+    let continuing = stopping.clone();
+    let stop_tx = tx.clone();
+    proc::on_stop_signal(
+        move || {
+            stopping.iter().for_each(Killers::stop_all);
+            stop_tx.send(Event::Suspend).is_ok()
+        },
+        move || continuing.iter().for_each(Killers::continue_all),
+    );
     let wake_tx = tx.clone();
     let runtime = Runtime {
         copier: clipboard::pick(

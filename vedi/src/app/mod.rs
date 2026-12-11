@@ -402,6 +402,11 @@ impl<T: Terminal> App<T> {
             Event::Tick => self.tick(),
             Event::Copied => return self.copy_done(),
             Event::Hangup => return Flow::Quit,
+            Event::Suspend => {
+                self.screen.terminal_mut().suspend();
+                self.screen.sync();
+                self.sync_view();
+            }
             Event::Changed => {
                 if self.settings.auto_reload {
                     return self.reload(false);

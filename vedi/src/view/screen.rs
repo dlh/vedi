@@ -259,6 +259,9 @@ pub trait Terminal {
     fn flush(&mut self) -> io::Result<()>;
     /// Writes bytes as they are, past the cells.
     fn write_raw(&mut self, bytes: &[u8]);
+    /// Hands the terminal back and stops vedi; once vedi is continued,
+    /// takes the terminal again, its cells unknown.
+    fn suspend(&mut self);
 }
 
 pub struct Screen<T: Terminal> {
@@ -319,6 +322,7 @@ pub struct TestTerminal {
     cursor: Option<(usize, usize)>,
     raw: Vec<u8>,
     draws: Vec<(usize, usize)>,
+    suspends: usize,
 }
 
 impl TestTerminal {
@@ -328,6 +332,7 @@ impl TestTerminal {
             cursor: None,
             raw: Vec::new(),
             draws: Vec::new(),
+            suspends: 0,
         }
     }
 
@@ -353,6 +358,10 @@ impl TestTerminal {
     /// The cells drawn since the last call.
     pub fn take_draws(&mut self) -> Vec<(usize, usize)> {
         std::mem::take(&mut self.draws)
+    }
+
+    pub fn suspends(&self) -> usize {
+        self.suspends
     }
 }
 
@@ -380,6 +389,12 @@ impl Terminal for TestTerminal {
 
     fn write_raw(&mut self, bytes: &[u8]) {
         self.raw.extend_from_slice(bytes);
+    }
+
+    /// Blank after, as what ran meanwhile drew over it.
+    fn suspend(&mut self) {
+        self.suspends += 1;
+        self.grid = Grid::new(self.grid.w, self.grid.h);
     }
 }
 

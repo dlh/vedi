@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
+use signal_hook::consts::{SIGCONT, SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP};
 use signal_hook::iterator::Signals;
 use signal_hook::low_level::emulate_default_handler;
 
@@ -160,13 +160,18 @@ impl Killer {
     /// Kills the command and what it started. Once it is reaped its id
     /// may be reused, so nothing is killed.
     pub fn kill(&self) {
+        self.signal(libc::SIGKILL);
+    }
+
+    fn signal(&self, sig: libc::c_int) {
         if self.reaped() {
             return;
         }
         // SAFETY: kill takes no pointers. The group is the child's,
         // unreaped when checked; one reaped since, its id reused within
-        // that window, would be killed; the window is one syscall wide.
-        unsafe { libc::kill(-self.pid, libc::SIGKILL) };
+        // that window, would be signalled; the window is one syscall
+        // wide.
+        unsafe { libc::kill(-self.pid, sig) };
     }
 
     pub fn reaped(&self) -> bool {
@@ -195,6 +200,16 @@ impl Killers {
 
     pub fn kill_all(&self) {
         self.lock().iter().for_each(Killer::kill);
+    }
+
+    /// Stops the commands while vedi is stopped: in groups of their
+    /// own, they would run on.
+    pub fn stop_all(&self) {
+        self.lock().iter().for_each(|k| k.signal(libc::SIGSTOP));
+    }
+
+    pub fn continue_all(&self) {
+        self.lock().iter().for_each(|k| k.signal(libc::SIGCONT));
     }
 
     /// How many are kept: those added, less the reaped let go since.
@@ -241,6 +256,53 @@ pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
             }
         })
         .expect("spawn signal thread");
+}
+
+/// Calls `stopped` on SIGTSTP, which is to hand the terminal back and
+/// `stop`, and `continued` on SIGCONT. When `stopped` returns false, as
+/// with no one left to hear it, vedi stops at once. A SIGTSTP ignored
+/// at startup stays ignored.
+pub fn on_stop_signal(
+    mut stopped: impl FnMut() -> bool + Send + 'static,
+    mut continued: impl FnMut() + Send + 'static,
+) {
+    if ignored(SIGTSTP) {
+        return;
+    }
+    let Ok(mut signals) = Signals::new([SIGTSTP, SIGCONT]) else {
+        return;
+    };
+    thread::Builder::new()
+        .name("vedi-stop".into())
+        .spawn(move || {
+            for sig in signals.forever() {
+                if sig == SIGCONT {
+                    continued();
+                } else if !stopped() {
+                    stop();
+                }
+            }
+        })
+        .expect("spawn stop thread");
+}
+
+/// Stops vedi until SIGCONT. By SIGTSTP, not SIGSTOP, so the shell
+/// says vedi was suspended.
+pub fn stop() {
+    // SAFETY: sigaction is plain data, zeroed is valid, and the call
+    // reads the new action and writes the old through live pointers;
+    // raise takes none. The old action, the handler, is put back as it
+    // was.
+    unsafe {
+        let mut dfl: libc::sigaction = std::mem::zeroed();
+        dfl.sa_sigaction = libc::SIG_DFL;
+        let mut was: libc::sigaction = std::mem::zeroed();
+        if libc::sigaction(SIGTSTP, &dfl, &mut was) != 0 {
+            return;
+        }
+        libc::raise(SIGTSTP);
+        libc::sigaction(SIGTSTP, &was, std::ptr::null_mut());
+    }
 }
 
 fn ignored(sig: libc::c_int) -> bool {
@@ -425,5 +487,29 @@ mod tests {
         drop(running);
         drop(newer);
         assert!(killers.all_reaped());
+    }
+
+    /// Waits for `pid` to stop or continue, as `how` says, without
+    /// reaping it.
+    fn changed(pid: libc::pid_t, how: libc::c_int) -> libc::c_int {
+        let mut status = 0;
+        // SAFETY: waitpid writes the status to the int given.
+        assert_eq!(unsafe { libc::waitpid(pid, &mut status, how) }, pid);
+        status
+    }
+
+    // The commands stop while vedi is stopped, and go on with it.
+    #[test]
+    fn killers_stop_and_continue() {
+        let killers = Killers::default();
+        let g = sh("exec sleep 3");
+        killers.add(g.killer());
+        killers.stop_all();
+        assert!(libc::WIFSTOPPED(changed(g.killer().pid, libc::WUNTRACED)));
+        killers.continue_all();
+        assert!(libc::WIFCONTINUED(changed(
+            g.killer().pid,
+            libc::WCONTINUED
+        )));
     }
 }
