@@ -490,6 +490,23 @@ fn stop_and_continue() {
     assert_eq!(out.code, 0, "{}", out.stderr);
 }
 
+// Started in the background, vedi stops taking the terminal, and
+// brought forward it goes on.
+#[test]
+fn background_then_foreground() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let script = format!(
+        "{} {f} & until jobs -s | grep -q .; do sleep 0.01; done; fg",
+        env!("CARGO_BIN_EXE_vedi")
+    );
+    let mut bash = Command::new("bash");
+    bash.args(["--norc", "--noprofile", "-i", "-c", &script]);
+    let steps: &[(&[u8], Then)] = &[(b"hello", Then::Type(b"q"))];
+    let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+}
+
 #[test]
 fn missing_config_errors() {
     let d = TempDir::new();

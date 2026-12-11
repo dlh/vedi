@@ -46,14 +46,19 @@ pub fn raw(tty: &File) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     let was = t;
-    // SAFETY: cfmakeraw edits the termios in place, and tcsetattr only
-    // reads it.
-    let ok = unsafe {
-        libc::cfmakeraw(&mut t);
-        libc::tcsetattr(fd, libc::TCSANOW, &t) == 0
-    };
-    if !ok {
-        return Err(io::Error::last_os_error());
+    // SAFETY: cfmakeraw edits the termios in place.
+    unsafe { libc::cfmakeraw(&mut t) };
+    loop {
+        // SAFETY: tcsetattr only reads the termios.
+        if unsafe { libc::tcsetattr(fd, libc::TCSANOW, &t) } == 0 {
+            break;
+        }
+        let e = io::Error::last_os_error();
+        // Started in the background, vedi stops here until brought
+        // forward, and the call then fails with EINTR.
+        if e.kind() != io::ErrorKind::Interrupted {
+            return Err(e);
+        }
     }
     *COOKED.lock().unwrap_or_else(PoisonError::into_inner) = Some(was);
     Ok(())
