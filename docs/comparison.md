@@ -91,14 +91,14 @@ columns of colored text each, and reports the median of five runs.
 
 | | vedi | less | moor | ov | vim |
 |---|---:|---:|---:|---:|---:|
-| first screen from a file, ms | 5.4 | 5.3 | 37.5 | 64.0 | 540.8 |
-| then to the last line, ms | 86.5 | 234.5 | 110.0 | 2.1 | 9.5 |
-| then back to the first, ms | 0.2 | 0.3 | 0.4 | 0.2 | 4.9 |
-| a search that finds nothing, ms | 73.3 | 994.1 | 114.4 | 1737.9 | 24.0 |
-| first screen from stdin, ms | 5.2 | 5.3 | 28.6 | 63.7 | 666.1 |
-| that search, from stdin, ms | 26.2 | 978.3 | 117.9 | 1722.7 | 21.7 |
-| peak memory, file, MB | 8.9 | 2.4 | 342.3 | 75.5 | 99.1 |
-| peak memory, stdin, MB | 77.1 | 94.2 | 351.4 | 229.2 | 174.8 |
+| first screen from a file, ms | 4.3 | 5.5 | 37.3 | 63.7 | 561.1 |
+| then to the last line, ms | 86.9 | 241.4 | 112.7 | 1.9 | 4.9 |
+| then back to the first, ms | 0.1 | 0.3 | 0.4 | 0.2 | 4.9 |
+| a search that finds nothing, ms | 75.9 | 1014.6 | 126.5 | 1787.8 | 25.1 |
+| first screen from stdin, ms | 4.0 | 5.4 | 29.1 | 63.6 | 683.9 |
+| that search, from stdin, ms | 27.9 | 997.6 | 124.1 | 1780.2 | 22.4 |
+| peak memory, file, MB | 4.2 | 2.4 | 344.1 | 76.2 | 99.2 |
+| peak memory, stdin, MB | 73.3 | 94.2 | 352.7 | 228.8 | 175.0 |
 
 - The search covers the whole input, which is read by then.
 - vedi and moor search as each character is typed, so their times are four
@@ -109,10 +109,10 @@ columns of colored text each, and reports the median of five runs.
 
 | Run | |
 |---|---|
-| Date | 2026-11-27 |
+| Date | 2026-12-11 |
 | Machine | Apple M3 Max, macOS 26.3 |
-| vedi | 2.11.0 |
-| less | 704 |
-| moor | 2.19.2 |
-| ov | 0.54.0 |
+| vedi | 2.14.4 |
+| less | 710 |
+| moor | 2.19.9 |
+| ov | 0.55.0 |
 | vim | 9.2, AnsiEsc 13i, powerman's fork of 2019-04-07 |
