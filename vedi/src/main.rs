@@ -122,7 +122,7 @@ fn run() -> Result<(), Fail> {
     let stamped = Watch::stamp(&files);
     let input = open_input(&files, &first, Opening::First, &readers.0).map_err(|msg| Fail {
         msg,
-        usage: files.is_empty(),
+        usage: files.iter().all(|f| f == "-"),
     })?;
     let on_disk = input.on_disk;
     let mut buf = readers.start(input, view, 0, &tx);
@@ -255,14 +255,10 @@ fn open_input(
     running: &Killers,
 ) -> Result<Input, String> {
     let stdin = [OsString::from("-")];
-    let names = if files.is_empty() {
-        if stdin_is_char_device() {
-            return Err("no input: give a file or pipe something in".into());
-        }
-        &stdin[..]
-    } else {
-        files
-    };
+    let names = if files.is_empty() { &stdin[..] } else { files };
+    if names.iter().any(|n| n == "-") && stdin_is_char_device() {
+        return Err("no input: give a file or pipe something in".into());
+    }
     let mut parts: Vec<Box<dyn Source>> = Vec::new();
     let mut paged = Some(Vec::new());
     let mut on_disk = true;

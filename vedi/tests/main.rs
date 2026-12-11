@@ -211,25 +211,47 @@ fn no_input_on_a_terminal_errors_with_usage() {
         use std::os::fd::FromRawFd;
         (fs::File::from_raw_fd(parent), fs::File::from_raw_fd(child))
     };
-    let mut c = vedi(&d.0, &[]);
-    c.stdin(child);
-    let out = wait(c.spawn().unwrap(), None);
+    // "-" names the terminal too, which is no input either.
+    for args in [&[][..], &["-"]] {
+        let mut c = vedi(&d.0, args);
+        c.stdin(child.try_clone().unwrap());
+        let out = wait(c.spawn().unwrap(), None);
+        assert_eq!(out.code, 1, "{args:?}");
+        assert_eq!(
+            out.stderr,
+            format!("vedi: no input: give a file or pipe something in\n{USAGE}"),
+            "{args:?}"
+        );
+    }
     drop(parent);
-    assert_eq!(out.code, 1);
-    assert_eq!(
-        out.stderr,
-        format!("vedi: no input: give a file or pipe something in\n{USAGE}")
-    );
 }
 
 #[test]
 fn no_input_from_dev_null_errors_with_usage() {
     let d = TempDir::new();
-    let out = run(vedi(&d.0, &[]), None);
+    for args in [&[][..], &["-"]] {
+        let out = run(vedi(&d.0, args), None);
+        assert_eq!(out.code, 1, "{args:?}");
+        assert_eq!(
+            out.stderr,
+            format!("vedi: no input: give a file or pipe something in\n{USAGE}"),
+            "{args:?}"
+        );
+    }
+}
+
+// Among files, "-" on a terminal is refused all the same; the usage is
+// left out, as a file was given.
+#[test]
+fn dash_among_files_from_dev_null_errors() {
+    let d = TempDir::new();
+    let p = d.path("a.txt");
+    fs::write(&p, "a\n").unwrap();
+    let out = run(vedi(&d.0, &[&p, "-"]), None);
     assert_eq!(out.code, 1);
     assert_eq!(
         out.stderr,
-        format!("vedi: no input: give a file or pipe something in\n{USAGE}")
+        "vedi: no input: give a file or pipe something in\n"
     );
 }
 
