@@ -568,7 +568,7 @@ map Ctrl+b left
 # Ctrl+a and Ctrl+e go to the line's ends; Ctrl+a no longer selects all
 map Ctrl+a home
 map Ctrl+e end
-# Ctrl+s and Ctrl+r search; Ctrl+s needs `stty -ixon` in most terminals
+# Ctrl+s and Ctrl+r search
 map Ctrl+s search
 map Ctrl+r search_back
 # Alt+w copies; Ctrl+g clears the selection, like Esc
