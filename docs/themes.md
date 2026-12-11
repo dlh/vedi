@@ -18,8 +18,8 @@ To use one, `include` its file in `vedi.conf`; see
 
 ## Default
 
-With no theme, vedi uses the terminal's palette, so it fits a dark or a light
-background.
+With no theme, vedi mixes its colors from the terminal's, so it fits any
+terminal theme; see [Colors](configuration.md#colors).
 
 ![vedi's default colors in a dark terminal](media/themes/default-dark.png)
 

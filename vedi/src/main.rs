@@ -17,13 +17,14 @@ use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
 use vedi::sys::opencmd;
 use vedi::sys::proc::{self, Killer, Killers};
-use vedi::sys::term::{self, Term};
+use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, tty};
 use vedi::text::ansi::{Printer, ViewStyle};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
 use vedi::text::reader::{self, Gen};
 use vedi::text::source::{Concat, Source};
+use vedi::view::style::Theme;
 
 /// Why vedi stops early; printed once the terminal is put back.
 struct Fail {
@@ -83,7 +84,7 @@ fn run() -> Result<(), Fail> {
     }
     // The default config may be missing; one named with --config may not.
     let path = opts.config.clone().unwrap_or_else(config::path);
-    let cfg = match config::load(&path) {
+    let mut cfg = match config::load(&path) {
         Ok(cfg) => cfg,
         Err(LoadError::NotFound(_)) if opts.config.is_none() => Config::default(),
         Err(LoadError::NotFound(e) | LoadError::Io(e)) => {
@@ -160,7 +161,21 @@ fn run() -> Result<(), Fail> {
             std::process::exit(2);
         }
     }));
-    let (term, events) = device.and_then(Term::enter).map_err(|e| e.to_string())?;
+    // The mixed theme is drawn in 24-bit color, which a terminal says it
+    // has in COLORTERM.
+    let truecolor = matches!(env::var("COLORTERM").as_deref(), Ok("truecolor" | "24bit"));
+    // Asked even with default_colors palette, for :default_colors mixed
+    // to have them. The Linux console prints an OSC it does not know.
+    let console = env::var("TERM").is_ok_and(|t| t == "linux");
+    let ask = if truecolor && settings.uncolored() && !console {
+        Ask::Colors
+    } else {
+        Ask::KeyboardOnly
+    };
+    let (term, events) = device
+        .and_then(|d| Term::enter(d, ask))
+        .map_err(|e| e.to_string())?;
+    cfg.settings.set_mixed(Theme::mixed(&events.colors));
     // Once the terminal is up: until then a stop has nothing to undo.
     let stopping = [readers.0.clone(), copies.clone()];
     let continuing = stopping.clone();

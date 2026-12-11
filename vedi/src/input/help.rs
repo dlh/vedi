@@ -112,6 +112,10 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("view_style")],
                     "Cycle the view style: color, plain, raw",
                 ),
+                bound(
+                    &[Cyc("default_colors")],
+                    "Cycle the default colors: mixed, palette",
+                ),
                 bound(&[Act(Reload)], "Reload the file"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),

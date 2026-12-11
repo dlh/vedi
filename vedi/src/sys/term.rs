@@ -7,9 +7,10 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use super::input::{Input, Parser};
+use super::input::{Input, Parser, Slot};
 use super::tty;
 use crate::app::Event;
+use crate::view::mixed::TermColors;
 use crate::view::render::Renderer;
 use crate::view::screen::{Cell, Terminal};
 
@@ -44,6 +45,18 @@ const PASTE_OFF: &[u8] = b"\x1b[?2004l";
 const KEYS: u32 = 1 | 4 | 8 | 16;
 const KEYS_QUERY: &[u8] = b"\x1b[?u\x1b[c";
 const KEYS_POP: &[u8] = b"\x1b[<1u";
+/// The foreground, background, and palette red and green: asked with
+/// the keyboard flags, their replies before DA1's.
+const COLORS_QUERY: &[u8] = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]4;1;?\x1b\\\x1b]4;2;?\x1b\\";
+
+/// What `Term::enter` asks besides the keyboard flags.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Ask {
+    KeyboardOnly,
+    /// The terminal's colors too. Only when they could be used: a
+    /// terminal that knows no OSC may show the query.
+    Colors,
+}
 
 /// How long a terminal has to answer a query. One that answers none
 /// costs this at startup.
@@ -88,13 +101,14 @@ pub struct Term {
 
 impl Term {
     /// Takes the terminal over.
-    pub fn enter(device: Device) -> io::Result<(Term, Events)> {
+    pub fn enter(device: Device, ask: Ask) -> io::Result<(Term, Events)> {
         let tty = device.out;
         let mut events = Events {
             tty: device.input,
             sized: device.sized,
             parser: Parser::default(),
             early: Vec::new(),
+            colors: TermColors::default(),
         };
         tty::raw(&tty)?;
         set_size(tty::size(&tty));
@@ -113,6 +127,10 @@ impl Term {
         // A paste read as keys would run any : line its author put
         // in it.
         t.out.extend_from_slice(PASTE_ON);
+        if ask == Ask::Colors {
+            t.out.extend_from_slice(COLORS_QUERY);
+            events.parser.osc = true;
+        }
         // Asked and pushed on the alternate screen, which has flags of
         // its own.
         t.out.extend_from_slice(KEYS_QUERY);
@@ -270,12 +288,14 @@ pub struct Events {
     parser: Parser,
     /// What was typed ahead of a query's reply.
     early: Vec<Input>,
+    /// The colors the terminal answered, if asked.
+    pub colors: TermColors,
 }
 
 impl Events {
     /// Reads until DA1's reply, which every terminal sends: the
     /// keyboard flags if their reply came before it, the sign of the
-    /// kitty keyboard protocol.
+    /// kitty keyboard protocol. Color replies before it are kept.
     fn keyboard_flags(&mut self) -> io::Result<Option<u32>> {
         let deadline = Instant::now() + REPLY_WAIT;
         let mut flags = None;
@@ -297,6 +317,13 @@ impl Events {
             for input in inputs.drain(..) {
                 match input {
                     Input::KeyboardFlags(f) => flags = Some(f),
+                    Input::Color(slot, c) => match slot {
+                        Slot::Foreground => self.colors.fg = Some(c),
+                        Slot::Background => self.colors.bg = Some(c),
+                        Slot::Palette(1) => self.colors.red = Some(c),
+                        Slot::Palette(2) => self.colors.green = Some(c),
+                        Slot::Palette(_) => {}
+                    },
                     Input::DeviceAttributes => done = true,
                     input => self.early.push(input),
                 }
@@ -337,7 +364,9 @@ impl Events {
                             Input::KeyText(k, text) => Event::KeyText(k, text),
                             Input::Mouse(m) => Event::Mouse(m),
                             Input::Paste(s) => Event::Paste(s),
-                            Input::KeyboardFlags(_) | Input::DeviceAttributes => continue,
+                            Input::KeyboardFlags(_)
+                            | Input::DeviceAttributes
+                            | Input::Color(..) => continue,
                         };
                         if tx.send(ev).is_err() {
                             return;

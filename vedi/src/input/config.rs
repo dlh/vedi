@@ -246,6 +246,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
                 .parse()
                 .map_err(|()| format!("unknown element {name:?}"))?;
             c.settings.theme[e] = f[2..].join(" ").parse()?;
+            c.settings.colored[e as usize] = true;
         }
         "clear_all_shortcuts" => {
             if f.len() != 1 {
@@ -341,6 +342,7 @@ mod tests {
     use super::*;
     use crate::input::help::{Row, Section};
     use crate::input::key::{KeyCode, Mods};
+    use crate::input::setting::DefaultColors;
     use crate::text::ansi::ViewStyle;
     use crate::view::layout::{Mode, WrapStyle};
     use crate::view::style::{Color, Style, Theme};
@@ -676,6 +678,28 @@ mod tests {
         );
     }
 
+    /// A color line marks its element colored, an included one too.
+    #[test]
+    fn colored() {
+        let dir =
+            TempDir(std::env::temp_dir().join(format!("vedi-colored-{}", std::process::id())));
+        fs::create_dir_all(&dir.0).unwrap();
+        let path = dir.0.join("vedi.conf");
+        fs::write(dir.0.join("t.conf"), "color hint red\n").unwrap();
+        fs::write(&path, "color match red\ninclude t.conf\n").unwrap();
+        let s = load(&path).unwrap().settings;
+        let colored = Element::ALL.map(|e| s.colored[e as usize]);
+        assert_eq!(
+            colored,
+            Element::ALL.map(|e| matches!(e, Element::Match | Element::Hint))
+        );
+        assert!(s.uncolored());
+        let all: String = Element::ALL
+            .map(|e| format!("color {} red\n", e.name()))
+            .concat();
+        assert!(!parse("vedi.conf", &all).unwrap().settings.uncolored());
+    }
+
     #[test]
     fn color() {
         let c = parse(
@@ -756,6 +780,21 @@ mod tests {
     #[test]
     fn status_line() {
         check_yes_no("status_line", |s| s.status_line);
+    }
+
+    #[test]
+    fn default_colors() {
+        let get = |src| parse("vedi.conf", src).map(|c| c.settings.default_colors);
+        assert_eq!(get(""), Ok(DefaultColors::Mixed));
+        assert_eq!(get("default_colors palette\n"), Ok(DefaultColors::Palette));
+        assert_eq!(
+            get("default_colors palette\ndefault_colors mixed\n"),
+            Ok(DefaultColors::Mixed)
+        );
+        assert_eq!(
+            parse_err("default_colors no\n"),
+            "vedi.conf:1: default_colors takes mixed or palette"
+        );
     }
 
     #[test]

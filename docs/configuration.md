@@ -60,6 +60,7 @@ from this file's directory.
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
+| `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or take the palette's. | `--default-colors` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
@@ -225,6 +226,11 @@ a pipeline, run a shell yourself and pass the file name as `$1`:
     color match          black on #e5c07b
     color current_match  black on #e06c75 bold
     color status         white on 238
+
+With 24-bit color (`COLORTERM=truecolor`), an element no `color` line sets is
+mixed from the terminal's colors: greys between its background and foreground,
+and its palette's accents. Without 24-bit color, without the terminal's answer,
+or with `default_colors palette`, it takes the default below.
 
 | Element | Default | Draws |
 | --- | --- | --- |

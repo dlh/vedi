@@ -3,6 +3,7 @@
 
 use crate::app::{Mouse, MouseKind};
 use crate::input::key::{Key, KeyCode, Mods};
+use crate::view::mixed::Rgb;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Input {
@@ -15,6 +16,16 @@ pub enum Input {
     KeyboardFlags(u32),
     /// The reply to DA1, which every terminal sends.
     DeviceAttributes,
+    /// A reply to `OSC 10`, `11` or `4`: a color the terminal draws.
+    Color(Slot, Rgb),
+}
+
+/// Which color a reply is of.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Slot {
+    Foreground,
+    Background,
+    Palette(u8),
 }
 
 const ESC: u8 = 0x1b;
@@ -27,6 +38,10 @@ pub struct Parser {
     buf: Vec<u8>,
     /// Inside a paste, how much of `buf` holds no end of it.
     paste: Option<usize>,
+    /// An OSC reply is due, so `ESC ]` starts one, not Alt+]. DA1's
+    /// reply, which follows every reply asked before it, ends this; a
+    /// wait's timing out does not, as replies may come later.
+    pub osc: bool,
 }
 
 enum Step {
@@ -59,7 +74,17 @@ impl Parser {
             }
             let mut at = 0;
             while at < self.buf.len() {
-                match parse(&self.buf[at..], false, out) {
+                let b = &self.buf[at..];
+                let from = out.len();
+                let step = if self.osc && b.starts_with(b"\x1b]") {
+                    osc(b, out)
+                } else {
+                    parse(b, false, out)
+                };
+                if out[from..].contains(&Input::DeviceAttributes) {
+                    self.osc = false;
+                }
+                match step {
                     Step::Done(n) => at += n,
                     Step::Paste(n) => {
                         at += n;
@@ -200,6 +225,49 @@ fn escape(b: &[u8], alt: bool, out: &mut Vec<Input>) -> Step {
             }
         }
     }
+}
+
+/// An OSC reply, ended by BEL or ST. Of those, only colors are read.
+fn osc(b: &[u8], out: &mut Vec<Input>) -> Step {
+    let Some(end) = b.iter().skip(2).position(|&c| c == 0x07 || c == ESC) else {
+        return Step::More;
+    };
+    let end = end + 2;
+    let len = match b[end] {
+        0x07 => end + 1,
+        _ => match b.get(end + 1) {
+            None => return Step::More,
+            Some(b'\\') => end + 2,
+            // An ESC that is no ST starts what follows.
+            Some(_) => end,
+        },
+    };
+    if let Some(color) = str::from_utf8(&b[2..end]).ok().and_then(color) {
+        out.push(color);
+    }
+    Step::Done(len)
+}
+
+/// A color reply's body: `10;rgb:R/G/B`, `11;` or `4;N;`, each channel 1
+/// to 4 hex digits.
+fn color(body: &str) -> Option<Input> {
+    let (slot, rgb) = if let Some(rgb) = body.strip_prefix("10;rgb:") {
+        (Slot::Foreground, rgb)
+    } else if let Some(rgb) = body.strip_prefix("11;rgb:") {
+        (Slot::Background, rgb)
+    } else {
+        let (n, rgb) = body.strip_prefix("4;")?.split_once(";rgb:")?;
+        (Slot::Palette(n.parse().ok()?), rgb)
+    };
+    let mut parts = rgb.split('/').map(|h| {
+        let n = u32::from_str_radix(h, 16)
+            .ok()
+            .filter(|_| (1..=4).contains(&h.len()))?;
+        let max = (1u32 << (4 * h.len())) - 1;
+        u8::try_from((n * 255 + max / 2) / max).ok()
+    });
+    let c = [parts.next()??, parts.next()??, parts.next()??];
+    parts.next().is_none().then_some(Input::Color(slot, c))
 }
 
 /// F1 to F4 by the final byte that xterm sends after SS3, or after
@@ -914,6 +982,70 @@ mod tests {
             }
             assert_eq!(out, want, "{} by the byte", bytes.escape_ascii());
         }
+    }
+
+    /// Color replies, while one is due, ended by ST or BEL, cut at
+    /// every byte; any other OSC is dropped.
+    #[test]
+    fn colors() {
+        let bg = |c| Input::Color(Slot::Background, c);
+        let cases: [(&[u8], &[Input]); 9] = [
+            (b"\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\", &[bg([30, 30, 46])]),
+            (b"\x1b]11;rgb:fd/f6/e3\x07", &[bg([253, 246, 227])]),
+            (
+                b"\x1b]11;rgb:f/8/0\x07q",
+                &[bg([255, 136, 0]), key(KeyCode::Char('q'), Mods::NONE)],
+            ),
+            (
+                b"\x1b]10;rgb:ffff/ffff/ffff\x1b\\",
+                &[Input::Color(Slot::Foreground, [255, 255, 255])],
+            ),
+            (
+                b"\x1b]4;2;rgb:00/bb/00\x07",
+                &[Input::Color(Slot::Palette(2), [0, 187, 0])],
+            ),
+            (b"\x1b]11;rgb:ff/ff\x07", &[]),
+            (b"\x1b]11;rgb:fffff/0/0\x07", &[]),
+            (b"\x1b]4;256;rgb:0/0/0\x07", &[]),
+            (b"\x1b]2;title\x07", &[]),
+        ];
+        for (bytes, want) in cases {
+            for cut in 1..=bytes.len() {
+                let (mut p, mut out) = (Parser::default(), Vec::new());
+                p.osc = true;
+                p.feed(&bytes[..cut], &mut out);
+                p.feed(&bytes[cut..], &mut out);
+                assert_eq!(out, want, "{} cut at {cut}", bytes.escape_ascii());
+            }
+        }
+        assert_eq!(feed(b"\x1b]"), named(&["Alt+]"]), "none due, Alt+]");
+    }
+
+    /// A color reply is read as one until DA1's reply, in the same feed
+    /// or a later one; after it, `ESC ]` is Alt+].
+    #[test]
+    fn colors_until_device_attributes() {
+        let bg = Input::Color(Slot::Background, [0, 0, 0]);
+        let (mut p, mut out) = (Parser::default(), Vec::new());
+        p.osc = true;
+        p.feed(b"x", &mut out);
+        p.feed(b"\x1b]11;rgb:0/0/0\x07\x1b[?62c\x1b]", &mut out);
+        assert_eq!(
+            out[..3],
+            [
+                named(&["x"])[0].clone(),
+                bg.clone(),
+                Input::DeviceAttributes
+            ]
+        );
+        assert_eq!(out[3..], named(&["Alt+]"]));
+        assert!(!p.osc);
+
+        let (mut p, mut out) = (Parser::default(), Vec::new());
+        p.osc = true;
+        p.feed(b"\x1b]11;rgb:0/0/0\x07", &mut out);
+        p.feed(b"\x1b]11;rgb:0/0/0\x07\x1b[?62c", &mut out);
+        assert_eq!(out, [bg.clone(), bg, Input::DeviceAttributes]);
     }
 
     #[test]

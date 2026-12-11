@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use crate::text::ansi::ViewStyle;
 use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
-use crate::view::style::Theme;
+use crate::view::style::{Element, Theme};
 
 /// What a config line, a flag or the : prompt sets, as the pager holds
 /// it. `Default` is the value with none of them.
@@ -42,8 +42,14 @@ pub struct Settings {
     /// many, 0 for none, from line `pin_line`, counted from 0.
     pub pin_lines: usize,
     pub pin_line: usize,
+    /// What an element no color line set is drawn in.
+    pub default_colors: DefaultColors,
     /// color lines.
     pub theme: Theme,
+    /// The elements a color line set, by `Element as usize`.
+    pub colored: [bool; Element::ALL.len()],
+    /// The theme mixed from the terminal's colors, when it said them.
+    pub mixed: Option<Theme>,
 }
 
 impl Default for Settings {
@@ -68,7 +74,36 @@ impl Default for Settings {
             one_page_rows_below: 1,
             pin_lines: 0,
             pin_line: 0,
+            default_colors: DefaultColors::Mixed,
             theme: Theme::default(),
+            colored: [false; Element::ALL.len()],
+            mixed: None,
+        }
+    }
+}
+
+impl Settings {
+    /// Sets the theme mixed from the terminal's colors, and recolors the
+    /// elements no color line set.
+    pub fn set_mixed(&mut self, mixed: Option<Theme>) {
+        self.mixed = mixed;
+        self.recolor();
+    }
+
+    /// Whether some element is left for the mixed colors.
+    pub fn uncolored(&self) -> bool {
+        self.colored.contains(&false)
+    }
+
+    /// Gives each element no color line set its mixed color, or its
+    /// default when those are off or unknown.
+    fn recolor(&mut self) {
+        let mixing = self.default_colors == DefaultColors::Mixed;
+        let from = self.mixed.filter(|_| mixing).unwrap_or_default();
+        for e in Element::ALL {
+            if !self.colored[e as usize] {
+                self.theme[e] = from[e];
+            }
         }
     }
 }
@@ -98,6 +133,36 @@ impl fmt::Display for HintOrder {
         f.write_str(match self {
             HintOrder::TopDown => "top_down",
             HintOrder::BottomUp => "bottom_up",
+        })
+    }
+}
+
+/// The colors of an element no color line set.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum DefaultColors {
+    /// Mixed from the terminal's, when it has 24-bit color and says
+    /// them; the palette's otherwise.
+    Mixed,
+    Palette,
+}
+
+impl FromStr for DefaultColors {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, ()> {
+        match s {
+            "mixed" => Ok(DefaultColors::Mixed),
+            "palette" => Ok(DefaultColors::Palette),
+            _ => Err(()),
+        }
+    }
+}
+
+impl fmt::Display for DefaultColors {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            DefaultColors::Mixed => "mixed",
+            DefaultColors::Palette => "palette",
         })
     }
 }
@@ -408,6 +473,21 @@ pub const VERBS: &[Verb] = &[
         flag: true,
     },
     Verb {
+        name: "default_colors",
+        cycle: Cycle::Values(&["mixed", "palette"]),
+        field: Some(Field {
+            get: |s| s.default_colors.to_string(),
+            set: |s, a| {
+                s.default_colors = a.parse().expect("checked");
+                s.recolor();
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
         name: "hint_order",
         cycle: Cycle::Values(&["top_down", "bottom_up"]),
         field: Some(Field {
@@ -636,6 +716,7 @@ pub fn next_in<'a>(values: &[&'a str], v: &str) -> &'a str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::view::style::Style;
 
     /// next steps through a setting's values and comes back round; an
     /// unknown value starts over.
@@ -697,6 +778,35 @@ mod tests {
             Err("wrap_style takes char or word".to_string())
         );
         assert_eq!(verb("open_cmd").unwrap().check("bat"), Ok(String::new()));
+    }
+
+    /// An element no color line set takes the mixed color while
+    /// default_colors is mixed and one is known, and its default otherwise;
+    /// one a color line set keeps it.
+    #[test]
+    fn recolor() {
+        let red: Style = "red".parse().unwrap();
+        let blue: Style = "blue".parse().unwrap();
+        let mut s = Settings::default();
+        s.theme[Element::Match] = red;
+        s.colored[Element::Match as usize] = true;
+        let (default, mut mixed) = (Theme::default(), Theme::default());
+        for e in Element::ALL {
+            mixed[e] = blue;
+        }
+        s.set_mixed(Some(mixed));
+        assert_eq!(s.theme[Element::Match], red);
+        assert_eq!(s.theme[Element::Hint], blue);
+        let set = |s: &mut Settings, a| {
+            (verb("default_colors").unwrap().field.as_ref().unwrap().set)(s, a)
+        };
+        set(&mut s, "palette").unwrap();
+        assert_eq!(s.theme[Element::Match], red);
+        assert_eq!(s.theme[Element::Hint], default[Element::Hint]);
+        set(&mut s, "mixed").unwrap();
+        assert_eq!(s.theme[Element::Hint], blue);
+        s.set_mixed(None);
+        assert_eq!(s.theme[Element::Hint], default[Element::Hint]);
     }
 
     /// cycle takes a list for every setting the prompt takes, those

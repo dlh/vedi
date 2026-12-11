@@ -34,7 +34,7 @@ Esc : Tab
 line 1
 ~
 ~
-:auto_reload   [auto_reload]  color  copy_on_select  cycle  ed
+:auto_reload   [auto_reload]  color  copy_on_select  cycle  de
 -- keys --
 Esc : "map x select_h" Tab
 -- screen --

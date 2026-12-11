@@ -113,6 +113,7 @@ however it is started.
       --[no-]scrollbar             show a scrollbar right of the text (default: on)
       --[no-]status-line           draw the status line; off, only for a prompt or a message (default: on)
       --view-style STYLE           draw the text in color, without (plain) or with its escapes as text (raw)
+      --default-colors COLORS      mix the pager's colors from the terminal's (mixed) or take the palette's (palette)
       --hint-order ORDER           number hints from the top (top_down) or the bottom (bottom_up)
       --[no-]line-numbers          number the lines (default: off)
       --line-numbers-side SIDE     number them at the left or right edge of the screen (default: left)

@@ -33,6 +33,7 @@ _arguments -S \
     '(--status-line --no-status-line)--status-line[draw the status line]' \
     '(--status-line --no-status-line)--no-status-line[draw the status line only for a prompt or a message]' \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
+    '--default-colors=[mix default colors from the terminal, or take the palette]:colors:(mixed palette)' \
     '--hint-order=[number hints from the top or the bottom]:order:(top_down bottom_up)' \
     '(--line-numbers --no-line-numbers)--line-numbers[number the lines]' \
     '(--line-numbers --no-line-numbers)--no-line-numbers[do not number the lines]' \

@@ -32,6 +32,10 @@ _vedi() {
         COMPREPLY=($(compgen -W 'color plain raw' -- "$cur"))
         return
         ;;
+    --default-colors)
+        COMPREPLY=($(compgen -W 'mixed palette' -- "$cur"))
+        return
+        ;;
     --hint-order)
         COMPREPLY=($(compgen -W 'top_down bottom_up' -- "$cur"))
         return
@@ -68,7 +72,7 @@ _vedi() {
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line
-            --view-style --hint-order
+            --view-style --default-colors --hint-order
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header
             --config --completion

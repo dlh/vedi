@@ -142,6 +142,17 @@ or with its escapes as text
 .Pq Cm raw .
 Default:
 .Cm color .
+.It Fl \-default\-colors Ar colors
+Mix the colors no
+.Cm color
+line sets from the terminal's
+.Pq Cm mixed ,
+or take the palette's
+.Pq Cm palette ;
+see
+.Sx FILES .
+Default:
+.Cm mixed .
 .It Fl \-hint\-order Ar order
 Number the hints of
 .Ic s
@@ -375,8 +386,8 @@ Step a setting to its next value, wrapping to the first.
 Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
 .Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
-.Cm status_line , Cm view_style , Cm copy_on_select , Cm hint_order ,
-.Cm line_numbers , Cm line_numbers_side
+.Cm status_line , Cm view_style , Cm copy_on_select , Cm default_colors ,
+.Cm hint_order , Cm line_numbers , Cm line_numbers_side
 or
 .Cm open_cmd .
 .Pp
@@ -417,6 +428,12 @@ a file name.
 Up and Down recall earlier commands.
 .Sh ENVIRONMENT
 .Bl -tag -width XDG_CONFIG_HOME
+.It Ev COLORTERM
+.Ql truecolor
+or
+.Ql 24bit
+when the terminal has 24-bit color, for vedi to mix its colors from the
+terminal's.
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 .It Ev XDG_CONFIG_HOME
@@ -437,7 +454,8 @@ for
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
-.Cm hint_order , Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm default_colors , Cm hint_order , Cm line_numbers , Cm line_numbers_side ,
+.Cm pin ,
 .Cm one_page_rows_below , Cm clipboard_cmd
 and
 .Cm open_cmd .
@@ -473,6 +491,13 @@ or
 A style is
 .Oo Ar color Oc Oo Cm on Ar color Oc Op Ar attribute ... ,
 replacing the element's default.
+With
+.Ev COLORTERM
+set and
+.Cm default_colors
+.Cm mixed ,
+the default is mixed from the colors the terminal says it draws with:
+greys between its background and foreground, and its palette's accents.
 A color is
 .Cm black , red , green , yellow , blue , magenta , cyan
 or
