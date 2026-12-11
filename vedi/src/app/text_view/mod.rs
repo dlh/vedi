@@ -615,7 +615,11 @@ impl TextView {
         let rows = self.geom.rows;
         let mut top = self.last_top();
         for _ in 0..s.scrolled_by {
-            top = self.top_up(top);
+            let up = self.top_up(top);
+            if up == top {
+                break;
+            }
+            top = up;
         }
         self.top = top;
         self.cur = top.pos();

@@ -1,0 +1,19 @@
+--scrolled-by past the first line opens at the top, however large.
+
+-- size --
+40x4
+-- args --
+--scrolled-by 9223372036854775807
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/5  wrap           h help
+-- cursor --
+0 0
