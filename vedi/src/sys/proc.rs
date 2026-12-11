@@ -286,6 +286,18 @@ pub fn on_stop_signal(
         .expect("spawn stop thread");
 }
 
+/// Sends vedi's process group SIGTSTP, as the terminal's suspend key
+/// does in a shell: the whole job stops, what pipes into vedi too, or
+/// the shell waits on it. With SIGTSTP ignored, as without job control,
+/// does nothing, lest it stop a parent that no one continues.
+pub fn suspend() {
+    if ignored(SIGTSTP) {
+        return;
+    }
+    // SAFETY: kill touches no memory.
+    unsafe { libc::kill(0, SIGTSTP) };
+}
+
 /// Stops vedi until SIGCONT. By SIGTSTP, not SIGSTOP, so the shell
 /// says vedi was suspended.
 pub fn stop() {

@@ -114,6 +114,7 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 bound(&[Act(Reload)], "Reload the file"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
+                bound(&[Act(Suspend)], "Suspend to the shell"),
             ],
         },
         HelpSection {

@@ -34,6 +34,9 @@ pub trait Copier {
 /// sender.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
+/// Stops vedi as SIGTSTP does, which comes back as `Event::Suspend`.
+pub type Suspend = Box<dyn Fn()>;
+
 /// Reads the input again for a reload, each file through the command
 /// given for it, or as it is for `None` or none given: an empty buffer
 /// whose reader, started, sends `Event::Progress` for the generation
@@ -90,6 +93,7 @@ pub struct Runtime {
     pub open: Option<Opener>,
     /// The command each input was opened through, for the status line.
     pub open_cmd: Option<OpenCmdFor>,
+    pub suspend: Suspend,
 }
 
 /// The line to put at the top: +N, or +N% of the text, which waits

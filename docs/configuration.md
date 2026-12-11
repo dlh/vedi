@@ -529,6 +529,9 @@ map O cycle open_cmd
 # Quit
 map q quit
 
+# Suspend to the shell
+map Ctrl+z suspend
+
 # Show the key bindings
 map h help
 ```

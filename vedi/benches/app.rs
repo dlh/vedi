@@ -65,6 +65,7 @@ fn options() -> Options {
             wake: Arc::new(|| {}),
             open: None,
             open_cmd: None,
+            suspend: Box::new(|| {}),
         },
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: std::rc::Rc::new(|_| Err(std::io::Error::other("no directory"))),

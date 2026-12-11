@@ -75,6 +75,7 @@ fn runtime() -> Runtime {
         wake: Arc::new(|| {}),
         open: None,
         open_cmd: None,
+        suspend: Box::new(|| {}),
     }
 }
 
@@ -259,6 +260,19 @@ fn suspend_redraws_all() {
     assert_eq!(a.terminal().suspends(), 1);
     assert_eq!(a.terminal_mut().take_draws().len(), 10 * 3);
     assert_eq!(row(&a, 0), "ab");
+}
+
+// Ctrl+z stops vedi as SIGTSTP does, so the redraw waits for the signal's
+// event.
+#[test]
+fn ctrl_z_suspends() {
+    let asked = Rc::new(Cell::new(0));
+    let mut opts = options();
+    let n = Rc::clone(&asked);
+    opts.runtime.suspend = Box::new(move || n.set(n.get() + 1));
+    let mut a = app(10, 3, "ab\n", opts);
+    assert_eq!(press(&mut a, "Ctrl+z"), Flow::Continue);
+    assert_eq!((asked.get(), a.terminal().suspends()), (1, 0));
 }
 
 /// Drawing a screen again sends the terminal nothing, wide and linked
@@ -824,13 +838,13 @@ fn theme_styles_help_keys() {
     for view_style in [ViewStyle::Color, ViewStyle::Plain] {
         let mut opts = themed();
         opts.settings.view_style = view_style;
-        let mut a = app(60, 14, "abc", opts);
+        let mut a = app(60, 15, "abc", opts);
         press(&mut a, "h");
         assert!(row(&a, 4).starts_with("  h "), "{:?}", row(&a, 4));
         assert_eq!(style(&a, 2, 4), t[Element::HelpKey], "{view_style:?}");
         assert_eq!(style(&a, 42, 4), Style::default(), "{view_style:?}");
-        assert!(row(&a, 12).starts_with(" ━━"), "{:?}", row(&a, 12));
-        assert_eq!(style(&a, 1, 12), t[Element::Separator], "{view_style:?}");
+        assert!(row(&a, 13).starts_with(" ━━"), "{:?}", row(&a, 13));
+        assert_eq!(style(&a, 1, 13), t[Element::Separator], "{view_style:?}");
     }
 }
 

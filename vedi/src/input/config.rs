@@ -1181,7 +1181,7 @@ open_cmd cat %s
         let secs = default_keymap().help();
         let top = &secs[0];
         assert_eq!(top.name, "");
-        assert_eq!(top.rows.len(), 8);
+        assert_eq!(top.rows.len(), 9);
         assert_eq!(top.rows[0].doc, "Show the key bindings");
         assert_eq!(top.rows[0].keys, ["h"]);
         let moving = &secs[1];

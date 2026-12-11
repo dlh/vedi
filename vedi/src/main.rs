@@ -185,6 +185,7 @@ fn run() -> Result<(), Fail> {
             let _ = wake_tx.send(Event::Copied);
         }),
         open_cmd,
+        suspend: Box::new(proc::suspend),
         open: on_disk.then(|| {
             let (files, readers, tx) = (files.clone(), readers.clone(), tx.clone());
             Box::new(move |generation, argvs: &[Option<Vec<String>>]| {

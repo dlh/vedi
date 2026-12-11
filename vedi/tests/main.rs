@@ -466,26 +466,44 @@ fn terminal_gone_ends_vedi() {
     assert_eq!((out.code, out.signal), (0, None), "{}", out.stderr);
 }
 
-// SIGTSTP puts the terminal back before vedi stops, and once
-// continued vedi takes it again, raw, and redraws.
+// SIGTSTP, or Ctrl+z, puts the terminal back before vedi stops, and
+// once continued vedi takes it again, raw, and redraws.
 #[test]
 fn stop_and_continue() {
+    for stop in [Then::Signal(libc::SIGTSTP), Then::Type(b"\x1a")] {
+        let d = TempDir::new();
+        let f = d.file("f", "hello\n");
+        let script = format!(
+            "{} {f}; echo stopped >/dev/tty; fg",
+            env!("CARGO_BIN_EXE_vedi")
+        );
+        let mut bash = Command::new("bash");
+        // Interactive for job control, which stops vedi and continues it.
+        bash.args(["--norc", "--noprofile", "-i", "-c", &script]);
+        let steps: &[(&[u8], Then)] = &[
+            (b"hello", stop),
+            (b"\x1b[?1049l", Then::Type(b"")),
+            (b"stopped", Then::Type(b"")),
+            (b"\x1b[?1049h", Then::Type(b"")),
+            (b"hello", Then::Type(b"q")),
+        ];
+        let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
+        assert_eq!(out.code, 0, "{}", out.stderr);
+    }
+}
+
+// Ctrl+z stops the whole job, so the shell is back at once though
+// what pipes into vedi is still running.
+#[test]
+fn ctrl_z_stops_the_pipeline() {
     let d = TempDir::new();
-    let f = d.file("f", "hello\n");
     let script = format!(
-        "{} {f}; echo stopped >/dev/tty; fg",
+        "(printf 'hello\\n'; sleep 60) | {}; echo stopped >/dev/tty; kill -KILL %1",
         env!("CARGO_BIN_EXE_vedi")
     );
     let mut bash = Command::new("bash");
-    // Interactive for job control, which stops vedi and continues it.
     bash.args(["--norc", "--noprofile", "-i", "-c", &script]);
-    let steps: &[(&[u8], Then)] = &[
-        (b"hello", Then::Signal(libc::SIGTSTP)),
-        (b"\x1b[?1049l", Then::Type(b"")),
-        (b"stopped", Then::Type(b"")),
-        (b"\x1b[?1049h", Then::Type(b"")),
-        (b"hello", Then::Type(b"q")),
-    ];
+    let steps: &[(&[u8], Then)] = &[(b"hello", Then::Type(b"\x1a"))];
     let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
     assert_eq!(out.code, 0, "{}", out.stderr);
 }

@@ -13,6 +13,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | P | Pin the line or selection / unpin |
 | R | Reload the file |
 | O | Read through the next open_cmd |
+| Ctrl+z | Suspend to the shell |
 
 ## Moving
 

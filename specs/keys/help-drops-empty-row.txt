@@ -4,7 +4,7 @@ unbound there is no wrap row, and the rows below move up.
 -- config --
 map w none
 -- size --
-80x79
+80x80
 -- input --
 abc
 -- keys --
@@ -21,6 +21,7 @@ h
   P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
   O                                       Read through the next open_cmd.
+  ⌃Z                                      Suspend to the shell.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                      Moving

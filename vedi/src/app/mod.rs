@@ -33,7 +33,7 @@ pub use input::pick_open_cmds;
 pub use onepage::{Verdict, one_page};
 pub use options::{
     Clock, Copier, CopyResult, Done, Entry, Lister, OpenCmdFor, Opener, Options, Runtime, STDIN,
-    Sink, StartLine, StartScreen, Wake, Writer,
+    Sink, StartLine, StartScreen, Suspend, Wake, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -103,6 +103,7 @@ pub struct App<T: Terminal> {
     /// A copy whose result is still to come.
     copying: Option<copy::Copying>,
     wake: Wake,
+    suspend: Suspend,
     clock: Clock,
     names: Vec<String>,
     keys: Keymap,
@@ -165,6 +166,7 @@ impl<T: Terminal> App<T> {
             copier: opts.runtime.copier,
             copying: None,
             wake: opts.runtime.wake,
+            suspend: opts.runtime.suspend,
             clock: opts.clock,
             names: opts.names,
             keys: opts.keys,
@@ -521,6 +523,7 @@ impl<T: Terminal> App<T> {
             Action::Help => self.show_help(),
             Action::Reload => return self.reload(true),
             Action::Quit => return Flow::Quit,
+            Action::Suspend => (self.suspend)(),
         }
         Flow::Continue
     }
