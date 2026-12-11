@@ -79,7 +79,7 @@ homebrew_casks:
       name: Daniel Lee Harple
       email: git@dlh.dev
     homepage: https://github.com/dlh/vedi
-    description: Pager for colored text; select with the keyboard and copy
+    description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     completions:
       bash: completions/vedi.bash
       zsh: completions/_vedi
@@ -95,7 +95,7 @@ homebrew_casks:
 aur_sources:
   - name: vedi
     homepage: https://github.com/dlh/vedi
-    description: Pager for colored text; select with the keyboard and copy
+    description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     license: GPL-3.0-only
     maintainers: ['Daniel Lee Harple <git@dlh.dev>']
     depends: [gcc-libs, glibc]
@@ -131,7 +131,7 @@ aur_sources:
 aurs:
   - name: vedi-bin
     homepage: https://github.com/dlh/vedi
-    description: Pager for colored text; select with the keyboard and copy
+    description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     license: GPL-3.0-only
     maintainers: ['Daniel Lee Harple <git@dlh.dev>']
     depends: [gcc-libs, glibc]
