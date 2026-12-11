@@ -351,11 +351,13 @@ impl Printer {
                             }
                         }
                         Escape::Osc(osc) => {
-                            self.state.apply(esc);
+                            // Only a link the terminal sees, so a cursor
+                            // forward reopens no other.
                             if let Some((url, _)) = link(osc)
                                 && std::str::from_utf8(osc)
                                     .is_ok_and(|s| !s.chars().any(char::is_control))
                             {
+                                self.state.apply(esc);
                                 out.extend_from_slice(&line[i..i + n]);
                                 self.linked = !url.is_empty();
                             }
@@ -1379,6 +1381,11 @@ mod tests {
             (b"\x1b[31\x1b[1mb", b"\x1b[1mb"),
             (b"a\x1b]8;;http://x\x1b[1mb", b"a\x1b[1mb"),
             (b"x\x1b#8y\x1b[3\x18z", b"xyz"),
+            // A link dropped for its bytes leaves the one before in effect.
+            (
+                b"\x1b]8;;http://x\x07a\x1b]8;;http://\xffy\x07b\x1b[Cc",
+                b"\x1b]8;;http://x\x07ab\x1b]8;;\x1b\\ \x1b]8;;http://x\x1b\\c",
+            ),
         ];
         for &(input, want) in tests {
             let got = printed(&mut Printer::new(ViewStyle::Color), input);
