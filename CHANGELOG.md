@@ -1,5 +1,37 @@
 # Changelog
 
+## v2.14.2 - 2026-12-11
+
+### Fixes
+
+- `z` scrolls back to a pinned line's place ([eb35833](https://github.com/dlh/vedi/commit/eb35833))
+- `Alt+v` and other page keys with Alt or Cmd page at the prompts ([349fd46](https://github.com/dlh/vedi/commit/349fd46))
+- `Shift+Backspace` deletes at the prompts ([91abbcf](https://github.com/dlh/vedi/commit/91abbcf))
+- `map Cmd+Shift+<` binds `Cmd+<` ([e0588b8](https://github.com/dlh/vedi/commit/e0588b8))
+- `Ctrl+` keys work on layouts without Latin letters ([bfa9066](https://github.com/dlh/vedi/commit/bfa9066))
+- `--scrolled-by` past the first line opens at once ([a8bd87e](https://github.com/dlh/vedi/commit/a8bd87e))
+- the cursor on a newline stays drawn after a resize drops edge markers ([de26778](https://github.com/dlh/vedi/commit/de26778))
+- the cursor and anchor on the end row move to the first line that arrives ([702d3ae](https://github.com/dlh/vedi/commit/702d3ae))
+- `--cursor-row` on the blank bottom row opens on the end row ([1173667](https://github.com/dlh/vedi/commit/1173667))
+- with `edge_markers` and wrap off, the cursor shows on a glyph wider than the room ([77dd92e](https://github.com/dlh/vedi/commit/77dd92e))
+- `:write!` writes to a FIFO or a device instead of replacing it ([d131b1f](https://github.com/dlh/vedi/commit/d131b1f))
+- `:write!` replaces a file whose name is as long as names go ([4f8db08](https://github.com/dlh/vedi/commit/4f8db08))
+- `:write!` passes over a temporary file a failed write left ([061b1f8](https://github.com/dlh/vedi/commit/061b1f8))
+- a file changed while vedi starts up reloads ([5218e35](https://github.com/dlh/vedi/commit/5218e35))
+- `vedi -` with nothing piped in says there is no input ([4b51573](https://github.com/dlh/vedi/commit/4b51573))
+- SIGQUIT puts the terminal back and ends `open_cmd` commands ([b116335](https://github.com/dlh/vedi/commit/b116335))
+- vedi quits when its terminal goes away ([93544e9](https://github.com/dlh/vedi/commit/93544e9))
+- keys work while `copy_and_quit` waits for the clipboard command ([1a3187d](https://github.com/dlh/vedi/commit/1a3187d))
+- SIGTSTP hands the terminal back, and vedi redraws once continued ([ee7dcee](https://github.com/dlh/vedi/commit/ee7dcee))
+- cursor forwards and repeats add at most 4096 characters to a line ([9fceb35](https://github.com/dlh/vedi/commit/9fceb35))
+- an escape ends where a terminal ends it ([7383e9f](https://github.com/dlh/vedi/commit/7383e9f))
+- a lowercase search for a word ending in ς finds it in capitals ([41dffb8](https://github.com/dlh/vedi/commit/41dffb8))
+- `-F` reopens only a link it printed after a cursor forward ([7a66b60](https://github.com/dlh/vedi/commit/7a66b60))
+- vedi started in the background takes the terminal once brought forward ([05d6647](https://github.com/dlh/vedi/commit/05d6647))
+- `Ctrl+z` suspends vedi to the shell ([403933f](https://github.com/dlh/vedi/commit/403933f))
+
+Full diff: [v2.14.1...v2.14.2](https://github.com/dlh/vedi/compare/v2.14.1...v2.14.2)
+
 ## v2.14.1 - 2026-12-09
 
 ### Fixes
