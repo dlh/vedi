@@ -75,8 +75,8 @@ impl Stamped {
             stop: stop.clone(),
         };
         let events = tx.clone();
-        // notify is started on the thread: on kqueue, or for FSEvents'
-        // run loop, it can take a while.
+        // notify is started on the thread: on kqueue it can take a
+        // while.
         let thread = thread::Builder::new()
             .name("vedi-watch".into())
             .spawn(move || {
@@ -128,8 +128,6 @@ fn stat(name: &Path) -> Option<Stamp> {
 
 struct File {
     name: PathBuf,
-    /// The name with links resolved, as FSEvents reports it.
-    real: Option<PathBuf>,
     last: Option<Stamp>,
     /// The watch on the file is gone, or never was: it is added again.
     lost: bool,
@@ -138,16 +136,17 @@ struct File {
 impl File {
     fn new(name: &OsStr) -> File {
         let name: PathBuf = Path::new(name).components().collect();
+        // kqueue reports a relative name joined to the working directory.
+        let name = std::path::absolute(&name).unwrap_or(name);
         File {
             last: stat(&name),
             name,
-            real: None,
             lost: false,
         }
     }
 
     fn is(&self, p: &Path) -> bool {
-        p == self.name || Some(p) == self.real.as_deref()
+        p == self.name
     }
 }
 
@@ -181,9 +180,7 @@ impl<F: FnMut()> Checker<F> {
     }
 
     /// Adds every file whose watch is gone, fresh: an inode renamed
-    /// away may still be watched under the name. All in one batch, and
-    /// none when nothing is lost: FSEvents rebuilds its stream, slowly,
-    /// per call and per batch.
+    /// away may still be watched under the name.
     fn rewatch(&mut self, fsw: &mut RecommendedWatcher) {
         if !self.files.iter().any(|f| f.lost) {
             return;
@@ -193,7 +190,6 @@ impl<F: FnMut()> Checker<F> {
             let _ = paths.remove(&f.name);
             if paths.add(&f.name, RecursiveMode::NonRecursive).is_ok() {
                 f.lost = false;
-                f.real = fs::canonicalize(&f.name).ok();
             }
         }
         let _ = paths.commit();
@@ -307,9 +303,7 @@ mod tests {
         (w, rx)
     }
 
-    /// Long enough for the parallel tests: a process starts FSEvents
-    /// streams one at a time, a third of a second each, and every
-    /// watch test starts one.
+    /// Long enough for the watch tests under parallel load.
     fn fired(rx: &Receiver<()>) -> bool {
         rx.recv_timeout(Duration::from_secs(10)).is_ok()
     }
@@ -375,6 +369,28 @@ mod tests {
         fs::write(&tmp, "b\n").unwrap();
         fs::rename(&tmp, &name).unwrap();
         assert!(fired(&rx), "a rename over the file did not fire");
+    }
+
+    /// kqueue reports a relative name joined to the working directory.
+    /// The tick is too long to fire, so each change is seen by notify,
+    /// the last only if the replaced file was watched again.
+    #[test]
+    fn relative_name_fires() {
+        let d = Dir::new();
+        let name = d.file("f");
+        fs::write(&name, "a\n").unwrap();
+        age(&name);
+        let up = std::env::current_dir().unwrap().components().count() - 1;
+        let rel = "../".repeat(up) + name.trim_start_matches('/');
+        let (_w, rx) = start(&[&rel], Notify::Try, Some(Duration::from_secs(60)));
+        fs::write(&name, "ab\n").unwrap();
+        assert!(fired(&rx), "a write did not fire");
+        let tmp = d.file("f.tmp");
+        fs::write(&tmp, "abc\n").unwrap();
+        fs::rename(&tmp, &name).unwrap();
+        assert!(fired(&rx), "a rename over the file did not fire");
+        fs::write(&name, "abcd\n").unwrap();
+        assert!(fired(&rx), "a write after the rename did not fire");
     }
 
     #[test]
