@@ -12,10 +12,12 @@ use crate::app::Sink;
 /// A file being written. One made new is written in place; one that
 /// replaces another is written beside it and renamed over it once done,
 /// so the old file is whole until then: it may be the input, read as
-/// the write goes. Dropped before done, either leaves no file.
+/// the write goes. Dropped before done, either leaves no file. A FIFO
+/// or a device is written in place, and left on drop.
 pub struct Saving {
     file: File,
-    /// The file being written, and where it goes when that differs.
+    /// The file being written, removed on drop unless empty, and where
+    /// it goes when that differs.
     at: PathBuf,
     dest: Option<PathBuf>,
 }
@@ -33,6 +35,14 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
             dest: None,
         });
     };
+    // Renamed over, a FIFO or a device would become a regular file.
+    if !old.is_file() && !old.is_dir() {
+        return Ok(Saving {
+            file: open_special(&dest)?,
+            at: PathBuf::new(),
+            dest: None,
+        });
+    }
     // A unique name beside the destination, on its file system, so the
     // rename is one.
     let base = dest
@@ -59,6 +69,27 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
         at,
         dest: Some(dest),
     })
+}
+
+/// A FIFO or a device, opened to write to as it is. Non-blocking, lest a
+/// FIFO with no reader hold up the pager; blocking again once open, so
+/// a slow reader is waited for.
+fn open_special(name: &Path) -> io::Result<File> {
+    use std::os::fd::AsRawFd;
+    let file = OpenOptions::new()
+        .write(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(name)
+        .map_err(|e| match e.raw_os_error() {
+            Some(libc::ENXIO) => io::Error::other("a FIFO with no reader"),
+            _ => e,
+        })?;
+    let fd = file.as_raw_fd();
+    let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+    if flags < 0 || unsafe { libc::fcntl(fd, libc::F_SETFL, flags & !libc::O_NONBLOCK) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(file)
 }
 
 /// The file `name` means, through symlinks the user `me` owns, with
@@ -116,6 +147,10 @@ impl Write for Saving {
 impl Sink for Saving {
     fn done(mut self: Box<Self>) -> io::Result<()> {
         self.file.flush()?;
+        // A FIFO or a device; one may refuse a sync.
+        if self.at == Path::new("") {
+            return Ok(());
+        }
         self.file.sync_all()?;
         let Some(dest) = self.dest.take() else {
             // In place: nothing to remove on drop.
@@ -140,7 +175,7 @@ impl Drop for Saving {
 mod tests {
     use super::*;
     use std::io::Read;
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{FileTypeExt, PermissionsExt};
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct Dir(PathBuf);
@@ -269,6 +304,32 @@ mod tests {
         std::os::unix::fs::symlink("a", d.path("b")).unwrap();
         let err = resolve(&a, me).unwrap_err();
         assert_eq!(err.to_string(), "too many symlinks");
+    }
+
+    /// A FIFO or a device is written to, not replaced; a FIFO with no
+    /// reader is refused at once.
+    #[test]
+    fn writes_into_fifo_and_device() {
+        let d = Dir::new();
+        let p = d.path("p");
+        let c = std::ffi::CString::new(p.as_os_str().as_encoded_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        let err = save(&p, true, b"lost").unwrap_err();
+        assert_eq!(err.to_string(), "a FIFO with no reader");
+        let mut reader = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(&p)
+            .unwrap();
+        save(&p, true, b"through").unwrap();
+        // Not read_to_end: a child forked by a parallel test can hold the
+        // write end until it execs, and the reader then sees EAGAIN, not EOF.
+        let mut got = [0; 7];
+        reader.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"through");
+        assert!(fs::symlink_metadata(&p).unwrap().file_type().is_fifo());
+        save(Path::new("/dev/null"), true, b"gone").unwrap();
+        assert_eq!(d.names(), ["p"]);
     }
 
     /// A save dropped before done leaves the file as it was, or none.

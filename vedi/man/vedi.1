@@ -1,4 +1,4 @@
-.Dd December 10, 2026
+.Dd December 11, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -397,7 +397,7 @@ do.
 .It Cm write Oo Fl \-color | Fl \-raw Oc Ar file
 Save the text, or the selection, to a new file as plain text.
 .Cm write!
-replaces a file that exists.
+replaces a file that exists, or writes to a FIFO or a device.
 .Pp
 .Fl \-raw
 saves the input itself, byte for byte; a selection saves its lines whole.

@@ -60,7 +60,8 @@ setting: `w` is `map w cycle wrap`.
 | `:write --color FILE` | What the screen shows, with its colors and links as SGR and OSC 8. |
 
 `:write` refuses a file that exists, and writes nothing. `:write!` takes the
-same flags and replaces it, even the file being viewed.
+same flags and replaces it, even the file being viewed. A FIFO or a device it
+writes to in place.
 
 The file name is the rest of the line. A leading `~` is the home directory.
 
