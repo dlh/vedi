@@ -23,7 +23,7 @@ printf 'include %s\nmap E select_end\n' "$PWD/vedi/themes/dracula.conf" \
     >"$dir/vedi.conf"
 cp docs/media/social/card.html "$dir"
 sed "s|@SHOT@|$dir/shot.png|" docs/media/social/shot.tape |
-    VEDI_CONF=$dir/vedi.conf vhs -q -o /dev/null
+    VEDI_CONF=$dir/vedi.conf vhs -q -o "$dir/discard.gif"
 chrome --headless=new --disable-gpu --hide-scrollbars \
     --force-device-scale-factor=1 --window-size=1280,640 \
     --screenshot="$PWD/docs/media/social/preview.png" \
