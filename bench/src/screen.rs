@@ -46,16 +46,20 @@ pub enum Query {
     Dsr,
     /// The background color.
     Bg,
+    /// The cursor position.
+    Cpr,
 }
 
 impl Query {
-    /// The answer as a VT220 with status OK on black. A pager waits on
+    /// The answer as a VT220 with status OK on black, its cursor at the
+    /// top left, where it is before a pager draws. A pager waits on
     /// these, since they come after the answers to its other queries.
     pub fn reply(self) -> &'static [u8] {
         match self {
             Query::Da1 => b"\x1b[?62;22c",
             Query::Dsr => b"\x1b[0n",
             Query::Bg => b"\x1b]11;rgb:0000/0000/0000\x1b\\",
+            Query::Cpr => b"\x1b[1;1R",
         }
     }
 }
@@ -140,6 +144,7 @@ impl Queries {
         match end {
             b'c' => Some(Query::Da1),
             b'n' if self.first() == Some(5) => Some(Query::Dsr),
+            b'n' if self.first() == Some(6) => Some(Query::Cpr),
             _ => None,
         }
     }
@@ -219,12 +224,12 @@ mod tests {
     fn asked() {
         let mut q = Queries::new();
         assert_eq!(
-            q.scan(b"\x1b[?u\x1b[>q\x1b]10;?\x07\x1bP$qm\x1b\\\x1b[6n"),
+            q.scan(b"\x1b[?u\x1b[>q\x1b]10;?\x07\x1bP$qm\x1b\\\x1b[?6n"),
             []
         );
         assert_eq!(
-            q.scan(b"\x1b[c\x1b]11;?\x07\x1b]11;?\x1b\\\x1b[5n"),
-            [Query::Da1, Query::Bg, Query::Bg, Query::Dsr]
+            q.scan(b"\x1b[c\x1b]11;?\x07\x1b]11;?\x1b\\\x1b[5n\x1b[6n"),
+            [Query::Da1, Query::Bg, Query::Bg, Query::Dsr, Query::Cpr]
         );
         assert_eq!(q.scan(b""), []);
         assert_eq!(

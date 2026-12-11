@@ -97,7 +97,8 @@ reports the median time for each of these, with peak RSS:
 
 How it runs:
 
-- The pty answers a device attributes query, as a terminal would.
+- The pty answers the queries for device attributes, status, background color
+  and cursor position, as a terminal would.
 - The harness reads the screen, since a pager may redraw only the cells that
   changed.
 - Each pager runs with its defaults: the config home is a directory without one.
