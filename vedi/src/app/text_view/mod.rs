@@ -645,6 +645,10 @@ impl TextView {
         let y = (s.cursor_row as isize - (self.geom.height - rows) as isize).min(rows as isize) - 1;
         let p = self.screen_row_at(y.max(0) as usize);
         let ln = self.line_layout(p.line);
+        if p.pos().col >= ln.cells().len() {
+            self.cur = p.pos();
+            return;
+        }
         let (row, _) = ln.pos(p.pos().col);
         self.cur = Pos {
             line: p.line,

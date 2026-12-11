@@ -1,0 +1,21 @@
+A cursor on the terminal's blank bottom row lands on the end row, past
+the last line's newline.
+
+-- size --
+40x4
+-- args --
+--cursor-row 4 --cursor-col 1
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+
+-- screen --
+line 4
+line 5
+
+<stdin>  line 5+1/5  wrap         h help
+-- cursor --
+2 0
