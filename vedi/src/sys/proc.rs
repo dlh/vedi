@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::iterator::Signals;
 use signal_hook::low_level::emulate_default_handler;
 
@@ -219,13 +219,13 @@ impl Killers {
     }
 }
 
-/// Runs `cleanup` on SIGHUP, SIGINT or SIGTERM, then dies of the
+/// Runs `cleanup` on SIGHUP, SIGINT, SIGQUIT or SIGTERM, then dies of the
 /// signal: the commands are in groups of their own, so the terminal's
 /// Ctrl+C never reaches them and a default death would leave them
 /// running. On a thread, as the main one may be blocked. A signal
 /// ignored at startup stays ignored, as under nohup.
 pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
-    let heeded = [SIGHUP, SIGINT, SIGTERM]
+    let heeded = [SIGHUP, SIGINT, SIGQUIT, SIGTERM]
         .into_iter()
         .filter(|&sig| !ignored(sig));
     let Ok(mut signals) = Signals::new(heeded) else {

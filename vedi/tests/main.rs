@@ -604,7 +604,7 @@ fn running(pid: libc::pid_t) -> bool {
 // and while a later file, a named pipe with no writer, is still opening.
 #[test]
 fn signal_kills_open_cmd() {
-    for sig in [libc::SIGHUP, libc::SIGINT, libc::SIGTERM] {
+    for sig in [libc::SIGHUP, libc::SIGINT, libc::SIGQUIT, libc::SIGTERM] {
         for blocked in [false, true] {
             let d = TempDir::new();
             let f = d.file("f.cmd", "");
