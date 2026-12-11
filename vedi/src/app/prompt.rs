@@ -162,10 +162,11 @@ impl Prompt {
     /// Handles the keys every prompt shares: Up and Down walk the
     /// history, Down past the newest entry restoring what was typed
     /// before Up; Left, Right, Home, End and the word keys move the
-    /// cursor, by the glyph, a character and the marks on it; Backspace
-    /// deletes the glyph before it, with Ctrl or Alt a word, as Ctrl+w
-    /// does, and with Cmd the line before it, as Ctrl+u does. False for
-    /// any other key, which types or does nothing.
+    /// cursor, by the glyph, a character and the marks on it; Backspace,
+    /// with or without Shift, deletes the glyph before it, with Ctrl or
+    /// Alt a word, as Ctrl+w does, and with Cmd the line before it, as
+    /// Ctrl+u does. False for any other key, which types or does
+    /// nothing.
     fn edit(&mut self, key: Key) -> bool {
         let mods = key.mods;
         match key.code {
@@ -202,7 +203,7 @@ impl Prompt {
             KeyCode::Right if mods == Mods::CTRL || mods == Mods::ALT => self.word_right(),
             KeyCode::Char('b') if mods == Mods::ALT => self.word_left(),
             KeyCode::Char('f') if mods == Mods::ALT => self.word_right(),
-            KeyCode::Backspace if mods == Mods::NONE => {
+            KeyCode::Backspace if mods == Mods::NONE || mods == Mods::SHIFT => {
                 let start = self.glyph_before(self.cursor);
                 self.text.drain(start..self.cursor);
                 self.cursor = start;
