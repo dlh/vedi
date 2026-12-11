@@ -1,0 +1,19 @@
+With edge_markers yes in nowrap mode, a glyph wider than the room
+between the markers has no place clear of them: the cursor on it shows
+on its first cell.
+
+-- size --
+5x3
+-- config --
+wrap no
+edge_markers yes
+-- input --
+ab	cdefghijkl
+-- keys --
+Right Right
+-- screen --
+[<]   [>]
+~
+<stdi
+-- cursor --
+0 1

@@ -60,7 +60,8 @@ pub struct CursorCell {
     /// On screen and clear of the < and > marking text off either
     /// side: they take a cell only where there is text beyond them, and
     /// hide a cursor under them. With no > a glyph cut off at the right
-    /// edge shows the cursor on its first cell.
+    /// edge shows the cursor on its first cell, as does one wider than
+    /// the room between the markers.
     pub shown: bool,
 }
 
@@ -391,11 +392,20 @@ impl TextView {
         let mut shown = x >= 0 && x < cols as isize;
         if self.geom.edge_markers && self.geom.mode == Mode::NoWrap {
             let line_width = xs[n];
-            if self.xoff > 0 && line_width > 0 {
+            let left = self.xoff > 0 && line_width > 0;
+            if left {
                 shown = shown && x != 0;
             }
             if line_width > self.xoff + cols {
-                shown = shown && (x + width as isize) < cols as isize;
+                // A glyph wider than the room between the markers has no
+                // place clear of them.
+                let room = cols.saturating_sub(1 + usize::from(left));
+                let end = if width > room {
+                    x + 1
+                } else {
+                    x + width as isize
+                };
+                shown = shown && end < cols as isize;
             }
         }
         Some(CursorCell { x, width, shown })
