@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.14.3 - 2026-12-11
+
+### Fixes
+
+- `Ctrl+z` hands the terminal back before the job stops ([4e055f5](https://github.com/dlh/vedi/commit/4e055f5))
+
+Full diff: [v2.14.2...v2.14.3](https://github.com/dlh/vedi/compare/v2.14.2...v2.14.3)
+
 ## v2.14.2 - 2026-12-11
 
 ### Fixes
