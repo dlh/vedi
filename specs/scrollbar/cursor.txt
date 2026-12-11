@@ -1,5 +1,7 @@
 A ▌ on the scrollbar marks the row holding the cursor's line, over a
-search's dot there, with the cursor off screen as on it.
+search's dot there, with the cursor off screen as on it. The thumb's
+rows hold the lines on screen, so the ▌ for a cursor on screen is on
+the thumb, at the screen's last line too.
 
 -- size --
 40x6
@@ -46,3 +48,12 @@ line 3
 line 4
 line 5                                 •
 <stdin>  line 3/20  ?x  1/1  wrap
+-- keys --
+j j j j j j j j j j j
+-- screen --
+line 10
+line 11
+line 12                                [ ]
+line 13                                [▌]
+line 14                                •
+<stdin>  line 14/20  ?x  1/1  wrap

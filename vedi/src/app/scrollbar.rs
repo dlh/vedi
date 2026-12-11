@@ -34,40 +34,54 @@ impl Span {
         self.total - (self.end - self.start)
     }
 
-    /// The thumb's height on a track `rows` high, at least two: the
-    /// share of the text on screen, a row short of the track so the
-    /// thumb has a row to travel.
-    fn height(&self, rows: usize) -> usize {
-        let h = (rows as f64 * (self.end - self.start) / self.total) as usize;
-        let most = rows.saturating_sub(1).max(1);
-        h.clamp(MIN_THUMB.min(most), most)
-    }
-
-    /// Lines per track row the thumb travels.
+    /// Lines per track row, the track spanning the lines evenly.
     fn per_row(&self, rows: usize) -> f64 {
-        self.room() / (rows - self.height(rows)).max(1) as f64
+        self.total / rows as f64
     }
 
-    /// The thumb's rows `[a, b)` on a track `rows` high. It moves over
-    /// the rows it leaves free as the view scrolls, reaching the
-    /// bottom at the text's end.
+    /// The thumb's rows `[a, b)` on a track `rows` high: those the
+    /// screen's share of the text falls on, the track spanning the
+    /// lines evenly, so a mark for a line on screen is on the thumb and
+    /// the marks stay put as it moves. It has at least two rows, track
+    /// allowing, and leaves one free, at the end with more text off
+    /// screen. A first or last line wrapping past the screen leaves the
+    /// top or bottom row free until its start or end shows, for a press
+    /// there to bring.
     fn thumb(&self, rows: usize) -> (usize, usize) {
-        let h = self.height(rows);
-        let free = (rows - h) as f64;
-        let a = (self.start * free / self.room()).clamp(0.0, free) as usize;
-        (a, a + h)
+        let at = |l: f64| l * rows as f64 / self.total;
+        let most = rows.saturating_sub(1).max(1);
+        let least = MIN_THUMB.min(most);
+        let top = usize::from(self.start > 0.0 && self.start < 1.0);
+        let bottom = if self.end < self.total && self.end > self.total - 1.0 {
+            most
+        } else {
+            rows
+        };
+        let mut b = (at(self.end).ceil() as usize)
+            .max(top + least)
+            .clamp(least, bottom);
+        let mut a = (at(self.start) as usize).max(top).min(b - least);
+        if b - a > most {
+            if self.start < self.total - self.end {
+                b = a + most;
+            } else {
+                a = b - most;
+            }
+        }
+        (a, b)
     }
 
-    /// Where a view whose thumb's top is at track row `top` of `rows`
-    /// starts: `thumb` the other way round. The thumb at the bottom is
-    /// the text's end, which lines on this screen cannot place when
-    /// the last line wraps to more rows than the others.
-    fn start_at(&self, top: f64, rows: usize) -> Place {
-        let free = (rows - self.height(rows)) as f64;
-        if free == 0.0 {
-            return Place::Lines(0.0);
+    /// Where a press on track row `y` of `rows` puts the view: the
+    /// row's lines mid-screen, the first and last rows the text's start
+    /// and end.
+    fn start_at(&self, y: usize, rows: usize) -> Place {
+        if y == 0 {
+            Place::Lines(0.0)
+        } else if y + 1 >= rows {
+            Place::End
+        } else {
+            self.place((y as f64 + 0.5) * self.per_row(rows) - (self.end - self.start) / 2.0)
         }
-        self.place((top / free).clamp(0.0, 1.0) * self.room())
     }
 
     /// `start` lines down, the end at or past the room the text has.
@@ -273,9 +287,9 @@ impl<T: Terminal> App<T> {
     }
 
     /// Takes button 1 for the bar: a press on it while drawn, motion and
-    /// the release after. A press on the track jumps the thumb's middle
-    /// there; one on the thumb only grabs it. Returns whether it took
-    /// the event.
+    /// the release after. A press on the track brings its row's lines
+    /// mid-screen; one on the thumb only grabs it. Returns whether it
+    /// took the event.
     pub(super) fn scrollbar_mouse(&mut self, press: bool, x: usize, y: usize) -> bool {
         if press && !self.mouse.on_bar() {
             let Some((span, rows, _)) = self.bar.drawn.filter(|&(_, rows, bx)| x == bx && y < rows)
@@ -288,8 +302,7 @@ impl<T: Terminal> App<T> {
             let (a, b) = span.thumb(rows);
             let mut start = span.start;
             if !(a..b).contains(&y) {
-                let top = y as f64 - (b - a - 1) as f64 / 2.0;
-                let place = span.start_at(top, rows);
+                let place = span.start_at(y, rows);
                 start = match place {
                     Place::End => span.room(),
                     Place::Lines(s) => s,
@@ -380,33 +393,37 @@ mod tests {
     }
 
     #[test]
-    fn thumb_spans_the_rows_it_leaves_free() {
+    fn thumb_holds_the_rows_of_lines_on_screen() {
         assert_eq!(span(0.0, 5.0, 20.0).thumb(5), (0, 2));
         assert_eq!(span(5.0, 10.0, 20.0).thumb(5), (1, 3));
-        assert_eq!(span(14.0, 19.0, 20.0).thumb(5), (2, 4));
+        assert_eq!(span(14.0, 19.0, 20.0).thumb(5), (3, 5));
         assert_eq!(span(15.0, 20.0, 20.0).thumb(5), (3, 5));
         assert_eq!(span(40.0, 60.0, 100.0).thumb(10), (4, 6));
+        assert_eq!(span(100.0, 140.0, 300.0).thumb(40), (13, 19));
+        assert_eq!(span(1.0, 17.0, 20.0).thumb(5), (0, 4));
+        assert_eq!(span(4.0, 20.0, 20.0).thumb(5), (1, 5));
         assert_eq!(span(99.0, 100.0, 100.0).thumb(1), (0, 1));
         assert_eq!(span(3.0, 5.0, 10.0).thumb(2), (0, 1));
         assert_eq!(span(8.0, 10.0, 10.0).thumb(2), (1, 2));
         assert_eq!(span(0.0, 4.0, 4.5).thumb(4), (0, 3));
+        assert_eq!(span(0.0, 0.4, 1.0).thumb(5), (0, 2));
+        assert_eq!(span(0.1, 0.5, 1.0).thumb(5), (1, 3));
+        assert_eq!(span(0.6, 1.0, 1.0).thumb(5), (3, 5));
     }
 
     #[test]
-    fn per_row_spreads_the_room_over_the_travel() {
-        assert_eq!(span(3.0, 8.0, 20.0).per_row(5), 5.0);
-        assert_eq!(span(3.0, 5.0, 10.0).per_row(2), 8.0);
+    fn per_row_spreads_the_lines_over_the_track() {
+        assert_eq!(span(3.0, 8.0, 20.0).per_row(5), 4.0);
         assert_eq!(span(0.0, 5.0, 20.0).place(15.0), Place::End);
         assert_eq!(span(0.0, 5.0, 20.0).place(-1.0), Place::Lines(0.0));
     }
 
     #[test]
-    fn start_follows_the_thumb_top() {
+    fn press_centers_the_row_pressed() {
         let s = span(0.0, 5.0, 20.0);
-        assert_eq!(s.start_at(-0.5, 5), Place::Lines(0.0));
-        assert_eq!(s.start_at(1.5, 5), Place::Lines(7.5));
-        assert_eq!(s.start_at(3.0, 5), Place::End);
-        assert_eq!(s.start_at(3.5, 5), Place::End);
-        assert_eq!(span(0.0, 4.0, 4.5).start_at(0.0, 4), Place::Lines(0.0));
+        assert_eq!(s.start_at(0, 5), Place::Lines(0.0));
+        assert_eq!(s.start_at(1, 5), Place::Lines(3.5));
+        assert_eq!(s.start_at(3, 5), Place::Lines(11.5));
+        assert_eq!(s.start_at(4, 5), Place::End);
     }
 }

@@ -32,12 +32,12 @@ PgDn
 press 2 39
 move 3 39
 -- screen --
-line 11                                ▌
+line 10                                ▌
+line 11
 line 12
 line 13
 line 14
-line 15
-<stdin>  line 11/20  wrap         h help
+<stdin>  line 10/20  wrap         h help
 -- mouse --
 move 2 39
 -- screen --
