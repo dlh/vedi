@@ -24,6 +24,8 @@ pub enum Event {
     Tick,
     /// A copy's result is in.
     Copied,
+    /// The terminal's input ended: it is gone.
+    Hangup,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]

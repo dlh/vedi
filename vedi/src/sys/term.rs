@@ -281,7 +281,8 @@ impl Events {
     }
 
     /// Reads the terminal's input on a thread, sending keys, pastes,
-    /// the mouse and resizes until `tx` closes or the terminal fails.
+    /// the mouse and resizes until `tx` closes, or `Event::Hangup` when
+    /// the terminal fails.
     pub fn spawn(mut self, tx: Sender<Event>) -> JoinHandle<()> {
         thread::Builder::new()
             .name("vedi-events".into())
@@ -320,10 +321,14 @@ impl Events {
                         continue;
                     }
                     match self.tty.read(&mut buf) {
-                        Ok(0) => return,
-                        Ok(n) => self.parser.feed(&buf[..n], &mut inputs),
+                        Ok(n @ 1..) => self.parser.feed(&buf[..n], &mut inputs),
                         Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                        Err(_) => return,
+                        // Said, not left to `tx` closing: the copier's
+                        // wake and the watcher hold the channel open.
+                        Ok(0) | Err(_) => {
+                            let _ = tx.send(Event::Hangup);
+                            return;
+                        }
                     }
                 }
             })

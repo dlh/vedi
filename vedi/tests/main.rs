@@ -291,7 +291,24 @@ fn one_page_skips_directories() {
 /// Runs `c` on a 40×5 pty of its own, answering the keyboard query.
 /// Each step waits for its bytes in what vedi has written since the
 /// last step, then types its keys.
-fn on_pty(mut c: Command, steps: &[(&[u8], &[u8])]) -> Out {
+fn on_pty(c: Command, steps: &[(&'static [u8], &'static [u8])]) -> Out {
+    let steps: Vec<_> = steps
+        .iter()
+        .map(|&(want, keys)| (want, Then::Type(keys)))
+        .collect();
+    on_pty_then(c, &steps)
+}
+
+/// What a step of `on_pty_then` does once its bytes are seen.
+#[derive(Clone, Copy)]
+enum Then {
+    Type(&'static [u8]),
+    /// Closes the terminal.
+    Hangup,
+}
+
+/// `on_pty`, whose steps may also close the terminal.
+fn on_pty_then(mut c: Command, steps: &[(&'static [u8], Then)]) -> Out {
     let (mut parent, mut child) = (0, 0);
     let mut size = libc::winsize {
         ws_row: 5,
@@ -311,9 +328,14 @@ fn on_pty(mut c: Command, steps: &[(&[u8], &[u8])]) -> Out {
         )
     };
     assert_eq!(ok, 0);
-    // SAFETY: both descriptors were just opened and are owned here.
+    // SAFETY: both descriptors were just opened and are owned here;
+    // fcntl touches no memory. Close on exec, lest a command another
+    // test spawns hold the terminal open past a hangup.
     let (parent, child) = unsafe {
         use std::os::fd::FromRawFd;
+        for fd in [parent, child] {
+            libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
+        }
         (fs::File::from_raw_fd(parent), fs::File::from_raw_fd(child))
     };
     let tty = {
@@ -328,12 +350,10 @@ fn on_pty(mut c: Command, steps: &[(&[u8], &[u8])]) -> Out {
             Ok(())
         });
     }
-    let steps: Vec<(Vec<u8>, Vec<u8>)> = steps
-        .iter()
-        .map(|(a, b)| (a.to_vec(), b.to_vec()))
-        .collect();
+    let steps = steps.to_vec();
     let mut w = parent.try_clone().unwrap();
     let mut r = parent;
+    let vedi = c.spawn().unwrap();
     thread::spawn(move || {
         let mut seen = Vec::new();
         let mut buf = [0; 4096];
@@ -345,16 +365,21 @@ fn on_pty(mut c: Command, steps: &[(&[u8], &[u8])]) -> Out {
                 answered = true;
                 let _ = w.write_all(b"\x1b[?62c");
             }
-            while let Some((want, keys)) =
-                steps.next_if(|(want, _)| seen.windows(want.len()).any(|b| b == want))
+            while let Some((want, then)) =
+                steps.next_if(|(want, _)| seen.windows(want.len()).any(|b| b == *want))
             {
                 let at = seen.windows(want.len()).position(|b| b == want).unwrap();
                 seen.drain(..at + want.len());
-                let _ = w.write_all(&keys);
+                match then {
+                    Then::Type(keys) => {
+                        let _ = w.write_all(keys);
+                    }
+                    Then::Hangup => return,
+                }
             }
         }
     });
-    let out = wait(c.spawn().unwrap(), None);
+    let out = wait(vedi, None);
     drop(child);
     out
 }
@@ -395,6 +420,23 @@ fn skipped_directory_keeps_open_cmd_key() {
     ];
     let out = on_pty(c, steps);
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+}
+
+// vedi ends when its terminal goes, with SIGHUP ignored as under nohup.
+#[test]
+fn terminal_gone_ends_vedi() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let mut c = vedi(&d.0, &[&f]);
+    // SAFETY: signal is async-signal-safe and touches no memory.
+    unsafe {
+        c.pre_exec(|| {
+            libc::signal(libc::SIGHUP, libc::SIG_IGN);
+            Ok(())
+        });
+    }
+    let out = on_pty_then(c, &[(b"hello", Then::Hangup)]);
+    assert_eq!((out.code, out.signal), (0, None), "{}", out.stderr);
 }
 
 #[test]
