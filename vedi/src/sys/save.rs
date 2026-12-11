@@ -43,16 +43,11 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
             dest: None,
         });
     }
-    let at = beside(&dest);
     // Only a file of the user's own lends its mode: another's was set
     // by whoever put it there. Made with it, as the umask allows: given
     // after, a reader could open the file in between and keep it.
     let mine = old.uid() == me;
-    let file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(if mine { old.mode() & 0o777 } else { 0o666 })
-        .open(&at)?;
+    let (file, at) = make_beside(&dest, if mine { old.mode() & 0o777 } else { 0o666 })?;
     // The rest of the mode, on the handle: by path, a symlink swapped
     // in for the file would carry the permissions to whatever it points
     // at.
@@ -66,10 +61,35 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
     })
 }
 
-/// A unique name beside `dest`, on its file system, so the rename is
-/// one. `dest`'s name is cut short, lest it fill the limit alone.
-fn beside(dest: &Path) -> PathBuf {
-    let suffix = format!(".vedi-{}", std::process::id());
+/// A new file beside `dest`, made with `mode`, and its name. One left
+/// by a write that never finished is passed over.
+fn make_beside(dest: &Path, mode: u32) -> io::Result<(File, PathBuf)> {
+    for n in 0..TRIES {
+        let at = beside(dest, n);
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(mode)
+            .open(&at)
+        {
+            Ok(file) => return Ok((file, at)),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e),
+        }
+    }
+    // Not AlreadyExists, which would say `dest` exists.
+    Err(io::Error::other("no free name for a temporary file"))
+}
+
+/// A name beside `dest`, on its file system, so the rename is one, for
+/// the `n`th try. `dest`'s name is cut short, lest it fill the limit
+/// alone.
+fn beside(dest: &Path, n: u32) -> PathBuf {
+    let pid = std::process::id();
+    let suffix = match n {
+        0 => format!(".vedi-{pid}"),
+        _ => format!(".vedi-{pid}-{n}"),
+    };
     let mut base = dest
         .file_name()
         .map_or(String::new(), |n| n.to_string_lossy().into_owned());
@@ -83,6 +103,9 @@ fn beside(dest: &Path) -> PathBuf {
 
 /// The longest file name most file systems take, in bytes.
 const NAME_MAX: usize = 255;
+
+/// The names `beside` tries before giving up.
+const TRIES: u32 = 100;
 
 /// A FIFO or a device, opened to write to as it is. Non-blocking, lest a
 /// FIFO with no reader hold up the pager; blocking again once open, so
@@ -356,6 +379,26 @@ mod tests {
         save(&f, true, b"new").unwrap();
         assert_eq!(fs::read(&f).unwrap(), b"new");
         assert_eq!(d.names(), [long]);
+    }
+
+    /// A temporary file left by an earlier write is passed over, not
+    /// taken for the file existing, and left as it was.
+    #[test]
+    fn passes_over_stale_temp() {
+        let d = Dir::new();
+        let f = d.path("f");
+        fs::write(&f, b"old").unwrap();
+        let stale = beside(&f, 0);
+        fs::write(&stale, b"stale").unwrap();
+        save(&f, true, b"new").unwrap();
+        assert_eq!(fs::read(&f).unwrap(), b"new");
+        assert_eq!(fs::read(&stale).unwrap(), b"stale");
+        for n in 1..TRIES {
+            fs::write(beside(&f, n), b"").unwrap();
+        }
+        let err = save(&f, true, b"newer").unwrap_err();
+        assert_ne!(err.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&f).unwrap(), b"new");
     }
 
     /// A save dropped before done leaves the file as it was, or none.
