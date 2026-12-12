@@ -16,6 +16,9 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - Colors, read errors and the event loop are tested in Rust
   (`vedi/src/app/tests.rs`), as is `open_cmd`, which runs in the binary where no
   spec reaches (`vedi/tests/main.rs`); everything else belongs in `specs/`.
+- A new action is also a `:` command of the same name, unless it moves, selects,
+  opens a prompt or works at prompts alone; `KEY_ONLY` in
+  `vedi/src/app/command.rs` lists those, and a test holds each action to one.
 - `vedi/man/vedi.1` is written by hand, in mdoc. A change to a flag, a
   default key, a setting or a `:` command edits it in the same commit, and its
   `.Dd` date; tests check it names each and that `mandoc -T lint` passes.

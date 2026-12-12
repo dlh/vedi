@@ -259,3 +259,74 @@ fn is_place(s: &str) -> bool {
     let d = s.strip_suffix('%').unwrap_or(s);
     !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input::action::Action::{self, *};
+
+    /// Actions with no : command of their own.
+    const KEY_ONLY: &[Action] = &[
+        // Moves, which :goto covers where a line is known.
+        Up,
+        Down,
+        Left,
+        Right,
+        Home,
+        End,
+        PageUp,
+        PageDown,
+        HalfPageUp,
+        HalfPageDown,
+        WordLeft,
+        WordRight,
+        ParagraphUp,
+        ParagraphDown,
+        First,
+        Last,
+        ScreenTop,
+        ScreenMiddle,
+        ScreenBottom,
+        PrevMark,
+        NextMark,
+        ScrollToCursor,
+        SearchNext,
+        SearchPrev,
+        // Covered by :goto a.
+        GotoMark,
+        // Selects.
+        SelectAll,
+        ClearSelection,
+        ToggleSelection,
+        // Opens a prompt, or the & list's Enter and Esc.
+        Search,
+        SearchBack,
+        Filter,
+        Hint,
+        CommandPrompt,
+        FilterJump,
+        FilterClose,
+        // y and q in one key.
+        CopyAndQuit,
+        // Works at prompts alone.
+        HistoryPrev,
+        HistoryNext,
+        DeleteLeft,
+        DeleteRight,
+        DeleteWordLeft,
+        DeleteHome,
+        DeleteEnd,
+        SearchNegate,
+    ];
+
+    /// A new action fails here until it is a : command or KEY_ONLY
+    /// says why not.
+    #[test]
+    fn actions_are_commands() {
+        for a in Action::ALL {
+            let name = a.to_string();
+            let command = commands().any(|c| c == name);
+            assert_ne!(command, KEY_ONLY.contains(&a), "{name}");
+        }
+    }
+}
