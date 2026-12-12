@@ -8,7 +8,7 @@ use crate::app::prompt::Edit;
 use crate::app::text_view::{Motion, Paging, Selection, Start, TextView};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
-use crate::input::key::{Key, KeyCode, Mods};
+use crate::input::key::Key;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
@@ -395,55 +395,15 @@ impl<T: Terminal> App<T> {
             .collect()
     }
 
-    /// The list's own keys, as at a prompt, before the map: Enter with
-    /// no selection goes to the cursor's line, Esc with none leaves.
-    /// `None` for any other key.
-    pub(super) fn list_key(&mut self, k: Key) -> Option<Flow> {
-        if !self.listing() || k.mods != Mods::NONE || self.views.shown.has_selection() {
-            return None;
-        }
-        match k.code {
-            KeyCode::Enter => self.jump(),
-            KeyCode::Esc => self.close_filter(),
-            _ => return None,
-        }
-        Some(Flow::Continue)
-    }
-
-    /// A key at the & prompt. Ctrl+n and Ctrl+p move the pointer a
-    /// line; Enter closes the prompt and leaves the list up; Esc, Ctrl+g
-    /// and Ctrl+c leave the filter, the text from the list's top line
-    /// if the list was scrolled; any other key edits the query, Up and
-    /// Down among them, which recall earlier ones, and the list follows
-    /// it. A key the query does not use and that is bound to a page or
-    /// half page moves the pointer that many rows.
+    /// A key the map does not bind at the & prompt. Enter closes the
+    /// prompt and leaves the list up; Esc, Ctrl+g and Ctrl+c leave the
+    /// filter, the text from the list's top line if the list was
+    /// scrolled; any other key edits the query, and the list follows
+    /// it.
     pub(super) fn filter_key(&mut self, key: Key, text: Option<&str>) -> Flow {
-        let k = key.normalized();
-        let by = match (k.code, k.mods) {
-            (KeyCode::Char('n'), Mods::CTRL) => 1,
-            (KeyCode::Char('p'), Mods::CTRL) => -1,
-            _ => 0,
-        };
-        if by != 0 {
-            let line = self.views.shown.cursor().line.saturating_add_signed(by);
-            self.move_pointer(line);
-            return Flow::Continue;
-        }
         match self.query.key(key, text) {
             Edit::Editing => self.query_changed(),
-            Edit::Unused => {
-                let m = self.page_motion(key);
-                let v = &mut self.views.shown;
-                let by = match m {
-                    Some(Motion::PageUp) => -(v.page_rows(Paging::Cursor) as isize),
-                    Some(Motion::PageDown) => v.page_rows(Paging::Cursor) as isize,
-                    Some(Motion::HalfPageUp) => -(v.half_page_rows(Paging::Cursor) as isize),
-                    Some(Motion::HalfPageDown) => v.half_page_rows(Paging::Cursor) as isize,
-                    _ => return Flow::Continue,
-                };
-                let line = v.line_rows_from(v.cursor().line, by);
-                self.move_pointer(line);
-            }
+            Edit::Unused => {}
             Edit::Submit(_) => self.focus(Focus::Viewing),
             Edit::Cancel => {
                 let top = self.views.shown.top();
@@ -461,9 +421,24 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
-    /// Points at `line` for a key, so the pointer shows even with no
-    /// query.
-    fn move_pointer(&mut self, line: usize) {
+    /// Moves the pointer a line, a page or half by `m`, so it shows
+    /// even with no query.
+    pub(super) fn move_pointer(&mut self, m: Motion) {
+        let v = &mut self.views.shown;
+        let at = v.cursor().line;
+        let rows = match m {
+            Motion::PageUp => -(v.page_rows(Paging::Cursor) as isize),
+            Motion::PageDown => v.page_rows(Paging::Cursor) as isize,
+            Motion::HalfPageUp => -(v.half_page_rows(Paging::Cursor) as isize),
+            Motion::HalfPageDown => v.half_page_rows(Paging::Cursor) as isize,
+            _ => 0,
+        };
+        let line = match m {
+            Motion::Up => at.saturating_sub(1),
+            Motion::Down => at + 1,
+            _ if rows != 0 => v.line_rows_from(at, rows),
+            _ => return,
+        };
         self.scroll_view(|a| a.point(line));
         if let Some(f) = &mut self.filter {
             f.moved = true;

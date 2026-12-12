@@ -54,10 +54,19 @@ pub enum Action {
     About,
     Reload,
     Edit,
+    FilterJump,
+    FilterClose,
+    HistoryPrev,
+    HistoryNext,
+    DeleteLeft,
+    DeleteRight,
+    DeleteWordLeft,
+    DeleteHome,
+    DeleteEnd,
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 48] = [
+const NAMES: [(Action, &str); 57] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -106,6 +115,15 @@ const NAMES: [(Action, &str); 48] = [
     (Action::About, "about"),
     (Action::Reload, "reload"),
     (Action::Edit, "edit"),
+    (Action::FilterJump, "filter_jump"),
+    (Action::FilterClose, "filter_close"),
+    (Action::HistoryPrev, "history_prev"),
+    (Action::HistoryNext, "history_next"),
+    (Action::DeleteLeft, "delete_left"),
+    (Action::DeleteRight, "delete_right"),
+    (Action::DeleteWordLeft, "delete_word_left"),
+    (Action::DeleteHome, "delete_home"),
+    (Action::DeleteEnd, "delete_end"),
 ];
 
 /// The name that unbinds a key.
@@ -129,6 +147,50 @@ impl Action {
     fn name(self) -> &'static str {
         NAMES[self as usize].1
     }
+
+    /// Where the action works, when that is not everywhere: in one
+    /// view, or at prompts alone.
+    pub fn only(self) -> Option<Only> {
+        match self {
+            Action::FilterJump | Action::FilterClose => Some(Only::Filter),
+            Action::HistoryPrev
+            | Action::HistoryNext
+            | Action::DeleteLeft
+            | Action::DeleteRight
+            | Action::DeleteWordLeft
+            | Action::DeleteHome
+            | Action::DeleteEnd => Some(Only::Prompt),
+            _ => None,
+        }
+    }
+
+    /// Whether a prompt key can run it: a motion acts on the line, or
+    /// on what is under the prompt.
+    pub fn at_prompt(self) -> bool {
+        use Action::*;
+        self.only() == Some(Only::Prompt)
+            || matches!(
+                self,
+                Up | Down
+                    | Left
+                    | Right
+                    | Home
+                    | End
+                    | WordLeft
+                    | WordRight
+                    | PageUp
+                    | PageDown
+                    | HalfPageUp
+                    | HalfPageDown
+            )
+    }
+}
+
+/// Where an action that does not work everywhere does.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum Only {
+    Filter,
+    Prompt,
 }
 
 /// The config name.

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use glob::Pattern;
 
-use crate::input::action::Command;
+use crate::input::action::{Command, Only};
 use crate::input::key::Key;
 use crate::input::keymap::{Binding, DEFAULTS, Keymap, Prompt, Scope, View};
 use crate::input::setting::{self, Settings};
@@ -261,6 +261,19 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             if scopes.is_empty() {
                 scopes.push(Scope::default());
             }
+            if let Some(c) = &cmd {
+                let (fits, flag) = match c.action.only() {
+                    None => (true, ""),
+                    Some(Only::Filter) => (
+                        scopes.iter().all(|&s| s == Scope::View(Some(View::Filter))),
+                        "--filter",
+                    ),
+                    Some(Only::Prompt) => (prompt, "a prompt's flag"),
+                };
+                if !fits {
+                    return Err(format!("{} takes {flag}", c.action));
+                }
+            }
             for scope in scopes {
                 c.keys.push(Binding {
                     key,
@@ -305,8 +318,9 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     Ok(Some(verb))
 }
 
-/// A prompt key changes a setting and leaves the prompt open: it can't
-/// be one the prompt needs to end, or a cycle that reloads.
+/// A prompt key edits the line, moves what is under the prompt or
+/// changes a setting, and leaves the prompt open: it can't be one the
+/// prompt needs to end, select, or cycle what reloads.
 fn check_prompt_key(key: Key, cmd: Option<&Command>) -> Result<(), String> {
     let ends = ["Enter", "Tab", "Esc", "Ctrl+g", "Ctrl+c"];
     if ends.iter().any(|k| {
@@ -323,7 +337,10 @@ fn check_prompt_key(key: Key, cmd: Option<&Command>) -> Result<(), String> {
             Err("a prompt key can't cycle open_cmd".to_string())
         }
         Some(_) => Ok(()),
-        None => Err("a prompt key takes cycle".to_string()),
+        None if cmd.extend || !cmd.action.at_prompt() => {
+            Err(format!("a prompt key can't run {cmd}"))
+        }
+        None => Ok(()),
     }
 }
 
@@ -573,7 +590,17 @@ mod tests {
         for (src, want) in [
             ("map --list x quit", "unknown map flag --list"),
             ("map --filter x", "map takes a key and an action"),
-            ("map --prompt x down", "a prompt key takes cycle"),
+            ("map --prompt x quit", "a prompt key can't run quit"),
+            (
+                "map --prompt x select_left",
+                "a prompt key can't run select_left",
+            ),
+            ("map x delete_left", "delete_left takes a prompt's flag"),
+            ("map --text x filter_jump", "filter_jump takes --filter"),
+            (
+                "map --filter --help x filter_close",
+                "filter_close takes --filter",
+            ),
             (
                 "map --filter --filter-prompt x cycle wrap",
                 "a prompt key takes no view",
@@ -1392,6 +1419,7 @@ open_cmd cat %s
                 "Mouse",
                 "Copying",
                 "Searching",
+                "In the filter",
                 "Prompts"
             ]
         );
@@ -1400,7 +1428,7 @@ open_cmd cat %s
             all.iter().all(|r| r.doc != "Extend by half a page"),
             "a row with no keys is shown"
         );
-        let [.., cancel, case, regex] = &all[..] else {
+        let [.., case, regex, pointer, _, cancel] = &all[..] else {
             panic!("too few rows");
         };
         assert_eq!(cancel.keys, ["Esc", "Ctrl+g", "Ctrl+c"]);
@@ -1410,6 +1438,8 @@ open_cmd cat %s
             "At / ? &: cycle the case: smart, sensitive, insensitive"
         );
         assert_eq!(regex.keys, ["Alt+r"]);
+        assert_eq!(pointer.keys, ["Ctrl+n", "Ctrl+p"]);
+        assert_eq!(pointer.doc, "At &: move the pointer a line");
     }
 
     #[test]

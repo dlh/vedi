@@ -1,0 +1,55 @@
+In the list, Enter runs filter_jump and Esc filter_close, which map
+binds to other keys with --filter. filter_jump goes to the pointed
+line even with a selection, which it drops; filter_close clears a
+selection first and leaves the filter second. At the & prompt, down
+moves the pointer, as Ctrl+n does.
+
+-- config --
+map --filter o filter_jump
+map --filter x filter_close
+map --filter-prompt Alt+j down
+-- input --
+a1
+b2
+a3
+a4
+-- keys --
+& "a" Alt+j Enter Shift+Right
+-- screen --
+{a}1
+[a]3
+{a}4
+~
+~
+&a  2/3  line 3/4  wrap           h help
+-- keys --
+o
+-- screen --
+{a}1
+b2
+{a}3
+{a}4
+~
+<stdin>  line 3/4  /a  2/3  wrap  h help
+-- cursor --
+2 1
+-- keys --
+& Enter Shift+Right x
+-- screen --
+{a}1
+{a}3
+{a}4
+~
+~
+&a  2/3  line 3/4  wrap           h help
+-- keys --
+x
+-- screen --
+{a}1
+b2
+{a}3
+{a}4
+~
+<stdin>  line 3/4  /a  2/3  wrap  h help
+-- cursor --
+2 1

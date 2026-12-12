@@ -1,14 +1,16 @@
-At a prompt, a key the prompt has no use for still pages when it is
-bound to a page or half page: at / and : it scrolls the view, at & it
-moves the pointer. A key the prompt uses, as Ctrl+u, stays the
-prompt's. A character with Alt or Cmd that came with no text is a key,
-not typing.
+At a prompt, a page action bound there pages: at / and : it scrolls
+the view, at & it moves the pointer. Up and down there go a line. A
+key bound to a page in the views alone does nothing at a prompt, and a
+character with Alt or Cmd that came with no text is a key, not typing.
 
 -- size --
 20x4
 -- config --
 map F2 page_down
-map PgUp none
+map --prompt F3 half_page_down
+map --prompt PgUp none
+map --search-prompt Ctrl+n down
+map --command-prompt Ctrl+p up
 -- input --
 l1
 l2
@@ -29,51 +31,51 @@ l6
 -- cursor --
 3 1
 -- keys --
-Ctrl+d
+F3
 -- screen --
 l5
 l6
 l7
 /
 -- keys --
-PgUp F2
+PgUp F2 Ctrl+n
 -- screen --
+l6
 l7
 l8
-l9
 /
 -- keys --
 Esc : Ctrl+b "12" Ctrl+u
 -- screen --
+l3
 l4
 l5
-l6
+:
+-- keys --
+Ctrl+p Alt+v Alt+x Cmd+v
+-- screen --
+l2
+l3
+l4
 :
 -- keys --
 Ctrl+f
 -- screen --
-l7
-l8
-l9
-:
--- keys --
-Alt+v Alt+x Cmd+v
--- screen --
-l4
 l5
 l6
+l7
 :
 -- keys --
-Esc & "l" Ctrl+d
+Esc & "l" F3
 -- screen --
 {l}1
 {{l}}[2]
 {l}3
 &l               9/9
 -- keys --
-F2 PgUp
+PgDn Ctrl+n
 -- screen --
-{l}3
 {l}4
-{{l}}[5]
+{l}5
+{{l}}[6]
 &l               9/9

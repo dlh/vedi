@@ -374,6 +374,7 @@ fn csi(b: &[u8], out: &mut Vec<Input>) -> Step {
                     sub(field(), 0).and_then(char::from_u32).map(KeyCode::Char)
                 }
                 Some(1 | 7) => Some(KeyCode::Home),
+                Some(3) => Some(KeyCode::Delete),
                 Some(4 | 8) => Some(KeyCode::End),
                 Some(5) => Some(KeyCode::PageUp),
                 Some(6) => Some(KeyCode::PageDown),
@@ -681,7 +682,7 @@ mod tests {
         (b"\x1b[5^", &["Ctrl+PgUp"]),
         (b"\x1b[7@", &["Ctrl+Shift+Home"]),
         (b"\x1b[6@", &["Ctrl+Shift+PgDn"]),
-        (b"\x1b[3$q", &["q"]),
+        (b"\x1b[3$q", &["Shift+Delete", "q"]),
         (b"\x1b[200$q", &["q"]),
         // `$` after a `;` is an intermediate byte, of a mode report.
         (b"\x1b[?2026;2$yq", &["q"]),
@@ -753,6 +754,8 @@ mod tests {
         (b"\x1b[4~", &["End"]),
         (b"\x1b[8~", &["End"]),
         (b"\x1b[5~", &["PgUp"]),
+        (b"\x1b[3~", &["Delete"]),
+        (b"\x1b[3;5~", &["Ctrl+Delete"]),
         (b"\x1b[6;2~", &["Shift+PgDn"]),
         (b"\x1b[27;5;102~", &["Ctrl+f"]),
         // CSI u without text.
@@ -866,7 +869,6 @@ mod tests {
         (b"\x1b[57442;5u", &[]),
         (b"\x1b[57448;9u", &[]),
         (b"\x1b[57358u", &[]),
-        (b"\x1b[3~", &[]),
         (b"\x1b[I", &[]),
         (b"\x1b[201~", &[]),
         (b"\x1b[<0;4M", &[]),

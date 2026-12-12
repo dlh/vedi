@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::app::command::{Args, args, commands, is_command};
 use crate::app::options::Lister;
 use crate::app::write::{self, Form};
-use crate::input::action::Command;
+use crate::input::action::{Command, Only};
 use crate::input::keymap::{Prompt, View};
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
@@ -155,13 +155,14 @@ impl Completion {
     /// Names come sorted; a setting's values from the one after its
     /// current, so the first is a change; cycle's setting's values in
     /// their order; map's flags when `word` begins with --, a view's
-    /// or a prompt's as those before it are, and after a prompt's only
-    /// cycle.
+    /// or a prompt's as those before it are, and the actions those
+    /// flags take.
     fn candidates(&self, before: &[&str], word: &str) -> Vec<String> {
         let Some((verb, mut rest)) = before.split_first() else {
             return sorted(commands().map(String::from).collect());
         };
         let mut prompt = false;
+        let mut filter = false;
         if let Some(Args::Map) = args(verb) {
             let flags = rest.iter().take_while(|w| w.starts_with("--")).count();
             let prompts: Vec<&str> = Prompt::ALL
@@ -172,6 +173,7 @@ impl Completion {
             let views = View::ALL.map(View::flag);
             prompt = rest[..flags].iter().any(|f| prompts.contains(f));
             let view = rest[..flags].iter().any(|f| views.contains(f));
+            filter = view && rest[..flags].iter().all(|&f| f == View::Filter.flag());
             if flags == rest.len() && word.starts_with("--") {
                 let all = match (view, prompt) {
                     (false, true) => prompts,
@@ -189,8 +191,10 @@ impl Completion {
         }
         match (args(verb), rest) {
             (Some(Args::Cycle), rest) => cycled(rest),
-            (Some(Args::Map), [_]) if prompt => vec!["cycle".into()],
-            (Some(Args::Map), [_]) => sorted(Command::names()),
+            (Some(Args::Map), [_]) => Command::names()
+                .into_iter()
+                .filter(|n| takes(n, prompt, filter))
+                .collect(),
             (Some(Args::Map), [_, "cycle", rest @ ..]) => cycled(rest),
             (Some(Args::Write), []) if word.starts_with('-') => {
                 Form::FLAGS.map(|(f, _)| f.to_string()).into()
@@ -245,6 +249,21 @@ impl Completion {
             .filter(|e| part.starts_with('.') || !e.name.starts_with('.'))
             .map(|e| format!("{dir}{}{}", e.name, if e.dir { "/" } else { "" }))
             .collect()
+    }
+}
+
+/// Whether map takes action `name` at a prompt, or else in the views
+/// given, the filter's alone or not; cycle, which takes a setting
+/// to parse, and none fit all.
+fn takes(name: &str, prompt: bool, filter: bool) -> bool {
+    let Ok(Some(c)) = Command::parse_binding(name) else {
+        return true;
+    };
+    match c.action.only() {
+        _ if prompt => !c.extend && c.action.at_prompt(),
+        Some(Only::Filter) => filter,
+        Some(Only::Prompt) => false,
+        None => true,
     }
 }
 

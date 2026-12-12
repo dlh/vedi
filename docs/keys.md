@@ -71,6 +71,15 @@ These are the defaults. `h` shows the bindings in effect, and
 | n, N, Cmd+g, Cmd+Shift+g | Next and previous match; ? swaps them |
 | & | Filter: list the lines that match; Enter goes to one |
 
+## In the filter
+
+These work only there, in place of the keys above.
+
+| Key | Action |
+|---|---|
+| Enter | Go to the pointed line in the text |
+| Esc | Clear a selection, then leave the filter |
+
 ## Prompts
 
 These work at the `/`, `?`, `&` and `:` prompts.
@@ -78,19 +87,17 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Key | Action |
 |---|---|
 | Up, Down | Recall earlier lines at this prompt |
-| Ctrl+n, Ctrl+p | Move the & pointer a line |
-| PgDn, PgUp, Ctrl+f, Ctrl+b | Page the text, or the & pointer |
-| Left, Right, Home, End, Cmd+Left, Cmd+Right | Move in the line |
+| PgDn, PgUp, Ctrl+f, Ctrl+b, Ctrl+v | Page the text, or the & pointer |
+| Left, Right, Home, End, Ctrl+a, Ctrl+e, Cmd+Left, Cmd+Right | Move in the line |
 | Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right, Alt+b, Alt+f | Move by word |
+| Backspace, Shift+Backspace, Delete, Ctrl+d | Delete before, after the cursor |
 | Alt+Backspace, Ctrl+Backspace, Ctrl+w | Delete the word before the cursor |
-| Cmd+Backspace, Ctrl+u | Delete to the start of the line |
-| Tab | Complete; again, the next match |
-| Esc, Ctrl+g, Ctrl+c | Cancel |
+| Cmd+Backspace, Ctrl+u, Ctrl+k | Delete to the start, end of the line |
 | Alt+c | At / ? &: cycle the case: smart, sensitive, insensitive |
 | Alt+r | At / ? &: toggle regex search |
-
-Any other key bound to a page or half page, such as Ctrl+d, pages too, unless
-the prompt uses it.
+| Ctrl+n, Ctrl+p | At &: move the pointer a line |
+| Tab | Complete; again, the next match |
+| Esc, Ctrl+g, Ctrl+c | Cancel |
 
 ## Keys your terminal may keep
 

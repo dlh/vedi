@@ -1,0 +1,61 @@
+Delete and Ctrl+d delete the character at the cursor, and Ctrl+k from
+the cursor to the end of the line; the cursor stays. At the end,
+nothing goes. The search prompt deletes the same way.
+
+-- input --
+line 1
+-- keys --
+: "cycle wrap_style" Home Delete
+-- screen --
+line 1
+~
+~
+~
+~
+:ycle wrap_style
+-- cursor --
+5 1
+-- keys --
+Ctrl+d
+-- screen --
+line 1
+~
+~
+~
+~
+:cle wrap_style
+-- cursor --
+5 1
+-- keys --
+Alt+f Ctrl+k
+-- screen --
+line 1
+~
+~
+~
+~
+:cle
+-- cursor --
+5 4
+-- keys --
+Delete Ctrl+d Ctrl+k
+-- screen --
+line 1
+~
+~
+~
+~
+:cle
+-- cursor --
+5 4
+-- keys --
+Esc / "line 1" Ctrl+a Ctrl+k
+-- screen --
+line 1
+~
+~
+~
+~
+/
+-- cursor --
+5 1

@@ -1,6 +1,6 @@
 Help lists every binding: those for every view in their sections,
 each view's own after Searching in a section of their own, which says
-they win there, and prompt keys at the end of Prompts, naming the
+they win there, and prompt keys at the start of Prompts, naming the
 prompts of those bound at some. A key unbound in one view is listed as
 not bound there.
 
@@ -27,48 +27,48 @@ h
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
 
-  h                                     Show the key bindings.
-  q                                     Quit.
+  h                      Show the key bindings.
+  q                      Quit.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                      Moving
 
-  x  j                                  Move the cursor.
+  x  j                   Move the cursor.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                      Mouse
 
-  Click, drag                           Move the cursor, select; with Shift,
-                                        extend; held at an edge, scroll.
-  Double-, triple-click                 Select the word, the line.
-  Wheel                                 Scroll; with Shift, sideways.
+  Click, drag            Move the cursor, select; with Shift, extend; held at an
+                         edge, scroll.
+  Double-, triple-click  Select the word, the line.
+  Wheel                  Scroll; with Shift, sideways.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching
 
-  /                                     Search as typed; ignores case if
-                                        lowercase; empty repeats.
+  /                      Search as typed; ignores case if lowercase; empty
+                         repeats.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                  In the filter
 
                These work only there, in place of the keys above.
 
-  x                                     Move the cursor.
-  j                                     Not bound.
+  x                      Move the cursor.
+  j                      Not bound.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                     Prompts
 
-  Up  Down                              Recall earlier lines at this prompt.
-  ⌃N  ⌃P                                Move the & pointer a line.
-  PgDn  PgUp  ⌃F  ⌃B                    Page the text, or the & pointer.
-  Left  Right  Home  End                Move in the line.
-  ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F  Move by word.
-  ⌥Backspace  ⌃Backspace  ⌃W            Delete the word before the cursor.
-  ⌃U                                    Delete to the start of the line.
-  Tab                                   Complete; again, the next match.
-  Esc  ⌃G  ⌃C                           Cancel.
-  ⌥N                                    Toggle wrap / nowrap.
-  ⌥L                                    At / ? &: toggle the line numbers.
+  ⌥N                     Toggle wrap / nowrap.
+  ⌥L                     At / ? &: toggle the line numbers.
+  Tab                    Complete; again, the next match.
+  Esc  ⌃G  ⌃C            Cancel.
+
+~
+~
+~
+~
+~
+~
 help  motion scrolls, / searches, any other key returns

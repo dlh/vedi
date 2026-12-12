@@ -105,8 +105,8 @@ Colors are not covered; those tests stay in `vedi/src/app/tests.rs`.
 Keys are separated by spaces. Each is one of:
 
 - A named key, with `Shift+`, `Ctrl+`, `Alt+` and `Cmd+`:
-  `Up Down Left Right Home End PgUp PgDn Enter Esc Tab Backspace Space`, `F1`
-  to `F35` and the media keys `docs/configuration.md` names.
+  `Up Down Left Right Home End PgUp PgDn Enter Esc Tab Backspace Delete Space`,
+  `F1` to `F35` and the media keys `docs/configuration.md` names.
 - A single character as itself, optionally with `Alt+`, `Cmd+` or
   `Cmd+Shift+`.
 - `"quoted text"`, typed rune by rune.

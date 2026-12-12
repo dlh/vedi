@@ -1,7 +1,8 @@
-A prompt key works at the prompts its flags name, before the line's own
-keys: it cycles a setting, and the prompt stays open with what it
-holds. At another prompt the key does what it did. Tab completes from
-the setting as the key changed it. A prompt key takes only cycle.
+A prompt key works at the prompts its flags name: one that cycles
+changes a setting, and the prompt stays open with what it holds. At
+another prompt the key does what it did. Tab completes from the
+setting as the key changed it. A prompt key takes no action but
+cycle, a motion or a line's own.
 
 -- size --
 40x5
@@ -37,10 +38,10 @@ b3
 ~
 :line_numbers yes   [yes]  no
 -- keys --
-Esc : "map --prompt x down" Enter
+Esc : "map --prompt x quit" Enter
 -- screen --
 a1
 foo2
 b3
 ~
-[a prompt key takes cycle]          h help
+[a prompt key can't run quit]       h help

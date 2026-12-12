@@ -1,9 +1,10 @@
 The prompt has a cursor, the terminal's, on the prompt's row. Left,
-Right, Home and End move it; Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right,
-Alt+b and Alt+f move it by word, and Cmd+Left and Cmd+Right to the ends
-of the line, as in the text. Typing, Backspace with or without Shift, and
-a paste act at it; a recalled entry, like a completion, puts it at the
-end. The search prompt is edited the same way.
+Right, Home and End move it, as do Ctrl+a and Ctrl+e; Ctrl+Left,
+Ctrl+Right, Alt+Left, Alt+Right, Alt+b and Alt+f move it by word, and
+Cmd+Left and Cmd+Right to the ends of the line, as in the text.
+Typing, Backspace with or without Shift, and a paste act at it; a
+recalled entry, like a completion, puts it at the end. The search
+prompt is edited the same way.
 
 -- input --
 line 1
@@ -55,6 +56,14 @@ Alt+f
 5 11
 -- keys --
 Alt+b
+-- cursor --
+5 1
+-- keys --
+Ctrl+e
+-- cursor --
+5 16
+-- keys --
+Ctrl+a
 -- cursor --
 5 1
 -- keys --

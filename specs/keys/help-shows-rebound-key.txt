@@ -89,8 +89,8 @@ Alt+h
                                           Enter goes to one.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-                                    Prompts
+                                 In the filter
 
-  Up  Down                                Recall earlier lines at this prompt.
-  ⌃N  ⌃P                                  Move the & pointer a line.
+               These work only there, in place of the keys above.
+
 help  motion scrolls, / searches, any other key returns

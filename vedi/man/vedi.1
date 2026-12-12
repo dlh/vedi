@@ -400,13 +400,43 @@ Releasing the button copies the selection, unless
 .Cm copy_on_select
 is off.
 .Pp
-At the
+At every prompt:
+.Bl -tag -width "Ctrl+n, Ctrl+p" -compact
+.It Ic Up , Ic Down
+Recall earlier lines at this prompt.
+.It Ic PgDn , Ic PgUp , Ic Ctrl+f , Ic Ctrl+b , Ic Ctrl+v
+Page the text, or the
+.Ic &
+pointer.
+.It Ic Left , Ic Right , Ic Home , Ic End , Ic Ctrl+a , Ic Ctrl+e , \
+Ic Cmd+Left , Ic Cmd+Right
+Move in the line.
+.It Ic Ctrl+Left , Ic Ctrl+Right , Ic Alt+Left , Ic Alt+Right , Ic Alt+b , \
+Ic Alt+f
+Move by word.
+.It Ic Backspace , Ic Shift+Backspace , Ic Delete , Ic Ctrl+d
+Delete before, after the cursor.
+.It Ic Alt+Backspace , Ic Ctrl+Backspace , Ic Ctrl+w
+Delete the word before the cursor.
+.It Ic Cmd+Backspace , Ic Ctrl+u , Ic Ctrl+k
+Delete to the start, end of the line.
+.It Ic Alt+c , Ic Alt+r
+At
 .Ic / ,
 .Ic \&?
 and
-.Ic \&:
-prompts, a page key the prompt does not use, such as PgDn or Ctrl+f, scrolls
-the text.
+.Ic & :
+cycle the case, toggle regex search.
+.It Ic Ctrl+n , Ic Ctrl+p
+At
+.Ic & :
+move the pointer a line.
+.It Ic Tab
+Complete; again, the next match.
+.It Ic Esc , Ic Ctrl+g , Ic Ctrl+c
+Cancel.
+.El
+.Pp
 At the search and
 .Ic &
 prompts the right of the row names the modes not the default:
@@ -418,8 +448,6 @@ or
 .Ic &
 lists the lines that match a query as it is typed.
 While a search is highlighted, its pattern starts the query; Ctrl+u clears it.
-Ctrl+n and Ctrl+p move the pointer a line, and a page key a page or half; Up
-and Down recall earlier queries.
 .Pp
 Enter keeps the list and gives it the keys: it scrolls, selects and copies
 as the text does, and
@@ -430,7 +458,11 @@ Enter on the list, or a hint of
 goes to the line in the text;
 .Ic &
 brings the list back.
-Esc leaves it.
+Esc clears a selection, then leaves it.
+In the list, Enter runs
+.Cm filter_jump
+and Esc
+.Cm filter_close .
 .Sh COMMANDS
 .Ic \&:
 opens a prompt on the status line.
@@ -581,14 +613,38 @@ bind a key at that prompt:
 .Ic \&: .
 .Fl \-prompt
 binds it at every prompt.
-There it comes before the line's own keys; it takes
+A prompt key takes a motion, a line's action or
 .Cm cycle ,
-and the prompt stays open, without the status message.
+and the prompt stays open:
+.Cm left , right , home , end , word_left
+and
+.Cm word_right
+move in the line;
+.Cm history_prev
+and
+.Cm history_next
+recall earlier lines;
+.Cm delete_left , delete_right , delete_word_left , delete_home
+and
+.Cm delete_end
+delete from the cursor;
+.Cm up , down
+and the page actions scroll the text, or move the
+.Ic &
+pointer;
+.Cm cycle
+changes a setting, without the status message.
 Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
 no view.
+.Cm filter_jump
+and
+.Cm filter_close
+take
+.Fl \-filter ;
+the line's actions take a prompt's flag.
 A key bound at no prompt types there.
 .Cm clear_all_shortcuts
-drops every binding so far, the defaults included.
+drops every binding so far, the defaults and prompt keys included.
 .Pp
 .Cm include Ar file
 reads another file there.

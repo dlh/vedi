@@ -1,0 +1,39 @@
+The line's keys are prompt keys, so map rebinds them: here Alt+h moves
+left at every prompt, Backspace there deletes nothing, and Ctrl+r
+recalls the last line at the : prompt alone.
+
+-- config --
+map --prompt Alt+h left
+map --prompt Backspace none
+map --command-prompt Ctrl+r history_prev
+-- input --
+line 1
+-- keys --
+: "1" Enter : "tab" Alt+h Alt+h "X" Backspace
+-- screen --
+line 1
+~
+~
+~
+~
+:tXab
+-- cursor --
+5 3
+-- keys --
+Ctrl+r
+-- screen --
+line 1
+~
+~
+~
+~
+:1
+-- keys --
+Esc / Ctrl+r
+-- screen --
+line 1
+~
+~
+~
+~
+/

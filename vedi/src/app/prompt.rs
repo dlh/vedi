@@ -4,7 +4,7 @@
 use crate::app::complete::Completion;
 use crate::app::text_view::{Motion, is_word};
 use crate::app::{App, Flow, Focus, Kind};
-use crate::input::action::Action;
+use crate::input::action::{Action, Command};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting::Settings;
 use crate::view::layout::Layout;
@@ -104,12 +104,12 @@ impl Prompt {
         self.cursor = self.text.len();
     }
 
-    /// Handles a key. Enter submits the line, remembered unless empty;
-    /// Esc, Ctrl+g and Ctrl+c cancel. At a prompt that completes, Tab
-    /// completes, and Enter on a listed command fills in the space
-    /// after it instead. Any other key edits, or is unused. `typed` is
-    /// the text a key came with: where the key would only type, that is
-    /// typed.
+    /// Handles a key the map does not bind here. Enter submits the
+    /// line, remembered unless empty; Esc, Ctrl+g and Ctrl+c cancel. At
+    /// a prompt that completes, Tab completes, and Enter on a listed
+    /// command fills in the space after it instead. Any other key types,
+    /// or is unused. `typed` is the text a key came with: it is typed in
+    /// the key's place.
     pub fn key(&mut self, key: Key, typed: Option<&str>) -> Edit {
         let key = key.normalized();
         let text = self.text();
@@ -143,35 +143,37 @@ impl Prompt {
             }
             return Edit::Submit(line);
         }
-        if !self.edit(key) {
-            match (typed, key.code) {
-                (Some(typed), _) => self.paste(typed),
-                (None, KeyCode::Char(c))
-                    if [Mods::CTRL, Mods::ALT, Mods::CMD]
-                        .iter()
-                        .all(|&m| !key.mods.contains(m)) =>
-                {
-                    self.text.insert(self.cursor, c);
-                    self.cursor += 1;
-                }
-                _ => return Edit::Unused,
+        match (typed, key.code) {
+            (Some(typed), _) => self.paste(typed),
+            (None, KeyCode::Char(c))
+                if [Mods::CTRL, Mods::ALT, Mods::CMD]
+                    .iter()
+                    .all(|&m| !key.mods.contains(m)) =>
+            {
+                self.text.insert(self.cursor, c);
+                self.cursor += 1;
             }
+            _ => return Edit::Unused,
         }
         Edit::Editing
     }
 
-    /// Handles the keys every prompt shares: Up and Down walk the
-    /// history, Down past the newest entry restoring what was typed
-    /// before Up; Left, Right, Home, End and the word keys move the
-    /// cursor, by the glyph, a character and the marks on it; Backspace,
-    /// with or without Shift, deletes the glyph before it, with Ctrl or
-    /// Alt a word, as Ctrl+w does, and with Cmd the line before it, as
-    /// Ctrl+u does. False for any other key, which types or does
-    /// nothing.
-    fn edit(&mut self, key: Key) -> bool {
-        let mods = key.mods;
-        match key.code {
-            KeyCode::Up => {
+    /// Runs `a` on the line, if it is a line's action: the history
+    /// actions walk it, the one after the newest entry restoring what
+    /// was typed before; the motions move the cursor, by the glyph, a
+    /// character and the marks on it; the deletes delete from it.
+    /// False for any other action.
+    pub fn act(&mut self, a: Action) -> bool {
+        let done = self.edit(a);
+        if done && let Some(c) = &mut self.completion {
+            c.clear();
+        }
+        done
+    }
+
+    fn edit(&mut self, a: Action) -> bool {
+        match a {
+            Action::HistoryPrev => {
                 if self.pos == 0 {
                     return true;
                 }
@@ -181,7 +183,7 @@ impl Prompt {
                 self.pos -= 1;
                 self.set(&self.history[self.pos].clone());
             }
-            KeyCode::Down => {
+            Action::HistoryNext => {
                 if self.pos == self.history.len() {
                     return true;
                 }
@@ -192,27 +194,24 @@ impl Prompt {
                     self.set(&self.history[self.pos].clone());
                 }
             }
-            KeyCode::Left if mods == Mods::NONE => self.cursor = self.glyph_before(self.cursor),
-            KeyCode::Right if mods == Mods::NONE => {
-                self.cursor = self.glyph_after(self.cursor);
-            }
-            KeyCode::Left if mods == Mods::CMD => self.cursor = 0,
-            KeyCode::Right if mods == Mods::CMD => self.cursor = self.text.len(),
-            KeyCode::Home => self.cursor = 0,
-            KeyCode::End => self.cursor = self.text.len(),
-            KeyCode::Left if mods == Mods::CTRL || mods == Mods::ALT => self.word_left(),
-            KeyCode::Right if mods == Mods::CTRL || mods == Mods::ALT => self.word_right(),
-            KeyCode::Char('b') if mods == Mods::ALT => self.word_left(),
-            KeyCode::Char('f') if mods == Mods::ALT => self.word_right(),
-            KeyCode::Backspace if mods == Mods::NONE || mods == Mods::SHIFT => {
+            Action::Left => self.cursor = self.glyph_before(self.cursor),
+            Action::Right => self.cursor = self.glyph_after(self.cursor),
+            Action::Home => self.cursor = 0,
+            Action::End => self.cursor = self.text.len(),
+            Action::WordLeft => self.word_left(),
+            Action::WordRight => self.word_right(),
+            Action::DeleteLeft => {
                 let start = self.glyph_before(self.cursor);
                 self.text.drain(start..self.cursor);
                 self.cursor = start;
             }
-            KeyCode::Backspace if mods == Mods::CTRL || mods == Mods::ALT => self.delete_word(),
-            KeyCode::Char('w') if mods == Mods::CTRL => self.delete_word(),
-            KeyCode::Backspace if mods == Mods::CMD => self.delete_to_start(),
-            KeyCode::Char('u') if mods == Mods::CTRL => self.delete_to_start(),
+            Action::DeleteRight => {
+                let end = self.glyph_after(self.cursor);
+                self.text.drain(self.cursor..end);
+            }
+            Action::DeleteWordLeft => self.delete_word(),
+            Action::DeleteHome => self.delete_to_start(),
+            Action::DeleteEnd => self.text.truncate(self.cursor),
             _ => return false,
         }
         true
@@ -373,11 +372,61 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Gives a key to the open prompt. A line submitted runs once the
-    /// prompt has closed, so the status line's row is the text's again
-    /// by then. The & prompt's keys are its own; the / prompt's line is
-    /// searched for as it changes. A key the prompt does not use pages
-    /// the view if it is bound to a page.
+    /// A key the map binds at the open prompt: a cycle, an edit of the
+    /// line, or a motion of what is under the prompt, the & pointer or
+    /// the text.
+    pub(super) fn prompt_command(&mut self, kind: Kind, c: Command) -> Flow {
+        if c.action == Action::Cycle {
+            let flow = self.view_key(c);
+            self.command.set_settings(&self.settings);
+            return flow;
+        }
+        let line = match kind {
+            Kind::Search { .. } => &mut self.search,
+            Kind::Command => &mut self.command,
+            Kind::Filter => &mut self.query,
+        };
+        if line.act(c.action) {
+            self.prompt_edited(kind);
+            return Flow::Continue;
+        }
+        let m = match c.action {
+            Action::Up => Motion::Up,
+            Action::Down => Motion::Down,
+            Action::PageUp => Motion::PageUp,
+            Action::PageDown => Motion::PageDown,
+            Action::HalfPageUp => Motion::HalfPageUp,
+            Action::HalfPageDown => Motion::HalfPageDown,
+            _ => return Flow::Continue,
+        };
+        match kind {
+            Kind::Filter => self.move_pointer(m),
+            _ => self.scroll_view(|a| {
+                let v = &mut a.views.shown;
+                match m {
+                    Motion::Up => v.scroll(-1),
+                    Motion::Down => v.scroll(1),
+                    _ => _ = v.scroll_page(m),
+                }
+            }),
+        }
+        Flow::Continue
+    }
+
+    /// Follows the line as it changed: the / prompt's is searched for,
+    /// the & prompt's listed.
+    fn prompt_edited(&mut self, kind: Kind) {
+        match kind {
+            Kind::Search { back } => self.search_typed(back),
+            Kind::Filter => self.query_changed(),
+            Kind::Command => {}
+        }
+    }
+
+    /// Gives a key the map does not bind to the open prompt. A line
+    /// submitted runs once the prompt has closed, so the status line's
+    /// row is the text's again by then. The & prompt's Enter and Esc
+    /// are its own.
     pub(super) fn prompt_key(&mut self, kind: Kind, key: Key, text: Option<&str>) -> Flow {
         let edit = match kind {
             Kind::Search { .. } => self.search.key(key, text),
@@ -386,19 +435,10 @@ impl<T: Terminal> App<T> {
         };
         match edit {
             Edit::Editing => {
-                if let Kind::Search { back } = kind {
-                    self.search_typed(back);
-                }
+                self.prompt_edited(kind);
                 Flow::Continue
             }
-            Edit::Unused => {
-                if let Some(m) = self.page_motion(key) {
-                    self.scroll_view(|a| {
-                        a.views.shown.scroll_page(m);
-                    });
-                }
-                Flow::Continue
-            }
+            Edit::Unused => Flow::Continue,
             Edit::Cancel => {
                 self.focus(Focus::Viewing);
                 if let Kind::Search { .. } = kind {
@@ -414,22 +454,6 @@ impl<T: Terminal> App<T> {
                     Kind::Filter => unreachable!("handled above"),
                 }
             }
-        }
-    }
-
-    /// The page motion `key` is bound to, which a prompt passes on.
-    /// Not one that extends: a prompt does not select.
-    pub(super) fn page_motion(&self, key: Key) -> Option<Motion> {
-        let c = self
-            .keys
-            .lookup(key, self.views.key_scope())
-            .filter(|c| !c.extend)?;
-        match c.action {
-            Action::PageUp => Some(Motion::PageUp),
-            Action::PageDown => Some(Motion::PageDown),
-            Action::HalfPageUp => Some(Motion::HalfPageUp),
-            Action::HalfPageDown => Some(Motion::HalfPageDown),
-            _ => None,
         }
     }
 }

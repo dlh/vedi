@@ -24,7 +24,7 @@ stops vedi before it opens, naming the file and line.
 | --- | --- |
 | `<setting> <value>` | Sets a [setting](#settings). |
 | `map <key> <action>` | Binds a [key](#keys) to an [action](#actions). The action `none` unbinds it. Flags before the key say [where it works](#where-a-key-works). |
-| `clear_all_shortcuts` | Drops every binding so far, defaults included. |
+| `clear_all_shortcuts` | Drops every binding so far, defaults and prompt keys included. |
 | `color <element> <style>` | Sets a [color](#colors). |
 | `include FILE` | Reads another file there, as if its lines were in this one. |
 
@@ -52,11 +52,22 @@ every view, `none` included; a later binding for every view replaces the views'
 own. Help lists each view's own keys in a section of their own.
 
 `--search-prompt`, `--filter-prompt` and `--command-prompt` bind a key at that
-prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. There it
-comes before the line's own keys; it takes `cycle`, and the prompt stays open,
-without the status message. Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt
-keys, and a prompt key takes no view. A key bound at no prompt types there. Help
-lists prompt keys under Prompts.
+prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. A prompt
+key takes a motion, a line's action or `cycle`, and the prompt stays open:
+
+- `left`, `right`, `home`, `end`, `word_left` and `word_right` move in the line.
+- `history_prev` and `history_next` recall the lines entered at that prompt.
+- `delete_left`, `delete_right`, `delete_word_left`, `delete_home` and
+  `delete_end` delete from the cursor.
+- `up`, `down` and the page actions scroll the text, or move the `&` pointer.
+- `cycle` changes a setting, without the status message.
+
+Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
+no view. A key bound at no prompt types there. Help lists prompt keys under
+Prompts.
+
+`filter_jump` and `filter_close` take `--filter`; the line's actions take a
+prompt's flag.
 
     # x moves down in the filter alone
     map --filter x down
@@ -347,7 +358,7 @@ A key is a name or a single character, with any modifiers in front: `q`,
 
 | Part | Values |
 | --- | --- |
-| Name | `Up` `Down` `Left` `Right` `Home` `End` `PgUp` `PgDn` `Enter` `Esc` `Tab` `Backspace` `Space` |
+| Name | `Up` `Down` `Left` `Right` `Home` `End` `PgUp` `PgDn` `Enter` `Esc` `Tab` `Backspace` `Delete` `Space` |
 | F key | `F1` to `F35` |
 | Media key | `Play` `Pause` `PlayPause` `Stop` `Reverse` `FastForward` `Rewind` `NextTrack` `PrevTrack` `Record` `VolumeUp` `VolumeDown` `Mute` |
 | Modifier | `Shift+` `Ctrl+` `Alt+` `Cmd+` |
@@ -556,11 +567,66 @@ map Cmd+Shift+g search_prev
 # Filter: list the lines that match; Enter goes to one
 map & filter
 
+# Go to the pointed line in the text
+map --filter Enter filter_jump
+
+# Clear a selection, then leave the filter
+map --filter Esc filter_close
+
 # Cycle the case: smart, sensitive, insensitive
 map --search-prompt --filter-prompt Alt+c cycle search_case
 
 # Toggle regex search
 map --search-prompt --filter-prompt Alt+r cycle search_regex
+
+# Recall earlier lines at this prompt
+map --prompt Up history_prev
+map --prompt Down history_next
+
+# Move the pointer a line
+map --filter-prompt Ctrl+n down
+map --filter-prompt Ctrl+p up
+
+# Page the text, or the & pointer
+map --prompt PgDn page_down
+map --prompt PgUp page_up
+map --prompt Ctrl+f page_down
+map --prompt Ctrl+b page_up
+map --prompt Ctrl+v page_down
+
+# Move in the line
+map --prompt Left left
+map --prompt Right right
+map --prompt Home home
+map --prompt End end
+map --prompt Ctrl+a home
+map --prompt Ctrl+e end
+map --prompt Cmd+Left home
+map --prompt Cmd+Right end
+
+# Move by word
+map --prompt Ctrl+Left word_left
+map --prompt Ctrl+Right word_right
+map --prompt Alt+Left word_left
+map --prompt Alt+Right word_right
+map --prompt Alt+b word_left
+map --prompt Alt+f word_right
+
+# Delete before, after the cursor
+map --prompt Backspace delete_left
+map --prompt Shift+Backspace delete_left
+map --prompt Delete delete_right
+map --prompt Ctrl+d delete_right
+
+# Delete the word before the cursor
+map --prompt Alt+Backspace delete_word_left
+map --prompt Ctrl+Backspace delete_word_left
+map --prompt Ctrl+w delete_word_left
+
+# Delete to the start, end of the line
+map --prompt Cmd+Backspace delete_home
+map --prompt Ctrl+u delete_home
+map --prompt Ctrl+k delete_end
 
 # Command prompt; N goes to line N
 map : command
@@ -631,9 +697,12 @@ map E edit
 # Ctrl+n and Ctrl+p move by line
 map Ctrl+n down
 map Ctrl+p up
-# Ctrl+f and Ctrl+b move by character; Ctrl+v and Alt+v still page
+# Ctrl+f and Ctrl+b move by character, at a prompt too; Ctrl+v and Alt+v
+# still page
 map Ctrl+f right
 map Ctrl+b left
+map --prompt Ctrl+f right
+map --prompt Ctrl+b left
 # Ctrl+a and Ctrl+e go to the line's ends; Ctrl+a no longer selects all
 map Ctrl+a home
 map Ctrl+e end

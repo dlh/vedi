@@ -474,23 +474,13 @@ impl<T: Terminal> App<T> {
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
             Focus::Viewing if self.marking.is_some() => self.mark_key(k),
-            Focus::Viewing => {
-                if let Some(flow) = self.list_key(k) {
-                    return flow;
-                }
-                match lookup(&self.keys, view) {
-                    Some(c) => self.view_key(c),
-                    None => Flow::Fail(format!("not bound: {k}")),
-                }
-            }
-            // A prompt key cycles, as the config checked.
+            Focus::Viewing => match lookup(&self.keys, view) {
+                Some(c) => self.view_key(c),
+                None => Flow::Fail(format!("not bound: {k}")),
+            },
             Focus::Prompting(kind) => {
                 match lookup(&self.keys, Scope::Prompt(Some(kind.prompt()))) {
-                    Some(c) => {
-                        let flow = self.view_key(c);
-                        self.command.set_settings(&self.settings);
-                        flow
-                    }
+                    Some(c) => self.prompt_command(kind, c),
                     None => self.prompt_key(kind, k, text),
                 }
             }
@@ -507,6 +497,7 @@ impl<T: Terminal> App<T> {
     }
 
     fn view_key(&mut self, c: Command) -> Flow {
+        let list = self.views.role() == Role::List;
         let (v, e) = (&mut self.views.shown, c.extend);
         match c.action {
             Action::Up => v.go(Motion::Up, e),
@@ -557,6 +548,13 @@ impl<T: Terminal> App<T> {
                 return self.report(found);
             }
             Action::Filter => self.open_filter(),
+            Action::FilterJump if list => {
+                v.deselect();
+                self.jump();
+            }
+            Action::FilterClose if v.has_selection() => v.clear_selection(),
+            Action::FilterClose if list => self.close_filter(),
+            Action::FilterJump | Action::FilterClose => {}
             Action::Hint => return self.open_hints(),
             Action::Pin => return self.toggle_pins(),
             Action::CommandPrompt => self.open_command(),
@@ -576,6 +574,14 @@ impl<T: Terminal> App<T> {
                     self.resumed();
                 }
             }
+            // The config binds these at prompts alone.
+            Action::HistoryPrev
+            | Action::HistoryNext
+            | Action::DeleteLeft
+            | Action::DeleteRight
+            | Action::DeleteWordLeft
+            | Action::DeleteHome
+            | Action::DeleteEnd => {}
         }
         Flow::Continue
     }

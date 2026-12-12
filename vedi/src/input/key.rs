@@ -16,6 +16,7 @@ pub enum KeyCode {
     Esc,
     Tab,
     Backspace,
+    Delete,
     /// F1 to F35.
     F(u8),
     Play,
@@ -103,7 +104,7 @@ fn shifted(c: char) -> Option<char> {
     })
 }
 
-const NAMES: [(&str, KeyCode); 25] = [
+const NAMES: [(&str, KeyCode); 26] = [
     ("Up", KeyCode::Up),
     ("Down", KeyCode::Down),
     ("Left", KeyCode::Left),
@@ -116,6 +117,7 @@ const NAMES: [(&str, KeyCode); 25] = [
     ("Esc", KeyCode::Esc),
     ("Tab", KeyCode::Tab),
     ("Backspace", KeyCode::Backspace),
+    ("Delete", KeyCode::Delete),
     ("Play", KeyCode::Play),
     ("Pause", KeyCode::Pause),
     ("PlayPause", KeyCode::PlayPause),
@@ -514,6 +516,7 @@ mod tests {
             ("Esc", "Esc"),
             ("Tab", "Tab"),
             ("Backspace", "Backspace"),
+            ("Delete", "Delete"),
             ("Space", "Space"),
             ("Ctrl+Space", "Ctrl+Space"),
             ("Alt+Ctrl+Space", "Ctrl+Alt+Space"),

@@ -189,7 +189,7 @@ has two stages: the prompt, then the list.
 | Key | Does |
 |---|---|
 | Ctrl+n, Ctrl+p | Move the pointer a line |
-| PgDn, PgUp and other page keys | Move the pointer a page or half |
+| PgDn, PgUp, Ctrl+f, Ctrl+b, Ctrl+v | Move the pointer a page |
 | Up, Down | Recall earlier queries |
 | Wheel | Scroll |
 | Ctrl+u | Clear the query |
@@ -214,6 +214,9 @@ selects and copies. So `y` copies the matching lines, and `:write` saves them.
 |---|---|
 | Enter | Go to the pointed line in the text |
 | Esc | Clear a selection, then leave the list |
+
+`map --filter` rebinds them, as `filter_jump` and `filter_close`; see
+[Where a key works](configuration.md#where-a-key-works).
 
 Once Enter has gone to a line, the query is the search pattern for `n` and `N`,
 and `&` brings the list back as it was. Esc forgets the query.

@@ -259,6 +259,11 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(Filter)],
                     "Filter: list the lines that match; Enter goes to one",
                 ),
+                bound(&[Act(FilterJump)], "Go to the pointed line in the text"),
+                bound(
+                    &[Act(FilterClose)],
+                    "Clear a selection, then leave the filter",
+                ),
                 bound(
                     &[Cyc("search_case")],
                     "Cycle the case: smart, sensitive, insensitive",
@@ -269,39 +274,45 @@ const SECTIONS: &[HelpSection] = {
         HelpSection {
             name: "Prompts",
             rows: &[
-                fixed(&["Up", "Down"], "Recall earlier lines at this prompt"),
-                fixed(&["Ctrl+n", "Ctrl+p"], "Move the & pointer a line"),
-                fixed(
-                    &["PgDn", "PgUp", "Ctrl+f", "Ctrl+b"],
-                    "Page the text, or the & pointer",
-                ),
-                fixed(
-                    &["Left", "Right", "Home", "End", "Cmd+Left", "Cmd+Right"],
-                    "Move in the line",
-                ),
-                fixed(
-                    &[
-                        "Ctrl+Left",
-                        "Ctrl+Right",
-                        "Alt+Left",
-                        "Alt+Right",
-                        "Alt+b",
-                        "Alt+f",
-                    ],
-                    "Move by word",
-                ),
-                fixed(
-                    &["Alt+Backspace", "Ctrl+Backspace", "Ctrl+w"],
-                    "Delete the word before the cursor",
-                ),
-                fixed(
-                    &["Cmd+Backspace", "Ctrl+u"],
-                    "Delete to the start of the line",
-                ),
                 fixed(&["Tab"], "Complete; again, the next match"),
                 fixed(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"),
             ],
         },
+    ]
+};
+
+/// What an action does at a prompt, where it differs from the table's
+/// or the table has none.
+const PROMPT_ROWS: &[HelpRow] = {
+    use Action::*;
+    use HelpCmd::*;
+    &[
+        bound(
+            &[Act(HistoryPrev), Act(HistoryNext)],
+            "Recall earlier lines at this prompt",
+        ),
+        bound(&[Act(Up), Act(Down)], "Move the pointer a line"),
+        bound(
+            &[Act(PageDown), Act(PageUp)],
+            "Page the text, or the & pointer",
+        ),
+        bound(
+            &[Act(HalfPageDown), Act(HalfPageUp)],
+            "Page the text, or the & pointer, by half",
+        ),
+        bound(
+            &[Act(Left), Act(Right), Act(Home), Act(End)],
+            "Move in the line",
+        ),
+        bound(
+            &[Act(DeleteLeft), Act(DeleteRight)],
+            "Delete before, after the cursor",
+        ),
+        bound(&[Act(DeleteWordLeft)], "Delete the word before the cursor"),
+        bound(
+            &[Act(DeleteHome), Act(DeleteEnd)],
+            "Delete to the start, end of the line",
+        ),
     ]
 };
 
@@ -311,7 +322,7 @@ impl Keymap {
     /// key is listed where the map binds any. A key that cycles a
     /// setting through its own values gets a row naming them, at the
     /// end of the first section, one row per list. The keys for every
-    /// view are in the table's sections, the prompts' at the end of
+    /// view are in the table's sections, the prompts' at the start of
     /// Prompts, naming those they work at; each view's own follow
     /// Searching in a section of their own.
     pub fn help(&self) -> Vec<Section> {
@@ -342,7 +353,7 @@ impl Keymap {
 
     /// The sections for the map's bindings, `cmd` saying whether to
     /// list the fixed Cmd+ keys, with `prompt`, the prompt's mapped
-    /// keys, at the end of Prompts.
+    /// keys, at the start of Prompts.
     fn sections(&self, cmd: bool, prompt: Vec<Row>) -> Vec<Section> {
         let mut prompt = Some(prompt);
         let mut secs = Vec::new();
@@ -373,7 +384,7 @@ impl Keymap {
                 rows.extend(self.cycle_rows());
             }
             if s.name == "Prompts" {
-                rows.extend(prompt.take().into_iter().flatten());
+                rows.splice(0..0, prompt.take().into_iter().flatten());
             }
             if !rows.is_empty() {
                 secs.push(Section {
@@ -425,7 +436,7 @@ fn scoped_rows<'a>(bs: impl Iterator<Item = &'a Binding>) -> Vec<Row> {
     let mut rows: Vec<Row> = Vec::new();
     for b in bs {
         let doc = match &b.cmd {
-            Some(c) => doc(c),
+            Some(c) => doc(c, b.scope),
             None => "Not bound".to_string(),
         };
         let key = b.key.to_string();
@@ -460,7 +471,7 @@ fn prompt_rows(bs: &[Binding]) -> Vec<Row> {
     for (b, ps) in keys {
         let names: Vec<&str> = ps.iter().map(|p| p.name()).collect();
         let what = match &b.cmd {
-            Some(c) => doc(c),
+            Some(c) => doc(c, b.scope),
             None => "Not bound".to_string(),
         };
         let mut what = what.chars();
@@ -483,12 +494,20 @@ fn prompt_rows(bs: &[Binding]) -> Vec<Row> {
     rows
 }
 
-/// What `c` does: the table's doc for it, else one naming it.
-fn doc(c: &Command) -> String {
-    let tabled = SECTIONS.iter().flat_map(|s| s.rows).find(|r| match r.keys {
+/// The row whose actions take in `c` `at` a view or prompt.
+fn row_for(c: &Command, at: Scope) -> Option<&'static HelpRow> {
+    let prompt = matches!(at, Scope::Prompt(_)).then_some(PROMPT_ROWS);
+    let tables = prompt.into_iter().chain(SECTIONS.iter().map(|s| s.rows));
+    tables.flatten().find(|r| match r.keys {
         Keys::Bound(cmds) => cmds.iter().any(|h| h == c),
         Keys::Fixed(_) => false,
-    });
+    })
+}
+
+/// What `c` does `at` a view or prompt: the table's doc for it, else
+/// one naming it.
+fn doc(c: &Command, at: Scope) -> String {
+    let tabled = row_for(c, at);
     match (tabled, &c.cycle) {
         (Some(r), _) => r.doc.to_string(),
         (None, Some(a)) if a.values.is_empty() => format!("Cycle {}", a.verb.name),
@@ -512,6 +531,7 @@ mod tests {
         let covered: Vec<HelpCmd> = SECTIONS
             .iter()
             .flat_map(|s| s.rows)
+            .chain(PROMPT_ROWS)
             .flat_map(|r| match r.keys {
                 Keys::Bound(cmds) => cmds,
                 Keys::Fixed(_) => &[],
@@ -547,26 +567,21 @@ mod tests {
     /// added to, then the commands.
     #[test]
     fn help_heads_defaults() {
-        let doc = |c: &Command| {
-            SECTIONS
-                .iter()
-                .flat_map(|s| s.rows)
-                .find(|r| match r.keys {
-                    Keys::Bound(cmds) => cmds.iter().any(|h| h == c),
-                    Keys::Fixed(_) => false,
-                })
-                .map(|r| r.doc)
-        };
+        let doc = |c: &Command, at| row_for(c, at).map(|r| r.doc);
         let groups = crate::input::keymap::DEFAULTS.split("\n\n").skip(1);
         for group in groups {
             let heading: Vec<&str> = group.lines().filter_map(|l| l.strip_prefix("# ")).collect();
             let heading = heading.join(" ");
+            let mut at = Scope::default();
             let maps: Vec<&str> = group
                 .lines()
                 .filter_map(|l| l.strip_prefix("map "))
                 .map(|l| {
                     let mut l = l;
                     while let Some(rest) = l.strip_prefix("--") {
+                        if rest.contains("prompt ") {
+                            at = Scope::Prompt(None);
+                        }
                         l = rest.split_once(' ').unwrap().1;
                     }
                     l.split_once(' ').unwrap().1
@@ -588,7 +603,8 @@ mod tests {
             };
             assert!(!cmds.is_empty(), "{heading:?}: no command");
             for c in cmds {
-                let want = doc(&c.parse().unwrap()).unwrap_or_else(|| panic!("{c}: no help row"));
+                let want =
+                    doc(&c.parse().unwrap(), at).unwrap_or_else(|| panic!("{c}: no help row"));
                 if bound {
                     assert_eq!(title, want, "{c}");
                 } else {
@@ -640,7 +656,8 @@ mod tests {
 
     /// Keys come in map order; a row with no key bound is left out, and
     /// a section with no rows; fixed rows stay, less their Cmd+ keys
-    /// where no binding has Cmd.
+    /// where no binding has Cmd. A prompt's keys come first in Prompts,
+    /// with what they do there.
     #[test]
     fn help_lists_bound_keys() {
         let bind = |k: &str, c: &str| Binding {
@@ -648,11 +665,18 @@ mod tests {
             scope: Default::default(),
             cmd: Some(c.parse().unwrap()),
         };
+        let at_prompt = |k: &str, c: &str| Binding {
+            scope: Scope::Prompt(None),
+            ..bind(k, c)
+        };
         let m = Keymap::new(vec![
             bind("q", "quit"),
             bind("Right", "right"),
             bind("Up", "up"),
             bind("w", "cycle wrap"),
+            at_prompt("Left", "left"),
+            at_prompt("Ctrl+u", "delete_home"),
+            at_prompt("Ctrl+a", "home"),
         ]);
         let secs = m.help();
         let names: Vec<&str> = secs.iter().map(|s| s.name.as_str()).collect();
@@ -667,14 +691,14 @@ mod tests {
         );
         assert_eq!(secs[1].rows, [row(&["Right", "Up"], "Move the cursor")]);
         assert_eq!(
-            secs[3].rows[3],
-            row(&["Left", "Right", "Home", "End"], "Move in the line")
+            secs[3].rows,
+            [
+                row(&["Left", "Ctrl+a"], "Move in the line"),
+                row(&["Ctrl+u"], "Delete to the start, end of the line"),
+                row(&["Tab"], "Complete; again, the next match"),
+                row(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"),
+            ]
         );
-        assert_eq!(
-            secs[3].rows[6],
-            row(&["Ctrl+u"], "Delete to the start of the line")
-        );
-        assert_eq!(secs[3].rows[8], row(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"));
     }
 
     /// A key cycling a setting through given values is on a row of its

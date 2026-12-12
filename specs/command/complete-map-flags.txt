@@ -1,7 +1,8 @@
 Tab after map, on a word beginning with --, offers the flags not yet
 given: after a view's, only views', and after a prompt's, only
-prompts'. After a prompt flag and the key it offers only cycle. The key
-and action after the flags complete as without them.
+prompts'. After the key it offers the actions the flags take: a
+prompt's only those that work there, and filter_ ones only after
+--filter alone. A cycle's setting completes as without flags.
 
 -- size --
 110x4
@@ -29,12 +30,47 @@ line 1
 ~
 :map --search-prompt --command-prompt   [--command-prompt]  --filter-prompt  --prompt
 -- keys --
-Esc : "map --prompt x " Tab
+Esc : "map --prompt F2 delete_r" Tab
 -- screen --
 line 1
 ~
 ~
-:map --prompt x cycle
+:map --prompt F2 delete_right
+-- keys --
+Esc : "map --prompt F2 select_" Tab
+-- screen --
+line 1
+~
+~
+:map --prompt F2 select_
+-- keys --
+Esc : "map --filter-prompt F2 c" Tab
+-- screen --
+line 1
+~
+~
+:map --filter-prompt F2 cycle
+-- keys --
+Esc : "map --filter x filter_" Tab
+-- screen --
+line 1
+~
+~
+:map --filter x filter_close   [filter_close]  filter_jump
+-- keys --
+Esc : "map x filter_" Tab
+-- screen --
+line 1
+~
+~
+:map x filter_
+-- keys --
+Esc : "map x delete_" Tab
+-- screen --
+line 1
+~
+~
+:map x delete_
 -- keys --
 Esc : "map --filter + cycle tab" Tab
 -- screen --
