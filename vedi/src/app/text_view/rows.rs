@@ -219,8 +219,7 @@ impl TextView {
     }
 
     pub fn line_len(&mut self, i: usize) -> usize {
-        self.buf.text(i, &mut self.scratch);
-        self.scratch.len()
+        self.buf.line(i).text.len()
     }
 
     /// Line `i` laid out for the current width and mode. Layouts are
@@ -236,16 +235,17 @@ impl TextView {
         if self.laid.layout != l || self.laid.lines.len() >= LAID_LINES {
             self.laid = LaidCache::new(l);
         }
-        self.buf.text(i, &mut self.scratch);
-        let n = self.scratch.len();
+        let line = self.buf.line(i);
+        let n = line.text.len();
         let ln = match self.laid.lines.get(&i) {
             Some(ln) if ln.cells().len() == n + 1 => Rc::clone(ln),
             _ => {
-                let ln = Rc::new(l.line(&self.scratch));
+                let ln = Rc::new(l.line(&line.text));
                 self.laid.lines.insert(i, Rc::clone(&ln));
                 ln
             }
         };
+        drop(line);
         if i != self.cur.line || self.cur.col != n || self.hidden {
             return ln;
         }

@@ -1,6 +1,6 @@
 //! The pager over a large colored input: taking the reader's data up,
 //! alone and with a +/ search, then a key, a wheel tick, a search, a resize, help and the filter,
-//! each drawn; a wheel tick at the top of text ending in a long line; and a prompt holding one long cluster, edited and drawn.
+//! each drawn; a wheel tick at the top of text ending in a long line, and a key inside it; and a prompt holding one long cluster, edited and drawn.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -270,6 +270,14 @@ fn wheel_long_tail(c: &mut Criterion) {
         b.iter(|| {
             flip = !flip;
             wheel(&mut a, if flip { 1 } else { -1 });
+        })
+    });
+    // A row must not copy its megabyte line.
+    press(&mut a, "G");
+    c.bench_function("app/key/long-tail", |b| {
+        b.iter(|| {
+            flip = !flip;
+            press(&mut a, if flip { "k" } else { "j" });
         })
     });
 }
