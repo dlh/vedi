@@ -1,0 +1,21 @@
+On text that fits, kept for a mark, a search's dot goes beside its
+match's line, as the mark's letter does.
+
+-- size --
+20x6
+-- config --
+scrollbar yes
+status_line no
+-- input --
+alpha
+beta
+needle
+-- keys --
+m a / "needle" Enter ' a
+-- screen --
+alpha              a
+beta
+{needle}             •
+~
+~
+~

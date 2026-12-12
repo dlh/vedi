@@ -1,14 +1,31 @@
 Text that fits shows no scrollbar, but its column stays kept: the text
-wraps before it.
+wraps before it. A mark brings the bar, with no thumb and the letter
+beside its line, the cursor's ▌ on its row, as in the & list.
 
 -- size --
-20x3
+20x4
 -- config --
 scrollbar yes
 status_line no
 -- input --
 abcdefghijklmnopqrst
+uv
 -- screen --
 abcdefghijklmnopqrs
 t
+uv
 ~
+-- keys --
+Down Down m a Up
+-- screen --
+abcdefghijklmnopqrs▌
+t
+uv                 a
+~
+-- keys --
+Down Down m Backspace
+-- screen --
+abcdefghijklmnopqrs
+t
+uv
+[cleared mark a]

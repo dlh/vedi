@@ -25,8 +25,9 @@ scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
 their [other keys](keys.md#moving). Scrolling down stops with the last line at
 the bottom; `scroll_past_end yes` lets it go on.
 
-A scrollbar sits right of the text: click it to jump, or drag its thumb.
-`scrollbar no` removes it. It marks these rows:
+A scrollbar sits right of the text: click it to jump, or drag its thumb. Text
+that fits shows it only while a line is marked. `scrollbar no` removes it. It
+marks these rows:
 
 | Mark | Row |
 |---|---|

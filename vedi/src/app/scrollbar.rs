@@ -141,15 +141,15 @@ fn mark(m: Style, under: Style) -> Style {
 }
 
 impl<T: Terminal> App<T> {
-    /// Draws the bar on the text rows when the text does not fit; `end`
-    /// is the place after the last row drawn. Each input after the
-    /// first marks the row its first line falls on, the track spanning
+    /// Draws the bar on the text rows when the text does not fit or has
+    /// marks; `end` is the place after the last row drawn. Each input
+    /// after the first marks the row its first line falls on, the track spanning
     /// the lines evenly, and a row holding a highlighted match a dot,
     /// on the thumb too, or its input mark the dot's color; the & list,
     /// all matches, has none. A row holding a line m marked shows the
     /// mark's letter instead, the first line's; in the list, of the
-    /// marked lines listed, which keep the bar, thumbless, when the
-    /// list fits, each letter then beside its line. The cursor's row
+    /// marked lines listed. Marks keep the bar, thumbless, when the
+    /// text fits, each letter then beside its line. The cursor's row
     /// shows a ▌ over a dot, a ▛ where an input starts, or a letter,
     /// the cursor's line's ahead of the row's others, in a color for
     /// both; each other row the selection covers, a ▌ or ▛ in its own.
@@ -193,10 +193,10 @@ impl<T: Terminal> App<T> {
             end: v.lines_to(end),
             total: v.buf().len() as f64,
         };
-        // A list that fits keeps the bar for its marks, with no thumb
-        // and nothing to scroll.
+        // Text that fits keeps the bar for its marks, with no thumb and
+        // nothing to scroll.
         let fits = span.fits();
-        if fits && (role != Role::List || marked.is_empty()) {
+        if fits && marked.is_empty() {
             return;
         }
         let (a, b) = if fits { (0, 0) } else { span.thumb(rows) };
@@ -210,8 +210,8 @@ impl<T: Terminal> App<T> {
         } else {
             theme[Element::ScrollbarThumb]
         };
-        // The whole list is on screen, so a letter goes beside its
-        // line's first row.
+        // The whole text is on screen, so a letter or dot goes beside
+        // its line's first row.
         let beside = fits.then(|| {
             let mut letters = Vec::with_capacity(rows);
             let mut walk = v.shown_rows();
@@ -223,8 +223,9 @@ impl<T: Terminal> App<T> {
                             .map(|&(_, c)| c),
                         Some(r.line) == cur,
                         lit_line(r.line),
+                        Some(r.line),
                     ),
-                    _ => (None, false, false),
+                    _ => (None, false, false, None),
                 });
             }
             letters
@@ -247,9 +248,15 @@ impl<T: Terminal> App<T> {
             } else {
                 theme[Element::ScrollbarTrack]
             };
-            let found = found.is_some_and(|f| holds(f, lo));
-            let (letter, on_cur, here) = match &beside {
-                Some(b) => b.get(y).copied().unwrap_or((None, false, false)),
+            let (letter, on_cur, here, found) = match &beside {
+                Some(b) => {
+                    let (letter, on_cur, here, line) =
+                        b.get(y).copied().unwrap_or((None, false, false, None));
+                    let found = found
+                        .zip(line)
+                        .is_some_and(|(f, l)| f.binary_search(&l).is_ok());
+                    (letter, on_cur, here, found)
+                }
                 None => {
                     let on_cur = cur.is_some_and(|l| (lo..hi).contains(&l));
                     let here = lit.as_ref().is_some_and(|r| r.start < hi && lo < r.end);
@@ -257,7 +264,13 @@ impl<T: Terminal> App<T> {
                         let i = marked.partition_point(|&(l, _)| l < lo);
                         (marked.get(i).filter(|&&(l, _)| l < hi)).map(|&(_, c)| c)
                     };
-                    (cur_mark.filter(|_| on_cur).or_else(first), on_cur, here)
+                    let found = found.is_some_and(|f| holds(f, lo));
+                    (
+                        cur_mark.filter(|_| on_cur).or_else(first),
+                        on_cur,
+                        here,
+                        found,
+                    )
                 }
             };
             match letter {
