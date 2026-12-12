@@ -358,7 +358,7 @@ ships. To use one, include it:
 | Installed by | Themes are in |
 | --- | --- |
 | Homebrew | `$(brew --prefix)/share/vedi/themes/` |
-| The AUR packages | `/usr/share/vedi/themes/` |
+| The AUR, `.deb` and `.rpm` packages | `/usr/share/vedi/themes/` |
 | A release archive | `themes/` |
 
 Include a theme from there, or copy it to `~/.config/vedi/themes/` to change it.

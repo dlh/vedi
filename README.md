@@ -57,6 +57,13 @@ mouse.
 
     git clone https://aur.archlinux.org/vedi.git && cd vedi && makepkg -si
 
+**Debian, Ubuntu and Fedora**: a `.deb` or `.rpm` from the
+[releases page](https://github.com/dlh/vedi/releases), for Debian 12, Ubuntu
+22.04, Fedora 36 or later:
+
+    sudo apt install ./vedi_*_amd64.deb
+    sudo dnf install ./vedi-*.x86_64.rpm
+
 **A binary** for linux or macOS is on the
 [releases page](https://github.com/dlh/vedi/releases).
 [Verify it](SECURITY.md#verifying-a-download).
@@ -65,7 +72,7 @@ mouse.
 
     cargo install --git https://github.com/dlh/vedi vedi
 
-Homebrew and the AUR packages install the man page and tab completion for bash,
+Homebrew and the packages install the man page and tab completion for bash,
 zsh and fish. An archive holds them in `man/` and `completions/`; see
 [Shell completion](docs/pager.md#shell-completion).
 

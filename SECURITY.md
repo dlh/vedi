@@ -13,7 +13,7 @@ released.
 ## Verifying a download
 
 Releases starting with 2.11.0 cannot change once published. Their
-`checksums.txt` is signed and each archive has a build attestation.
+`checksums.txt` is signed and each archive and package has a build attestation.
 
 Set `VERSION` to the release you downloaded. With [gh](https://cli.github.com),
 `release verify-asset` checks the archive is the one published with the release,
@@ -25,6 +25,8 @@ and `attestation verify` checks the release workflow built it at that tag:
     gh attestation verify $ARCHIVE --repo dlh/vedi \
         --signer-workflow dlh/vedi/.github/workflows/release.yml \
         --source-ref refs/tags/v$VERSION
+
+For a `.deb` or `.rpm`, set `ARCHIVE` to its file name.
 
 Or download the release's `checksums.txt` and `checksums.txt.sigstore.json` too,
 and use [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)

@@ -85,7 +85,7 @@ The value is split into words as a shell would. Quote with `'` or `"`, or put
 ## Shell completion
 
 Tab completes vedi's flags and their values in bash, zsh and fish. Homebrew and
-the AUR packages install the scripts. A release archive holds them in
+the packages install the scripts. A release archive holds them in
 `completions/`.
 
 `vedi --completion SHELL` prints the script for a shell. Put it where the shell

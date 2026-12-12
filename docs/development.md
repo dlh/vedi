@@ -201,6 +201,7 @@ A pushed tag runs `.github/workflows/release.yml`, which publishes:
 - Two AUR packages: [vedi](https://aur.archlinux.org/packages/vedi) builds the
   source archive, and [vedi-bin](https://aur.archlinux.org/packages/vedi-bin)
   installs the linux archives.
+- A `.deb` and an `.rpm` for each linux platform, on the GitHub release.
 
 `.goreleaser.yaml` lists what each archive and package holds.
 

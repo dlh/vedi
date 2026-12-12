@@ -69,6 +69,51 @@ notarize:
         key: '{{ .Env.APPLE_API_KEY_P8_BASE64 }}'
         wait: true
 
+# The linux builds need glibc 2.35, as in Ubuntu 22.04 and Debian 12.
+nfpms:
+  - package_name: vedi
+    file_name_template: '{{ .ConventionalFileName }}'
+    homepage: https://github.com/dlh/vedi
+    description: Fast pager for reading, selecting and copying text with the keyboard or mouse
+    maintainer: Daniel Lee Harple <git@dlh.dev>
+    license: GPL-3.0-only
+    formats: [deb, rpm]
+    section: text
+    overrides:
+      deb:
+        dependencies: ['libc6 (>= 2.35)', libgcc-s1]
+      rpm:
+        dependencies: ['glibc >= 2.35', libgcc]
+    contents:
+      - src: target/LICENSE-THIRD-PARTY
+        dst: /usr/share/doc/vedi/LICENSE-THIRD-PARTY
+      - src: LICENSE
+        dst: /usr/share/doc/vedi/copyright
+        packager: deb
+      - src: LICENSE
+        dst: /usr/share/licenses/vedi/LICENSE
+        packager: rpm
+      - src: vedi/man/vedi.1
+        dst: /usr/share/man/man1/vedi.1
+      - src: vedi/completions/vedi.bash
+        dst: /usr/share/bash-completion/completions/vedi
+      - src: vedi/completions/_vedi
+        dst: /usr/share/zsh/vendor-completions/_vedi
+        packager: deb
+      - src: vedi/completions/_vedi
+        dst: /usr/share/zsh/site-functions/_vedi
+        packager: rpm
+      - src: vedi/completions/vedi.fish
+        dst: /usr/share/fish/vendor_completions.d/vedi.fish
+      - src: vedi/themes/*.conf
+        dst: /usr/share/vedi/themes/
+      - src: README.md
+        dst: /usr/share/doc/vedi/README.md
+      - src: CHANGELOG.md
+        dst: /usr/share/doc/vedi/CHANGELOG.md
+      - src: docs/*.md
+        dst: /usr/share/doc/vedi/docs/
+
 # Publish a cask to the tap; skipped when the token is absent.
 homebrew_casks:
   - repository:
