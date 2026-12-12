@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.16.0 - 2026-12-12
+
+### Features
+
+- prompts keep their history across runs ([dcb125f](https://github.com/dlh/vedi/commit/dcb125f))
+- `Q` leaves the selection on screen ([df3ea41](https://github.com/dlh/vedi/commit/df3ea41))
+- `keep_view_on_quit` leaves the lines in view on screen ([90a2e5d](https://github.com/dlh/vedi/commit/90a2e5d))
+- `:about` shows the changelog ([6be215f](https://github.com/dlh/vedi/commit/6be215f))
+
+### Fixes
+
+- `:edit`, `:suspend`, `:mark` and other key actions work as commands ([1233dea](https://github.com/dlh/vedi/commit/1233dea))
+- help says `m` `Backspace` clears a line's marks ([00ee12c](https://github.com/dlh/vedi/commit/00ee12c))
+
+### Other
+
+- `.deb` and `.rpm` packages ([1b7ce8d](https://github.com/dlh/vedi/commit/1b7ce8d))
+
+Full diff: [v2.15.0...v2.16.0](https://github.com/dlh/vedi/compare/v2.15.0...v2.16.0)
+
 ## v2.15.0 - 2026-12-12
 
 ### Features
