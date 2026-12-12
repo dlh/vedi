@@ -1,0 +1,119 @@
+A resize that lays the about page out again keeps its place, its
+search and the search's highlight, which Esc then clears, staying.
+
+-- size --
+60x6
+-- input --
+abc
+-- keys --
+: "about" Enter Down Down
+-- screen --
+                ██║   ██║██╔════╝██╔══██╗██║
+                ██║   ██║█████╗  ██║  ██║██║
+                ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                 ╚████╔╝ ███████╗██████╔╝██║
+                  ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+about  motion scrolls, / searches, any other key returns
+-- resize --
+50x6
+-- screen --
+           ██║   ██║██╔════╝██╔══██╗██║
+           ██║   ██║█████╗  ██║  ██║██║
+           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+            ╚████╔╝ ███████╗██████╔╝██║
+             ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+about  motion scrolls, / searches, any other key r
+-- resize --
+60x15
+-- keys --
+g / "GNU" Enter
+-- screen --
+
+                ██╗   ██╗███████╗██████╗ ██╗
+                ██║   ██║██╔════╝██╔══██╗██║
+                ██║   ██║█████╗  ██║  ██║██║
+                ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                 ╚████╔╝ ███████╗██████╔╝██║
+                  ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                vedi VERSION
+
+                https://github.com/dlh/vedi
+
+                Copyright (C) 2026 Daniel Lee Harple
+                {{GNU}} General Public License, version 3 only
+about  Esc clears the search, q returns
+-- resize --
+50x15
+-- screen --
+
+           ██╗   ██╗███████╗██████╗ ██╗
+           ██║   ██║██╔════╝██╔══██╗██║
+           ██║   ██║█████╗  ██║  ██║██║
+           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+            ╚████╔╝ ███████╗██████╔╝██║
+             ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+        vedi VERSION
+
+        https://github.com/dlh/vedi
+
+        Copyright (C) 2026 Daniel Lee Harple
+        {{GNU}} General Public License, version 3 only
+about  Esc clears the search, q returns
+-- keys --
+Esc
+-- screen --
+
+           ██╗   ██╗███████╗██████╗ ██╗
+           ██║   ██║██╔════╝██╔══██╗██║
+           ██║   ██║█████╗  ██║  ██║██║
+           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+            ╚████╔╝ ███████╗██████╔╝██║
+             ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+        vedi VERSION
+
+        https://github.com/dlh/vedi
+
+        Copyright (C) 2026 Daniel Lee Harple
+        GNU General Public License, version 3 only
+about  motion scrolls, / searches, any other key r
+-- resize --
+80x15
+-- keys --
+/ "only" Enter
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+                          ██║   ██║█████╗  ██║  ██║██║
+                          ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                           ╚████╔╝ ███████╗██████╔╝██║
+                            ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                          vedi VERSION
+
+                          https://github.com/dlh/vedi
+
+                          Copyright (C) 2026 Daniel Lee Harple
+                          GNU General Public License, version 3 {{only}}
+about  Esc clears the search, q returns
+-- resize --
+50x15
+-- screen --
+
+           ██╗   ██╗███████╗██████╗ ██╗
+           ██║   ██║██╔════╝██╔══██╗██║
+           ██║   ██║█████╗  ██║  ██║██║
+           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+            ╚████╔╝ ███████╗██████╔╝██║
+             ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+        vedi VERSION
+
+        https://github.com/dlh/vedi
+
+        Copyright (C) 2026 Daniel Lee Harple
+        GNU General Public License, version 3 {{only}}
+about  Esc clears the search, q returns

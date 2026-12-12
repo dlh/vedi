@@ -7,7 +7,8 @@ use vedi::view::style::{Attrs, CUR_MATCH, ERROR, HINT, MATCH, NOTE};
 /// the status row, when it is shown
 /// in reverse video, plain with its runs out of reverse video, a
 /// message among them, in brackets, a prompt's row as the text rows,
-/// trailing spaces trimmed, one line per row.
+/// trailing spaces trimmed, one line per row; vedi's version is
+/// VERSION.
 pub fn render(term: &TestTerminal, status_shown: bool) -> String {
     let (w, h) = term.size();
     let mut out = String::new();
@@ -53,6 +54,8 @@ pub fn render(term: &TestTerminal, status_shown: bool) -> String {
             row.push(']');
         }
         row.push_str(close(matched));
+        // The about page's version changes with every build.
+        let row = row.replace(&format!("vedi {}", vedi::VERSION), "vedi VERSION");
         out.push_str(row.trim_end_matches(' '));
         out.push('\n');
     }

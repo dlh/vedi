@@ -186,6 +186,15 @@ impl Grid {
         }
     }
 
+    /// Every cell with its `(x, y)`, row by row, to restyle.
+    pub fn cells_mut(&mut self) -> impl Iterator<Item = (usize, usize, &mut Cell)> {
+        let w = self.w;
+        self.cells
+            .iter_mut()
+            .enumerate()
+            .map(move |(i, c)| (i % w, i / w, c))
+    }
+
     /// Every cell with its `(x, y)`, row by row.
     pub fn cells(&self) -> impl Iterator<Item = (usize, usize, &Cell)> {
         let w = self.w;

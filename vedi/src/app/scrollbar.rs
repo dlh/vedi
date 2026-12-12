@@ -162,11 +162,11 @@ impl<T: Terminal> App<T> {
         let marked = match role {
             Role::Text => self.views.shown.mark_lines(),
             Role::List => self.listed_marks(),
-            Role::Help => Vec::new(),
+            Role::Help | Role::About => Vec::new(),
         };
         let v = &mut self.views.shown;
         let cur = match role {
-            Role::Help => None,
+            Role::Help | Role::About => None,
             Role::Text | Role::List => Some(v.cursor().line),
         };
         let cur_mark = (marked.iter())
@@ -231,7 +231,7 @@ impl<T: Terminal> App<T> {
         });
         let found = match role {
             Role::List => None,
-            Role::Text | Role::Help => v.match_lines(),
+            Role::Text | Role::Help | Role::About => v.match_lines(),
         };
         let buf = v.buf();
         let total = buf.len();

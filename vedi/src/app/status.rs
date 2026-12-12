@@ -34,8 +34,8 @@ pub(super) struct Said {
 /// What the status line shows, the first of these that applies.
 enum Row<'a> {
     Prompt(&'a Prompt),
-    /// How help is left, unless something was said under it.
-    HelpHint,
+    /// How a page is left, unless something was said under it.
+    PageHint,
     /// What was said, after the summary where the two fit.
     Message(Tone, &'a str),
     ReadError(ReadError),
@@ -56,8 +56,8 @@ impl<T: Terminal> App<T> {
         if let Some(p) = self.prompt() {
             return Row::Prompt(p);
         }
-        if self.views.role() == Role::Help && self.status.is_none() {
-            return Row::HelpHint;
+        if self.views.role().is_page() && self.status.is_none() {
+            return Row::PageHint;
         }
         if let Some(s) = &self.status {
             return Row::Message(s.tone, &s.msg);
@@ -85,7 +85,7 @@ impl<T: Terminal> App<T> {
         self.status.as_ref().is_some_and(|s| s.by == By::Mouse)
             && !self.settings.status_line
             && matches!(self.row(), Row::Message(..))
-            && self.views.role() != Role::Help
+            && !self.views.role().is_page()
             && self.read_error().is_none()
     }
 
@@ -229,7 +229,7 @@ impl<T: Terminal> App<T> {
         if let Some(k) = self.keys.find(&help) {
             let hint: Vec<char> = format!("{k} help").chars().collect();
             if self.focus == Focus::Viewing
-                && self.views.role() != Role::Help
+                && !self.views.role().is_page()
                 && width + 2 + hint.len() <= w
             {
                 runes(g, line, w - hint.len(), h - 1, &hint, st);
@@ -247,7 +247,7 @@ impl<T: Terminal> App<T> {
         };
         let text = match row {
             Row::Prompt(p) => p.line(),
-            Row::HelpHint => self.help_hint(),
+            Row::PageHint => self.page_hint(),
             Row::Message(_, s) => self.lead(s, width, at),
             Row::Summary => self.summary(width, at),
             Row::ReadError(_) | Row::Hidden => String::new(),
@@ -255,10 +255,10 @@ impl<T: Terminal> App<T> {
         (text, said)
     }
 
-    /// What the keys do over help. With a search highlighted it names
-    /// the key that clears it, which then does not return, and one
-    /// that does.
-    fn help_hint(&self) -> String {
+    /// What the keys do over a page, after its name. With a search
+    /// highlighted it names the key that clears it, which then does
+    /// not return, and one that does.
+    fn page_hint(&self) -> String {
         let key = |action| {
             self.keys.find(&Command {
                 action,
@@ -266,21 +266,23 @@ impl<T: Terminal> App<T> {
                 cycle: None,
             })
         };
+        let page = match self.views.role() {
+            Role::About => "about",
+            _ => "help",
+        };
         match (key(Action::ClearSelection), key(Action::Quit)) {
             (Some(clear), Some(quit)) if self.views.shown.highlight() => {
-                format!("help  {clear} clears the search, {quit} returns")
+                format!("{page}  {clear} clears the search, {quit} returns")
             }
-            _ => "help  motion scrolls, / searches, any other key returns".into(),
+            _ => format!("{page}  motion scrolls, / searches, any other key returns"),
         }
     }
 
     /// The summary `said` follows, and the gap between them. Nothing
-    /// where the message is alone: with the line hidden, under help,
+    /// where the message is alone: with the line hidden, under a page,
     /// over a read error, or on a row too narrow for both.
     fn lead(&self, said: &str, width: usize, at: At) -> String {
-        if !self.settings.status_line
-            || self.views.role() == Role::Help
-            || self.read_error().is_some()
+        if !self.settings.status_line || self.views.role().is_page() || self.read_error().is_some()
         {
             return String::new();
         }

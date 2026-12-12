@@ -279,7 +279,7 @@ impl State {
 }
 
 impl<T: Terminal> App<T> {
-    /// Whether the list is up: shown, or under help.
+    /// Whether the list is up: shown, or under a page.
     pub(super) fn listing(&self) -> bool {
         self.views.holds(Role::List)
     }

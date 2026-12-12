@@ -1,0 +1,50 @@
+:about replaces the text with vedi's logo, version, page and
+license, laid out 80 columns wide as help is. It scrolls and searches
+as help does, and any other key returns to the text, so q returns
+rather than quits and the cursor is where it was.
+
+-- size --
+80x15
+-- input --
+abc
+def
+-- keys --
+Down : "about" Enter
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+                          ██║   ██║█████╗  ██║  ██║██║
+                          ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                           ╚████╔╝ ███████╗██████╔╝██║
+                            ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                          vedi VERSION
+
+                          https://github.com/dlh/vedi
+
+                          Copyright (C) 2026 Daniel Lee Harple
+                          GNU General Public License, version 3 only
+about  motion scrolls, / searches, any other key returns
+-- cursor --
+hidden
+-- keys --
+q
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap                                                   h help
+-- cursor --
+1 0

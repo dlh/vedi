@@ -9,6 +9,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:50%`, `:goto 50%` | Go to the line halfway through the file. |
 | `:goto a` | Go to [mark](usage.md#marks) `a`, as `'a` does. |
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
+| `:about` | Show the version and license; any key returns. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |
 | `:map <key> <action>` | Bind a key, as in the [config file](configuration.md#the-file). |

@@ -20,7 +20,7 @@ use crate::view::screen::Terminal;
 /// completing one both read it.
 #[derive(Copy, Clone)]
 pub(super) enum Args {
-    /// Nothing: help, reload, quit.
+    /// Nothing: help, about, reload, quit.
     None,
     /// A line number, a percent or a mark: goto.
     Line,
@@ -43,6 +43,7 @@ const BUILTINS: &[(&str, Args)] = &[
     ("goto", Args::Line),
     ("cycle", Args::Cycle),
     ("help", Args::None),
+    ("about", Args::None),
     ("reload", Args::None),
     ("quit", Args::None),
     ("write", Args::Write),
@@ -92,7 +93,8 @@ impl<T: Terminal> App<T> {
     /// A number alone, or goto and a number, goes to that 1-based line,
     /// clamped to the input, or with % that far through it; goto and a
     /// letter goes to its mark; cycle
-    /// steps a setting; help, reload and quit do what their keys do;
+    /// steps a setting; help, about, reload and quit do what their
+    /// actions do;
     /// write saves the input to the file named by the rest of the line,
     /// after a form flag when there is one; mark_clear clears the marks
     /// named, or all; a config verb sets what it

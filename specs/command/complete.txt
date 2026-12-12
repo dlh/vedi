@@ -70,7 +70,7 @@ line 1
 ~
 :zzgoto 1
 -- keys --
-Esc : "map x " Tab Tab
+Esc : "map x " Tab Tab Tab
 -- screen --
 line 1
 ~

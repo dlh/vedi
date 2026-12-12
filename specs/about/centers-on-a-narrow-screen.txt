@@ -1,0 +1,44 @@
+On a screen narrower than 80 columns the about page centers its logo
+in the screen, and lines the text up under the logo's left edge, or
+as near it as the widest line fits. A resize lays it out again.
+
+-- size --
+50x15
+-- input --
+abc
+-- keys --
+: "about" Enter
+-- screen --
+
+           ██╗   ██╗███████╗██████╗ ██╗
+           ██║   ██║██╔════╝██╔══██╗██║
+           ██║   ██║█████╗  ██║  ██║██║
+           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+            ╚████╔╝ ███████╗██████╔╝██║
+             ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+        vedi VERSION
+
+        https://github.com/dlh/vedi
+
+        Copyright (C) 2026 Daniel Lee Harple
+        GNU General Public License, version 3 only
+about  motion scrolls, / searches, any other key r
+-- resize --
+70x15
+-- screen --
+
+                     ██╗   ██╗███████╗██████╗ ██╗
+                     ██║   ██║██╔════╝██╔══██╗██║
+                     ██║   ██║█████╗  ██║  ██║██║
+                     ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                      ╚████╔╝ ███████╗██████╔╝██║
+                       ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                     vedi VERSION
+
+                     https://github.com/dlh/vedi
+
+                     Copyright (C) 2026 Daniel Lee Harple
+                     GNU General Public License, version 3 only
+about  motion scrolls, / searches, any other key returns

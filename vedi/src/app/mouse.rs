@@ -7,7 +7,6 @@ use std::time::{Duration, Instant};
 
 use crate::app::copy::{By, Then};
 use crate::app::event::{Mouse, MouseKind};
-use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
 use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
@@ -289,8 +288,8 @@ impl<T: Terminal> App<T> {
         // line's row back to the text, and the click was on the message.
         let rows = self.views.shown.rows();
         self.act();
-        if self.views.role() == Role::Help {
-            self.hide_help();
+        if self.views.role().is_page() {
+            self.hide_page();
             return;
         }
         if y >= rows {

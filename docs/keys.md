@@ -121,3 +121,4 @@ These actions are unbound by default, as are a few `select_` ones that
 | `copy_and_quit` | Copies the selection and quits. With no selection, moves down a line. |
 | `prev_mark`, `next_mark` | Goes to the nearest [mark](usage.md#marks) above, below the cursor's line, wrapping past the ends, as `'[`, `']` do. |
 | `mark_clear` | Clears all [marks](usage.md#marks), as `:mark_clear` does. |
+| `about` | Shows the version and license, as `:about` does. |

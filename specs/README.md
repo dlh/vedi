@@ -84,7 +84,7 @@ Assertions, checked at that point:
 
 | Section | Content |
 |---|---|
-| `-- screen --` | Every row, marked up as [below](#screen), trailing spaces trimmed. |
+| `-- screen --` | Every row, marked up as [below](#screen), trailing spaces trimmed. vedi's version shows as `VERSION`. |
 | `-- cursor --` | `row col`, 0-based, or `hidden`. |
 | `-- clipboard --` | The copied text; a copy ending in a newline ends the section with a blank line. |
 | `-- written NAME --` | What `:write` put in the file NAME, ended as `-- clipboard --` is. Nothing is written to disk: the files in `-- args --` and the names written before are the ones that exist, with the directories on their paths, and what Tab lists. The home directory is `/home/u`. |

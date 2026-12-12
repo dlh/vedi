@@ -877,6 +877,65 @@ fn theme_styles_help_keys() {
     }
 }
 
+/// A shine sweeps the about page's logo along its / diagonals, one a
+/// frame, bold in the terminal's foreground in its middle and in the
+/// logo's color either side; between sweeps the loop sleeps until the
+/// next, and once the page is left, for good.
+#[test]
+fn about_logo_shines() {
+    let (opts, now) = clocked();
+    let t0 = now.get();
+    let frame = Duration::from_millis(40);
+    let logo = Theme::default()[Element::Separator];
+    let mut a = app(80, 16, "abc", opts);
+    a.run_command("about");
+    a.draw();
+    // The logo's top-left cell is on its first diagonal, which the
+    // band's edge reaches first.
+    assert_eq!(style(&a, 26, 1), logo.bold());
+    assert_eq!(style(&a, 30, 1), logo);
+    assert_eq!(a.deadline(), Some(t0 + frame));
+    now.set(t0 + 2 * frame);
+    a.handle(Event::Tick);
+    a.draw();
+    assert_eq!(style(&a, 26, 1), Style::default().bold());
+    // 39 frames cross the logo's 33 diagonals with the band's 3 either
+    // side; 40 more pause.
+    now.set(t0 + 39 * frame);
+    a.handle(Event::Tick);
+    a.draw();
+    assert_eq!(style(&a, 26, 1), logo);
+    assert_eq!(style(&a, 53, 6), logo);
+    assert_eq!(a.deadline(), Some(t0 + 79 * frame));
+    press(&mut a, "q");
+    assert_eq!(a.deadline(), None);
+}
+
+/// The shine keeps to the logo's place on the page: with the logo in
+/// the text's style, the page and license lines stay plain through a
+/// sweep.
+#[test]
+fn about_shine_keeps_to_the_logo() {
+    let (mut opts, now) = clocked();
+    opts.settings.theme[Element::Separator] = Style::default();
+    let t0 = now.get();
+    let mut a = app(80, 16, "abc", opts);
+    a.run_command("about");
+    for f in 0..39 {
+        now.set(t0 + f * Duration::from_millis(40));
+        a.handle(Event::Tick);
+        a.draw();
+        for (y, x) in (10..15).flat_map(|y| (0..80).map(move |x| (y, x))) {
+            assert_eq!(style(&a, x, y), Style::default(), "frame {f}, ({x}, {y})");
+        }
+    }
+    assert_eq!(style(&a, 26, 1), Style::default());
+    now.set(t0 + 2 * Duration::from_millis(40));
+    a.handle(Event::Tick);
+    a.draw();
+    assert_eq!(style(&a, 26, 1), Style::default().bold());
+}
+
 /// A control character's style is drawn over the text's: its colors
 /// where it sets them, and both attributes.
 #[test]

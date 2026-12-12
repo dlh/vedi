@@ -51,12 +51,13 @@ pub enum Action {
     Quit,
     Suspend,
     Help,
+    About,
     Reload,
     Edit,
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 47] = [
+const NAMES: [(Action, &str); 48] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -102,6 +103,7 @@ const NAMES: [(Action, &str); 47] = [
     (Action::Quit, "quit"),
     (Action::Suspend, "suspend"),
     (Action::Help, "help"),
+    (Action::About, "about"),
     (Action::Reload, "reload"),
     (Action::Edit, "edit"),
 ];

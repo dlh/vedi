@@ -1,5 +1,5 @@
 //! The text views, one shown over the rest: the text, the filter's
-//! list over it, help over either.
+//! list over it, help or about over either.
 
 use std::mem;
 
@@ -12,6 +12,16 @@ pub(super) enum Role {
     Text,
     List,
     Help,
+    About,
+}
+
+impl Role {
+    /// Whether it is a page of vedi's own over the text, help or about,
+    /// which any key but a motion or a search returns from.
+    #[inline]
+    pub(super) fn is_page(self) -> bool {
+        matches!(self, Role::Help | Role::About)
+    }
 }
 
 pub(super) struct Views {
@@ -19,7 +29,7 @@ pub(super) struct Views {
     pub(super) shown: TextView,
     role: Role,
     /// The views the shown one is over, lowest first: the text, then
-    /// the list when help is over it.
+    /// the list when a page is over it.
     under: Vec<(Role, TextView)>,
 }
 

@@ -4,6 +4,7 @@ pub mod event;
 pub mod onepage;
 pub mod options;
 
+mod about;
 pub(crate) mod command;
 mod complete;
 mod copy;
@@ -129,6 +130,7 @@ pub struct App<T: Terminal> {
     query: Prompt,
     mouse: mouse::State,
     bar: scrollbar::Bar,
+    shine: about::Shine,
     /// Opens the file :write saves to.
     write: Writer,
     /// Lists a directory, for completing its name.
@@ -185,6 +187,7 @@ impl<T: Terminal> App<T> {
             query: Prompt::default(),
             mouse: mouse::State::default(),
             bar: scrollbar::Bar::default(),
+            shine: about::Shine::default(),
             write: opts.write,
             list: opts.list,
             home: opts.home,
@@ -264,18 +267,23 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// When the loop must wake without an event: the sooner of the
-    /// redraw hold's end and the auto-scroll tick.
+    /// When the loop must wake without an event: the soonest of the
+    /// redraw hold's end, the auto-scroll tick and the about page's
+    /// next frame.
     pub fn deadline(&self) -> Option<Instant> {
         let hold = if self.pending && self.reading_buf().finished().is_none() {
             self.last_draw.map(|t| t + REDRAW_EVERY)
         } else {
             None
         };
-        match (hold, self.mouse.deadline()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        }
+        let shine = self
+            .shine
+            .next()
+            .filter(|_| self.views.role() == Role::About);
+        [hold, self.mouse.deadline(), shine]
+            .into_iter()
+            .flatten()
+            .min()
     }
 
     /// The buffer a reader is filling: a reload's, else the text's. The
@@ -333,6 +341,10 @@ impl<T: Terminal> App<T> {
     /// Lays the view shown out for the screen as it is: the rows left
     /// by the status line and the settings.
     fn sync_view(&mut self) {
+        // Before the view takes the new width: laid out for it with the
+        // old text, it would scroll sideways to a cursor the new text
+        // moves.
+        self.relayout_about();
         let g = self.geometry();
         self.views.shown.resize(g);
     }
@@ -374,12 +386,12 @@ impl<T: Terminal> App<T> {
 
     /// The line numbers' cells on a screen `width` wide: the digits of
     /// the text's line count, which no input's lines exceed, and a
-    /// blank. None over help, or where they would leave the text no
+    /// blank. None over a page, or where they would leave the text no
     /// column.
     fn gutter(&self, width: usize) -> usize {
         let lines = self.views.text().buf().len();
         let gutter = lines.max(1).ilog10() as usize + 2;
-        if !self.settings.line_numbers || self.views.role() == Role::Help || gutter >= width {
+        if !self.settings.line_numbers || self.views.role().is_page() || gutter >= width {
             return 0;
         }
         gutter
@@ -444,9 +456,9 @@ impl<T: Terminal> App<T> {
         });
         let lookup = |keys: &Keymap| keys.lookup(k).or_else(|| keys.lookup(typed?));
         match self.focus {
-            Focus::Viewing if self.views.role() == Role::Help => {
+            Focus::Viewing if self.views.role().is_page() => {
                 let cmd = lookup(&self.keys);
-                self.help_key(cmd)
+                self.page_key(cmd)
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
             Focus::Viewing if self.marking.is_some() => self.mark_key(k),
@@ -532,6 +544,7 @@ impl<T: Terminal> App<T> {
                 }
             }
             Action::Help => self.show_help(),
+            Action::About => self.show_about(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
             Action::Quit => return Flow::Quit,

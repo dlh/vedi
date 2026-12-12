@@ -33,6 +33,7 @@ impl<T: Terminal> App<T> {
             let end;
             (cur, end) = self.draw_text(&mut g);
             self.draw_hints(&mut g);
+            self.draw_shine(&mut g);
             self.draw_scrollbar(&mut g, end);
         }
         // A prompt has the cursor.
@@ -175,9 +176,8 @@ impl<T: Terminal> App<T> {
         // row: the cursor can rest on it, and it shows as one reverse
         // cell when selected.
         let end = seg.end + usize::from(segi + 1 == ln.rows());
-        // Help's keys are colored whatever the text's view style.
-        let colored =
-            self.settings.view_style == ViewStyle::Color || self.views.role() == Role::Help;
+        // A page's colors show whatever the text's view style.
+        let colored = self.settings.view_style == ViewStyle::Color || self.views.role().is_page();
         let theme = &self.settings.theme;
         let mut ri = 0;
         let mut i = seg.start;

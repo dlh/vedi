@@ -17,34 +17,41 @@ use crate::view::style::{Element, Style, Theme};
 /// How wide the help is laid out, whatever the screen: less's help is
 /// likewise fixed. A narrower screen cuts it at the edge and scrolls
 /// sideways.
-const HELP_COLS: usize = 80;
+pub(super) const HELP_COLS: usize = 80;
 
 impl<T: Terminal> App<T> {
     /// Puts the bindings in the text's place, as a view-led text view
     /// of their own, so drawing, scrolling and searching are the text's.
     /// The search starts over: help's is its own.
     pub(super) fn show_help(&mut self) {
+        let text = help_text(&self.keys.help(), &self.settings.theme);
+        self.show_page(Role::Help, &text);
+    }
+
+    /// Shows `text` as a page of `role`, view-led, over the text.
+    pub(super) fn show_page(&mut self, role: Role, text: &str) {
         self.end_drag();
-        let help = TextView::view_led(help_buffer(&self.keys.help(), &self.settings.theme));
-        self.views.raise(Role::Help, help);
+        self.views
+            .raise(role, TextView::view_led(page_buffer(text)));
         self.sync_view();
     }
 
     /// Puts the text back as it was. Its view is laid out for the
     /// screen as it is now at the next draw: a cursor that was on screen
     /// stays on screen, one scrolled off stays off.
-    pub(super) fn hide_help(&mut self) {
-        if self.views.role() == Role::Help {
-            self.views.lower(Role::Help);
+    pub(super) fn hide_page(&mut self) {
+        let role = self.views.role();
+        if role.is_page() {
+            self.views.lower(role);
         }
     }
 
-    /// Scrolls the bindings by a motion and searches them by the search
-    /// keys, as the text's keys do on a view-led view; any other key
+    /// Scrolls a page by a motion and searches it by the search keys,
+    /// as the text's keys do on a view-led view; any other key
     /// returns. The search is the text's: its pattern, direction and
     /// highlight carry over, as less's do. Clearing a highlight stays,
     /// so a search can be dropped without leaving.
-    pub(super) fn help_key(&mut self, cmd: Option<Command>) -> Flow {
+    pub(super) fn page_key(&mut self, cmd: Option<Command>) -> Flow {
         let highlit = self.views.shown.highlight();
         let stays = |c: &Command| {
             matches!(
@@ -61,16 +68,15 @@ impl<T: Terminal> App<T> {
         match cmd {
             Some(c) if stays(&c) => self.view_key(c),
             _ => {
-                self.hide_help();
+                self.hide_page();
                 Flow::Continue
             }
         }
     }
 }
 
-/// The bindings laid out as text in `theme`, read in full.
-fn help_buffer(secs: &[Section], theme: &Theme) -> Buffer {
-    let text = help_text(secs, theme);
+/// `text` as a buffer, read in full.
+pub(super) fn page_buffer(text: &str) -> Buffer {
     let mut ix = Indexer::new();
     let mut buf = Buffer::new(Storage::Memory(Vec::new()), false);
     buf.apply(Progress::Data {
@@ -150,7 +156,7 @@ fn help_text(secs: &[Section], theme: &Theme) -> String {
 }
 
 /// `text` in `st`, as SGR, then a reset.
-fn styled(st: Style, text: &str) -> String {
+pub(super) fn styled(st: Style, text: &str) -> String {
     let mut out = Vec::new();
     sgr(&mut out, st);
     out.extend_from_slice(text.as_bytes());
