@@ -344,22 +344,29 @@ impl Keymap {
     /// end of the first section, one row per list. The keys for every
     /// view are in the table's sections, the prompts' at the start of
     /// Prompts, naming those they work at; each view's own follow
-    /// Searching in a section of their own.
+    /// Searching in a section of their own, which says so when none
+    /// of the keys for every view work there rather than list them.
     pub fn help(&self) -> Vec<Section> {
         let cmd = self
             .bindings()
             .iter()
             .any(|b| b.key.mods.contains(Mods::CMD));
-        let scoped = |scope: Scope| self.bindings().iter().filter(move |b| b.scope == scope);
+        let scoped = |scope: Scope| self.listed().filter(move |b| b.scope == scope);
         let mut prompt = scoped_rows(scoped(Scope::Prompt(None)));
-        prompt.extend(prompt_rows(self.bindings()));
+        prompt.extend(prompt_rows(self.listed()));
         let mut secs =
             Keymap::new(scoped(Scope::View(None)).cloned().collect()).sections(cmd, prompt);
         let views = View::ALL.into_iter().filter_map(|view| {
-            let rows = scoped_rows(scoped(Scope::View(Some(view))));
-            (!rows.is_empty()).then(|| Section {
+            let scope = Scope::View(Some(view));
+            let hides_all = self.hides_all(scope);
+            let rows = scoped_rows(scoped(scope).filter(|b| !hides_all || b.cmd.is_some()));
+            let note = match hides_all {
+                true => "Only these work there; none of the keys above do.",
+                false => "These work only there, in place of the keys above.",
+            };
+            (hides_all || !rows.is_empty()).then(|| Section {
                 name: format!("In {}", view.name()),
-                note: "These work only there, in place of the keys above.".to_string(),
+                note: note.to_string(),
                 rows,
             })
         });
@@ -473,7 +480,7 @@ fn scoped_rows<'a>(bs: impl Iterator<Item = &'a Binding>) -> Vec<Row> {
 
 /// A row for each doc of what the bindings at some prompts run, and
 /// the prompts: a key bound alike at several is listed once.
-fn prompt_rows(bs: &[Binding]) -> Vec<Row> {
+fn prompt_rows<'a>(bs: impl Iterator<Item = &'a Binding>) -> Vec<Row> {
     let mut keys: Vec<(&Binding, Vec<Prompt>)> = Vec::new();
     for b in bs {
         let Scope::Prompt(Some(p)) = b.scope else {

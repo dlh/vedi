@@ -108,6 +108,15 @@ impl Scope {
         }
     }
 
+    /// How many views or prompts it takes in.
+    fn count(self) -> usize {
+        match self {
+            Scope::View(None) => View::ALL.len(),
+            Scope::Prompt(None) => Prompt::ALL.len(),
+            _ => 1,
+        }
+    }
+
     /// The prompts it takes in.
     fn prompts(self) -> &'static [Prompt] {
         match self {
@@ -287,44 +296,81 @@ impl Keymap {
     }
 
     /// A copy of the map with nothing bound at `s`, not even for every
-    /// view or prompt: a binding for every one becomes the others' own,
-    /// where they have none.
+    /// view or prompt: `s` hides each key bound for every one, as a
+    /// `None` of its own.
     pub fn clear(&self, s: Scope) -> Keymap {
         let every = s.every();
-        let others: Vec<Scope> = match every {
-            _ if s == every => Vec::new(),
-            Scope::View(_) => View::ALL.map(|v| Scope::View(Some(v))).to_vec(),
-            Scope::Prompt(_) => Prompt::ALL.map(|p| Scope::Prompt(Some(p))).to_vec(),
-        };
-        let mut m = Vec::new();
-        for b in &self.0 {
-            if b.scope == every {
-                for &o in others.iter().filter(|&&o| o != s) {
-                    if !self.0.iter().any(|x| x.key == b.key && x.scope == o) {
-                        m.push(Binding {
-                            scope: o,
-                            ..b.clone()
-                        });
-                    }
-                }
-            } else if b.scope.every() != every
-                // A `None` in another only hid the binding for every one.
-                || s != every && b.scope != s && b.cmd.is_some()
-            {
-                m.push(b.clone());
-            }
+        if s == every {
+            return Keymap(
+                self.0
+                    .iter()
+                    .filter(|b| b.scope.every() != every)
+                    .cloned()
+                    .collect(),
+            );
         }
+        let mut m: Vec<Binding> = self.0.iter().filter(|b| b.scope != s).cloned().collect();
+        let hides: Vec<Binding> = m
+            .iter()
+            .filter(|b| b.scope == every)
+            .map(|b| Binding {
+                scope: s,
+                cmd: None,
+                ..b.clone()
+            })
+            .collect();
+        m.extend(hides);
+        // Once each view or prompt binds or hides a key, the binding for
+        // every one is reached nowhere: clearing them one by one leaves
+        // what clearing every one does.
+        let own = |key, b: &Binding| b.key == key && b.scope != every && b.scope.every() == every;
+        let dead: Vec<Key> = m
+            .iter()
+            .filter(|b| {
+                b.scope == every && m.iter().filter(|x| own(b.key, x)).count() == every.count()
+            })
+            .map(|b| b.key)
+            .collect();
+        m.retain(|b| {
+            b.scope.every() != every
+                || !dead.contains(&b.key)
+                || b.scope != every && b.cmd.is_some()
+        });
         Keymap(m)
+    }
+
+    /// The bindings help lists, in map order: a view's or a prompt's
+    /// only where it changes what the key does there.
+    pub fn listed(&self) -> impl Iterator<Item = &Binding> {
+        self.0.iter().filter(|b| {
+            let every = b.scope.every();
+            b.scope == every || self.get(b.key, every).map(|x| &x.cmd) != Some(&b.cmd)
+        })
+    }
+
+    /// Whether `s` hides every key bound for every view or prompt, and
+    /// there is one.
+    pub fn hides_all(&self, s: Scope) -> bool {
+        let every = s.every();
+        let mut keys = self.0.iter().filter(|b| b.scope == every).peekable();
+        s != every
+            && keys.peek().is_some()
+            && keys.all(|b| self.get(b.key, s).is_some_and(|x| x.cmd.is_none()))
+    }
+
+    fn get(&self, key: Key, s: Scope) -> Option<&Binding> {
+        self.0.iter().find(|b| b.key == key && b.scope == s)
     }
 
     /// What `key` does `at` a view or prompt, normalized as a parsed
     /// name is.
     pub fn lookup(&self, key: Key, at: Scope) -> Option<Command> {
         let key = key.normalized();
-        [at, at.every()].into_iter().find_map(|s| {
-            let b = self.0.iter().find(|b| b.key == key && b.scope == s)?;
-            Some(b.cmd.clone())
-        })?
+        [at, at.every()]
+            .into_iter()
+            .find_map(|s| self.get(key, s))?
+            .cmd
+            .clone()
     }
 
     /// The first key bound to `cmd` `at` a view or prompt.
@@ -462,10 +508,19 @@ mod tests {
         assert_eq!(
             got.bindings(),
             [
-                scoped("x", HELP, Some(Action::Quit)),
+                bind("x", Some(Action::Quit)),
+                scoped("x", FILTER, None),
                 scoped("z", FILTER, Some(Action::Down)),
                 scoped("a", Scope::Prompt(None), Some(Action::Left)),
+                scoped("x", TEXT, None),
             ]
+        );
+        assert_eq!(got.lookup(key("x"), HELP), m.lookup(key("x"), HELP));
+        assert!(got.hides_all(TEXT) && !got.hides_all(HELP));
+        let same = got.apply(&[scoped("x", TEXT, Some(Action::Quit))]);
+        assert!(
+            same.listed().all(|b| b.scope != TEXT),
+            "x does there what it does in every view"
         );
         let got = got.clear(FILTER).clear(HELP);
         assert_eq!(got, m.clear(Scope::View(None)));

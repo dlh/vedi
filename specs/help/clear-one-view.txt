@@ -1,0 +1,71 @@
+After clear_all_shortcuts --text, help lists the keys for every view
+where it did, as they still work in the others; the text's section
+says none of them work there, without listing each as not bound.
+
+-- config --
+clear_all_shortcuts
+map h help
+map q quit
+map j down
+map / search
+map --filter j up
+map --filter-prompt Ctrl+n down
+clear_all_shortcuts --text
+map --text F1 help
+map --text x down
+-- size --
+80x49
+-- input --
+abc
+-- keys --
+F1
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  h                      Show the key bindings.
+  q                      Quit.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                     Moving
+
+  j                      Move the cursor.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                     Mouse
+
+  Click, drag            Move the cursor, select; with Shift, extend; held at an
+                         edge, scroll.
+  Double-, triple-click  Select the word, the line.
+  Wheel                  Scroll; with Shift, sideways.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                   Searching
+
+  /                      Search as typed; ignores case if lowercase; empty
+                         repeats.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                  In the text
+
+               Only these work there; none of the keys above do.
+
+  F1                     Show the key bindings.
+  x                      Move the cursor.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                 In the filter
+
+               These work only there, in place of the keys above.
+
+  j                      Move the cursor.
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+                                    Prompts
+
+  ⌃N                     At &: move the pointer a line.
+  Tab                    Complete; again, the next match.
+  Esc  ⌃G  ⌃C            Cancel.
+
+help  motion scrolls, / searches, any other key returns
