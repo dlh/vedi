@@ -1,0 +1,29 @@
+keep_view_on_quit prints the lines in view once vedi quits and the
+terminal is back on its own screen, so they stay above the prompt. The
+status line is left out.
+
+-- size --
+20x4
+-- args --
+--keep-view-on-quit
+-- input --
+one
+two
+three
+four
+five
+six
+-- keys --
+PgDn
+-- screen --
+four
+five
+six
+<stdin>  line 4/6  w
+-- keys --
+q
+-- quit --
+-- kept --
+four
+five
+six

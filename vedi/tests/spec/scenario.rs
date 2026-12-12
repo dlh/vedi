@@ -396,6 +396,18 @@ impl Scenario<'_, '_> {
                     return Err(fail(format!("edited {got:?}, want {want:?}")));
                 }
             }
+            "kept" => {
+                if !self.quit {
+                    return Err(fail("the app has not quit".into()));
+                }
+                let Some(app) = self.app.as_mut() else {
+                    return Err(fail("the pager never opened".into()));
+                };
+                let got = app.kept_view().map(|t| uncolored(&t)).unwrap_or_default();
+                if got != sec.body {
+                    return Err(fail(format!("kept {got:?}, want {:?}", sec.body)));
+                }
+            }
             "quit" => {
                 self.start()?;
                 if !self.quit {
@@ -837,6 +849,26 @@ fn no_scrollbar() -> Config {
     let mut c = Config::default();
     c.settings.scrollbar = false;
     c
+}
+
+/// `text` without its SGR and OSC 8 escapes: specs leave colors to the
+/// Rust tests.
+fn uncolored(text: &[u8]) -> String {
+    let text = String::from_utf8_lossy(text);
+    let mut out = String::new();
+    let mut rest = &*text;
+    while let Some(i) = rest.find('\x1b') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let end = if rest.starts_with("\x1b]") {
+            rest.find("\x1b\\").map(|j| j + 2)
+        } else {
+            rest.find('m').map(|j| j + 1)
+        };
+        rest = &rest[end.unwrap_or(rest.len())..];
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]

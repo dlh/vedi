@@ -1,0 +1,95 @@
+//! What keep_view_on_quit prints to stdout once vedi quits.
+
+use std::ops::Range;
+
+use crate::app::App;
+use crate::app::text_view::{Selection, Shown};
+use crate::text::ansi::{Printer, ViewStyle};
+use crate::text::buffer::{Buffer, Pos};
+use crate::view::screen::Terminal;
+
+impl<T: Terminal> App<T> {
+    /// What to print to stdout once the terminal is put back: with
+    /// keep_view_on_quit the view.
+    pub fn kept_view(&mut self) -> Option<Vec<u8>> {
+        self.settings.keep_view_on_quit.then(|| self.view_text())
+    }
+
+    /// The text rows in view, printable: from the first row's start to
+    /// the last row's end, wrapped rows joined, no status line, numbers
+    /// or markers.
+    fn view_text(&mut self) -> Vec<u8> {
+        let style = self.settings.view_style;
+        let v = &mut self.views.shown;
+        // Each stretch of rows that follow on in the text, pinned lines
+        // apart from the rest, and whether its last row ends its line.
+        let mut stretches: Vec<(Selection, bool)> = Vec::new();
+        let mut rows = v.shown_rows();
+        while let Some(row) = rows.next(v) {
+            let Shown::Text(r) = row else { continue };
+            let seg = r.segment();
+            let start = Pos {
+                line: r.line,
+                col: seg.start,
+            };
+            let end = Pos {
+                line: r.line,
+                col: seg.end,
+            };
+            let ends_line = r.seg + 1 == r.ln.segments().len();
+            match stretches.last_mut() {
+                Some((s, ended))
+                    if start == s.end
+                        || (*ended && start.line == s.end.line + 1 && start.col == 0) =>
+                {
+                    (s.end, *ended) = (end, ends_line);
+                }
+                _ => stretches.push((
+                    Selection {
+                        start,
+                        end,
+                        newline: false,
+                    },
+                    ends_line,
+                )),
+            }
+        }
+        stretches
+            .into_iter()
+            .flat_map(|(s, _)| printed(v.buf(), s, s.start.line..s.end.line + 1, style))
+            .collect()
+    }
+}
+
+/// Lines `lines` of `sel`, each as `style` shows it and `Printer` lets
+/// it reach a terminal, then a newline. Filtered a line at a time: a
+/// `\r` the text ends on would otherwise read as part of the newline
+/// after it, not as the ^M the pager draws.
+fn printed(buf: &Buffer, sel: Selection, lines: Range<usize>, style: ViewStyle) -> Vec<u8> {
+    let mut p = Printer::new(style);
+    let (mut out, mut raw, mut line_out) = (Vec::new(), Vec::new(), Vec::new());
+    for li in lines {
+        let n = buf.line(li).text.len();
+        let one = Selection {
+            start: if li == sel.start.line {
+                sel.start
+            } else {
+                Pos { line: li, col: 0 }
+            },
+            end: if li == sel.end.line {
+                sel.end
+            } else {
+                Pos { line: li, col: n }
+            },
+            newline: false,
+        };
+        raw.clear();
+        one.shown(buf, style, &mut raw);
+        p.line(&raw, &mut line_out);
+        out.extend_from_slice(&line_out);
+        out.push(b'\n');
+    }
+    p.end(&mut line_out);
+    out.extend_from_slice(&line_out);
+    out
+}

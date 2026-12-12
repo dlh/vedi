@@ -67,6 +67,7 @@ _vedi() {
         COMPREPLY=($(compgen -W '
             -S --wrap --no-wrap --wrap-style --wrap-width
             -F --quit-if-one-page --no-quit-if-one-page --one-page-rows-below
+            --keep-view-on-quit --no-keep-view-on-quit
             --auto-reload --no-auto-reload
             --search --filter --search-negate
             --scrolled-by --cursor-row --cursor-col

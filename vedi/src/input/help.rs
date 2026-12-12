@@ -89,6 +89,10 @@ const SECTIONS: &[HelpSection] = {
             rows: &[
                 bound(&[Act(Help)], "Show the key bindings"),
                 bound(&[Act(Quit)], "Quit"),
+                bound(
+                    &[Cyc("keep_view_on_quit")],
+                    "Toggle keeping the view on screen after quitting",
+                ),
                 bound(&[Cyc("wrap")], "Toggle wrap / nowrap"),
                 bound(
                     &[CycIn("wrap_width", &["0", "80"])],

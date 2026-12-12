@@ -437,6 +437,27 @@ impl Printer {
     }
 }
 
+/// `text` as `Printer` lets it reach a terminal, line endings kept: its
+/// chars, colors and links, and no other escape or control.
+pub fn printable(text: &[u8], view: ViewStyle) -> Vec<u8> {
+    let mut p = Printer::new(view);
+    let (mut out, mut line_out) = (Vec::with_capacity(text.len()), Vec::new());
+    for line in text.split_inclusive(|&b| b == b'\n') {
+        // A \r is an ending only before \n; alone at the text's end it
+        // is filtered like any other.
+        let body = match line.strip_suffix(b"\n") {
+            Some(b) => b.strip_suffix(b"\r").unwrap_or(b),
+            None => line,
+        };
+        p.line(body, &mut line_out);
+        out.extend_from_slice(&line_out);
+        out.extend_from_slice(&line[body.len()..]);
+    }
+    p.end(&mut line_out);
+    out.extend_from_slice(&line_out);
+    out
+}
+
 /// Whether a CSI ending in m is SGR: digits and their separators only. One
 /// with a private marker, ESC [ > 4 m, sets a terminal mode instead; one
 /// with other junk a terminal ignores whole.

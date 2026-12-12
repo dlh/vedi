@@ -8,6 +8,8 @@ _arguments -S \
     '(-F --quit-if-one-page --no-quit-if-one-page)'{-F,--quit-if-one-page}'[print the text and quit if it fits the screen]' \
     '(-F --quit-if-one-page --no-quit-if-one-page)--no-quit-if-one-page[page text that fits the screen]' \
     '--one-page-rows-below=[rows -F leaves below the text, for the prompt]:rows:' \
+    '(--keep-view-on-quit --no-keep-view-on-quit)--keep-view-on-quit[leave the lines in view on the screen after quitting]' \
+    '(--keep-view-on-quit --no-keep-view-on-quit)--no-keep-view-on-quit[clear the screen on quitting]' \
     '(--auto-reload --no-auto-reload)--auto-reload[read a file again when it changes on disk]' \
     '(--auto-reload --no-auto-reload)--no-auto-reload[do not read a changed file again]' \
     '(--search --filter)--search=[start on the first match of a pattern]:pattern:' \

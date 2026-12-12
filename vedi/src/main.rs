@@ -21,7 +21,7 @@ use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, edit, opencmd, tty};
-use vedi::text::ansi::{Printer, ViewStyle};
+use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
 use vedi::text::reader::{self, Gen};
 use vedi::text::source::{Concat, Source};
@@ -240,15 +240,21 @@ fn run() -> Result<(), Fail> {
         app.warn(msg);
     }
     events.spawn(tx.clone());
-    // Declared after the app, so dropped before the terminal is put back.
-    let _watch = on_disk.then(|| {
+    let watch = on_disk.then(|| {
         let tx = tx.clone();
         stamped.watch(move || {
             let _ = tx.send(Event::Changed);
         })
     });
     drop(tx);
-    app.run(rx);
+    let kept = app.run(rx);
+    // The watch ends before the terminal is put back.
+    drop(watch);
+    drop(app);
+    if let Some(text) = kept {
+        let mut out = io::stdout().lock();
+        let _ = out.write_all(&text).and_then(|()| out.flush());
+    }
     Ok(())
 }
 
@@ -453,22 +459,7 @@ fn wait_one_page(
 fn print_text(w: &mut dyn Write, buf: &Buffer, view: ViewStyle) -> io::Result<()> {
     let mut text = Vec::new();
     buf.write_to(&mut text)?;
-    let mut p = Printer::new(view);
-    let (mut out, mut line_out) = (Vec::with_capacity(text.len()), Vec::new());
-    for line in text.split_inclusive(|&b| b == b'\n') {
-        // A \r is an ending only before \n; alone at the text's end it
-        // is filtered like any other.
-        let body = match line.strip_suffix(b"\n") {
-            Some(b) => b.strip_suffix(b"\r").unwrap_or(b),
-            None => line,
-        };
-        p.line(body, &mut line_out);
-        out.extend_from_slice(&line_out);
-        out.extend_from_slice(&line[body.len()..]);
-    }
-    p.end(&mut line_out);
-    out.extend_from_slice(&line_out);
-    w.write_all(&out)?;
+    w.write_all(&printable(&text, view))?;
     w.flush()
 }
 

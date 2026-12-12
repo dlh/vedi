@@ -109,6 +109,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
 | `one_page_rows_below` | A number | `1` | Rows `-F` leaves below the text, for the shell's prompt. | `--one-page-rows-below` |
+| [`keep_view_on_quit`](pager.md#keeping-the-view) | `no`, `yes` | `no` | Leave the lines in view on the screen after quitting. | `--[no-]keep-view-on-quit` |
 | [`copy_on_select`](#copy_on_select) | `no`, `yes` | `yes` | Copy what the mouse selects when the button comes up. | `--[no-]copy-on-select` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
 | [`open_cmd`](#open_cmd) | A command |  | Read each file through a command. | `--[no-]open-cmd` |

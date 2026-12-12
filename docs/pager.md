@@ -2,6 +2,7 @@
 
 - [PAGER](#pager)
 - [-F](#-f)
+- [Keeping the view](#keeping-the-view)
 - [VEDI](#vedi)
 - [Shell completion](#shell-completion)
 - [git](#git)
@@ -38,6 +39,18 @@ the first lines may scroll off, so say how many rows it takes:
 
 Without a terminal, `-F` measures against `COLUMNS` and `LINES`, else 80×25, and
 prints what fits.
+
+## Keeping the view
+
+vedi draws on the terminal's alternate screen, which it leaves on quitting, so
+what it showed is gone. With `keep_view_on_quit`, quitting prints the lines in
+view, which then stay above the prompt:
+
+    export VEDI="-F --keep-view-on-quit"
+
+They are printed to standard output, as `-F` prints text. Pinned lines are
+printed above the rest; the status line, line numbers and markers are left out.
+`:keep_view_on_quit yes` turns it on for the rest of a run.
 
 ## VEDI
 

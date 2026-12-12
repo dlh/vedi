@@ -1,0 +1,21 @@
+keep_view_on_quit prints pinned lines above the text under them,
+without the rule between.
+
+-- size --
+30x5
+-- args --
+--keep-view-on-quit --header 1
+-- input --
+NAME AGE
+ann 31
+bob 42
+cy 25
+dee 19
+eve 50
+-- keys --
+PgDn q
+-- quit --
+-- kept --
+NAME AGE
+dee 19
+eve 50

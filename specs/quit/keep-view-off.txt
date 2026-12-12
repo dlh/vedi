@@ -1,0 +1,12 @@
+keep_view_on_quit is off unless set: quitting leaves nothing on the
+terminal's own screen.
+
+-- size --
+20x4
+-- input --
+one
+two
+-- keys --
+q
+-- quit --
+-- kept --

@@ -1735,3 +1735,29 @@ fn copy_and_quit_stays_on_failure() {
     assert_eq!(a.handle(Event::Copied), Flow::Continue);
     assert_eq!(a.status, error("copy failed: late"));
 }
+
+// keep_view_on_quit prints a line in the color it carries in from one
+// scrolled off; under raw, the escapes as text.
+#[test]
+fn kept_view_colors() {
+    let kept = |view_style| {
+        let mut opts = options();
+        opts.settings.keep_view_on_quit = true;
+        opts.settings.view_style = view_style;
+        opts
+    };
+    let mut a = app(
+        20,
+        2,
+        "\x1b[31mred\nstill red\x1b[0m\nplain\n",
+        kept(ViewStyle::Color),
+    );
+    press(&mut a, "Down");
+    assert_eq!(row(&a, 0), "still red");
+    assert_eq!(
+        a.kept_view().as_deref(),
+        Some(&b"\x1b[0;31mstill red\x1b[0m\n"[..])
+    );
+    let mut a = app(20, 2, "\x1b[31mred\n", kept(ViewStyle::Raw));
+    assert_eq!(a.kept_view().as_deref(), Some(&b"^[[31mred\n"[..]));
+}

@@ -1,0 +1,17 @@
+keep_view_on_quit prints a carriage return the last row ends on as ^M,
+as the pager draws it, not as part of the line's ending.
+
+-- size --
+10x2
+-- args --
+--keep-view-on-quit --no-scrollbar
+-- input --
+12345678abc
+-- screen --
+12345678[^M]
+<stdin>  l
+-- keys --
+q
+-- quit --
+-- kept --
+12345678^M

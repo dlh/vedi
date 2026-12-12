@@ -13,6 +13,7 @@ mod filter;
 mod help;
 mod hint;
 mod input;
+mod keep;
 mod marks;
 mod mouse;
 mod prompt;
@@ -242,10 +243,11 @@ impl<T: Terminal> App<T> {
         self.views.shown.cursor()
     }
 
-    /// Draws and handles events until an action quits or `rx` closes.
-    /// The reader's data is drawn at most every `REDRAW_EVERY` until
-    /// EOF, so a fast reader does not starve the keys.
-    pub fn run(&mut self, rx: Receiver<Event>) {
+    /// Draws and handles events until an action quits or `rx` closes,
+    /// and returns `kept_view` on a quit. The reader's data is drawn at
+    /// most every `REDRAW_EVERY` until EOF, so a fast reader does not
+    /// starve the keys.
+    pub fn run(&mut self, rx: Receiver<Event>) -> Option<Vec<u8>> {
         self.draw();
         loop {
             let mut ev = match self.deadline() {
@@ -254,12 +256,12 @@ impl<T: Terminal> App<T> {
                     match rx.recv_timeout(d.saturating_duration_since(now)) {
                         Ok(ev) => ev,
                         Err(RecvTimeoutError::Timeout) => Event::Tick,
-                        Err(RecvTimeoutError::Disconnected) => return,
+                        Err(RecvTimeoutError::Disconnected) => return None,
                     }
                 }
                 None => match rx.recv() {
                     Ok(ev) => ev,
-                    Err(_) => return,
+                    Err(_) => return None,
                 },
             };
             // Queued progress is taken up once: a source that writes a
@@ -284,7 +286,7 @@ impl<T: Terminal> App<T> {
             match ev {
                 Some(ev) => {
                     if self.handle(ev) == Flow::Quit {
-                        return;
+                        return self.kept_view();
                     }
                     self.draw();
                 }

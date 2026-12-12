@@ -41,7 +41,7 @@ takes these settings:
 - `edge_markers`, `end_markers`, `file_separators`
 - `line_numbers`, `line_numbers_side`
 - `scroll_past_end`, `scrollbar`, `status_line`, `view_style`, `hint_order`
-- `auto_reload`, `copy_on_select`, `default_colors`
+- `auto_reload`, `copy_on_select`, `default_colors`, `keep_view_on_quit`
 - `open_cmd`
 
 `:cycle <setting> <value>...` steps through the values given instead:

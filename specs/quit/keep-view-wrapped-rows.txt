@@ -1,0 +1,23 @@
+keep_view_on_quit prints from the first row in view to the last, so a
+wrapped line cut off at the top or bottom is printed in part.
+
+-- size --
+10x4
+-- args --
+--keep-view-on-quit --no-scrollbar --scrolled-by 1
+-- input --
+0123456789abcdefghij01234
+two
+33333333334444444444
+-- screen --
+01234
+two
+3333333333
+<stdin>  l
+-- keys --
+q
+-- quit --
+-- kept --
+01234
+two
+3333333333

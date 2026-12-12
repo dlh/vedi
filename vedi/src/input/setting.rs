@@ -42,6 +42,8 @@ pub struct Settings {
     pub line_numbers_side: Side,
     /// Rows -F leaves below the text.
     pub one_page_rows_below: usize,
+    /// Quitting prints the lines in view to stdout.
+    pub keep_view_on_quit: bool,
     /// Lines pinned to the top once the text scrolls past them: this
     /// many, 0 for none, from line `pin_line`, counted from 0.
     pub pin_lines: usize,
@@ -78,6 +80,7 @@ impl Default for Settings {
             line_numbers: false,
             line_numbers_side: Side::Left,
             one_page_rows_below: 1,
+            keep_view_on_quit: false,
             pin_lines: 0,
             pin_line: 0,
             default_colors: DefaultColors::Mixed,
@@ -582,6 +585,20 @@ pub const VERBS: &[Verb] = &[
             },
             set: |s, a| {
                 (s.pin_line, s.pin_lines) = line_range(a)?;
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "keep_view_on_quit",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.keep_view_on_quit),
+            set: |s, a| {
+                s.keep_view_on_quit = a == "yes";
                 Ok(())
             },
         }),

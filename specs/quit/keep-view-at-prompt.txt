@@ -1,0 +1,13 @@
+`:keep_view_on_quit yes` turns keep_view_on_quit on for this run.
+
+-- size --
+20x4
+-- input --
+one
+two
+-- keys --
+: "keep_view_on_quit yes" Enter q
+-- quit --
+-- kept --
+one
+two
