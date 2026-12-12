@@ -11,6 +11,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
 | `:edit`, `:suspend`, `:follow`, `:copy` | What `v`, `Ctrl+z`, `F` and `y` do. |
 | `:prev_file`, `:next_file` | What `[` and `]` do. |
+| `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
 | `:about` | Show the version and license; any key returns. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |

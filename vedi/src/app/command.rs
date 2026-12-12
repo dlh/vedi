@@ -52,6 +52,7 @@ const BUILTINS: &[(&str, Args)] = &[
     ("suspend", Args::None),
     ("follow", Args::None),
     ("copy", Args::None),
+    ("print_and_quit", Args::None),
     ("prev_file", Args::None),
     ("next_file", Args::None),
     ("write", Args::Write),

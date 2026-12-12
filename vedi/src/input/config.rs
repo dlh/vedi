@@ -1455,6 +1455,7 @@ open_cmd cat %s
             bind("Ctrl+c", "none"),
             bind("Cmd+c", "none"),
             bind("y", "none"),
+            bind("Q", "none"),
         ]);
         assert!(
             m.help().iter().all(|s| s.name != "Copying"),

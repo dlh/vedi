@@ -572,6 +572,9 @@ map y copy
 
 # Copy the selection and quit; with none, down a line: copy_and_quit;
 # unbound by default
+
+# Quit and print the selection or view
+map Q print_and_quit
 ```
 
 ### Searching

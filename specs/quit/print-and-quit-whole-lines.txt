@@ -1,0 +1,14 @@
+print_and_quit with a selection of whole lines prints those lines and
+no blank line after them.
+
+-- size --
+20x4
+-- input --
+one
+two
+three
+-- keys --
+Down Shift+Down Q
+-- quit --
+-- kept --
+two

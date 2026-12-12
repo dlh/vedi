@@ -1,0 +1,16 @@
+print_and_quit with no selection prints the lines in view, as
+keep_view_on_quit does.
+
+-- size --
+20x3
+-- input --
+one
+two
+three
+four
+-- keys --
+: "print_and_quit" Enter
+-- quit --
+-- kept --
+one
+two

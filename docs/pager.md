@@ -52,6 +52,13 @@ They are printed to standard output, as `-F` prints text. Pinned lines are
 printed above the rest; the status line, line numbers and markers are left out.
 `:keep_view_on_quit yes` turns it on for the rest of a run.
 
+`Q` quits and prints the selection instead, or with none the view, whatever the
+setting.
+
+With the output piped or redirected, vedi picks text for the next command:
+
+    git log | vedi > hunk.txt
+
 ## VEDI
 
 vedi reads flags from the `VEDI` environment variable, so they apply whatever

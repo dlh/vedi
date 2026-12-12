@@ -61,6 +61,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Key | Action |
 |---|---|
 | Ctrl+c, Cmd+c, y | Copy the selection as plain text |
+| Q | Quit and print the selection or view |
 
 ## Searching
 

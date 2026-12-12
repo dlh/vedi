@@ -420,6 +420,9 @@ Suspend to the shell, which resumes vedi with
 .Ic fg .
 .It Ic q
 Quit.
+.It Ic Q
+Quit and print the selection, or with none the lines in view, to standard
+output, so they stay on the screen above the prompt.
 .It Ic h
 Show the key bindings;
 .Ic a
@@ -568,6 +571,11 @@ What
 and
 .Ic \&]
 do.
+.It Cm print_and_quit
+Quit and print the selection, or with none the lines in view, to standard
+output, as
+.Cm keep_view_on_quit
+does.
 .It Cm about
 Show the version and license; any key returns.
 .It Cm write Oo Fl \-color | Fl \-raw Oc Ar file

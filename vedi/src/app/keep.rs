@@ -1,18 +1,37 @@
-//! What keep_view_on_quit prints to stdout once vedi quits.
+//! What vedi prints to stdout once it quits:
+//! keep_view_on_quit's view, or print_and_quit's selection.
 
 use std::ops::Range;
 
-use crate::app::App;
 use crate::app::text_view::{Selection, Shown};
+use crate::app::{App, Flow};
 use crate::text::ansi::{Printer, ViewStyle};
 use crate::text::buffer::{Buffer, Pos};
 use crate::view::screen::Terminal;
 
 impl<T: Terminal> App<T> {
-    /// What to print to stdout once the terminal is put back: with
-    /// keep_view_on_quit the view.
+    /// What to print to stdout once the terminal is put back: what
+    /// print_and_quit took, else with keep_view_on_quit the view.
     pub fn kept_view(&mut self) -> Option<Vec<u8>> {
+        if let Some(text) = self.printing.take() {
+            return Some(text);
+        }
         self.settings.keep_view_on_quit.then(|| self.view_text())
+    }
+
+    /// Quits to print the selection, or with none the view.
+    pub(super) fn print_and_quit(&mut self) -> Flow {
+        let style = self.settings.view_style;
+        let v = &mut self.views.shown;
+        let text = match v.selection() {
+            Some(sel) => {
+                let lines = sel.start.line..sel.start.line + sel.lines();
+                printed(v.buf(), sel, lines, style)
+            }
+            None => self.view_text(),
+        };
+        self.printing = Some(text);
+        Flow::Quit
     }
 
     /// The text rows in view, printable: from the first row's start to

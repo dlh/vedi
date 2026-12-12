@@ -78,6 +78,7 @@ Alt+h
                                     Copying
 
   ⌃C  ⌘C  y                               Copy the selection as plain text.
+  Q                                       Quit and print the selection or view.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching
@@ -92,5 +93,4 @@ Alt+h
 
                                  In the filter
 
-               These work only there, in place of the keys above.
 help  motion scrolls, / searches, a about, other keys return

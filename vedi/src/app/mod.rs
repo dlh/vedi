@@ -149,6 +149,8 @@ pub struct App<T: Terminal> {
     /// Lists a directory, for completing its name.
     list: Lister,
     home: Option<PathBuf>,
+    /// What print_and_quit left to print once the terminal is put back.
+    printing: Option<Vec<u8>>,
 
     /// A line's chars, decoded into it rather than allocated per call.
     scratch: Vec<char>,
@@ -213,6 +215,7 @@ impl<T: Terminal> App<T> {
             write: opts.write,
             list: opts.list,
             home: opts.home,
+            printing: None,
             scratch: Vec::new(),
             last_draw: None,
             pending: false,
@@ -562,6 +565,7 @@ impl<T: Terminal> App<T> {
                 }
                 v.go(Motion::Down, false);
             }
+            Action::PrintAndQuit => return self.print_and_quit(),
             Action::Search | Action::SearchBack => self.open_search(c.action == Action::SearchBack),
             Action::SearchNext => {
                 let found = v.find_next();

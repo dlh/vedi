@@ -1,0 +1,17 @@
+Q, print_and_quit, quits and prints the selection,
+whatever keep_view_on_quit says. A selection ending inside a line
+prints that much of it, ended with a newline.
+
+-- size --
+20x4
+-- input --
+one
+two
+three
+four
+-- keys --
+Down Shift+Down Shift+Right Shift+Right Q
+-- quit --
+-- kept --
+two
+th

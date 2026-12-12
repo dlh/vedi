@@ -1,0 +1,12 @@
+print_and_quit prints a carriage return the selection ends on as ^M, as
+the pager draws it, not as part of the line's ending.
+
+-- size --
+20x4
+-- input --
+foobar
+-- keys --
+Shift+Right Shift+Right Shift+Right Shift+Right Q
+-- quit --
+-- kept --
+foo^M
