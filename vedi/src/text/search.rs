@@ -649,6 +649,11 @@ impl<'a> Walk<'a> {
     }
 }
 
+/// The first match in `lines`, not wrapping.
+pub fn first(buf: &Buffer, m: &Matcher, lines: Range<usize>) -> Option<Pos> {
+    Walk::new(buf, m).find(lines.start..lines.end.min(buf.len()), Dir::Forward)
+}
+
 /// Appends to `out` the lines of `lines` that hold a match, ascending.
 pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize>) {
     let lines = lines.start..lines.end.min(buf.len());
@@ -1245,15 +1250,20 @@ mod tests {
         }
     }
 
-    /// `lines` finds what decoding every line finds, over the same
-    /// text and patterns as `walk_matches_every_line_decoded`.
+    /// `lines` and `first` find what decoding every line finds, over
+    /// the same text and patterns as `walk_matches_every_line_decoded`,
+    /// and negated.
     #[test]
     fn lines_match_every_line_decoded() {
         let mut text = Vec::new();
         for input in odd_inputs() {
             let buf = buffer(&input, false);
-            for pat in ODD_PATS {
-                let m = plain(pat);
+            for (pat, negate) in ODD_PATS.into_iter().flat_map(|p| [(p, false), (p, true)]) {
+                let q = Query {
+                    pattern: pat.into(),
+                    negate,
+                };
+                let m = Matcher::new(&q, Mode::default());
                 let all: Vec<usize> = (0..buf.len())
                     .filter(|&li| {
                         buf.text(li, &mut text);
@@ -1264,7 +1274,16 @@ mod tests {
                     let mut got = Vec::new();
                     lines(&buf, &m, start..buf.len() + 5, &mut got);
                     let want: Vec<usize> = all.iter().copied().filter(|&l| l >= start).collect();
-                    assert_eq!(got, want, "lines({pat:?}, {start}..)");
+                    assert_eq!(got, want, "lines({pat:?}, {negate}, {start}..)");
+                    let want = want.first().map(|&li| {
+                        buf.text(li, &mut text);
+                        at(li, m.find(&text, 0).unwrap())
+                    });
+                    assert_eq!(
+                        first(&buf, &m, start..buf.len() + 5),
+                        want,
+                        "first({pat:?}, {negate}, {start}..)"
+                    );
                 }
             }
             let mut got = Vec::new();

@@ -168,7 +168,7 @@ impl<T: Terminal> App<T> {
             Some(StartSearch::Filter(q)) => (None, Some(q)),
             None => (None, None),
         };
-        let bad = search.as_ref().and_then(|m| m.error().map(str::to_string));
+        let bad = search.as_ref().and_then(search::bad_regex);
         let start = Start {
             line: opts.start_line,
             follow: opts.follow,
@@ -221,8 +221,8 @@ impl<T: Terminal> App<T> {
             let flow = a.report(found);
             a.say(flow);
         }
-        if let Some(e) = bad {
-            a.warn(format!("bad regex: {e}"));
+        if let Some(bad) = bad {
+            a.say(bad);
         }
         if let Some(q) = filter {
             a.open_filter(Some(q));

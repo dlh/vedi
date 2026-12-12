@@ -298,12 +298,37 @@ impl TextView {
         if self.matcher.is_empty() {
             return Outcome::NoPattern;
         }
-        let from = self.cur;
         let found = if backward {
-            search::prev(&self.buf, &self.matcher, from)
+            search::prev(&self.buf, &self.matcher, self.cur)
         } else {
-            search::next(&self.buf, &self.matcher, from, skip)
+            search::next(&self.buf, &self.matcher, self.cur, skip)
         };
+        self.reach(found, backward)
+    }
+
+    /// Lands as `search(Some(m), false)` would on finding `found`, or,
+    /// when `None`, nothing.
+    // Run once, at startup: inlined, it would grow `App::handle`.
+    #[inline(never)]
+    pub(super) fn search_found(&mut self, m: Matcher, found: Option<Pos>) -> Outcome {
+        self.backward = false;
+        self.matcher = m;
+        self.count = None;
+        if self.matcher.is_empty() {
+            return Outcome::NoPattern;
+        }
+        self.reach(
+            found.map(|pos| search::Found {
+                pos,
+                wrapped: false,
+            }),
+            false,
+        )
+    }
+
+    /// Goes to `found`, the match a search found, if it found one.
+    fn reach(&mut self, found: Option<search::Found>, backward: bool) -> Outcome {
+        let from = self.cur;
         self.highlight = true;
         let Some(f) = found else {
             self.count = Some(Count {

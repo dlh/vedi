@@ -586,23 +586,14 @@ impl TextView {
     fn start_search(&mut self, eof: bool) -> Option<Outcome> {
         let m = self.start.search.as_ref()?;
         let n = self.buf.len();
-        let hit = (self.start.searched..n).find(|&line| {
-            self.buf.text(line, &mut self.scratch);
-            m.find(&self.scratch, 0).is_some()
-        });
+        let hit = crate::text::search::first(&self.buf, m, self.start.searched..n);
         if hit.is_none() && !eof {
             self.start.searched = n.saturating_sub(1);
             return None;
         }
         let m = self.start.search.take()?;
-        let from = self.here();
-        if let Some(line) = hit {
-            self.cur = Pos { line, col: 0 };
-        }
-        let found = self.search(Some(m), false);
-        // search records the matching line, set above, as left from.
-        self.jumped_from(from);
-        Some(found)
+        // Every line was searched: at EOF without a hit there is none.
+        Some(self.search_found(m, hit))
     }
 
     /// `p`, or the start of the line after it when `p` was on the end

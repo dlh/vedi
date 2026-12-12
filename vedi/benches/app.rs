@@ -1,12 +1,12 @@
 //! The pager over a large colored input: taking the reader's data up,
-//! then a key, a wheel tick, a search, a resize, help and the filter,
+//! alone and with a +/ search, then a key, a wheel tick, a search, a resize, help and the filter,
 //! each drawn; a wheel tick at the top of text ending in a long line; and a prompt holding one long cluster, edited and drawn.
 
 use std::sync::Arc;
 use std::time::Instant;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use vedi::app::{App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, STDIN};
+use vedi::app::{App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, STDIN, StartSearch};
 use vedi::input::config;
 use vedi::input::key::Key;
 use vedi::input::setting::Settings;
@@ -164,6 +164,31 @@ fn progress(c: &mut Criterion) {
     g.finish();
 }
 
+/// Reading with a +/ search pending, its match on the last line or on
+/// none: each burst searches the lines it brought.
+fn start_search(c: &mut Criterion) {
+    let input = input(LINES);
+    let mut g = c.benchmark_group("app/start-search");
+    g.throughput(Throughput::Bytes(input.len() as u64));
+    for (name, pattern) in [
+        ("last", format!("{LINES:08}:")),
+        ("none", "wide columns".into()),
+    ] {
+        g.bench_function(name, |b| {
+            b.iter(|| {
+                let opts = Options {
+                    start_search: Some(StartSearch::Search(pattern.as_str().into())),
+                    ..options()
+                };
+                let mut a = empty_with(opts);
+                read(&mut a, &input);
+                draw(&mut a);
+            })
+        });
+    }
+    g.finish();
+}
+
 fn keys(c: &mut Criterion) {
     let mut g = c.benchmark_group("app/key");
     // Each pair goes and comes back, so the text never runs out.
@@ -317,6 +342,7 @@ fn prompt(c: &mut Criterion) {
 criterion_group!(
     benches,
     progress,
+    start_search,
     keys,
     search,
     search_type,

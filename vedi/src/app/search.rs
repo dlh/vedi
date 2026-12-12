@@ -69,8 +69,8 @@ impl<T: Terminal> App<T> {
             };
             Some(Matcher::new(&q, self.settings.search_mode()))
         };
-        if let Some(e) = pattern.as_ref().and_then(Matcher::error) {
-            return Flow::Fail(format!("bad regex: {e}"));
+        if let Some(bad) = pattern.as_ref().and_then(bad_regex) {
+            return bad;
         }
         let found = self.views.shown.search(pattern, back);
         self.report(found)
@@ -130,4 +130,9 @@ impl<T: Terminal> App<T> {
             Outcome::Found => Flow::Continue,
         }
     }
+}
+
+/// What a search for `m` says when its regex does not compile.
+pub(super) fn bad_regex(m: &Matcher) -> Option<Flow> {
+    m.error().map(|e| Flow::Fail(format!("bad regex: {e}")))
 }
