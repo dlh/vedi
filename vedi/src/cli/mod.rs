@@ -21,93 +21,71 @@ pub use parse::parse;
 pub const USAGE: &str = r#"usage: vedi [flags] [file...]
 
 Start:
-  +N                      start with line N at the top
-  +N%                     start N percent through the text
-  +G                      start at the last line and follow until EOF
-  +/PATTERN, --search PATTERN
-                          start on the first match of PATTERN
-  +&PATTERN, --filter PATTERN
-                          start in the filter, listing lines that match
-                          PATTERN
-  --search-negate         have +/ and +& take the lines without a match
-  --scrolled-by N         start on the last screenful, scrolled N rows up
-  --cursor-row N          put the cursor on row N of the last screenful
-  --cursor-col N          put the cursor in column N of the last screenful
+  +N                                start with line N at the top
+  +N%                               start N percent through the text
+  +G                                start at the last line and follow until EOF
+  +/PATTERN, --search PATTERN       start on the first match of PATTERN
+  +&PATTERN, --filter PATTERN       start in the filter, listing lines that match PATTERN
+  --search-negate                   have +/ and +& take the lines without a match
+  --scrolled-by N                   start on the last screenful, scrolled N rows up
+  --cursor-row N                    put the cursor on row N of the last screenful
+  --cursor-col N                    put the cursor in column N of the last screenful
 
 Search and filter:
   --search-case smart|sensitive|insensitive
-                          match case only if the pattern has a capital,
-                          always, or never (default: smart)
-  --[no-]search-regex     read search and filter patterns as regular
-                          expressions (default: off)
+                                    match case only if the pattern has a capital, always, or never
+                                    (default: smart)
+  --[no-]search-regex               read search and filter patterns as regular expressions
+                                    (default: off)
 
 Quit:
-  -F, --[no-]quit-if-one-page
-                          print the text and quit if it fits the screen
-                          (default: off)
-  --one-page-rows-below N
-                          rows -F leaves for the shell's prompt (default: 1)
-  --[no-]keep-view-on-quit
-                          leave the lines in view on the screen after
-                          quitting (default: off)
+  -F, --[no-]quit-if-one-page       print the text and quit if it fits the screen (default: off)
+  --one-page-rows-below N           rows -F leaves for the shell's prompt (default: 1)
+  --[no-]keep-view-on-quit          leave the lines in view on the screen after quitting
+                                    (default: off)
 
 View:
-  -S, --[no-]wrap         wrap long lines; -S is --no-wrap (default: on)
-  --wrap-style char|word  wrap at the screen's edge or at words
-                          (default: char)
-  --wrap-width N          wrap at N cells on a wider screen
-                          (default: 0, off)
-  --[no-]edge-markers     mark text off the sides with < and >, a wrapped
-                          row with \ (default: off)
-  --tab-width N           draw a tab as N cells (default: 8)
-  --view-style color|plain|raw
-                          draw the text's colors, drop them, or show its
-                          escapes as text (default: color)
-  --[no-]line-numbers     number the lines (default: off)
-  --line-numbers-side left|right
-                          the edge the numbers go on (default: left)
-  --pin N[-M]             pin line N, or lines N to M, to the top; 0 for
-                          none (default: 0)
-  --header N              pin the first N lines, as --pin 1-N
-  --[no-]file-separators  with several inputs, draw a row naming each
-                          (default: on)
-  --[no-]end-markers      start each row below the text with ~ (default: on)
-  --[no-]scroll-past-end  let the last line scroll up the screen
-                          (default: off)
-  --[no-]scrollbar        show a scrollbar right of the text (default: on)
-  --[no-]status-line      draw the status line; off, only for a prompt or
-                          a message (default: on)
-  --default-colors mixed|palette
-                          mix vedi's colors from the terminal's, or use its
-                          own defaults (default: mixed)
-  --hint-order top_down|bottom_up
-                          number the s key's hints from the top or the
-                          bottom (default: top_down)
+  -S, --[no-]wrap                   wrap long lines; -S is --no-wrap (default: on)
+  --wrap-style char|word            wrap at the screen's edge or at words (default: char)
+  --wrap-width N                    wrap at N cells on a wider screen (default: 0, off)
+  --[no-]edge-markers               mark text off the sides with < and >, a wrapped row with \
+                                    (default: off)
+  --tab-width N                     draw a tab as N cells (default: 8)
+  --view-style color|plain|raw      draw the text's colors, drop them, or show its escapes as text
+                                    (default: color)
+  --[no-]line-numbers               number the lines (default: off)
+  --line-numbers-side left|right    the edge the numbers go on (default: left)
+  --pin N[-M]                       pin line N, or lines N to M, to the top; 0 for none (default: 0)
+  --header N                        pin the first N lines, as --pin 1-N
+  --[no-]file-separators            with several inputs, draw a row naming each (default: on)
+  --[no-]end-markers                start each row below the text with ~ (default: on)
+  --[no-]scroll-past-end            let the last line scroll up the screen (default: off)
+  --[no-]scrollbar                  show a scrollbar right of the text (default: on)
+  --[no-]status-line                draw the status line; off, only for a prompt or a message
+                                    (default: on)
+  --default-colors mixed|palette    mix vedi's colors from the terminal's, or use its own defaults
+                                    (default: mixed)
+  --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
+                                    (default: top_down)
 
 Copy:
-  --clipboard-cmd CMD     pipe copied text to CMD
-  --no-clipboard-cmd      copy with OSC 52, or pbcopy in Terminal.app
-                          (default)
-  --[no-]copy-on-select   copy what the mouse selects on release
-                          (default: on)
+  --clipboard-cmd CMD               pipe copied text to CMD
+  --no-clipboard-cmd                copy with OSC 52, or pbcopy in Terminal.app (default)
+  --[no-]copy-on-select             copy what the mouse selects on release (default: on)
 
 Files:
-  --open-cmd CMD          read each file by running CMD, %s the file
-  --no-open-cmd           read each file as it is (default)
-  --[no-]auto-reload      read a file again when it changes (default: on)
-  --edit-cmd CMD          edit with CMD, %s the file and %l the line
-  --no-edit-cmd           edit with $VISUAL, else $EDITOR, else vi
-                          (default)
+  --open-cmd CMD                    read each file by running CMD, %s the file
+  --no-open-cmd                     read each file as it is (default)
+  --[no-]auto-reload                read a file again when it changes (default: on)
+  --edit-cmd CMD                    edit with CMD, %s the file and %l the line
+  --no-edit-cmd                     edit with $VISUAL, else $EDITOR, else vi (default)
 
 Other:
-  --history-size N        lines of each prompt's history kept between runs
-                          (default: 100)
-  --config FILE           read the config from FILE, not
-                          ~/.config/vedi/vedi.conf
-  --completion bash|zsh|fish
-                          print the shell's completion script
-  -h, --help              show this help
-  -v, --version           print the version
+  --history-size N                  lines of each prompt's history kept between runs (default: 100)
+  --config FILE                     read the config from FILE, not ~/.config/vedi/vedi.conf
+  --completion bash|zsh|fish        print the shell's completion script
+  -h, --help                        show this help
+  -v, --version                     print the version
 
 Flags in $VEDI apply to every run; the command line wins.
 
