@@ -1,0 +1,34 @@
+a over help shows the about page, which the status line names; a key
+there returns to help rather than the text.
+
+-- size --
+80x6
+-- input --
+abc
+-- keys --
+h
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  h                                       Show the key bindings.
+help  motion scrolls, / searches, a about, other keys return
+-- keys --
+a
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+                          ██║   ██║█████╗  ██║  ██║██║
+                          ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+about  motion scrolls, / searches, any other key returns
+-- keys --
+q
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  h                                       Show the key bindings.
+help  motion scrolls, / searches, a about, other keys return

@@ -80,6 +80,14 @@ These work only there, in place of the keys above.
 | Enter | Go to the pointed line in the text |
 | Esc | Clear a selection, then leave the filter |
 
+## In help
+
+These work only there, in place of the keys above.
+
+| Key | Action |
+|---|---|
+| a | Show the version and license |
+
 ## Prompts
 
 These work at the `/`, `?`, `&` and `:` prompts.
@@ -131,4 +139,3 @@ These actions are unbound by default, as are a few `select_` ones that
 | `copy_and_quit` | Copies the selection and quits. With no selection, moves down a line. |
 | `prev_mark`, `next_mark` | Goes to the nearest [mark](usage.md#marks) above, below the cursor's line, wrapping past the ends, as `'[`, `']` do. |
 | `mark_clear` | Clears all [marks](usage.md#marks), as `:mark_clear` does. |
-| `about` | Shows the version and license, as `:about` does. |

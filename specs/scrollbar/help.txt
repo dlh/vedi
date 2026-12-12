@@ -15,7 +15,7 @@ wheel down
                                        [ ]
   h                                    [ ]
   q
-help  motion scrolls, / searches, any ot
+help  motion scrolls, / searches, a abou
 -- mouse --
 press 1 39
 move 0 39
@@ -24,4 +24,4 @@ release 0 39
                             SUMMARY OF [ ]
                                        [ ]
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F i
-help  motion scrolls, / searches, any ot
+help  motion scrolls, / searches, a abou

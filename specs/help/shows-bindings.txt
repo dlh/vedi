@@ -99,7 +99,7 @@ Down h
 
                These work only there, in place of the keys above.
 
-help  motion scrolls, / searches, any other key returns
+help  motion scrolls, / searches, a about, other keys return
 -- cursor --
 hidden
 -- keys --

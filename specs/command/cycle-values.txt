@@ -142,4 +142,4 @@ h
   O                                       Read through the next open_cmd.
   ⌃Z                                      Suspend to the shell.
   T                                       Cycle tab_width: 2, 4.
-help  motion scrolls, / searches, any other key returns
+help  motion scrolls, / searches, a about, other keys return

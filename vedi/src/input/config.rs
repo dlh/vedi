@@ -1392,6 +1392,7 @@ open_cmd cat %s
                 "Copying",
                 "Searching",
                 "In the filter",
+                "In help",
                 "Prompts"
             ]
         );

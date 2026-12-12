@@ -65,7 +65,7 @@ tick 2
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is
 
-help  motion scrolls, / searches, any ot
+help  motion scrolls, / searches, a abou
 -- mouse --
 release 4 0
 click 3 0

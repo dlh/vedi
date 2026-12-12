@@ -12,7 +12,7 @@ b
                             SUMMARY OF VEDI COMMANDS
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
-help  motion scrolls, / searches, any other key returns
+help  motion scrolls, / searches, a about, other keys return
 -- keys --
 q
 -- screen --

@@ -699,7 +699,8 @@ map Ctrl+z suspend
 # Show the key bindings
 map h help
 
-# Show the version and license: about; unbound by default
+# Show the version and license
+map --help a about
 ```
 
 ## vim

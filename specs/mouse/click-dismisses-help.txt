@@ -12,7 +12,7 @@ Down h
                             SUMMARY OF V
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is
-help  motion scrolls, / searches, any ot
+help  motion scrolls, / searches, a abou
 -- mouse --
 click 0 0
 -- screen --

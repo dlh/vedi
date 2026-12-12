@@ -284,7 +284,8 @@ impl<T: Terminal> App<T> {
 
     /// What the keys do over a page, after its name. With a search
     /// highlighted it names the key that clears it, which then does
-    /// not return, and one that does.
+    /// not return, and one that does. Over help it names the key for
+    /// about.
     fn page_hint(&self) -> String {
         let key = |action| {
             self.keys.find(
@@ -296,15 +297,19 @@ impl<T: Terminal> App<T> {
                 self.views.key_scope(),
             )
         };
-        let page = match self.views.role() {
-            Role::About => "about",
-            _ => "help",
+        let (page, about) = match self.views.role() {
+            Role::About => ("about", None),
+            _ => ("help", key(Action::About)),
         };
+        // Shorter with the about key, to fit 60 columns.
+        let rest = about.map_or("any other key returns".to_string(), |k| {
+            format!("{k} about, other keys return")
+        });
         match (key(Action::ClearSelection), key(Action::Quit)) {
             (Some(clear), Some(quit)) if self.views.shown.highlight() => {
                 format!("{page}  {clear} clears the search, {quit} returns")
             }
-            _ => format!("{page}  motion scrolls, / searches, any other key returns"),
+            _ => format!("{page}  motion scrolls, / searches, {rest}"),
         }
     }
 

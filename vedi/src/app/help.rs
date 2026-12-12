@@ -50,14 +50,17 @@ impl<T: Terminal> App<T> {
     /// as the text's keys do on a view-led view; any other key
     /// returns. The search is the text's: its pattern, direction and
     /// highlight carry over, as less's do. Clearing a highlight stays,
-    /// so a search can be dropped without leaving.
+    /// so a search can be dropped without leaving. About opens over
+    /// help, which a key then returns to.
     pub(super) fn page_key(&mut self, cmd: Option<Command>) -> Flow {
         let highlit = self.views.shown.highlight();
+        let help = self.views.role() == Role::Help;
         let stays = |c: &Command| {
             matches!(
                 c.action,
                 Action::Search | Action::SearchBack | Action::SearchNext | Action::SearchPrev
             ) || (c.action == Action::ClearSelection && highlit)
+                || (c.action == Action::About && help)
                 || (c.action.is_movement()
                     && !c.extend
                     && !matches!(
