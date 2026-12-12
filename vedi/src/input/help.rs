@@ -1,6 +1,6 @@
 use crate::input::action::{Action, Command, CycleArg};
 use crate::input::key::Mods;
-use crate::input::keymap::{Binding, Keymap, Prompt, Scope, View};
+use crate::input::keymap::{Binding, Keymap, Prompt, Reserved, Scope, View};
 
 /// One line of the help screen: the keys bound to its actions, in map
 /// order, and what they do. Fixed rows, for the mouse and the prompt,
@@ -274,8 +274,8 @@ const SECTIONS: &[HelpSection] = {
         HelpSection {
             name: "Prompts",
             rows: &[
-                fixed(&["Tab"], "Complete; again, the next match"),
-                fixed(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"),
+                fixed(Reserved::Complete.keys(), "Complete; again, the next match"),
+                fixed(Reserved::Cancel.keys(), "Cancel"),
             ],
         },
     ]

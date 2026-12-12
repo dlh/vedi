@@ -6,6 +6,7 @@ use crate::app::text_view::{Motion, is_word};
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::action::{Action, AtPrompt, Command};
 use crate::input::key::{Key, KeyCode, Mods};
+use crate::input::keymap::Reserved;
 use crate::input::setting::Settings;
 use crate::text::search::Query;
 use crate::view::layout::Layout;
@@ -40,16 +41,6 @@ pub(super) enum Edit {
     Cancel,
     /// A key the prompt has no use for.
     Unused,
-}
-
-/// Whether a key closes a prompt without running it: Esc, Ctrl+g and
-/// Ctrl+c.
-fn cancels(key: Key) -> bool {
-    match key.code {
-        KeyCode::Esc => true,
-        KeyCode::Char('g' | 'c') => key.mods == Mods::CTRL,
-        _ => false,
-    }
 }
 
 impl Prompt {
@@ -123,19 +114,20 @@ impl Prompt {
         self.cursor = self.text.len();
     }
 
-    /// Handles a key the map does not bind here. Enter submits the
-    /// line, remembered unless empty; Esc, Ctrl+g and Ctrl+c cancel. At
-    /// a prompt that completes, Tab completes, and Enter on a listed
-    /// command fills in the space after it instead. Any other key types,
-    /// or is unused. `typed` is the text a key came with: it is typed in
-    /// the key's place.
+    /// Handles a key the map does not bind here, a `Reserved` one as it
+    /// says: the line submitted is remembered unless empty, and at a
+    /// prompt that completes, Enter on a listed command fills in the
+    /// space after it instead. Any other key types, or is unused.
+    /// `typed` is the text a key came with: it is typed in the key's
+    /// place.
     pub fn key(&mut self, key: Key, typed: Option<&str>) -> Edit {
         let key = key.normalized();
+        let reserved = Reserved::of(key);
         let text = self.text();
         if let Some(c) = &mut self.completion {
-            let fill = match key.code {
-                KeyCode::Tab => c.tab(&text),
-                KeyCode::Enter => c.enter(&text),
+            let fill = match reserved {
+                Some(Reserved::Complete) => c.tab(&text),
+                Some(Reserved::Submit) => c.enter(&text),
                 _ => {
                     c.clear();
                     None
@@ -145,25 +137,27 @@ impl Prompt {
                 self.set(t);
             }
             // Tab with nothing to fill in leaves the line as it is.
-            if fill.is_some() || key.code == KeyCode::Tab {
+            if fill.is_some() || reserved == Some(Reserved::Complete) {
                 return Edit::Editing;
             }
         }
-        if cancels(key) {
-            return Edit::Cancel;
-        }
-        if key.code == KeyCode::Enter {
-            let line = match &self.completion {
-                Some(c) => c.submitted(&text),
-                None => text,
-            };
-            if !line.is_empty() {
-                self.remember(Query {
-                    pattern: line.clone(),
-                    negate: self.negate,
-                });
+        match reserved {
+            Some(Reserved::Cancel) => return Edit::Cancel,
+            Some(Reserved::Complete) => return Edit::Unused,
+            Some(Reserved::Submit) => {
+                let line = match &self.completion {
+                    Some(c) => c.submitted(&text),
+                    None => text,
+                };
+                if !line.is_empty() {
+                    self.remember(Query {
+                        pattern: line.clone(),
+                        negate: self.negate,
+                    });
+                }
+                return Edit::Submit(line);
             }
-            return Edit::Submit(line);
+            None => {}
         }
         match (typed, key.code) {
             (Some(typed), _) => self.paste(typed),

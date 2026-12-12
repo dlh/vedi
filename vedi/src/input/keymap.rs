@@ -1,5 +1,5 @@
 use crate::input::action::{Command, Only};
-use crate::input::key::Key;
+use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting;
 
 /// The default bindings, read by the config parser.
@@ -62,6 +62,54 @@ impl Prompt {
             Prompt::Filter => "--filter-prompt",
             Prompt::Command => "--command-prompt",
         }
+    }
+}
+
+/// A key a prompt keeps for itself, by what it does there unbound:
+/// `map` can't bind one at a prompt. Tab is kept at the prompts that
+/// don't complete too.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum Reserved {
+    /// Run the line.
+    Submit,
+    /// Complete the line, at a prompt that completes.
+    Complete,
+    Cancel,
+}
+
+impl Reserved {
+    pub const ALL: [Reserved; 3] = [Reserved::Submit, Reserved::Complete, Reserved::Cancel];
+
+    /// What `key` does at a prompt, if the prompt keeps it. Enter, Tab
+    /// and Esc with modifiers do the same, but `map` can take them.
+    pub fn of(key: Key) -> Option<Reserved> {
+        let key = key.normalized();
+        match key.code {
+            KeyCode::Enter => Some(Reserved::Submit),
+            KeyCode::Tab => Some(Reserved::Complete),
+            KeyCode::Esc => Some(Reserved::Cancel),
+            KeyCode::Char('g' | 'c') if key.mods == Mods::CTRL => Some(Reserved::Cancel),
+            _ => None,
+        }
+    }
+
+    /// The keys kept for it, as help and `map` name them.
+    pub const fn keys(self) -> &'static [&'static str] {
+        match self {
+            Reserved::Submit => &["Enter"],
+            Reserved::Complete => &["Tab"],
+            Reserved::Cancel => &["Esc", "Ctrl+g", "Ctrl+c"],
+        }
+    }
+
+    /// Whether `map` at a prompt can't take `key`.
+    fn bars(key: Key) -> bool {
+        Reserved::of(key).is_some_and(|r| {
+            r.keys().iter().any(|k| {
+                k.parse::<Key>()
+                    .is_ok_and(|k| k.normalized() == key.normalized())
+            })
+        })
     }
 }
 
@@ -213,12 +261,13 @@ impl Scopes {
         if self.has_view() {
             return Err("a prompt key takes no view".to_string());
         }
-        let ends = ["Enter", "Tab", "Esc", "Ctrl+g", "Ctrl+c"];
-        if ends.iter().any(|k| {
-            k.parse::<Key>()
-                .is_ok_and(|k| k.normalized() == key.normalized())
-        }) {
-            return Err(format!("a prompt key can't be {}", setting::or_list(&ends)));
+        if Reserved::bars(key) {
+            let keys: Vec<&str> = Reserved::ALL
+                .iter()
+                .flat_map(|r| r.keys())
+                .copied()
+                .collect();
+            return Err(format!("a prompt key can't be {}", setting::or_list(&keys)));
         }
         let Some(c) = cmd else {
             return Ok(());
@@ -387,10 +436,23 @@ impl Keymap {
 mod tests {
     use super::*;
     use crate::input::action::Action;
-    use crate::input::key::{KeyCode, Mods};
 
     fn key(name: &str) -> Key {
         name.parse().unwrap()
+    }
+
+    /// The keys named for each are the ones it is for.
+    #[test]
+    fn reserved_keys_agree() {
+        for r in Reserved::ALL {
+            for k in r.keys() {
+                assert_eq!(Reserved::of(key(k)), Some(r), "{k}");
+                assert!(Reserved::bars(key(k)), "{k}");
+            }
+        }
+        for k in ["Shift+Tab", "Alt+Enter", "Ctrl+Shift+g", "g"] {
+            assert!(!Reserved::bars(key(k)), "{k}");
+        }
     }
 
     fn bind(k: &str, action: Option<Action>) -> Binding {
