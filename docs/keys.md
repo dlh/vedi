@@ -87,7 +87,7 @@ These work only there, in place of the keys above.
 
 | Key | Action |
 |---|---|
-| a | Show the version and license |
+| a | Show the version, license and changelog |
 
 ## Prompts
 

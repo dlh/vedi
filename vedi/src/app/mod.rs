@@ -5,6 +5,7 @@ pub mod onepage;
 pub mod options;
 
 mod about;
+mod changelog;
 pub(crate) mod command;
 mod complete;
 mod copy;

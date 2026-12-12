@@ -126,7 +126,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(Edit)], "Edit the file at the cursor's line"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),
-                bound(&[Act(About)], "Show the version and license"),
+                bound(&[Act(About)], "Show the version, license and changelog"),
             ],
         },
         HelpSection {

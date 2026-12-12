@@ -1,0 +1,23 @@
+The about page goes on with the changelog, newest release first, each
+between rules: its commit links kept as the hashes, its full diff as
+the range.
+
+-- size --
+80x12
+-- input --
+abc
+-- keys --
+: "about" Enter G
+-- screen --
+  Fixes
+
+  - Terminal.app support (e88ef47)
+
+  Full diff: v1.0.0...v1.1.0
+
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  v1.0.0 - 2026-09-20
+
+  First release.
+about  motion scrolls, / searches, any other key returns

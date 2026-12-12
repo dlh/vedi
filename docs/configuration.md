@@ -704,7 +704,7 @@ map Ctrl+z suspend
 # Show the key bindings
 map h help
 
-# Show the version and license
+# Show the version, license and changelog
 map --help a about
 ```
 

@@ -116,8 +116,7 @@ fn help_text(secs: &[Section], theme: &Theme) -> String {
         .unwrap_or(0)
         .min((HELP_COLS - 4) / 2);
     let docw = HELP_COLS - 4 - keyw;
-    let rule = styled(theme[Element::Separator], &"━".repeat(HELP_COLS - 2));
-    let rule = format!(" {rule}\n");
+    let rule = rule(theme);
     let mut out = format!("{}\n\n", help_center("SUMMARY OF VEDI COMMANDS"));
     out.push_str("      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\n");
     for (i, s) in secs.iter().enumerate() {
@@ -168,6 +167,11 @@ pub(super) fn styled(st: Style, text: &str) -> String {
     out.extend_from_slice(text.as_bytes());
     out.extend_from_slice(b"\x1b[0m");
     String::from_utf8(out).expect("SGR is ASCII")
+}
+
+pub(super) fn rule(theme: &Theme) -> String {
+    let line = styled(theme[Element::Separator], &"━".repeat(HELP_COLS - 2));
+    format!(" {line}\n")
 }
 
 /// Centers `text` in `HELP_COLS`.

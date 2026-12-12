@@ -886,6 +886,31 @@ fn theme_styles_help_keys() {
 /// frame, bold in the terminal's foreground in its middle and in the
 /// logo's color either side; between sweeps the loop sleeps until the
 /// next, and once the page is left, for good.
+/// The changelog's commit hashes on the about page are underlined and
+/// open their commits.
+#[test]
+fn about_changelog_links() {
+    let mut a = app(80, 12, "abc", options());
+    a.run_command("about");
+    press(&mut a, "G");
+    a.draw();
+    assert_eq!(row(&a, 2), "  - Terminal.app support (e88ef47)");
+    let url = |x| {
+        a.terminal()
+            .cell(x, 2)
+            .link
+            .as_ref()
+            .map(|l| l.url.to_string())
+    };
+    assert_eq!(
+        url(26).as_deref(),
+        Some("https://github.com/dlh/vedi/commit/e88ef47")
+    );
+    assert_eq!(url(25), None);
+    assert_eq!(style(&a, 26, 2), Style::default().with(Attrs::UNDERLINE));
+    assert_eq!(style(&a, 25, 2), Style::default());
+}
+
 #[test]
 fn about_logo_shines() {
     let (opts, now) = clocked();

@@ -1,12 +1,13 @@
-//! The about page: the logo, the version and the license, laid out as
-//! help is, 80 columns wide whatever the screen, with a shine sweeping
-//! the logo.
+//! The about page: the logo, the version, the license and the
+//! changelog, laid out as help is, 80 columns wide whatever the screen,
+//! with a shine sweeping the logo.
 
 use std::mem;
 use std::time::{Duration, Instant};
 
 use crate::VERSION;
 use crate::app::App;
+use crate::app::changelog::{CHANGELOG, changelog_text};
 use crate::app::help::{HELP_COLS, page_buffer, styled};
 use crate::app::views::Role;
 use crate::text::buffer::Pos;
@@ -163,8 +164,12 @@ const LINES: [&str; 4] = [
 ];
 
 /// The first column of the about page's line `line` laid out in
-/// `cols`: the logo's, or the text's under it.
+/// `cols`: the logo's, the text's under it, or the changelog's, which
+/// is not centered.
 fn line_col(version: &str, cols: usize, line: usize) -> usize {
+    if line > LOGO.lines().count() + 3 + LINES.len() {
+        return 0;
+    }
     let at = logo_col(cols);
     if (1..=LOGO.lines().count()).contains(&line) {
         return at;
@@ -179,8 +184,13 @@ fn line_col(version: &str, cols: usize, line: usize) -> usize {
 
 /// The logo centered in `cols` in the separators' style, and under its
 /// left edge, or as near it as the widest line fits, the name in bold
-/// with `version`, the project's page, and the license.
+/// with `version`, the project's page, and the license; then the
+/// changelog.
 fn about_text(version: &str, theme: &Theme, cols: usize) -> String {
+    head_text(version, theme, cols) + &changelog_text(CHANGELOG, theme)
+}
+
+fn head_text(version: &str, theme: &Theme, cols: usize) -> String {
     let logo = theme[Element::Separator];
     let pad = " ".repeat(logo_col(cols));
     let tpad = " ".repeat(line_col(version, cols, 0));
@@ -221,6 +231,6 @@ mod tests {
             format!("{pad}GNU General Public License, version 3 only\n"),
         ]
         .concat();
-        assert_eq!(about_text("1.2.3", &Theme::default(), 80), want);
+        assert_eq!(head_text("1.2.3", &Theme::default(), 80), want);
     }
 }
