@@ -1,8 +1,8 @@
 Help lists every binding: those for every view in their sections,
 each view's own after Searching in a section of their own, which says
 they win there, and prompt keys at the start of Prompts, naming the
-prompts of those bound at some. A key unbound in one view is listed as
-not bound there.
+prompts of those bound at some, and what the key does at them. A key
+unbound in one view is listed as not bound there.
 
 -- config --
 clear_all_shortcuts
@@ -14,7 +14,10 @@ map / search
 map --filter x up
 map --filter j none
 map --prompt Alt+n cycle wrap
+map --prompt Ctrl+j down
 map --search-prompt --filter-prompt Alt+l cycle line_numbers
+map --search-prompt Alt+k up
+map --filter-prompt Alt+j down
 -- size --
 80x49
 -- input --
@@ -61,13 +64,13 @@ h
                                     Prompts
 
   ⌥N                     Toggle wrap / nowrap.
+  ⌃J                     Scroll the text a line, or move the & pointer.
   ⌥L                     At / ? &: toggle the line numbers.
+  ⌥K                     At / ?: scroll the text a line.
+  ⌥J                     At &: move the pointer a line.
   Tab                    Complete; again, the next match.
   Esc  ⌃G  ⌃C            Cancel.
 
-~
-~
-~
 ~
 ~
 ~

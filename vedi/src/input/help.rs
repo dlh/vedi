@@ -291,7 +291,10 @@ const PROMPT_ROWS: &[HelpRow] = {
             &[Act(HistoryPrev), Act(HistoryNext)],
             "Recall earlier lines at this prompt",
         ),
-        bound(&[Act(Up), Act(Down)], "Move the pointer a line"),
+        bound(
+            &[Act(Up), Act(Down)],
+            "Scroll the text a line, or move the & pointer",
+        ),
         bound(
             &[Act(PageDown), Act(PageUp)],
             "Page the text, or the & pointer",
@@ -315,6 +318,22 @@ const PROMPT_ROWS: &[HelpRow] = {
         ),
         bound(&[Act(SearchNegate)], "Toggle negated search"),
     ]
+};
+
+/// What an action does at the & prompt alone, where it differs from
+/// PROMPT_ROWS.
+const FILTER_PROMPT_ROWS: &[HelpRow] = {
+    use Action::*;
+    use HelpCmd::*;
+    &[bound(&[Act(Up), Act(Down)], "Move the pointer a line")]
+};
+
+/// What an action does at the / ? and : prompts, where it differs
+/// from PROMPT_ROWS.
+const TEXT_PROMPT_ROWS: &[HelpRow] = {
+    use Action::*;
+    use HelpCmd::*;
+    &[bound(&[Act(Up), Act(Down)], "Scroll the text a line")]
 };
 
 impl Keymap {
@@ -497,8 +516,16 @@ fn prompt_rows(bs: &[Binding]) -> Vec<Row> {
 
 /// The row whose actions take in `c` `at` a view or prompt.
 fn row_for(c: &Command, at: Scope) -> Option<&'static HelpRow> {
+    let one = match at {
+        Scope::Prompt(Some(Prompt::Filter)) => Some(FILTER_PROMPT_ROWS),
+        Scope::Prompt(Some(_)) => Some(TEXT_PROMPT_ROWS),
+        _ => None,
+    };
     let prompt = matches!(at, Scope::Prompt(_)).then_some(PROMPT_ROWS);
-    let tables = prompt.into_iter().chain(SECTIONS.iter().map(|s| s.rows));
+    let tables = one
+        .into_iter()
+        .chain(prompt)
+        .chain(SECTIONS.iter().map(|s| s.rows));
     tables.flatten().find(|r| match r.keys {
         Keys::Bound(cmds) => cmds.iter().any(|h| h == c),
         Keys::Fixed(_) => false,
@@ -579,11 +606,14 @@ mod tests {
                 .filter_map(|l| l.strip_prefix("map "))
                 .map(|l| {
                     let mut l = l;
-                    while let Some(rest) = l.strip_prefix("--") {
-                        if rest.contains("prompt ") {
+                    while l.starts_with("--") {
+                        let (flag, rest) = l.split_once(' ').unwrap();
+                        if flag == "--prompt" {
                             at = Scope::Prompt(None);
+                        } else if let Some(p) = Prompt::ALL.into_iter().find(|p| p.flag() == flag) {
+                            at = Scope::Prompt(Some(p));
                         }
-                        l = rest.split_once(' ').unwrap().1;
+                        l = rest;
                     }
                     l.split_once(' ').unwrap().1
                 })
