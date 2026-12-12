@@ -83,29 +83,37 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Puts the view back where `o` was, its search and a list under
-    /// it read as the settings now say: a mode changed at the prompt
-    /// outlasts it.
+    /// Puts the view back where `o` was, read as the settings now say:
+    /// a mode changed at the prompt outlasts it.
     fn restore(&mut self, o: &Origin) {
         self.views.shown.back_to(o);
-        let mode = self.settings.search_mode();
-        if self.views.role() == Role::List {
-            self.rematch_filter(mode);
-        }
-        self.views.shown.rematch(mode);
+        self.follow_mode();
     }
 
-    /// Reads the text's search, and the filter's query, as the settings
-    /// now say; at a prompt, the line as typed. A list a search prompt
-    /// is over waits for the prompt to close, as its lines are what the
-    /// search goes back to.
+    /// Reads the filter's query and every view's search as the settings
+    /// now say; at a prompt, the line as typed.
     pub(super) fn search_mode_changed(&mut self) {
-        let mode = self.settings.search_mode();
-        self.views.text_mut().rematch(mode);
         match self.focus {
             Focus::Prompting(Kind::Search { back }) => self.search_typed(back),
             Focus::Prompting(Kind::Filter) => self.query_changed(),
-            Focus::Viewing | Focus::Prompting(Kind::Command) => self.rematch_filter(mode),
+            Focus::Viewing | Focus::Prompting(Kind::Command) => {}
+        }
+        self.follow_mode();
+    }
+
+    /// Brings every holder of a search to the settings' mode. The view
+    /// a / prompt is over, and the list when it is that view, wait for
+    /// the prompt to close: they are what the search goes back to.
+    fn follow_mode(&mut self) {
+        let mode = self.settings.search_mode();
+        let waiting =
+            matches!(self.focus, Focus::Prompting(Kind::Search { .. })).then(|| self.views.role());
+        self.views.rematch_under(mode);
+        if waiting.is_none() {
+            self.views.shown.rematch(mode);
+        }
+        if waiting != Some(Role::List) {
+            self.rematch_filter(mode);
         }
     }
 

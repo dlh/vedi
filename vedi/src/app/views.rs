@@ -5,6 +5,7 @@ use std::mem;
 
 use crate::app::text_view::TextView;
 use crate::input::keymap::{Scope, View};
+use crate::text::search::Mode;
 
 /// What a view is, in the order they stack: a view is raised only over
 /// a lower role.
@@ -94,6 +95,13 @@ impl Views {
         self.shown.release();
         for (_, v) in &mut self.under {
             v.release();
+        }
+    }
+
+    /// `TextView::rematch`, for each view under the shown one.
+    pub(super) fn rematch_under(&mut self, mode: Mode) {
+        for (_, v) in &mut self.under {
+            v.rematch(mode);
         }
     }
 
