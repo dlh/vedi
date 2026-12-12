@@ -70,6 +70,7 @@ key takes a motion, a line's action or `cycle`, and the prompt stays open:
 - `delete_left`, `delete_right`, `delete_word_left`, `delete_home` and
   `delete_end` delete from the cursor.
 - `up`, `down` and the page actions scroll the text, or move the `&` pointer.
+- `search_negate` toggles a negated search at `/`, `?` and `&`.
 - `cycle` changes a setting, without the status message.
 
 Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
@@ -601,6 +602,9 @@ map --search-prompt --filter-prompt Alt+c cycle search_case
 
 # Toggle regex search
 map --search-prompt --filter-prompt Alt+r cycle search_regex
+
+# Toggle negated search
+map --search-prompt --filter-prompt Alt+n search_negate
 ```
 
 ### Prompts

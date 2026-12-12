@@ -338,6 +338,23 @@ At the
 and
 .Ic &
 prompts, toggle regex search.
+.It Ic Alt+n
+At the
+.Ic / ,
+.Ic \&?
+and
+.Ic &
+prompts, toggle negated search: the lines without a match, at their start.
+.Ic n
+and
+.Ic N
+step through them, and the status line puts a
+.Ql \&!
+before the pattern's
+.Ic /
+or
+.Ic \&? .
+Each prompt opens without it.
 .It Ic \&:
 Command prompt; see
 .Sx COMMANDS .
@@ -420,13 +437,13 @@ Delete before, after the cursor.
 Delete the word before the cursor.
 .It Ic Cmd+Backspace , Ic Ctrl+u , Ic Ctrl+k
 Delete to the start, end of the line.
-.It Ic Alt+c , Ic Alt+r
+.It Ic Alt+c , Ic Alt+r , Ic Alt+n
 At
 .Ic / ,
 .Ic \&?
 and
 .Ic & :
-cycle the case, toggle regex search.
+cycle the case, toggle regex search, toggle negated search.
 .It Ic Ctrl+n , Ic Ctrl+p
 At
 .Ic & :
@@ -632,6 +649,12 @@ delete from the cursor;
 and the page actions scroll the text, or move the
 .Ic &
 pointer;
+.Cm search_negate
+toggles a negated search at
+.Ic / ,
+.Ic \&?
+and
+.Ic & ;
 .Cm cycle
 changes a setting, without the status message.
 Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes

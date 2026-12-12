@@ -1,0 +1,71 @@
+Alt+n at the / and ? prompts negates the search: it goes to the lines
+without a match, each at its start, highlighting nothing, and n and N
+step through them. The prompt says not, and the status line names the
+pattern after !/. The next prompt opens plain.
+
+-- input --
+error a
+error b
+ok c
+error d
+ok e
+-- keys --
+/ "error"
+-- screen --
+{{error}} a
+{error} b
+ok c
+{error} d
+ok e
+/error                               1/3
+-- keys --
+Alt+n
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+/error                          not  1/2
+-- keys --
+Enter
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+<stdin>  line 3/5  !/error  1/2  wrap
+-- cursor --
+2 0
+-- keys --
+n
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+<stdin>  line 5/5  !/error  2/2  wrap
+-- cursor --
+4 0
+-- keys --
+n
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+[search wrapped]                    h help
+-- cursor --
+2 0
+-- keys --
+/ "ok"
+-- screen --
+error a
+error b
+{{ok}} c
+error d
+{ok} e
+/ok                                  1/2

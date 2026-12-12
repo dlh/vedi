@@ -250,6 +250,9 @@ impl<T: Terminal> App<T> {
             Focus::Prompting(Kind::Command) | Focus::Viewing => return None,
         };
         let mut parts = Vec::new();
+        if self.negate {
+            parts.push("not".to_string());
+        }
         if self.settings.search_regex {
             parts.push("regex".to_string());
         }
@@ -339,7 +342,7 @@ impl<T: Terminal> App<T> {
             && let Some(f) = &self.filter
         {
             let Some(li) = f.line(at) else {
-                return format!("&{}  0/0  {tail}", f.query());
+                return format!("{}  0/0  {tail}", f.said());
             };
             let (_, lines) = buf.part(li);
             let mut name = String::new();
@@ -347,8 +350,8 @@ impl<T: Terminal> App<T> {
                 name = format!("{} ", self.input_name(li));
             }
             return format!(
-                "&{}  {}{past}/{}  {name}line {}/{}{search}  {tail}",
-                f.query(),
+                "{}  {}{past}/{}  {name}line {}/{}{search}  {tail}",
+                f.said(),
                 at + 1,
                 f.listed(),
                 li - lines.start + 1,
@@ -378,9 +381,8 @@ impl<T: Terminal> App<T> {
         let v = &self.views.shown;
         match v.count() {
             Some((at, of)) => format!(
-                "  {}{}  {at}/{of}",
-                if v.backward() { '?' } else { '/' },
-                v.matcher().pattern()
+                "  {}  {at}/{of}",
+                v.matcher().said(if v.backward() { "?" } else { "/" })
             ),
             None => String::new(),
         }

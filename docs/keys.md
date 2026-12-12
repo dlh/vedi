@@ -95,6 +95,7 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Cmd+Backspace, Ctrl+u, Ctrl+k | Delete to the start, end of the line |
 | Alt+c | At / ? &: cycle the case: smart, sensitive, insensitive |
 | Alt+r | At / ? &: toggle regex search |
+| Alt+n | At / ? &: toggle negated search |
 | Ctrl+n, Ctrl+p | At &: move the pointer a line |
 | Tab | Complete; again, the next match |
 | Esc, Ctrl+g, Ctrl+c | Cancel |

@@ -97,6 +97,11 @@ impl Filter {
         self.state.matcher.pattern()
     }
 
+    /// The query as the status line names it.
+    pub(super) fn said(&self) -> String {
+        self.state.matcher.said("&")
+    }
+
     /// How many lines are listed.
     pub(super) fn listed(&self) -> usize {
         self.state.lines.len()
@@ -311,6 +316,7 @@ impl<T: Terminal> App<T> {
                 let v = &self.views.shown;
                 let seed = v.highlight() && !v.matcher().is_empty();
                 let query = seed.then(|| v.matcher().pattern().to_string());
+                self.negate = seed && v.matcher().mode().negate;
                 let literal = self.settings.view_style == ViewStyle::Raw;
                 let buf = Buffer::new(Storage::Memory(Vec::new()), literal);
                 let list = TextView::new(buf, Start::default(), self.geometry());
@@ -335,6 +341,7 @@ impl<T: Terminal> App<T> {
             Some(f) => {
                 f.moved = false;
                 f.scrolled = false;
+                self.negate = f.state.matcher.mode().negate;
                 if let Some(list) = f.parked.take() {
                     self.views.raise(Role::List, list);
                 }
@@ -449,12 +456,12 @@ impl<T: Terminal> App<T> {
     /// pointer back at the top. A query that grew around the last one
     /// narrows the lines listed rather than search the text again.
     pub(super) fn query_changed(&mut self) {
+        let mode = self.prompt_mode();
         let Some(f) = &mut self.filter else {
             return;
         };
         let q = self.query.text();
         let old = f.state.matcher.clone();
-        let mode = self.settings.search_mode();
         if q == old.pattern() && mode == old.mode() {
             return;
         }
@@ -497,10 +504,11 @@ impl<T: Terminal> App<T> {
         let Some((_, list, state)) = self.filter_parts() else {
             return;
         };
-        if state.matcher.mode() == mode {
+        let m = state.matcher.remode(mode);
+        if state.matcher.mode() == m.mode() {
             return;
         }
-        state.matcher = Matcher::with_mode(state.matcher.pattern(), mode);
+        state.matcher = m;
         let searched = list.searched();
         self.refilter();
         if let Some((_, list, _)) = self.filter_parts() {

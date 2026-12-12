@@ -135,6 +135,8 @@ pub struct App<T: Terminal> {
     /// Where the view was when the / prompt opened, which each edit of
     /// the line searches from.
     origin: Option<Origin>,
+    /// The open / ? or & prompt lists or goes to lines without a match.
+    negate: bool,
     /// The : prompt's line.
     command: Prompt,
     /// The & prompt's line.
@@ -194,6 +196,7 @@ impl<T: Terminal> App<T> {
             focus: Focus::Viewing,
             search: Prompt::default(),
             origin: None,
+            negate: false,
             command: Prompt::default(),
             query: Prompt::default(),
             mouse: mouse::State::default(),
@@ -581,7 +584,8 @@ impl<T: Terminal> App<T> {
             | Action::DeleteRight
             | Action::DeleteWordLeft
             | Action::DeleteHome
-            | Action::DeleteEnd => {}
+            | Action::DeleteEnd
+            | Action::SearchNegate => {}
         }
         Flow::Continue
     }

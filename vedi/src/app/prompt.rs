@@ -381,6 +381,10 @@ impl<T: Terminal> App<T> {
             self.command.set_settings(&self.settings);
             return flow;
         }
+        if c.action == Action::SearchNegate {
+            self.toggle_negate(kind);
+            return Flow::Continue;
+        }
         let line = match kind {
             Kind::Search { .. } => &mut self.search,
             Kind::Command => &mut self.command,

@@ -1,0 +1,63 @@
+Alt+n at the & prompt lists the lines without a match, and the status
+line names the query after !&. Enter on one goes to it with the search
+negated, as Alt+n at / leaves it, and & then brings the list back
+negated, as does & on a new list while the negated search is
+highlighted.
+
+-- input --
+error a
+error b
+ok c
+error d
+ok e
+-- keys --
+& "error" Alt+n
+-- screen --
+[ok c]
+ok e
+~
+~
+~
+&error                          not  2/5
+-- keys --
+Enter
+-- screen --
+ok c
+ok e
+~
+~
+~
+!&error  1/2  line 3/5  wrap      h help
+-- keys --
+Enter
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+<stdin>  line 3/5  !/error  1/2  wrap
+-- cursor --
+2 0
+-- keys --
+n
+-- cursor --
+4 0
+-- keys --
+&
+-- screen --
+[ok c]
+ok e
+~
+~
+~
+&error                          not  2/5
+-- keys --
+Esc &
+-- screen --
+[ok c]
+ok e
+~
+~
+~
+&error                          not  2/5

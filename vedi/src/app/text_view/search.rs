@@ -202,9 +202,16 @@ impl TextView {
         }
     }
 
-    /// Reads the pattern as `mode` says, counting its matches again
-    /// if they were.
+    /// Reads the pattern as `mode` says, negated or not as it was,
+    /// counting its matches again if they were.
     pub fn rematch(&mut self, mode: search::Mode) {
+        let negate = self.matcher.mode().negate;
+        self.reread(search::Mode { negate, ..mode });
+    }
+
+    /// Reads the pattern as `mode` says, negation included, counting
+    /// its matches again if they were.
+    pub fn reread(&mut self, mode: search::Mode) {
         if self.matcher.is_empty() || self.matcher.mode() == mode {
             return;
         }

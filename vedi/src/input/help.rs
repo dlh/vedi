@@ -313,6 +313,7 @@ const PROMPT_ROWS: &[HelpRow] = {
             &[Act(DeleteHome), Act(DeleteEnd)],
             "Delete to the start, end of the line",
         ),
+        bound(&[Act(SearchNegate)], "Toggle negated search"),
     ]
 };
 

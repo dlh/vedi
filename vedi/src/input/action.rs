@@ -63,10 +63,11 @@ pub enum Action {
     DeleteWordLeft,
     DeleteHome,
     DeleteEnd,
+    SearchNegate,
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 57] = [
+const NAMES: [(Action, &str); 58] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -124,6 +125,7 @@ const NAMES: [(Action, &str); 57] = [
     (Action::DeleteWordLeft, "delete_word_left"),
     (Action::DeleteHome, "delete_home"),
     (Action::DeleteEnd, "delete_end"),
+    (Action::SearchNegate, "search_negate"),
 ];
 
 /// The name that unbinds a key.
@@ -159,7 +161,8 @@ impl Action {
             | Action::DeleteRight
             | Action::DeleteWordLeft
             | Action::DeleteHome
-            | Action::DeleteEnd => Some(Only::Prompt),
+            | Action::DeleteEnd
+            | Action::SearchNegate => Some(Only::Prompt),
             _ => None,
         }
     }

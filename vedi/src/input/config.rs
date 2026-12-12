@@ -1466,7 +1466,7 @@ open_cmd cat %s
             all.iter().all(|r| r.doc != "Extend by half a page"),
             "a row with no keys is shown"
         );
-        let [.., case, regex, pointer, _, cancel] = &all[..] else {
+        let [.., case, regex, negate, pointer, _, cancel] = &all[..] else {
             panic!("too few rows");
         };
         assert_eq!(cancel.keys, ["Esc", "Ctrl+g", "Ctrl+c"]);
@@ -1476,6 +1476,8 @@ open_cmd cat %s
             "At / ? &: cycle the case: smart, sensitive, insensitive"
         );
         assert_eq!(regex.keys, ["Alt+r"]);
+        assert_eq!(negate.keys, ["Alt+n"]);
+        assert_eq!(negate.doc, "At / ? &: toggle negated search");
         assert_eq!(pointer.keys, ["Ctrl+n", "Ctrl+p"]);
         assert_eq!(pointer.doc, "At &: move the pointer a line");
     }

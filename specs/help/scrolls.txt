@@ -26,8 +26,8 @@ help  motion scrolls, / searches, any other key returns
 -- keys --
 G
 -- screen --
-                                          sensitive, insensi
   ⌥R                                      At / ? &: toggle r
+  ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
   Esc  ⌃G  ⌃C                             Cancel.
@@ -35,8 +35,8 @@ help  motion scrolls, / searches, any other key returns
 -- keys --
 Down
 -- screen --
-                                          sensitive, insensi
   ⌥R                                      At / ? &: toggle r
+  ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
   Esc  ⌃G  ⌃C                             Cancel.
@@ -44,10 +44,10 @@ help  motion scrolls, / searches, any other key returns
 -- keys --
 u
 -- screen --
-  ⌘Backspace  ⌃U  ⌃K                      Delete to the star
   ⌥C                                      At / ? &: cycle th
                                           sensitive, insensi
   ⌥R                                      At / ? &: toggle r
+  ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
 help  motion scrolls, / searches, any other key returns
 -- keys --

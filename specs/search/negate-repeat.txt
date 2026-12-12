@@ -1,0 +1,34 @@
+Enter on an empty / repeats the last search negated or not as the
+prompt is: Alt+n negates it, and a prompt left plain repeats it plain.
+
+-- input --
+error a
+ok b
+error c
+ok d
+-- keys --
+/ "error" Enter
+-- cursor --
+0 0
+-- keys --
+/ Alt+n Enter
+-- screen --
+error a
+ok b
+error c
+ok d
+~
+<stdin>  line 2/4  !/error  1/2  wrap
+-- cursor --
+1 0
+-- keys --
+/ Enter
+-- screen --
+{error} a
+ok b
+{{error}} c
+ok d
+~
+<stdin>  line 3/4  /error  2/2  wrap
+-- cursor --
+2 0

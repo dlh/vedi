@@ -132,6 +132,7 @@ fn search(c: &mut Criterion) {
     let regex = Mode {
         case: Case::Smart,
         regex: true,
+        ..Mode::default()
     };
     let m = Matcher::with_mode("zz+z", regex);
     g.bench_function("regex_miss", |b| {

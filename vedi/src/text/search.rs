@@ -1,5 +1,5 @@
 //! Plain substrings or regular expressions in the buffer, ignoring
-//! case or not.
+//! case or not, or the lines without one.
 
 use std::fmt;
 use std::ops::Range;
@@ -53,6 +53,8 @@ pub struct Mode {
     pub case: Case,
     /// A regular expression, not a plain string.
     pub regex: bool,
+    /// A line without a match matches, once, empty, at its start.
+    pub negate: bool,
 }
 
 /// A pattern, read as its mode says.
@@ -327,6 +329,13 @@ impl Matcher {
         &self.src
     }
 
+    /// The pattern after the prompt that took it, as the status line
+    /// names it, the two after a ! when negated.
+    pub fn said(&self, prompt: &str) -> String {
+        let not = if self.mode.negate { "!" } else { "" };
+        format!("{not}{prompt}{}", self.src)
+    }
+
     pub fn mode(&self) -> Mode {
         self.mode
     }
@@ -343,10 +352,20 @@ impl Matcher {
         self.src.is_empty()
     }
 
+    /// The pattern read as `mode` says, but negated or not as now.
+    pub fn remode(&self, mode: Mode) -> Matcher {
+        let mode = Mode {
+            negate: self.mode.negate,
+            ..mode
+        };
+        Matcher::with_mode(&self.src, mode)
+    }
+
     /// Whether a line holding `self`'s match holds `old`'s, so the
     /// lines matching `old` are all `self` can match.
     pub fn narrows(&self, old: &Matcher) -> bool {
-        matches!(self.kind, Kind::Plain(_))
+        !self.mode.negate
+            && matches!(self.kind, Kind::Plain(_))
             && matches!(old.kind, Kind::Plain(_))
             && self.mode == old.mode
             && !old.is_empty()
@@ -354,6 +373,9 @@ impl Matcher {
     }
 
     fn prefilter(&self) -> Option<&Prefilter> {
+        if self.mode.negate {
+            return None;
+        }
         match &self.kind {
             Kind::Plain(p) => p.bytes.as_ref(),
             _ => None,
@@ -404,8 +426,23 @@ impl Matcher {
         contains(scratch, &p.raw)
     }
 
+    /// The negated match on `text`, if it is one to negate.
+    fn negated(&self, text: &[char]) -> Option<Option<usize>> {
+        self.mode.negate.then(|| match self.kind {
+            Kind::Bad(_) => None,
+            _ => self.found(text, 0).is_none().then_some(0),
+        })
+    }
+
     /// The first match starting at or after `from`.
     pub fn find(&self, text: &[char], from: usize) -> Option<usize> {
+        match self.negated(text) {
+            Some(m) => m.filter(|_| from == 0),
+            None => self.found(text, from),
+        }
+    }
+
+    fn found(&self, text: &[char], from: usize) -> Option<usize> {
         match &self.kind {
             Kind::Plain(p) => p.find(text, from),
             Kind::Regex(re) => regex_ranges(re, text)
@@ -418,6 +455,9 @@ impl Matcher {
 
     /// The last match starting before `before`.
     pub fn find_last(&self, text: &[char], before: usize) -> Option<usize> {
+        if let Some(m) = self.negated(text) {
+            return m.filter(|_| before > 0);
+        }
         match &self.kind {
             Kind::Plain(p) => p.find_last(text, before),
             Kind::Regex(re) => regex_ranges(re, text)
@@ -430,7 +470,9 @@ impl Matcher {
 
     /// Every match's start, ascending; plain matches may overlap.
     pub fn starts<'a>(&'a self, text: &'a [char]) -> impl Iterator<Item = usize> + 'a {
+        let negated = self.negated(text);
         let (plain, regex) = match &self.kind {
+            _ if negated.is_some() => (None, None),
             Kind::Plain(p) => (
                 Some(std::iter::successors(p.find(text, 0), move |&i| {
                     p.find(text, i + 1)
@@ -447,10 +489,14 @@ impl Matcher {
             .into_iter()
             .flatten()
             .chain(regex.into_iter().flatten())
+            .chain(negated.flatten())
     }
 
     /// Every match, ascending by start, in chars.
     pub fn all(&self, text: &[char]) -> Vec<Range<usize>> {
+        if let Some(m) = self.negated(text) {
+            return m.map(|i| i..i).into_iter().collect();
+        }
         match &self.kind {
             Kind::Plain(p) => self.starts(text).map(|i| i..i + p.pat.len()).collect(),
             Kind::Regex(re) => regex_ranges(re, text),
@@ -764,7 +810,16 @@ mod tests {
     /// smart about the letters it names, not its escapes.
     #[test]
     fn modes() {
-        let with = |pat, case, regex| Matcher::with_mode(pat, Mode { case, regex });
+        let with = |pat, case, regex| {
+            Matcher::with_mode(
+                pat,
+                Mode {
+                    case,
+                    regex,
+                    ..Mode::default()
+                },
+            )
+        };
         let find = |m: Matcher, text| m.find(&chars(text), 0);
         assert_eq!(
             find(with("abc", Case::Sensitive, false), "ABC abc"),
@@ -806,6 +861,7 @@ mod tests {
             Mode {
                 case: Case::Smart,
                 regex: true,
+                ..Mode::default()
             },
         );
         let text = chars("xééb aéx");
@@ -817,6 +873,7 @@ mod tests {
             Mode {
                 case: Case::Smart,
                 regex: true,
+                ..Mode::default()
             },
         );
         assert_eq!(m.all(&chars("ax")), [0..0, 1..2]);
@@ -825,6 +882,7 @@ mod tests {
             Mode {
                 case: Case::Smart,
                 regex: true,
+                ..Mode::default()
             },
         );
         assert_eq!(m.error(), Some("unclosed group"));
@@ -838,9 +896,44 @@ mod tests {
             Mode {
                 case: Case::Smart,
                 regex: true,
+                ..Mode::default()
             },
         );
         assert!(!re.narrows(&plain("a")));
+    }
+
+    /// Negated, a line without a match holds one empty match at its
+    /// start, a line with one none; a bad regex still matches nothing.
+    /// The byte filter, which rules out lines without a match, is off.
+    #[test]
+    fn negate() {
+        let not = |p, regex| {
+            Matcher::with_mode(
+                p,
+                Mode {
+                    regex,
+                    negate: true,
+                    ..Mode::default()
+                },
+            )
+        };
+        let m = not("ab", false);
+        assert_eq!(m.find(&chars("xy"), 0), Some(0));
+        assert_eq!(m.find(&chars("xy"), 1), None);
+        assert_eq!(m.find(&chars("xab"), 0), None);
+        assert_eq!(m.find(&chars(""), 0), Some(0));
+        assert_eq!(m.find_last(&chars("xy"), 1), Some(0));
+        assert_eq!(m.find_last(&chars("xy"), 0), None);
+        assert_eq!(m.all(&chars("xy")), vec![Range { start: 0, end: 0 }]);
+        assert!(m.all(&chars("ab")).is_empty());
+        assert_eq!(m.starts(&chars("xy")).collect::<Vec<_>>(), [0]);
+        assert!(!m.narrows(&not("a", false)));
+        assert_eq!(not("a(", true).find(&chars("x"), 0), None);
+        assert!(!m.remode(Mode::default()).narrows(&m));
+        assert!(m.remode(Mode::default()).mode().negate);
+        let mut out = Vec::new();
+        lines(&mk(&["ab", "x", "ab", "y"]), &m, 0..4, &mut out);
+        assert_eq!(out, [1, 3]);
     }
 
     #[test]
