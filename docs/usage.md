@@ -109,7 +109,7 @@ regex that doesn't compile matches nothing, and the prompt says `bad regex`.
 Negation lasts for the search it was set on, so `n` and `N` step through the
 lines without a match; the status line names the pattern as `!/foo`, or
 `!&foo` in the filter. Each prompt opens without it, unless `&` starts from a
-negated search.
+negated search. A query recalled with Up comes back negated if it was.
 
 In smart case, a regex matches case if it has a capital letter or a class of one
 case, such as `\p{Lu}` or `[[:lower:]]`. An escape such as `\S` doesn't count.

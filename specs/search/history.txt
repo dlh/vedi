@@ -2,6 +2,8 @@ At the prompt, Up recalls earlier queries, newest first, and Down goes
 back toward what was being typed. Each entry recalled is searched for
 from where the prompt opened. Editing a recalled query leaves the
 history alone; a query equal to the newest entry is not added again.
+An entry recalls its negation, as the draft does; a negated query is
+an entry of its own.
 
 -- input --
 foo
@@ -69,3 +71,39 @@ foo
 ~
 ~
 /bar                                 1/1
+-- keys --
+Esc / "foo" Enter / Alt+n "foo" Enter / Up
+-- screen --
+foo
+bar
+~
+~
+~
+/foo                            not  1/1
+-- keys --
+Up
+-- screen --
+{{foo}}
+bar
+~
+~
+~
+/foo                                 1/1
+-- keys --
+Esc / "ba" Alt+n Up Up
+-- screen --
+{{foo}}
+bar
+~
+~
+~
+/foo                                 1/1
+-- keys --
+Down Down
+-- screen --
+foo
+bar
+~
+~
+~
+/ba                             not  1/1

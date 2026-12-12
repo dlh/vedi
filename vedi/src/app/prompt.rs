@@ -19,12 +19,12 @@ pub(super) struct Prompt {
     /// Where the next character goes: an index into `text`, at the
     /// start of a glyph.
     cursor: usize,
-    /// Lines entered, oldest first.
-    history: Vec<String>,
+    /// Lines entered, oldest first, each negated or not; at : none is.
+    history: Vec<Query>,
     /// The entry `text` shows; `history.len()` is the draft.
     pos: usize,
     /// What was typed before Up recalled an entry.
-    draft: Vec<char>,
+    draft: Query,
     /// Tab completion, at a prompt opened with it.
     completion: Option<Completion>,
     /// The / ? or & prompt lists or goes to lines without a match.
@@ -72,8 +72,7 @@ impl Prompt {
     /// `open`, with `query` on the line, the cursor at its end.
     pub fn open_with(&mut self, prefix: char, query: &Query) {
         self.prefix = prefix;
-        self.set(&query.pattern);
-        self.negate = query.negate;
+        self.recall(query);
         self.pos = self.history.len();
     }
 
@@ -159,7 +158,10 @@ impl Prompt {
                 None => text,
             };
             if !line.is_empty() {
-                self.remember(&line);
+                self.remember(Query {
+                    pattern: line.clone(),
+                    negate: self.negate,
+                });
             }
             return Edit::Submit(line);
         }
@@ -198,21 +200,21 @@ impl Prompt {
                     return true;
                 }
                 if self.pos == self.history.len() {
-                    self.draft.clone_from(&self.text);
+                    self.draft = self.query();
                 }
                 self.pos -= 1;
-                self.set(&self.history[self.pos].clone());
+                self.recall(&self.history[self.pos].clone());
             }
             Action::HistoryNext => {
                 if self.pos == self.history.len() {
                     return true;
                 }
                 self.pos += 1;
-                if self.pos == self.history.len() {
-                    self.set(&self.draft.iter().collect::<String>());
-                } else {
-                    self.set(&self.history[self.pos].clone());
-                }
+                let q = match self.history.get(self.pos) {
+                    Some(q) => q.clone(),
+                    None => std::mem::take(&mut self.draft),
+                };
+                self.recall(&q);
             }
             Action::Left => self.cursor = self.glyph_before(self.cursor),
             Action::Right => self.cursor = self.glyph_after(self.cursor),
@@ -335,10 +337,15 @@ impl Prompt {
         self.cursor += typed.len();
     }
 
+    fn recall(&mut self, q: &Query) {
+        self.set(&q.pattern);
+        self.negate = q.negate;
+    }
+
     /// Adds `entry` to the history unless it repeats the newest.
-    fn remember(&mut self, entry: &str) {
-        if self.history.last().map(String::as_str) != Some(entry) {
-            self.history.push(entry.to_string());
+    fn remember(&mut self, entry: Query) {
+        if self.history.last() != Some(&entry) {
+            self.history.push(entry);
         }
     }
 }
