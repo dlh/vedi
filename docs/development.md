@@ -82,8 +82,9 @@ Prose in `.md` files wraps at 80 columns; tables and code blocks do not.
 `make test` checks two docs against the code:
 
 - The tables in `docs/keys.md` are the help screen's sections and rows.
-- In `docs/configuration.md`, the Defaults block is `defaults.conf`, the vim and
-  emacs blocks parse, and the Colors table names each element and its default.
+- In `docs/configuration.md`, the Defaults blocks are `defaults.conf`, the vim
+  and emacs blocks parse, and the Colors table names each element and its
+  default.
 
 ## Pager benchmarks
 

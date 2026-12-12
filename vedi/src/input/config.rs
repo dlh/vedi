@@ -1250,8 +1250,9 @@ open_cmd cat %s
         out
     }
 
-    /// docs/configuration.md stays true: its Defaults block is the
-    /// embedded file, and its examples parse.
+    /// docs/configuration.md stays true: its Defaults blocks, under
+    /// their headings, are the embedded file past its header, and its
+    /// examples parse.
     #[test]
     fn configuration_doc() {
         let b = blocks(&doc("configuration.md"));
@@ -1262,10 +1263,25 @@ open_cmd cat %s
                 .1
                 .as_str()
         };
+        let md = doc("configuration.md");
+        let (_, defaults) = md.split_once("\n## Defaults\n").expect("no Defaults");
+        let (defaults, _) = defaults
+            .split_once("\n## ")
+            .expect("no heading after Defaults");
+        let sections: Vec<String> = defaults
+            .split("\n### ")
+            .skip(1)
+            .map(|s| {
+                let (title, body) = s.split_once("\n\n```\n").expect("a block");
+                let (body, _) = body.split_once("```\n").expect("a block's end");
+                format!("## {title}\n\n{body}")
+            })
+            .collect();
+        let (_, conf) = DEFAULTS.split_once("\n\n").expect("a header");
         assert_eq!(
-            block("Defaults"),
-            DEFAULTS,
-            "the Defaults block differs from defaults.conf"
+            sections.join("\n"),
+            conf,
+            "the Defaults blocks differ from defaults.conf"
         );
         for name in ["vim", "emacs"] {
             let c = parse(name, block(name)).unwrap_or_else(|e| panic!("{name} example: {e}"));

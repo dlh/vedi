@@ -8,6 +8,12 @@
 - [Keys](#keys)
 - [Actions](#actions)
 - [Defaults](#defaults)
+  - [Moving](#moving)
+  - [Selecting](#selecting)
+  - [Copying](#copying)
+  - [Searching](#searching)
+  - [Prompts](#prompts)
+  - [Other](#other)
 - [vim](#vim)
 - [emacs](#emacs)
 
@@ -405,10 +411,11 @@ The [defaults](#defaults) below name every action but these:
 
 ## Defaults
 
-```
-# vedi's default bindings: "map <key> <action>", later lines winning.
-# Cmd+ is Super off macOS. See docs/configuration.md.
+vedi binds these before it reads the config file.
 
+### Moving
+
+```
 # Move the cursor
 map Up up
 map Down down
@@ -497,7 +504,11 @@ map ' goto_mark
 # Previous, next mark: prev_mark, next_mark; unbound by default
 
 # Clear all marks: mark_clear; unbound by default
+```
 
+### Selecting
+
+```
 # Extend the selection
 map J select_down
 map K select_up
@@ -543,7 +554,11 @@ map Cmd+a select_all
 
 # Clear the selection, then the search highlight
 map Esc clear_selection
+```
 
+### Copying
+
+```
 # Copy the selection as plain text
 map Ctrl+c copy
 map Cmd+c copy
@@ -551,7 +566,11 @@ map y copy
 
 # Copy the selection and quit; with none, down a line: copy_and_quit;
 # unbound by default
+```
 
+### Searching
+
+```
 # Search as typed; ignores case if lowercase; empty repeats
 map / search
 
@@ -578,6 +597,13 @@ map --search-prompt --filter-prompt Alt+c cycle search_case
 
 # Toggle regex search
 map --search-prompt --filter-prompt Alt+r cycle search_regex
+```
+
+### Prompts
+
+```
+# Command prompt; N goes to line N
+map : command
 
 # Recall earlier lines at this prompt
 map --prompt Up history_prev
@@ -627,10 +653,11 @@ map --prompt Ctrl+w delete_word_left
 map --prompt Cmd+Backspace delete_home
 map --prompt Ctrl+u delete_home
 map --prompt Ctrl+k delete_end
+```
 
-# Command prompt; N goes to line N
-map : command
+### Other
 
+```
 # Toggle wrap / nowrap
 map w cycle wrap
 

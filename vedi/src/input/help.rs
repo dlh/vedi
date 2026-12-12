@@ -569,7 +569,7 @@ mod tests {
     fn help_heads_defaults() {
         let doc = |c: &Command, at| row_for(c, at).map(|r| r.doc);
         let groups = crate::input::keymap::DEFAULTS.split("\n\n").skip(1);
-        for group in groups {
+        for group in groups.filter(|g| !g.starts_with("## ")) {
             let heading: Vec<&str> = group.lines().filter_map(|l| l.strip_prefix("# ")).collect();
             let heading = heading.join(" ");
             let mut at = Scope::default();
