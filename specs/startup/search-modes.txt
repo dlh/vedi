@@ -1,0 +1,19 @@
+The start pattern is read as the search settings say: --search-regex
+and --search-case apply to it, and --search-negate goes to, or lists,
+the lines without a match.
+
+-- size --
+40x4
+-- args --
+--search-regex --search-case=sensitive +/^E\d
+-- input --
+e1
+Ex
+E2
+-- screen --
+e1
+Ex
+{{E2}}
+<stdin>  line 3/3  /^E\d  1/1  wrap
+-- cursor --
+2 0

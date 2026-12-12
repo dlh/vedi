@@ -1,0 +1,19 @@
++/PATTERN leaves the top alone when the first match is on the first
+screen, as / does.
+
+-- size --
+40x4
+-- args --
++/foo
+-- input --
+one
+two foo
+three
+four
+-- screen --
+one
+two {{foo}}
+three
+<stdin>  line 2/4  /foo  1/1  wrap
+-- cursor --
+1 4

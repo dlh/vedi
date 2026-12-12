@@ -10,6 +10,9 @@ _arguments -S \
     '--one-page-rows-below=[rows -F leaves below the text, for the prompt]:rows:' \
     '(--auto-reload --no-auto-reload)--auto-reload[read a file again when it changes on disk]' \
     '(--auto-reload --no-auto-reload)--no-auto-reload[do not read a changed file again]' \
+    '(--search --filter)--search=[start on the first match of a pattern]:pattern:' \
+    '(--search --filter)--filter=[start with the filter listing the lines that match a pattern]:pattern:' \
+    '--search-negate[read the start pattern as lines without a match]' \
     '--scrolled-by=[start on the last screenful, scrolled this many rows up]:rows:' \
     '--cursor-row=[put the cursor on this row of the last screenful]:row:' \
     '--cursor-col=[put the cursor in this column of the last screenful]:column:' \

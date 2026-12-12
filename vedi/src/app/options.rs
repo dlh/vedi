@@ -89,6 +89,9 @@ pub struct Options {
     /// Keep the cursor on the last line until EOF (+G).
     pub follow: bool,
     pub screen: Option<StartScreen>,
+    pub start_search: Option<StartSearch>,
+    /// The start pattern goes to, or lists, lines without a match.
+    pub search_negate: bool,
     pub clock: Clock,
     pub keys: Keymap,
     pub runtime: Runtime,
@@ -123,6 +126,15 @@ pub enum StartLine {
     /// 1-based.
     Line(usize),
     Percent(usize),
+}
+
+/// A pattern to start on, read as the search settings say.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum StartSearch {
+    /// The cursor on the first match, once read (+/).
+    Search(String),
+    /// The & prompt open on it (+&).
+    Filter(String),
 }
 
 /// The view the terminal was showing, so the pager can open on the

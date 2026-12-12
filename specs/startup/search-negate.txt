@@ -1,0 +1,18 @@
+--search-negate has +/ go to the first line without a match, and +&
+list the lines without one. It needs a start pattern.
+
+-- size --
+40x4
+-- args --
+--search-negate +/error
+-- input --
+error a
+ok b
+error c
+-- screen --
+error a
+ok b
+error c
+<stdin>  line 2/3  !/error  1/1  wrap
+-- cursor --
+1 0

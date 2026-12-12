@@ -134,6 +134,14 @@ has a color of its own.
 The key bindings `h` shows are searched the same way. Esc clears the highlight
 there, and a second Esc returns to the text.
 
+### From the command line
+
+`vedi +/foo` starts on the first match of `foo`, as `/foo` would land on it,
+once that line is read. `vedi '+&foo'`, quoted for the shell, starts at the
+[filter](#filter)'s prompt with `foo` typed. `--search foo` and `--filter foo`
+do the same, and `--search-negate` reads either as the lines without a match.
+Both read the pattern as `--search-case` and `--search-regex` say.
+
 ## Hints
 
 `s` puts a hint on each search match shown. With no search highlighted, it puts

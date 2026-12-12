@@ -116,13 +116,17 @@ impl Geometry {
 }
 
 /// Where the view starts, applied as the text comes in.
-#[derive(Copy, Clone, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Start {
     pub line: Option<StartLine>,
     /// Keep the cursor on the last line until EOF (+G).
     pub follow: bool,
     /// Applied at EOF; no text is drawn until then.
     pub screen: Option<StartScreen>,
+    /// Searched for in each line as it is read (+/).
+    pub search: Option<Matcher>,
+    /// Lines searched for `search` so far.
+    pub searched: usize,
 }
 
 /// Which leads: the cursor, the view brought to it; or the view, the
@@ -530,11 +534,12 @@ impl TextView {
         self.extend_count();
     }
 
-    /// Runs after the reader appended lines: applies a pending +N,
-    /// follows for +G and applies a `StartScreen` at EOF. New text is
-    /// not a motion: unless one of those moved the cursor, a view
-    /// scrolled sideways off it stays put.
-    pub fn appended(&mut self) {
+    /// Runs after the reader appended lines: applies a pending +N or
+    /// +/, follows for +G and applies a `StartScreen` at EOF. New text
+    /// is not a motion: unless one of those moved the cursor, a view
+    /// scrolled sideways off it stays put. Returns what a +/ found, once
+    /// it is done.
+    pub fn appended(&mut self) -> Option<Outcome> {
         let eof = self.buf.finished().is_some();
         let n = self.buf.len();
         self.cur = self.past_old_end(self.cur);
@@ -565,12 +570,39 @@ impl TextView {
             self.show_screen(s);
             self.start.screen = None;
         }
+        let found = self.start_search(eof);
         if shown || self.cur != cur {
             self.scroll_to_cursor();
         }
         if self.cur == cur && self.geom.mode == Mode::NoWrap {
             self.xoff = xoff;
         }
+        found
+    }
+
+    /// Searches the lines read since for a pending +/, the last one
+    /// again while it may grow. On the first line with a match, or at
+    /// EOF, the search lands as / would.
+    fn start_search(&mut self, eof: bool) -> Option<Outcome> {
+        let m = self.start.search.as_ref()?;
+        let n = self.buf.len();
+        let hit = (self.start.searched..n).find(|&line| {
+            self.buf.text(line, &mut self.scratch);
+            m.find(&self.scratch, 0).is_some()
+        });
+        if hit.is_none() && !eof {
+            self.start.searched = n.saturating_sub(1);
+            return None;
+        }
+        let m = self.start.search.take()?;
+        let from = self.here();
+        if let Some(line) = hit {
+            self.cur = Pos { line, col: 0 };
+        }
+        let found = self.search(Some(m), false);
+        // search records the matching line, set above, as left from.
+        self.jumped_from(from);
+        Some(found)
     }
 
     /// `p`, or the start of the line after it when `p` was on the end

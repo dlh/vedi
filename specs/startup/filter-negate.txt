@@ -1,0 +1,16 @@
+--search-negate with +& opens the & prompt negated, listing the lines
+without a match.
+
+-- size --
+40x4
+-- args --
+--filter error --search-negate
+-- input --
+error a
+ok b
+error c
+-- screen --
+[ok b]
+
+~
+&error                          not  1/3

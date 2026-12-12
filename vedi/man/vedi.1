@@ -72,6 +72,18 @@ at the top.
 Start with the line
 .Ar n
 percent through the text at the top, once it is all read.
+.It Cm +/ Ns Ar pattern , Fl \-search Ar pattern
+Start on the first match of
+.Ar pattern ,
+once its line is read, as a
+.Cm /
+search would land on it.
+.It Cm +& Ns Ar pattern , Fl \-filter Ar pattern
+Start at the filter's prompt with
+.Ar pattern
+typed.
+.It Fl \-search\-negate
+Read the start pattern as the lines without a match.
 .It Fl \-scrolled\-by Ar n
 Start on the last screenful, scrolled
 .Ar n

@@ -1,0 +1,48 @@
++&PATTERN starts at the & prompt with PATTERN typed, the list showing
+the lines that match and growing as the input is read. The query can be
+edited, and Enter and Esc work as at a prompt opened with &.
+--filter PATTERN is the same.
+
+-- args --
++&foo
+-- input --
+foo one
+bar
+-- screen --
+{{foo}}[ one]
+
+~
+~
+~
+&foo                                 1/2
+-- cursor --
+5 4
+-- input --
+foo two
+baz
+-- screen --
+{{foo}}[ one]
+{foo} two
+
+~
+~
+&foo                                 2/4
+-- keys --
+" t"
+-- screen --
+{{foo t}}[wo]
+
+~
+~
+~
+&foo t                               1/4
+-- keys --
+Esc
+-- screen --
+foo one
+bar
+foo two
+baz
+
+<stdin>  line 1/4  wrap  reading…
+-- eof --

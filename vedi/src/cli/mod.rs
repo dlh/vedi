@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::app::{self, Entry, STDIN, Sink, StartLine, StartScreen};
+use crate::app::{self, Entry, STDIN, Sink, StartLine, StartScreen, StartSearch};
 use crate::input::config::{self, Config};
 use crate::input::setting::Settings;
 use crate::sys::{save, words};
@@ -28,6 +28,9 @@ pub const USAGE: &str = r#"usage: vedi [flags] [file...]
   +G                           start at the last line and follow until EOF
   +N                           start with line N at the top
   +N%                          start N percent through the text
+  +/PATTERN, --search PATTERN  start on the first match of PATTERN
+  +&PATTERN, --filter PATTERN  start with the filter listing the lines that match PATTERN
+  --search-negate              read the start pattern as lines without a match
   --scrolled-by N              start on the last screenful, scrolled N rows up
   --cursor-row N               put the cursor on row N of the last screenful
   --cursor-col N               put the cursor in column N of the last screenful
@@ -79,6 +82,8 @@ pub struct Options {
     pub follow: bool,
     /// Set by any of --scrolled-by, --cursor-row, --cursor-col.
     pub screen: Option<StartScreen>,
+    pub start_search: Option<StartSearch>,
+    pub search_negate: bool,
     pub clipboard_cmd: CmdFlag,
     pub edit_cmd: CmdFlag,
     pub open_cmd: CmdFlag,
@@ -126,6 +131,8 @@ impl Options {
             start_line: self.start_line,
             follow: self.follow,
             screen: self.screen,
+            start_search: self.start_search.clone(),
+            search_negate: self.search_negate,
             clock: Box::new(Instant::now),
             keys: cfg.keymap(),
             runtime,

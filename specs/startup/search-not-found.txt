@@ -1,0 +1,23 @@
++/PATTERN with no match leaves the cursor at the top and says so once
+the input is all read.
+
+-- size --
+40x4
+-- args --
++/zzz
+-- input --
+one
+two
+-- screen --
+one
+two
+
+<stdin>  line 1/2  wrap  reading…
+-- eof --
+-- screen --
+one
+two
+~
+[not found: zzz]                    h help
+-- cursor --
+0 0

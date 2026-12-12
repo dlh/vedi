@@ -35,7 +35,7 @@ pub use input::pick_open_cmds;
 pub use onepage::{Verdict, one_page};
 pub use options::{
     Clock, Copier, CopyResult, Done, EditAt, Editor, Entry, Lister, OpenCmdFor, Opener, Options,
-    Runtime, STDIN, Sink, StartLine, StartScreen, Stop, Wake, Writer,
+    Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop, Wake, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -45,6 +45,7 @@ use crate::input::setting::Settings;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::reader::Gen;
+use crate::text::search::{Matcher, Mode};
 use crate::view::screen::{Grid, Screen, Terminal};
 use filter::Filter;
 use input::{Applied, Input};
@@ -163,10 +164,22 @@ impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
+        let mode = Mode {
+            negate: opts.search_negate,
+            ..opts.settings.search_mode()
+        };
+        let (search, filter) = match opts.start_search {
+            Some(StartSearch::Search(p)) => (Some(Matcher::with_mode(&p, mode)), None),
+            Some(StartSearch::Filter(p)) => (None, Some(p)),
+            None => (None, None),
+        };
+        let bad = search.as_ref().and_then(|m| m.error().map(str::to_string));
         let start = Start {
             line: opts.start_line,
             follow: opts.follow,
             screen: opts.screen,
+            search: search.filter(|_| bad.is_none()),
+            searched: 0,
         };
         let mut a = App {
             screen: Screen::new(term),
@@ -210,7 +223,16 @@ impl<T: Terminal> App<T> {
             pending: false,
         };
         a.sync_view();
-        a.views.shown.appended();
+        if let Some(found) = a.views.shown.appended() {
+            let flow = a.report(found);
+            a.say(flow);
+        }
+        if let Some(e) = bad {
+            a.warn(format!("bad regex: {e}"));
+        }
+        if let Some(q) = filter {
+            a.start_filter(&q, mode.negate);
+        }
         a
     }
 
@@ -332,9 +354,12 @@ impl<T: Terminal> App<T> {
     /// the view on the new text.
     fn take_up(&mut self) -> Flow {
         let flow = self.swap_if_done();
-        self.views.text_mut().appended();
+        let found = self.views.text_mut().appended();
         self.extend_filter();
-        flow
+        match found {
+            Some(found) if flow == Flow::Continue => self.report(found),
+            _ => flow,
+        }
     }
 
     /// Processes one event and reports whether to quit.

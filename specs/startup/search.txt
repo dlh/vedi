@@ -1,0 +1,40 @@
++/PATTERN starts on the first match of PATTERN as / would land on it:
+highlighted, its line at the top if it was off the screen, '' going back
+to the top where the text opened, n going on to the next match.
+
+-- size --
+40x4
+-- args --
++/foo
+-- input --
+one
+two
+three
+four foo
+five
+six foo
+-- screen --
+four {{foo}}
+five
+six {foo}
+<stdin>  line 4/6  /foo  1/2  wrap
+-- cursor --
+0 5
+-- keys --
+' '
+-- screen --
+one
+two
+three
+<stdin>  line 1/6  /foo  1/2  wrap
+-- cursor --
+0 0
+-- keys --
+' ' n
+-- screen --
+four {foo}
+five
+six {{foo}}
+<stdin>  line 6/6  /foo  2/2  wrap
+-- cursor --
+2 4

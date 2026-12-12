@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::ffi::OsString;
 
-use crate::app::{StartLine, StartScreen};
+use crate::app::{StartLine, StartScreen, StartSearch};
 use crate::cli::{CmdFlag, Options, completion};
 use crate::input::{config, setting};
 use crate::sys::words;
@@ -21,10 +21,17 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
         o.start_line.take(),
         std::mem::take(&mut o.follow),
         o.screen.take(),
+        o.start_search.take(),
+        std::mem::take(&mut o.search_negate),
     );
     let files = o.parse(args, false)?;
-    if o.start_line.is_none() && !o.follow && o.screen.is_none() {
-        (o.start_line, o.follow, o.screen) = from_env;
+    if !o.starts() {
+        let negate;
+        (o.start_line, o.follow, o.screen, o.start_search, negate) = from_env;
+        o.search_negate |= negate;
+    }
+    if o.search_negate && o.start_search.is_none() {
+        return Err("--search-negate needs +/, +&, --search or --filter".into());
     }
     Ok((o, files))
 }
@@ -98,6 +105,17 @@ impl Options {
                 "--no-edit-cmd" => self.edit_cmd = CmdFlag::Off,
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
+                "--search-negate" => self.search_negate = true,
+                _ if a.starts_with("+/") || a.starts_with("+&") => {
+                    let pattern = a[2..].to_string();
+                    if pattern.is_empty() {
+                        return Err(format!("{a:?} needs a pattern"));
+                    }
+                    self.start_search = Some(match a.as_bytes()[1] {
+                        b'/' => StartSearch::Search(pattern),
+                        _ => StartSearch::Filter(pattern),
+                    });
+                }
                 _ if a.starts_with('+') => {
                     let line = match a[1..].strip_suffix('%') {
                         Some(p) => int(p, 0).map(StartLine::Percent),
@@ -129,7 +147,20 @@ impl Options {
         if self.start_line.is_some() && self.follow {
             return Err("+N and +G cannot be combined".into());
         }
+        if self.start_search.is_some()
+            && (self.start_line.is_some() || self.follow || self.screen.is_some())
+        {
+            return Err("+/ and +& cannot be combined with another start position".into());
+        }
         Ok(files)
+    }
+
+    /// Whether a start position is set.
+    fn starts(&self) -> bool {
+        self.start_line.is_some()
+            || self.follow
+            || self.screen.is_some()
+            || self.start_search.is_some()
     }
 
     /// Keeps the config line `verb val` for flag `flag`, checked now so
@@ -168,6 +199,16 @@ fn value_flag(name: &str) -> Option<Set> {
         },
         "--cursor-col" => |o, v| {
             screen(o).cursor_col = int(v, 1)?;
+            Some(())
+        },
+        "--search" => |o, v| {
+            (!v.is_empty()).then_some(())?;
+            o.start_search = Some(StartSearch::Search(v.to_string()));
+            Some(())
+        },
+        "--filter" => |o, v| {
+            (!v.is_empty()).then_some(())?;
+            o.start_search = Some(StartSearch::Filter(v.to_string()));
             Some(())
         },
         "--clipboard-cmd" => |o, v| {
@@ -351,6 +392,39 @@ mod tests {
                 "plus N%",
                 &["+50%"],
                 |o| o.start_line = Some(StartLine::Percent(50)),
+                &[],
+            ),
+            (
+                "plus slash",
+                &["+/a b", "f"],
+                |o| o.start_search = Some(StartSearch::Search("a b".into())),
+                &["f"],
+            ),
+            (
+                "plus ampersand",
+                &["+&a=b"],
+                |o| o.start_search = Some(StartSearch::Filter("a=b".into())),
+                &[],
+            ),
+            (
+                "search",
+                &["--search", "+x"],
+                |o| o.start_search = Some(StartSearch::Search("+x".into())),
+                &[],
+            ),
+            (
+                "negated filter",
+                &["--search-negate", "--filter=x"],
+                |o| {
+                    o.start_search = Some(StartSearch::Filter("x".into()));
+                    o.search_negate = true;
+                },
+                &[],
+            ),
+            (
+                "last start pattern wins",
+                &["+/a", "+&b"],
+                |o| o.start_search = Some(StartSearch::Filter("b".into())),
                 &[],
             ),
             (
@@ -595,6 +669,16 @@ mod tests {
             ),
             ("screen conflicts with plus G", &["--cursor-row", "1", "+G"]),
             ("plus G conflicts with plus N", &["+G", "+5"]),
+            ("plus slash conflicts with plus N", &["+/a", "+5"]),
+            ("plus ampersand conflicts with plus G", &["+G", "+&a"]),
+            (
+                "search conflicts with screen",
+                &["--search=a", "--cursor-row=1"],
+            ),
+            ("empty plus slash", &["+/"]),
+            ("empty filter", &["--filter="]),
+            ("missing search", &["--search"]),
+            ("negate without a pattern", &["--search-negate"]),
             ("missing rows below", &["--one-page-rows-below"]),
             ("bad rows below", &["--one-page-rows-below", "0"]),
             ("missing tab width", &["--tab-width"]),
@@ -712,6 +796,40 @@ mod tests {
                 "--clipboard-cmd pbcopy",
                 &["--no-clipboard-cmd"],
                 |o| o.clipboard_cmd = CmdFlag::Off,
+                &[],
+            ),
+            (
+                "start pattern in env",
+                "'+/a b' --search-negate",
+                &[],
+                |o| {
+                    o.start_search = Some(StartSearch::Search("a b".into()));
+                    o.search_negate = true;
+                },
+                &[],
+            ),
+            (
+                "plus N beats a start pattern in env",
+                "+/a --search-negate",
+                &["+3"],
+                |o| o.start_line = Some(StartLine::Line(3)),
+                &[],
+            ),
+            (
+                "start pattern beats plus G in env",
+                "+G",
+                &["+&a"],
+                |o| o.start_search = Some(StartSearch::Filter("a".into())),
+                &[],
+            ),
+            (
+                "negate joins a start pattern in env",
+                "+/a",
+                &["--search-negate"],
+                |o| {
+                    o.start_search = Some(StartSearch::Search("a".into()));
+                    o.search_negate = true;
+                },
                 &[],
             ),
             (

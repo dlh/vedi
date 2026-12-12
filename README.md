@@ -98,6 +98,9 @@ however it is started.
       +G                           start at the last line and follow until EOF
       +N                           start with line N at the top
       +N%                          start N percent through the text
+      +/PATTERN, --search PATTERN  start on the first match of PATTERN
+      +&PATTERN, --filter PATTERN  start with the filter listing the lines that match PATTERN
+      --search-negate              read the start pattern as lines without a match
       --scrolled-by N              start on the last screenful, scrolled N rows up
       --cursor-row N               put the cursor on row N of the last screenful
       --cursor-col N               put the cursor in column N of the last screenful

@@ -353,6 +353,14 @@ impl<T: Terminal> App<T> {
         self.query_changed();
     }
 
+    /// Opens the & prompt on `query`, at startup (+&).
+    pub(super) fn start_filter(&mut self, query: &str, negate: bool) {
+        self.open_filter();
+        self.negate = negate;
+        self.query.open_with('&', query);
+        self.query_changed();
+    }
+
     /// Leaves the filter: the text as it was, the query forgotten.
     pub(super) fn close_filter(&mut self) {
         if self.views.role() == Role::List {

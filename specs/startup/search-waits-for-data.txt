@@ -1,0 +1,28 @@
++/PATTERN searches each line as it is read and lands on the first match;
+until then the pager shows what it has from the top. With no match by
+EOF it says so.
+
+-- size --
+40x4
+-- args --
+--search=foo
+-- input --
+one
+two
+-- screen --
+one
+two
+
+<stdin>  line 1/2  wrap  reading…
+-- input --
+three
+four foo
+five
+-- screen --
+four {{foo}}
+five
+
+<stdin>  line 4/5  /foo  1/1  wrap  read
+-- cursor --
+0 5
+-- eof --

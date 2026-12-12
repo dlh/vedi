@@ -1,0 +1,16 @@
+A start pattern that does not compile as a regex leaves the cursor at
+the top and says why.
+
+-- size --
+40x4
+-- args --
+--search-regex +/a(
+-- input --
+a(b
+-- screen --
+a(b
+~
+~
+[bad regex: unclosed group]         h help
+-- cursor --
+0 0
