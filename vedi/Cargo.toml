@@ -20,7 +20,7 @@ libc = "0.2.190"
 notify = { version = "8.2.0", default-features = false, features = ["macos_kqueue"] }
 regex = { version = "1.13.2", default-features = false, features = ["std", "perf", "unicode"] }
 regex-syntax = { version = "0.8.12", default-features = false, features = ["std"] }
-signal-hook = "0.3.18"
+signal-hook = "0.4.6"
 unicode-segmentation = "1.13.3"
 unicode-width = "0.2.2"
 
