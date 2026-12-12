@@ -44,6 +44,8 @@ pub struct Settings {
     pub one_page_rows_below: usize,
     /// Quitting prints the lines in view to stdout.
     pub keep_view_on_quit: bool,
+    /// Lines each prompt's saved history keeps; 0 saves none.
+    pub history_size: usize,
     /// Lines pinned to the top once the text scrolls past them: this
     /// many, 0 for none, from line `pin_line`, counted from 0.
     pub pin_lines: usize,
@@ -81,6 +83,7 @@ impl Default for Settings {
             line_numbers_side: Side::Left,
             one_page_rows_below: 1,
             keep_view_on_quit: false,
+            history_size: 100,
             pin_lines: 0,
             pin_line: 0,
             default_colors: DefaultColors::Mixed,
@@ -599,6 +602,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.keep_view_on_quit),
             set: |s, a| {
                 s.keep_view_on_quit = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "history_size",
+        cycle: Cycle::No,
+        field: Some(Field {
+            get: |s| s.history_size.to_string(),
+            set: |s, a| {
+                s.history_size = count(a)?;
                 Ok(())
             },
         }),

@@ -21,6 +21,7 @@ use vedi::input::config::{self, Config};
 use vedi::input::keymap::Keymap;
 use vedi::sys::clipboard::CommandCopier;
 use vedi::sys::edit::find_line;
+use vedi::sys::history;
 use vedi::sys::proc::{Killer, Killers};
 use vedi::text::ansi::ViewStyle;
 use vedi::text::buffer::{Buffer, Progress, Storage};
@@ -117,6 +118,8 @@ struct Scenario<'s, 'a> {
     written: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
     /// What the editor was last run on: `+LINE NAME`.
     edited: Rc<RefCell<Option<String>>>,
+    /// What the history file holds.
+    history: String,
     /// Wakes the app for a copy's result, and where the wake lands.
     wake: Wake,
     copied: Receiver<()>,
@@ -161,6 +164,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         clip: Rc::new(RefCell::new(None)),
         written: Rc::new(RefCell::new(BTreeMap::new())),
         edited: Rc::new(RefCell::new(None)),
+        history: String::new(),
         wake: Arc::new(move || {
             let _ = wake_tx.send(());
         }),
@@ -386,6 +390,24 @@ impl Scenario<'_, '_> {
                 let got = String::from_utf8_lossy(got);
                 if got != want {
                     return Err(fail(format!("{name} = {got:?}, want {want:?}")));
+                }
+            }
+            "history" => self.history = sec.body.clone(),
+            "saved-history" => {
+                if !self.quit {
+                    return Err(fail("the app has not quit".into()));
+                }
+                let Some(app) = self.app.as_ref() else {
+                    return Err(fail("the pager never opened".into()));
+                };
+                let (added, size) = app.added_history();
+                let got = history::merged(&self.history, &added, size)
+                    .unwrap_or_else(|| self.history.clone());
+                if got != sec.body {
+                    return Err(fail(format!(
+                        "history file differs\n{}",
+                        side_by_side(&sec.body, &got)
+                    )));
                 }
             }
             "edited" => {
@@ -742,6 +764,7 @@ impl Scenario<'_, '_> {
                 .collect())
         });
         opts.home = Some("/home/u".into());
+        opts.history = history::parse(&self.history, opts.settings.history_size);
         let rows_below = flags
             .quit_if_one_page
             .then_some(opts.settings.one_page_rows_below);

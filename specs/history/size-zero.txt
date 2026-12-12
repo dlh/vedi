@@ -1,0 +1,26 @@
+history_size 0 neither recalls the saved history nor saves to it.
+
+-- config --
+history_size 0
+-- input --
+foo
+-- history --
+# vedi history 1
+.search
+"foo
+-- keys --
+/ Up
+-- screen --
+foo
+~
+~
+~
+~
+/
+-- keys --
+"foo" Enter q
+-- quit --
+-- saved-history --
+# vedi history 1
+.search
+"foo

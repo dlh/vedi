@@ -9,6 +9,7 @@ complete -c vedi -l no-quit-if-one-page -d 'Page text that fits the screen'
 complete -c vedi -l one-page-rows-below -x -d 'Rows -F leaves below the text, for the prompt'
 complete -c vedi -l keep-view-on-quit -d 'Leave the lines in view on the screen after quitting'
 complete -c vedi -l no-keep-view-on-quit -d 'Clear the screen on quitting'
+complete -c vedi -l history-size -x -d "Lines of each prompt's history saved between runs"
 complete -c vedi -l auto-reload -d 'Read a file again when it changes on disk'
 complete -c vedi -l no-auto-reload -d 'Do not read a changed file again'
 complete -c vedi -l search -x -d 'Start on the first match of a pattern'

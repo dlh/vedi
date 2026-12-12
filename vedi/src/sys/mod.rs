@@ -1,5 +1,6 @@
 pub mod clipboard;
 pub mod edit;
+pub mod history;
 pub mod input;
 pub mod opencmd;
 pub mod proc;

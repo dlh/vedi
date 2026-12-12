@@ -55,7 +55,7 @@ _vedi() {
     --search | --filter)
         return
         ;;
-    --one-page-rows-below | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width | --pin | --header)
+    --one-page-rows-below | --history-size | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width | --pin | --header)
         return
         ;;
     --clipboard-cmd | --edit-cmd | --open-cmd)
@@ -67,7 +67,7 @@ _vedi() {
         COMPREPLY=($(compgen -W '
             -S --wrap --no-wrap --wrap-style --wrap-width
             -F --quit-if-one-page --no-quit-if-one-page --one-page-rows-below
-            --keep-view-on-quit --no-keep-view-on-quit
+            --keep-view-on-quit --no-keep-view-on-quit --history-size
             --auto-reload --no-auto-reload
             --search --filter --search-negate
             --scrolled-by --cursor-row --cursor-col

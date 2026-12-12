@@ -24,6 +24,9 @@ pub(super) struct Prompt {
     history: Vec<Query>,
     /// The entry `text` shows; `history.len()` is the draft.
     pos: usize,
+    /// Lines entered this run, repeats too: the saved history's newest
+    /// may have changed by the time they are saved.
+    submitted: Vec<Query>,
     /// What was typed before Up recalled an entry.
     draft: Query,
     /// Tab completion, at a prompt opened with it.
@@ -44,6 +47,19 @@ pub(super) enum Edit {
 }
 
 impl Prompt {
+    /// A prompt that recalls `history`, a saved one.
+    pub fn with_history(history: Vec<Query>) -> Prompt {
+        Prompt {
+            history,
+            ..Prompt::default()
+        }
+    }
+
+    /// The lines entered this run.
+    pub fn added(&self) -> &[Query] {
+        &self.submitted
+    }
+
     /// Empties the prompt, `prefix` before it.
     pub fn open(&mut self, prefix: char) {
         self.completion = None;
@@ -338,6 +354,7 @@ impl Prompt {
 
     /// Adds `entry` to the history unless it repeats the newest.
     fn remember(&mut self, entry: Query) {
+        self.submitted.push(entry.clone());
         if self.history.last() != Some(&entry) {
             self.history.push(entry);
         }

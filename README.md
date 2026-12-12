@@ -102,6 +102,7 @@ however it is started.
       -F, --[no-]quit-if-one-page  print the text and quit if it fits the screen (default: off)
       --one-page-rows-below N      rows -F leaves below the text, for the prompt (default: 1)
       --[no-]keep-view-on-quit     leave the lines in view on the screen after quitting (default: off)
+      --history-size N             lines of each prompt's history saved between runs (default: 100)
       --[no-]auto-reload           read a file again when it changes on disk (default: on)
       +G                           start at the last line and follow until EOF
       +N                           start with line N at the top

@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use crate::input::keymap::Keymap;
 use crate::input::setting::Settings;
+use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::buffer::Buffer;
 use crate::text::reader::Gen;
@@ -98,6 +99,8 @@ pub struct Options {
     pub list: Lister,
     /// What a leading ~ in a :write name stands for; `None` when unknown.
     pub home: Option<PathBuf>,
+    /// What the prompts recall from earlier runs.
+    pub history: History,
 }
 
 /// What exists once the terminal and the loop do: the copier writes to

@@ -43,6 +43,7 @@ use crate::input::action::{Action, Command};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::keymap::{self, Keymap, Scope};
 use crate::input::setting::Settings;
+use crate::sys::history::History;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::reader::Gen;
@@ -205,10 +206,10 @@ impl<T: Terminal> App<T> {
             pin_spot: None,
             status: None,
             focus: Focus::Viewing,
-            search: Prompt::default(),
+            search: Prompt::with_history(opts.history.search),
             origin: None,
-            command: Prompt::default(),
-            query: Prompt::default(),
+            command: Prompt::with_history(opts.history.command),
+            query: Prompt::with_history(opts.history.filter),
             mouse: mouse::State::default(),
             bar: scrollbar::Bar::default(),
             shine: about::Shine::default(),
@@ -244,6 +245,17 @@ impl<T: Terminal> App<T> {
 
     pub fn cursor(&self) -> Pos {
         self.views.shown.cursor()
+    }
+
+    /// The lines this run entered at each prompt, and how many of each
+    /// prompt's the saved history keeps.
+    pub fn added_history(&self) -> (History, usize) {
+        let h = History {
+            search: self.search.added().to_vec(),
+            command: self.command.added().to_vec(),
+            filter: self.query.added().to_vec(),
+        };
+        (h, self.settings.history_size)
     }
 
     /// Draws and handles events until an action quits or `rx` closes,

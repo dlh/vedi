@@ -1,0 +1,35 @@
+At quit the file is read again: lines another vedi saved meanwhile stay,
+this run's follow them unless one repeats the newest, and each prompt
+keeps its newest history_size lines.
+
+-- config --
+history_size 4
+-- input --
+foo
+-- history --
+# vedi history 1
+.search
+"a
+-- keys --
+/ "b" Enter / "c" Enter
+-- history --
+# vedi history 1
+.search
+"a
+"x
+"b
+.command
+"wrap no
+-- keys --
+/ "d" Enter q
+-- quit --
+-- saved-history --
+# vedi history 1
+.search
+"x
+"b
+"c
+"d
+.command
+"wrap no
+.filter

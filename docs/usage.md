@@ -241,6 +241,16 @@ and `&` brings the list back as it was. Esc forgets the query.
 
 Lines still being read join the list as they come, and a reload rebuilds it.
 
+## History
+
+Up at a prompt recalls the lines entered there, newest first: `/` and `?` share
+one history, `&` and `:` each have their own. vedi saves them to
+`~/.local/state/vedi/history`, or `$XDG_STATE_HOME/vedi/history`, when it quits,
+so the next run recalls them too. Two vedis open at once both keep their lines.
+
+[`history_size`](configuration.md#settings) sets how many lines each prompt
+keeps, 100 by default; `0` saves none and recalls none.
+
 ## Files and titles
 
 The status line starts with the input's name: the file, or `<stdin>`.

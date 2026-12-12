@@ -10,6 +10,7 @@ use vedi::app::{App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, ST
 use vedi::input::config;
 use vedi::input::key::Key;
 use vedi::input::setting::Settings;
+use vedi::sys::history::History;
 use vedi::sys::proc::Killer;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
@@ -73,6 +74,7 @@ fn options() -> Options {
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: std::rc::Rc::new(|_| Err(std::io::Error::other("no directory"))),
         home: None,
+        history: History::default(),
     }
 }
 

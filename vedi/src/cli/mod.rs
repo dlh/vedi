@@ -12,6 +12,7 @@ use std::time::Instant;
 use crate::app::{self, Entry, STDIN, Sink, StartLine, StartScreen, StartSearch};
 use crate::input::config::{self, Config};
 use crate::input::setting::Settings;
+use crate::sys::history::History;
 use crate::sys::{save, words};
 
 pub use completion::completion;
@@ -25,6 +26,7 @@ pub const USAGE: &str = r#"usage: vedi [flags] [file...]
   -F, --[no-]quit-if-one-page  print the text and quit if it fits the screen (default: off)
   --one-page-rows-below N      rows -F leaves below the text, for the prompt (default: 1)
   --[no-]keep-view-on-quit     leave the lines in view on the screen after quitting (default: off)
+  --history-size N             lines of each prompt's history saved between runs (default: 100)
   --[no-]auto-reload           read a file again when it changes on disk (default: on)
   +G                           start at the last line and follow until EOF
   +N                           start with line N at the top
@@ -158,6 +160,7 @@ impl Options {
             home: std::env::var_os("HOME")
                 .filter(|h| !h.is_empty())
                 .map(PathBuf::from),
+            history: History::default(),
         }
     }
 

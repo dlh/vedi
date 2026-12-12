@@ -1,0 +1,8 @@
+:history_size 0 keeps this run's lines out of the saved history.
+
+-- input --
+foo
+-- keys --
+/ "foo" Enter : "history_size 0" Enter q
+-- quit --
+-- saved-history --

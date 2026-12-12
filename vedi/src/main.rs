@@ -20,7 +20,7 @@ use vedi::input::config::{self, Config, LoadError};
 use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
-use vedi::sys::{clipboard, edit, opencmd, tty};
+use vedi::sys::{clipboard, edit, history, opencmd, tty};
 use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
 use vedi::text::reader::{self, Gen};
@@ -235,7 +235,12 @@ fn run() -> Result<(), Fail> {
             }) as Opener
         }),
     };
-    let mut app = App::new(term, buf, 0, opts.app(&files, &cfg, runtime));
+    let history_path = history::path();
+    let mut app_opts = opts.app(&files, &cfg, runtime);
+    if let Some(p) = &history_path {
+        app_opts.history = history::load(p, settings.history_size);
+    }
+    let mut app = App::new(term, buf, 0, app_opts);
     if let Some(msg) = skipped {
         app.warn(msg);
     }
@@ -250,7 +255,13 @@ fn run() -> Result<(), Fail> {
     let kept = app.run(rx);
     // The watch ends before the terminal is put back.
     drop(watch);
+    let (added, size) = app.added_history();
     drop(app);
+    if let Some(p) = &history_path
+        && let Err(e) = history::save(p, &added, size)
+    {
+        eprintln!("vedi: save history to {}: {e}", p.display());
+    }
     if let Some(text) = kept {
         let mut out = io::stdout().lock();
         let _ = out.write_all(&text).and_then(|()| out.flush());

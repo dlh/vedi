@@ -1,0 +1,25 @@
+A history file of a version vedi does not know is neither recalled nor
+saved to.
+
+-- input --
+foo
+-- history --
+# vedi history 2
+.search
+"foo
+-- keys --
+/ Up
+-- screen --
+foo
+~
+~
+~
+~
+/
+-- keys --
+Esc / "foo" Enter q
+-- quit --
+-- saved-history --
+# vedi history 2
+.search
+"foo

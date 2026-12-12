@@ -1,0 +1,66 @@
+Each prompt's history is saved when vedi quits, and recalled with Up in
+the next run: /, ? and & queries, negated ones too, and : commands.
+
+-- input --
+foo
+bar
+-- history --
+# vedi history 1
+.search
+!"bar
+"foo
+.command
+"wrap no
+.filter
+"ba
+-- keys --
+/ Up
+-- screen --
+{{foo}}
+bar
+~
+~
+~
+/foo                                 1/1
+-- keys --
+Up
+-- screen --
+foo
+bar
+~
+~
+~
+/bar                            not  1/1
+-- keys --
+Esc : Up
+-- screen --
+foo
+bar
+~
+~
+~
+:wrap no
+-- keys --
+Esc & Up
+-- screen --
+{{ba}}[r]
+~
+~
+~
+~
+&ba                                  1/2
+-- keys --
+Esc ? "bar" Enter & Ctrl+u "fo" Enter Esc : "wrap" Enter q
+-- quit --
+-- saved-history --
+# vedi history 1
+.search
+!"bar
+"foo
+"bar
+.command
+"wrap no
+"wrap
+.filter
+"ba
+"fo

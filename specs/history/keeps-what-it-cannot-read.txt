@@ -1,0 +1,35 @@
+A section, a flag or a line vedi does not know is kept where it was
+when the history is saved, and Up skips it: a newer vedi's lines outlast
+an older one's save. A file of another version is left as it is.
+
+-- input --
+foo
+-- history --
+# vedi history 1
+.marks
+a 12
+.search
+"foo
+x"bar
+-- keys --
+/ Up Up
+-- screen --
+{{foo}}
+~
+~
+~
+~
+/foo                                 1/1
+-- keys --
+Esc / "baz" Enter q
+-- quit --
+-- saved-history --
+# vedi history 1
+.marks
+a 12
+.search
+"foo
+x"bar
+"baz
+.command
+.filter

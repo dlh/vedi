@@ -1,0 +1,26 @@
+A line entered is saved even when it repeats the newest the run started
+with: another vedi may have saved past it by the time this one saves.
+
+-- config --
+history_size 1
+-- input --
+foo
+-- history --
+# vedi history 1
+.search
+"foo
+-- keys --
+/ "foo" Enter
+-- history --
+# vedi history 1
+.search
+"bar
+-- keys --
+q
+-- quit --
+-- saved-history --
+# vedi history 1
+.search
+"foo
+.command
+.filter

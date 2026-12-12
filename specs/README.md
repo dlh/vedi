@@ -53,6 +53,7 @@ Setup:
 | `-- input --` | Text for the buffer. A section ending with a blank line is input that ends with a newline. Repeats append later. |
 | `-- next-file --` | Input from here on comes from the next name in `-- args --`, for the status line's name. |
 | `-- eof --` | Ends the input. Without one, input is complete before the first draw. |
+| `-- history --` | What the history file holds. Before the first key, what vedi starts with; after, what another vedi saved meanwhile. |
 
 `size`, `args`, `env` and `config` come before the first key.
 
@@ -90,6 +91,7 @@ Assertions, checked at that point:
 | `-- written NAME --` | What `:write` put in the file NAME, ended as `-- clipboard --` is. Nothing is written to disk: the files in `-- args --` and the names written before are the ones that exist, with the directories on their paths, and what Tab lists. The home directory is `/home/u`. |
 | `-- edited --` | What `v` last ran the editor on: `+LINE NAME`. No editor runs; a file read through an `open_cmd` is matched against its disk text. |
 | `-- kept --` | What `keep_view_on_quit` printed once the app quit, without its colors and links; empty for nothing. |
+| `-- saved-history --` | What the history file holds once the app has quit; it stays as it was when nothing is saved. |
 | `-- quit --` | The app quit. Follows the section that quit it — keys, or input or eof for `-F`; assertions may follow it, unless `-F` printed the text and the pager never opened. |
 
 An `open_cmd` in `-- config --` runs no command: `-- input --` is what it

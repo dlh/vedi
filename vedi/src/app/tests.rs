@@ -15,6 +15,7 @@ use crate::app::status::Tone;
 use crate::app::text_view::{Geometry, Motion, Row, Start, TextView};
 use crate::input::config;
 use crate::input::key::Key;
+use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::tests::{Fill, temp};
@@ -67,6 +68,7 @@ fn options() -> Options {
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: Rc::new(|_| Err(std::io::Error::other("no directory"))),
         home: None,
+        history: History::default(),
     }
 }
 
