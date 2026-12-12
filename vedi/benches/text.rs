@@ -7,7 +7,7 @@ use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use vedi::text::ansi::Parser;
 use vedi::text::buffer::{Buffer, Pos, Progress, Storage};
 use vedi::text::index::{BLOCK_LINES, Indexer};
-use vedi::text::search::{self, Matcher};
+use vedi::text::search::{self, Case, Matcher, Mode};
 
 const LINES: usize = 100_000;
 /// The reader's buffer, so the indexer sees chunks as it does live.
@@ -125,6 +125,16 @@ fn search(c: &mut Criterion) {
     let buf = buffer(&captured(LINES));
     let m = Matcher::new("some texts");
     g.bench_function("miss_every_line_captured", |b| {
+        b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
+    });
+    // A regex has no byte filter: every line is decoded and searched.
+    let buf = buffer(&input(LINES));
+    let regex = Mode {
+        case: Case::Smart,
+        regex: true,
+    };
+    let m = Matcher::with_mode("zz+z", regex);
+    g.bench_function("regex_miss", |b| {
         b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
     });
     g.finish();

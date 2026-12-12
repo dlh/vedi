@@ -202,6 +202,37 @@ impl TextView {
         }
     }
 
+    /// Reads the pattern as `mode` says, counting its matches again
+    /// if they were.
+    pub fn rematch(&mut self, mode: search::Mode) {
+        if self.matcher.is_empty() || self.matcher.mode() == mode {
+            return;
+        }
+        self.matcher = Matcher::with_mode(self.matcher.pattern(), mode);
+        if self.count.is_some() {
+            self.recount();
+        }
+    }
+
+    /// The search, its direction and whether it is highlighted, for
+    /// `resume` once the text is made again.
+    pub fn searched(&self) -> (Matcher, bool, bool) {
+        (self.matcher.clone(), self.backward, self.highlight)
+    }
+
+    /// Puts back a search `searched` gave, read as `mode` says and
+    /// counted in the text as it is now.
+    pub fn resume(&mut self, (m, backward, highlight): (Matcher, bool, bool), mode: search::Mode) {
+        self.matcher = m;
+        self.backward = backward;
+        self.highlight = highlight;
+        self.count = None;
+        self.rematch(mode);
+        if highlight && !self.matcher.is_empty() {
+            self.recount();
+        }
+    }
+
     /// Highlights `m`'s matches, the cursor where it is; n and N go
     /// forward from it.
     pub fn set_matcher(&mut self, m: Matcher) {

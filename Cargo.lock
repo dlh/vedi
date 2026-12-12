@@ -536,6 +536,8 @@ dependencies = [
  "glob",
  "libc",
  "notify",
+ "regex",
+ "regex-syntax",
  "signal-hook",
  "unicode-segmentation",
  "unicode-width",

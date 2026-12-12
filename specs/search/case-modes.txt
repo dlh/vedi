@@ -1,0 +1,55 @@
+search_case decides whether a search tells case apart: smart only
+for a pattern with a capital, sensitive always, insensitive never.
+Alt+c at the prompt steps it and searches again as typed; the prompt
+names a mode not the default. A search highlighted follows a change
+made at the : prompt, counted again.
+
+-- input --
+Foo
+foo
+FOO
+-- keys --
+/ "foo"
+-- screen --
+{{Foo}}
+{foo}
+{FOO}
+~
+~
+/foo                                 1/3
+-- keys --
+Alt+c
+-- screen --
+Foo
+{{foo}}
+FOO
+~
+~
+/foo                           case  1/1
+-- keys --
+Alt+c
+-- screen --
+{{Foo}}
+{foo}
+{FOO}
+~
+~
+/foo                         nocase  1/3
+-- keys --
+Esc / "Foo" Enter
+-- screen --
+{{Foo}}
+{foo}
+{FOO}
+~
+~
+<stdin>  line 1/3  /Foo  1/3  wrap
+-- keys --
+: "search_case smart" Enter
+-- screen --
+{{Foo}}
+foo
+FOO
+~
+~
+<stdin>  line 1/3  /Foo  1/1  wrap

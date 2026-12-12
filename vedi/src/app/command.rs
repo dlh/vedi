@@ -189,6 +189,9 @@ impl<T: Terminal> App<T> {
             self.views.text_mut().set_literal(raw);
             self.refilter();
         }
+        if old.search_mode() != self.settings.search_mode() {
+            self.search_mode_changed();
+        }
         if old.auto_reload && !self.settings.auto_reload {
             self.input.drop_queued();
         }

@@ -1,15 +1,78 @@
-//! Plain substrings in the buffer, with smartcase.
+//! Plain substrings or regular expressions in the buffer, ignoring
+//! case or not.
 
+use std::fmt;
 use std::ops::Range;
+use std::str::FromStr;
+
+use regex::{Regex, RegexBuilder};
+use regex_syntax::ast::{
+    self, Ast, ClassAscii, ClassAsciiKind, ClassSet, ClassSetItem, ClassUnicode, ClassUnicodeKind,
+};
 
 use crate::text::ansi;
 use crate::text::buffer::{Buffer, Pos};
 use crate::text::index::BLOCK_LINES;
 
-/// A fixed pattern; one without upper-case letters ignores case.
+/// When a search tells case apart.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
+pub enum Case {
+    /// Only for a pattern with an upper-case letter.
+    #[default]
+    Smart,
+    Sensitive,
+    Insensitive,
+}
+
+impl FromStr for Case {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Case, ()> {
+        match s {
+            "smart" => Ok(Case::Smart),
+            "sensitive" => Ok(Case::Sensitive),
+            "insensitive" => Ok(Case::Insensitive),
+            _ => Err(()),
+        }
+    }
+}
+
+impl fmt::Display for Case {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Case::Smart => "smart",
+            Case::Sensitive => "sensitive",
+            Case::Insensitive => "insensitive",
+        })
+    }
+}
+
+/// How a pattern is read.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
+pub struct Mode {
+    pub case: Case,
+    /// A regular expression, not a plain string.
+    pub regex: bool,
+}
+
+/// A pattern, read as its mode says.
 #[derive(Clone, Debug)]
 pub struct Matcher {
     src: String,
+    mode: Mode,
+    kind: Kind,
+}
+
+#[derive(Clone, Debug)]
+enum Kind {
+    Plain(Plain),
+    Regex(Regex),
+    /// A regex that does not compile, and why: it matches nothing.
+    Bad(String),
+}
+
+#[derive(Clone, Debug)]
+struct Plain {
     pat: Vec<char>,
     fold: bool,
     /// `None` when bytes cannot tell: folding past ASCII, or U+FFFD,
@@ -67,15 +130,13 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
     false
 }
 
-impl Matcher {
-    pub fn new(pattern: &str) -> Matcher {
+impl Plain {
+    fn new(pattern: &str, fold: bool) -> Plain {
         let mut pat: Vec<char> = pattern.chars().collect();
-        let fold = !pat.iter().any(|c| c.is_uppercase());
         if fold {
             pat.iter_mut().for_each(|c| *c = lower(*c));
         }
-        let mut m = Matcher {
-            src: pattern.into(),
+        let mut m = Plain {
             pat,
             fold,
             bytes: None,
@@ -114,32 +175,206 @@ impl Matcher {
         m
     }
 
+    fn match_at(&self, text: &[char], i: usize) -> bool {
+        let Some(t) = text.get(i..i + self.pat.len()) else {
+            return false;
+        };
+        !self.pat.is_empty()
+            && t.iter()
+                .zip(&self.pat)
+                .all(|(&c, &p)| p == if self.fold { lower(c) } else { c })
+    }
+
+    fn find(&self, text: &[char], from: usize) -> Option<usize> {
+        let last = text.len().checked_sub(self.pat.len())?;
+        (from..=last).find(|&i| self.match_at(text, i))
+    }
+
+    fn find_last(&self, text: &[char], before: usize) -> Option<usize> {
+        let last = text.len().checked_sub(self.pat.len())?;
+        (0..before.min(last + 1))
+            .rev()
+            .find(|&i| self.match_at(text, i))
+    }
+}
+
+/// Whether `pattern`, a regex, names an upper-case letter itself, not
+/// by an escape such as \S, or a class of one case, as \p{Lu} or
+/// [[:lower:]], which ignoring case would widen to both. One that does
+/// not parse is taken as plain text.
+fn names_upper(pattern: &str) -> bool {
+    fn cased(u: &ClassUnicode) -> bool {
+        let one = |s: &str| {
+            let s: String = s
+                .chars()
+                .filter(|c| !matches!(c, ' ' | '_' | '-'))
+                .flat_map(char::to_lowercase)
+                .collect();
+            matches!(
+                s.as_str(),
+                "lu" | "ll"
+                    | "lt"
+                    | "lc"
+                    | "l&"
+                    | "uppercaseletter"
+                    | "lowercaseletter"
+                    | "titlecaseletter"
+                    | "casedletter"
+                    | "uppercase"
+                    | "lowercase"
+                    | "upper"
+                    | "lower"
+            )
+        };
+        match &u.kind {
+            ClassUnicodeKind::OneLetter(_) => false,
+            ClassUnicodeKind::Named(n) => one(n),
+            ClassUnicodeKind::NamedValue { name, value, .. } => one(name) || one(value),
+        }
+    }
+    fn ascii(a: &ClassAscii) -> bool {
+        matches!(a.kind, ClassAsciiKind::Upper | ClassAsciiKind::Lower)
+    }
+    fn set(s: &ClassSet) -> bool {
+        match s {
+            ClassSet::Item(i) => item(i),
+            ClassSet::BinaryOp(op) => set(&op.lhs) || set(&op.rhs),
+        }
+    }
+    fn item(i: &ClassSetItem) -> bool {
+        match i {
+            ClassSetItem::Literal(l) => l.c.is_uppercase(),
+            ClassSetItem::Range(r) => r.start.c.is_uppercase() || r.end.c.is_uppercase(),
+            ClassSetItem::Bracketed(b) => set(&b.kind),
+            ClassSetItem::Union(u) => u.items.iter().any(item),
+            ClassSetItem::Unicode(u) => cased(u),
+            ClassSetItem::Ascii(a) => ascii(a),
+            _ => false,
+        }
+    }
+    fn walk(a: &Ast) -> bool {
+        match a {
+            Ast::Literal(l) => l.c.is_uppercase(),
+            Ast::ClassBracketed(b) => set(&b.kind),
+            Ast::ClassUnicode(u) => cased(u),
+            Ast::Repetition(r) => walk(&r.ast),
+            Ast::Group(g) => walk(&g.ast),
+            Ast::Alternation(x) => x.asts.iter().any(walk),
+            Ast::Concat(x) => x.asts.iter().any(walk),
+            _ => false,
+        }
+    }
+    match ast::parse::Parser::new().parse(pattern) {
+        Ok(a) => walk(&a),
+        Err(_) => pattern.chars().any(char::is_uppercase),
+    }
+}
+
+/// Every match of `re` in `text`, in chars: none overlap, and one may
+/// be empty.
+fn regex_ranges(re: &Regex, text: &[char]) -> Vec<Range<usize>> {
+    let s: String = text.iter().collect();
+    let (mut ci, mut bi) = (0, 0);
+    let mut char_at = |b: usize| {
+        while bi < b {
+            bi += text[ci].len_utf8();
+            ci += 1;
+        }
+        ci
+    };
+    re.find_iter(&s)
+        .map(|m| char_at(m.start())..char_at(m.end()))
+        .collect()
+}
+
+impl Matcher {
+    /// `pattern` as plain text, smartcase.
+    pub fn new(pattern: &str) -> Matcher {
+        Matcher::with_mode(pattern, Mode::default())
+    }
+
+    pub fn with_mode(pattern: &str, mode: Mode) -> Matcher {
+        let upper = || match mode.regex {
+            true => names_upper(pattern),
+            false => pattern.chars().any(char::is_uppercase),
+        };
+        let fold = match mode.case {
+            Case::Smart => !upper(),
+            Case::Sensitive => false,
+            Case::Insensitive => true,
+        };
+        let kind = if !mode.regex {
+            Kind::Plain(Plain::new(pattern, fold))
+        } else {
+            match RegexBuilder::new(pattern).case_insensitive(fold).build() {
+                Ok(re) => Kind::Regex(re),
+                Err(e) => {
+                    let e = e.to_string();
+                    let why = e.lines().last().unwrap_or_default();
+                    Kind::Bad(why.trim_start_matches("error: ").to_string())
+                }
+            }
+        };
+        Matcher {
+            src: pattern.into(),
+            mode,
+            kind,
+        }
+    }
+
     /// The pattern as given to `new`.
     pub fn pattern(&self) -> &str {
         &self.src
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.pat.is_empty()
+    pub fn mode(&self) -> Mode {
+        self.mode
     }
 
-    /// In chars.
-    pub fn len(&self) -> usize {
-        self.pat.len()
+    /// Why a regex does not compile.
+    pub fn error(&self) -> Option<&str> {
+        match &self.kind {
+            Kind::Bad(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.src.is_empty()
+    }
+
+    /// Whether a line holding `self`'s match holds `old`'s, so the
+    /// lines matching `old` are all `self` can match.
+    pub fn narrows(&self, old: &Matcher) -> bool {
+        matches!(self.kind, Kind::Plain(_))
+            && matches!(old.kind, Kind::Plain(_))
+            && self.mode == old.mode
+            && !old.is_empty()
+            && self.src.contains(&old.src)
+    }
+
+    fn prefilter(&self) -> Option<&Prefilter> {
+        match &self.kind {
+            Kind::Plain(p) => p.bytes.as_ref(),
+            _ => None,
+        }
     }
 
     /// Whether `line`, undecoded and without its `\n`, may hold a match:
     /// false only when its text cannot. `literal` is the buffer's: the
     /// text is then every byte.
     fn may_match(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool) -> bool {
-        let Some(p) = &self.bytes else {
+        let Kind::Plain(m) = &self.kind else {
+            return true;
+        };
+        let Some(p) = &m.bytes else {
             return true;
         };
         if !p.anchored(line) {
             return false;
         }
         if literal {
-            if !self.fold {
+            if !m.fold {
                 // A C1 control (C2 80 to C2 9F) is dropped from literal
                 // text too; contains is memchr, so ASCII pays little.
                 return line.contains(&0xc2)
@@ -161,7 +396,7 @@ impl Matcher {
                 0x80..=0x9f if prev == 0xc2 => return true,
                 // Dropped from the text, so a match may span it.
                 0..0x20 | 0x7f if !literal && *c != b'\t' && *c != b'\r' => return true,
-                b'A'..=b'Z' if self.fold => c.make_ascii_lowercase(),
+                b'A'..=b'Z' if m.fold => c.make_ascii_lowercase(),
                 _ => {}
             }
             prev = *c;
@@ -169,37 +404,58 @@ impl Matcher {
         contains(scratch, &p.raw)
     }
 
-    fn match_at(&self, text: &[char], i: usize) -> bool {
-        let Some(t) = text.get(i..i + self.pat.len()) else {
-            return false;
-        };
-        !self.is_empty()
-            && t.iter()
-                .zip(&self.pat)
-                .all(|(&c, &p)| p == if self.fold { lower(c) } else { c })
-    }
-
     /// The first match starting at or after `from`.
     pub fn find(&self, text: &[char], from: usize) -> Option<usize> {
-        let last = text.len().checked_sub(self.pat.len())?;
-        (from..=last).find(|&i| self.match_at(text, i))
+        match &self.kind {
+            Kind::Plain(p) => p.find(text, from),
+            Kind::Regex(re) => regex_ranges(re, text)
+                .into_iter()
+                .map(|r| r.start)
+                .find(|&i| i >= from),
+            Kind::Bad(_) => None,
+        }
     }
 
     /// The last match starting before `before`.
     pub fn find_last(&self, text: &[char], before: usize) -> Option<usize> {
-        let last = text.len().checked_sub(self.pat.len())?;
-        (0..before.min(last + 1))
-            .rev()
-            .find(|&i| self.match_at(text, i))
+        match &self.kind {
+            Kind::Plain(p) => p.find_last(text, before),
+            Kind::Regex(re) => regex_ranges(re, text)
+                .into_iter()
+                .map(|r| r.start)
+                .rfind(|&i| i < before),
+            Kind::Bad(_) => None,
+        }
     }
 
-    /// Every match's start, ascending; matches may overlap.
+    /// Every match's start, ascending; plain matches may overlap.
     pub fn starts<'a>(&'a self, text: &'a [char]) -> impl Iterator<Item = usize> + 'a {
-        std::iter::successors(self.find(text, 0), move |&i| self.find(text, i + 1))
+        let (plain, regex) = match &self.kind {
+            Kind::Plain(p) => (
+                Some(std::iter::successors(p.find(text, 0), move |&i| {
+                    p.find(text, i + 1)
+                })),
+                None,
+            ),
+            Kind::Regex(re) => (
+                None,
+                Some(regex_ranges(re, text).into_iter().map(|r| r.start)),
+            ),
+            Kind::Bad(_) => (None, None),
+        };
+        plain
+            .into_iter()
+            .flatten()
+            .chain(regex.into_iter().flatten())
     }
 
-    pub fn all(&self, text: &[char]) -> Vec<usize> {
-        self.starts(text).collect()
+    /// Every match, ascending by start, in chars.
+    pub fn all(&self, text: &[char]) -> Vec<Range<usize>> {
+        match &self.kind {
+            Kind::Plain(p) => self.starts(text).map(|i| i..i + p.pat.len()).collect(),
+            Kind::Regex(re) => regex_ranges(re, text),
+            Kind::Bad(_) => Vec::new(),
+        }
     }
 }
 
@@ -292,8 +548,7 @@ impl<'a> Walk<'a> {
         let mut n = BLOCK_LINES;
         // Unread bytes cannot rule a line out, so then each is decoded.
         let filter = m
-            .bytes
-            .as_ref()
+            .prefilter()
             .and_then(|p| Some((p, buf.raw_block(k, raw).ok()?)));
         if let Some((p, raw)) = filter {
             if !p.anchored(raw) {
@@ -502,7 +757,90 @@ mod tests {
         assert_eq!(Matcher::new("").find(&chars("abc"), 0), None);
         assert!(Matcher::new("").is_empty());
         assert_eq!(Matcher::new("Abc").pattern(), "Abc");
-        assert_eq!(Matcher::new("héllo").len(), 5);
+        assert_eq!(Matcher::new("héllo").all(&chars("a héllo")), vec![2..7]);
+    }
+
+    /// The case setting overrides smartcase either way; a regex is
+    /// smart about the letters it names, not its escapes.
+    #[test]
+    fn modes() {
+        let with = |pat, case, regex| Matcher::with_mode(pat, Mode { case, regex });
+        let find = |m: Matcher, text| m.find(&chars(text), 0);
+        assert_eq!(
+            find(with("abc", Case::Sensitive, false), "ABC abc"),
+            Some(4)
+        );
+        assert_eq!(find(with("Abc", Case::Insensitive, false), "aBC"), Some(0));
+        assert_eq!(find(with("a.c", Case::Smart, true), "xABC"), Some(1));
+        assert_eq!(
+            find(with("A.c", Case::Smart, true), "xABC abc Abc"),
+            Some(9)
+        );
+        assert_eq!(find(with(r"\S+x", Case::Smart, true), "aX"), Some(0));
+        assert_eq!(find(with(r"\Dx", Case::Smart, true), "aX"), Some(0));
+        // A class of one case keeps to it; one of both, or none, does not.
+        for (pat, text, want) in [
+            (r"\p{Lu}", "aB", Some(1)),
+            (r"\P{Lu}x", "Bx ax", Some(3)),
+            (r"\p{gc=Uppercase_Letter}", "aB", Some(1)),
+            (r"\p{Lowercase}", "Ab", Some(1)),
+            ("[[:upper:]]", "aB", Some(1)),
+            ("[^[:lower:]]x", "ax Bx", Some(3)),
+            (r"[\p{Ll}]", "Ab", Some(1)),
+            (r"\p{Greek}x", "αX", Some(0)),
+            (r"\pLx", "aX", Some(0)),
+        ] {
+            assert_eq!(find(with(pat, Case::Smart, true), text), want, "{pat}");
+        }
+        assert_eq!(find(with("[A-C]", Case::Smart, true), "abc C"), Some(4));
+        assert_eq!(find(with("abc", Case::Sensitive, true), "ABC"), None);
+        assert_eq!(find(with("ABC", Case::Insensitive, true), "abc"), Some(0));
+    }
+
+    /// Regex matches are in chars, do not overlap and may be empty; one
+    /// that does not compile matches nothing and says why.
+    #[test]
+    fn regex() {
+        let m = Matcher::with_mode(
+            "é+|b",
+            Mode {
+                case: Case::Smart,
+                regex: true,
+            },
+        );
+        let text = chars("xééb aéx");
+        assert_eq!(m.all(&text), [1..3, 3..4, 6..7]);
+        assert_eq!(m.find(&text, 2), Some(3));
+        assert_eq!(m.find_last(&text, 3), Some(1));
+        let m = Matcher::with_mode(
+            "^|x*$",
+            Mode {
+                case: Case::Smart,
+                regex: true,
+            },
+        );
+        assert_eq!(m.all(&chars("ax")), [0..0, 1..2]);
+        let m = Matcher::with_mode(
+            "a(",
+            Mode {
+                case: Case::Smart,
+                regex: true,
+            },
+        );
+        assert_eq!(m.error(), Some("unclosed group"));
+        assert_eq!(m.find(&chars("a("), 0), None);
+        assert!(!m.is_empty());
+        let plain = |p| Matcher::new(p);
+        assert!(plain("abc").narrows(&plain("b")));
+        assert!(!plain("abc").narrows(&plain("")));
+        let re = Matcher::with_mode(
+            "ab",
+            Mode {
+                case: Case::Smart,
+                regex: true,
+            },
+        );
+        assert!(!re.narrows(&plain("a")));
     }
 
     #[test]
@@ -513,7 +851,8 @@ mod tests {
         assert_eq!(m.find(&text, 7), None);
         assert_eq!(m.find_last(&text, 6), Some(3));
         assert_eq!(m.find_last(&text, 0), None);
-        assert_eq!(Matcher::new("aa").all(&chars("aaaa")), [0, 1, 2]);
+        let starts: Vec<usize> = Matcher::new("aa").starts(&chars("aaaa")).collect();
+        assert_eq!(starts, [0, 1, 2]);
     }
 
     /// Matches are counted as n visits them, overlapping ones each;

@@ -37,6 +37,9 @@ _arguments -S \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
     '--default-colors=[mix default colors from the terminal, or take the palette]:colors:(mixed palette)' \
     '--hint-order=[number hints from the top or the bottom]:order:(top_down bottom_up)' \
+    '--search-case=[match case if the pattern has a capital, always or never]:case:(smart sensitive insensitive)' \
+    '(--search-regex --no-search-regex)--search-regex[read search patterns as regular expressions]' \
+    '(--search-regex --no-search-regex)--no-search-regex[read search patterns as plain text]' \
     '(--line-numbers --no-line-numbers)--line-numbers[number the lines]' \
     '(--line-numbers --no-line-numbers)--no-line-numbers[do not number the lines]' \
     '--line-numbers-side=[number the lines at the left or right edge]:side:(left right)' \

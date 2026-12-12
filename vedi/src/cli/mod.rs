@@ -48,6 +48,8 @@ pub const USAGE: &str = r#"usage: vedi [flags] [file...]
   --view-style STYLE           draw the text in color, without (plain) or with its escapes as text (raw)
   --default-colors COLORS      mix the pager's colors from the terminal's (mixed) or take the palette's (palette)
   --hint-order ORDER           number hints from the top (top_down) or the bottom (bottom_up)
+  --search-case CASE           match case only if the pattern has a capital (smart), always (sensitive) or never (insensitive)
+  --[no-]search-regex          read search patterns as regular expressions (default: off)
   --[no-]line-numbers          number the lines (default: off)
   --line-numbers-side SIDE     number them at the left or right edge of the screen (default: left)
   --pin N[-M]                  pin line N, or lines N to M, to the top as the text scrolls (default: off)

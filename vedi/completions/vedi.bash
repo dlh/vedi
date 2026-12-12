@@ -40,6 +40,10 @@ _vedi() {
         COMPREPLY=($(compgen -W 'top_down bottom_up' -- "$cur"))
         return
         ;;
+    --search-case)
+        COMPREPLY=($(compgen -W 'smart sensitive insensitive' -- "$cur"))
+        return
+        ;;
     --line-numbers-side)
         COMPREPLY=($(compgen -W 'left right' -- "$cur"))
         return
@@ -74,6 +78,7 @@ _vedi() {
             --scrollbar --no-scrollbar
             --status-line --no-status-line
             --view-style --default-colors --hint-order
+            --search-case --search-regex --no-search-regex
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header
             --config --completion

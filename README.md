@@ -26,7 +26,8 @@ mouse.
   when the button comes up.
 - **[Copy over OSC 52](docs/terminals.md#clipboard).** Copy reaches your
   local clipboard, even over SSH, with no clipboard tool.
-- **[Search](docs/usage.md#search).** `/` searches as you type.
+- **[Search](docs/usage.md#search).** `/` searches as you type, for text or a
+  regex.
 - **[Filter](docs/usage.md#filter).** `&` lists only the matching lines. Jump to
   a match, or select and copy from the list.
 - **[Hints](docs/usage.md#hints).** `s` labels each match or line; type a label

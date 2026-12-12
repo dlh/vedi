@@ -85,6 +85,26 @@ By default, copy sends plain text over OSC 52, so it works over SSH; see
 `/` searches forward and `?` backward, as the pattern is typed. A lowercase
 pattern ignores case.
 
+### Case and regex
+
+At the `/`, `?` and `&` prompts, Alt+c and Alt+r switch how the pattern is read,
+and the search runs again:
+
+| Key | Mode | Prompt shows |
+|---|---|---|
+| Alt+c | Smart case: ignore case unless the pattern has a capital | |
+| | Match case | `case` |
+| | Ignore case | `nocase` |
+| Alt+r | Plain text | |
+| | [Regex](https://docs.rs/regex/latest/regex/#syntax), one line at a time | `regex` |
+
+A mode stays for later searches. [`search_case`](configuration.md#settings) and
+[`search_regex`](configuration.md#settings) set the one vedi starts with. A
+regex that doesn't compile matches nothing, and the prompt says `bad regex`.
+
+In smart case, a regex matches case if it has a capital letter or a class of one
+case, such as `\p{Lu}` or `[[:lower:]]`. An escape such as `\S` doesn't count.
+
 At the prompt:
 
 - Each key goes to the first match from where the prompt opened.
@@ -178,6 +198,8 @@ has two stages: the prompt, then the list.
 
 - The right of the prompt row counts the matching lines against the text's
   lines.
+- The query is read as a search pattern is, in its
+  [case and regex modes](#case-and-regex).
 - Once there is a query or the pointer moves, the pointed line is highlighted.
 - While a search is highlighted, its pattern starts the query, and its matches
   are listed at once.

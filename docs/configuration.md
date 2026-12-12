@@ -80,6 +80,8 @@ lists prompt keys under Prompts.
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
 | `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or take the palette's. | `--default-colors` |
+| `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
+| `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
@@ -553,6 +555,12 @@ map Cmd+Shift+g search_prev
 
 # Filter: list the lines that match; Enter goes to one
 map & filter
+
+# Cycle the case: smart, sensitive, insensitive
+map --search-prompt --filter-prompt Alt+c cycle search_case
+
+# Toggle regex search
+map --search-prompt --filter-prompt Alt+r cycle search_regex
 
 # Command prompt; N goes to line N
 map : command

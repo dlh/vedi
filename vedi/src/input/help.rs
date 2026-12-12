@@ -259,6 +259,11 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(Filter)],
                     "Filter: list the lines that match; Enter goes to one",
                 ),
+                bound(
+                    &[Cyc("search_case")],
+                    "Cycle the case: smart, sensitive, insensitive",
+                ),
+                bound(&[Cyc("search_regex")], "Toggle regex search"),
             ],
         },
         HelpSection {
@@ -593,9 +598,6 @@ mod tests {
         }
     }
 
-    /// Keys come in map order; a row with no key bound is left out, and
-    /// a section with no rows; fixed rows stay, less their Cmd+ keys
-    /// where no binding has Cmd.
     /// Each view's own keys follow Searching, in the views' order,
     /// with a note; a view with none of its own has no section.
     #[test]
@@ -636,6 +638,9 @@ mod tests {
         assert_eq!(secs[0].note, "");
     }
 
+    /// Keys come in map order; a row with no key bound is left out, and
+    /// a section with no rows; fixed rows stay, less their Cmd+ keys
+    /// where no binding has Cmd.
     #[test]
     fn help_lists_bound_keys() {
         let bind = |k: &str, c: &str| Binding {

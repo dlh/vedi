@@ -1,6 +1,7 @@
 //! The / and ? prompts, searching as the line is typed, and n and N.
 
-use crate::app::text_view::Outcome;
+use crate::app::text_view::{Origin, Outcome};
+use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
 use crate::text::search::Matcher;
 use crate::view::screen::Terminal;
@@ -21,10 +22,14 @@ impl<T: Terminal> App<T> {
             return;
         };
         let line = self.search.text();
+        let mode = self.settings.search_mode();
         if line.is_empty() {
             self.views.shown.back_to(o);
+            self.views.shown.rematch(mode);
         } else {
-            self.views.shown.search_from(o, Matcher::new(&line), back);
+            self.views
+                .shown
+                .search_from(o, Matcher::with_mode(&line, mode), back);
         }
     }
 
@@ -35,8 +40,12 @@ impl<T: Terminal> App<T> {
         let Some(o) = self.origin.take() else {
             return Flow::Continue;
         };
-        self.views.shown.back_to(&o);
-        let pattern = (!line.is_empty()).then(|| Matcher::new(line));
+        self.restore(&o);
+        let pattern =
+            (!line.is_empty()).then(|| Matcher::with_mode(line, self.settings.search_mode()));
+        if let Some(e) = pattern.as_ref().and_then(Matcher::error) {
+            return Flow::Fail(format!("bad regex: {e}"));
+        }
         let found = self.views.shown.search(pattern, back);
         self.report(found)
     }
@@ -45,7 +54,33 @@ impl<T: Terminal> App<T> {
     /// opened, or as scrolled since.
     pub(super) fn search_cancel(&mut self) {
         if let Some(o) = self.origin.take() {
-            self.views.shown.back_to(&o);
+            self.restore(&o);
+        }
+    }
+
+    /// Puts the view back where `o` was, its search and a list under
+    /// it read as the settings now say: a mode changed at the prompt
+    /// outlasts it.
+    fn restore(&mut self, o: &Origin) {
+        self.views.shown.back_to(o);
+        let mode = self.settings.search_mode();
+        if self.views.role() == Role::List {
+            self.rematch_filter(mode);
+        }
+        self.views.shown.rematch(mode);
+    }
+
+    /// Reads the text's search, and the filter's query, as the settings
+    /// now say; at a prompt, the line as typed. A list a search prompt
+    /// is over waits for the prompt to close, as its lines are what the
+    /// search goes back to.
+    pub(super) fn search_mode_changed(&mut self) {
+        let mode = self.settings.search_mode();
+        self.views.text_mut().rematch(mode);
+        match self.focus {
+            Focus::Prompting(Kind::Search { back }) => self.search_typed(back),
+            Focus::Prompting(Kind::Filter) => self.query_changed(),
+            Focus::Viewing | Focus::Prompting(Kind::Command) => self.rematch_filter(mode),
         }
     }
 

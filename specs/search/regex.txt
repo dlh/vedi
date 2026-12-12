@@ -1,0 +1,65 @@
+With search_regex, a pattern is a regular expression over each line's
+text. Its matches may differ in length and do not overlap, each
+highlighted whole; n and N step through them. One that matches empty,
+as ^ does, highlights nothing, though the cursor stops there: not even
+inside a glyph, as \B between e and its accent is. Alt+r at
+the prompt toggles it and searches again as typed; the prompt says
+regex.
+
+-- input --
+foo bar
+zoo
+boooo
+-- keys --
+/ "o+"
+-- screen --
+foo bar
+zoo
+boooo
+~
+~
+/o+                                  0/0
+-- keys --
+Alt+r
+-- screen --
+f{{oo}} bar
+z{oo}
+b{oooo}
+~
+~
+/o+                           regex  1/3
+-- keys --
+Enter n
+-- screen --
+f{oo} bar
+z{{oo}}
+b{oooo}
+~
+~
+<stdin>  line 2/3  /o+  2/3  wrap
+-- cursor --
+1 1
+-- keys --
+/ "^" Enter
+-- screen --
+foo bar
+zoo
+boooo
+~
+~
+<stdin>  line 3/3  /^  3/3  wrap  h help
+-- cursor --
+2 0
+-- input --
+xéy
+-- keys --
+/ "\B" Enter n n n n n
+-- screen --
+foo bar
+zoo
+boooo
+xéy
+~
+<stdin>  line 4/4  /\B  12/13  wrap
+-- cursor --
+3 1

@@ -12,7 +12,7 @@ use crate::input::key::{Key, KeyCode, Mods};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
-use crate::text::search::{self, Matcher};
+use crate::text::search::{self, Matcher, Mode};
 use crate::view::render::{osc8, sgr};
 use crate::view::screen::Terminal;
 
@@ -100,6 +100,11 @@ impl Filter {
     /// How many lines are listed.
     pub(super) fn listed(&self) -> usize {
         self.state.lines.len()
+    }
+
+    /// Why the query, a regex, does not compile.
+    pub(super) fn error(&self) -> Option<&str> {
+        self.state.matcher.error()
     }
 
     /// Whether the & prompt draws the pointed line: with no query the
@@ -474,7 +479,8 @@ impl<T: Terminal> App<T> {
         };
         let q = self.query.text();
         let old = f.state.matcher.clone();
-        if q == old.pattern() {
+        let mode = self.settings.search_mode();
+        if q == old.pattern() && mode == old.mode() {
             return;
         }
         f.moved = false;
@@ -483,8 +489,8 @@ impl<T: Terminal> App<T> {
         let Some((text, list, state)) = self.filter_parts() else {
             return;
         };
-        state.matcher = Matcher::new(&q);
-        if !old.is_empty() && q.contains(old.pattern()) {
+        state.matcher = Matcher::with_mode(&q, mode);
+        if state.matcher.narrows(&old) {
             let mut scratch = Vec::new();
             let kept: Vec<usize> = state
                 .lines
@@ -507,6 +513,23 @@ impl<T: Terminal> App<T> {
         let style = self.settings.view_style;
         if let Some((text, list, state)) = self.filter_parts() {
             state.relist(text, list, style, lines, scanned);
+        }
+    }
+
+    /// Lists for the query read as `mode` says, the list keeping its
+    /// place and a search made in it, read the same way.
+    pub(super) fn rematch_filter(&mut self, mode: Mode) {
+        let Some((_, list, state)) = self.filter_parts() else {
+            return;
+        };
+        if state.matcher.mode() == mode {
+            return;
+        }
+        state.matcher = Matcher::with_mode(state.matcher.pattern(), mode);
+        let searched = list.searched();
+        self.refilter();
+        if let Some((_, list, _)) = self.filter_parts() {
+            list.resume(searched, mode);
         }
     }
 

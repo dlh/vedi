@@ -86,6 +86,8 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Cmd+Backspace, Ctrl+u | Delete to the start of the line |
 | Tab | Complete; again, the next match |
 | Esc, Ctrl+g, Ctrl+c | Cancel |
+| Alt+c | At / ? &: cycle the case: smart, sensitive, insensitive |
+| Alt+r | At / ? &: toggle regex search |
 
 Any other key bound to a page or half page, such as Ctrl+d, pages too, unless
 the prompt uses it.

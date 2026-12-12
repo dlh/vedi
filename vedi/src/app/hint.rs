@@ -126,7 +126,7 @@ fn targets(
         let shown = r.x0..r.x0 + right;
         if first {
             buf.text(r.line, &mut text);
-            found = m.map_or_else(Vec::new, |m| m.all(&text));
+            found = m.map_or_else(Vec::new, |m| m.starts(&text).collect());
             if shows_text(&text, xs, seg, shown.clone()) {
                 let pos = Pos {
                     line: r.line,

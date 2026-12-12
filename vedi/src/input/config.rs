@@ -1400,9 +1400,16 @@ open_cmd cat %s
             all.iter().all(|r| r.doc != "Extend by half a page"),
             "a row with no keys is shown"
         );
-        let last = all.last().unwrap();
-        assert_eq!(last.keys, ["Esc", "Ctrl+g", "Ctrl+c"]);
-        assert_eq!(last.doc, "Cancel");
+        let [.., cancel, case, regex] = &all[..] else {
+            panic!("too few rows");
+        };
+        assert_eq!(cancel.keys, ["Esc", "Ctrl+g", "Ctrl+c"]);
+        assert_eq!(cancel.doc, "Cancel");
+        assert_eq!(
+            case.doc,
+            "At / ? &: cycle the case: smart, sensitive, insensitive"
+        );
+        assert_eq!(regex.keys, ["Alt+r"]);
     }
 
     #[test]

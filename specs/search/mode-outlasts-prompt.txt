@@ -1,0 +1,38 @@
+A mode changed at a prompt holds after it for the search made before:
+Enter on an empty / repeats that search in the new mode, and so does n
+after a mode changed at the & prompt, Esc and all.
+
+-- input --
+foo
+FOO
+-- keys --
+/ "foo" Enter
+-- screen --
+{{foo}}
+{FOO}
+~
+~
+~
+<stdin>  line 1/2  /foo  1/2  wrap
+-- keys --
+/ Alt+c Enter
+-- screen --
+{{foo}}
+FOO
+~
+~
+~
+[search wrapped]                    h help
+-- cursor --
+0 0
+-- keys --
+: "search_case smart" Enter & Alt+c Esc n
+-- screen --
+{{foo}}
+FOO
+~
+~
+~
+[search wrapped]                    h help
+-- cursor --
+0 0

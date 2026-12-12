@@ -1,0 +1,27 @@
+A mode changed while the list is up lists again for the query read
+that way, and a search made in the list stays, read that way too.
+
+-- size --
+50x6
+-- input --
+foo bar
+zzz
+foo BAZ
+-- keys --
+& "foo" Enter / "ba" Enter
+-- screen --
+foo {{ba}}r
+foo {BA}Z
+~
+~
+~
+&foo  1/2  line 1/3  /ba  1/2  wrap         h help
+-- keys --
+: "search_case sensitive" Enter
+-- screen --
+foo {{ba}}r
+foo BAZ
+~
+~
+~
+&foo  1/2  line 1/3  /ba  1/1  wrap         h help

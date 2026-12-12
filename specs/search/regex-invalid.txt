@@ -1,0 +1,27 @@
+A regex that does not compile matches nothing: the prompt says so
+where it counts, and Enter says why, the view as it was.
+
+-- config --
+search_regex yes
+-- input --
+a(b
+-- keys --
+/ "a("
+-- screen --
+a(b
+~
+~
+~
+~
+/a(                     regex  bad regex
+-- keys --
+Enter
+-- screen --
+a(b
+~
+~
+~
+~
+[bad regex: unclosed group]         h help
+-- cursor --
+0 0

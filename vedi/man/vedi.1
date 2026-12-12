@@ -179,6 +179,18 @@ or the bottom
 .Pq Cm bottom_up .
 Default:
 .Cm top_down .
+.It Fl \-search\-case Ar case
+Match case in a search only when its pattern has a capital letter
+.Pq Cm smart ,
+always
+.Pq Cm sensitive
+or never
+.Pq Cm insensitive .
+Default:
+.Cm smart .
+.It Fl \-search\-regex , Fl \-no\-search\-regex
+Read search and filter patterns as regular expressions.
+Default: off.
 .It Fl \-line\-numbers , Fl \-no\-line\-numbers
 Number the lines, each input's from 1.
 Default: off.
@@ -312,6 +324,20 @@ Next and previous match;
 swaps them.
 .It Ic &
 Filter: list the lines that match; Enter goes to one.
+.It Ic Alt+c
+At the
+.Ic / ,
+.Ic \&?
+and
+.Ic &
+prompts, cycle the case: smart, sensitive, insensitive.
+.It Ic Alt+r
+At the
+.Ic / ,
+.Ic \&?
+and
+.Ic &
+prompts, toggle regex search.
 .It Ic \&:
 Command prompt; see
 .Sx COMMANDS .
@@ -381,6 +407,13 @@ and
 .Ic \&:
 prompts, a page key the prompt does not use, such as PgDn or Ctrl+f, scrolls
 the text.
+At the search and
+.Ic &
+prompts the right of the row names the modes not the default:
+.Ql regex ,
+.Ql case
+or
+.Ql nocase .
 .Pp
 .Ic &
 lists the lines that match a query as it is typed.
@@ -428,7 +461,8 @@ Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
 .Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
 .Cm status_line , Cm view_style , Cm copy_on_select , Cm default_colors ,
-.Cm hint_order , Cm line_numbers , Cm line_numbers_side
+.Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
+.Cm line_numbers_side
 or
 .Cm open_cmd .
 .Pp
@@ -513,8 +547,8 @@ for
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
-.Cm default_colors , Cm hint_order , Cm line_numbers , Cm line_numbers_side ,
-.Cm pin ,
+.Cm default_colors , Cm hint_order , Cm search_case , Cm search_regex ,
+.Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm one_page_rows_below , Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .

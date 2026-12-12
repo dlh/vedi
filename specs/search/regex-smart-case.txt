@@ -1,0 +1,26 @@
+In smart case a regex tells case apart when it names a capital
+letter, or a class of one case such as \p{Lu}; an escape such as \S
+names none, so the case is ignored.
+
+-- config --
+search_regex yes
+-- input --
+ab AB
+-- keys --
+/ "\p{Lu}" Enter
+-- screen --
+ab {{A}}{B}
+~
+~
+~
+~
+<stdin>  line 1/1  /\p{Lu}  1/2  wrap
+-- keys --
+/ "\Sb" Enter
+-- screen --
+{ab} {{AB}}
+~
+~
+~
+~
+<stdin>  line 1/1  /\Sb  2/2  wrap

@@ -2,6 +2,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use crate::text::ansi::ViewStyle;
+use crate::text::search::{self, Case};
 use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
 use crate::view::style::{Element, Theme};
 
@@ -33,6 +34,9 @@ pub struct Settings {
     /// Releasing the mouse button copies the selection it made.
     pub copy_on_select: bool,
     pub hint_order: HintOrder,
+    pub search_case: Case,
+    /// A search pattern is a regex.
+    pub search_regex: bool,
     /// Each line's first row has its number.
     pub line_numbers: bool,
     pub line_numbers_side: Side,
@@ -69,6 +73,8 @@ impl Default for Settings {
             view_style: ViewStyle::Color,
             copy_on_select: true,
             hint_order: HintOrder::TopDown,
+            search_case: Case::Smart,
+            search_regex: false,
             line_numbers: false,
             line_numbers_side: Side::Left,
             one_page_rows_below: 1,
@@ -83,6 +89,14 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// How a search reads its pattern.
+    pub fn search_mode(&self) -> search::Mode {
+        search::Mode {
+            case: self.search_case,
+            regex: self.search_regex,
+        }
+    }
+
     /// Sets the theme mixed from the terminal's colors, and recolors the
     /// elements no color line set.
     pub fn set_mixed(&mut self, mixed: Option<Theme>) {
@@ -494,6 +508,34 @@ pub const VERBS: &[Verb] = &[
             get: |s| s.hint_order.to_string(),
             set: |s, a| {
                 s.hint_order = a.parse().expect("checked");
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "search_case",
+        cycle: Cycle::Values(&["smart", "sensitive", "insensitive"]),
+        field: Some(Field {
+            get: |s| s.search_case.to_string(),
+            set: |s, a| {
+                s.search_case = a.parse().expect("checked");
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "search_regex",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.search_regex),
+            set: |s, a| {
+                s.search_regex = a == "yes";
                 Ok(())
             },
         }),

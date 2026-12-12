@@ -1,6 +1,8 @@
 //! One frame: the text rows from the top, with the selection, control
 //! characters, separators and markers, and the cursor.
 
+use std::ops::Range;
+
 use crate::app::text_view::{Selection, Shown, TextRow};
 use crate::app::views::Role;
 use crate::app::{App, Focus, Kind, STDIN};
@@ -89,6 +91,9 @@ impl<T: Terminal> App<T> {
                     if self.views.shown.highlight() && match_line != Some(r.line) {
                         self.views.shown.buf().text(r.line, &mut self.scratch);
                         matches = self.views.shown.matcher().all(&self.scratch);
+                        // An empty match has nothing to color, though
+                        // the glyph it falls in would take it.
+                        matches.retain(|m| !m.is_empty());
                         match_line = Some(r.line);
                     }
                     let x = self.draw_row(g, y, &r, &matches, sel);
@@ -134,7 +139,7 @@ impl<T: Terminal> App<T> {
         g: &mut Grid,
         y: usize,
         r: &TextRow,
-        matches: &[usize],
+        matches: &[Range<usize>],
         sel: Option<Selection>,
     ) -> Option<usize> {
         let geom = self.views.shown.geometry();
@@ -153,22 +158,20 @@ impl<T: Terminal> App<T> {
         let sel = sel.map_or(0..0, |s| s.cols(r.line, n));
         // The cursor's glyph [ci, cj), and the chars [cur_lo, cur_hi) of
         // the matches over it: matches may overlap, and those that do
-        // are one.
-        let m = self.views.shown.matcher().len();
+        // are one. Their ends ascend as their starts do.
         let (mut cur_lo, mut cur_hi) = (0, 0);
         if cursor.line == r.line {
             let (ci, cj) = ln.glyph(cursor.col);
             // Searched, not scanned: a long line is drawn a row at a
             // time, each with all its matches.
-            let from = (ci + 1).saturating_sub(m);
-            for &k in &matches[matches.partition_point(|&k| k < from)..] {
-                if k >= cj {
+            for k in &matches[matches.partition_point(|k| k.end <= ci)..] {
+                if k.start >= cj {
                     break;
                 }
                 if cur_hi == 0 {
-                    cur_lo = k;
+                    cur_lo = k.start;
                 }
-                cur_hi = k + m;
+                cur_hi = k.end;
             }
         }
         let mut mi = 0;
@@ -195,14 +198,14 @@ impl<T: Terminal> App<T> {
             while ri < line.runs.len() && line.runs[ri].end <= i {
                 ri += 1;
             }
-            while mi < matches.len() && matches[mi] + m <= i {
+            while mi < matches.len() && matches[mi].end <= i {
                 mi += 1;
             }
             let st = if selected {
                 theme[Element::Selection]
             } else if i < cur_hi && cur_lo < j {
                 theme[Element::CurrentMatch]
-            } else if mi < matches.len() && matches[mi] < j {
+            } else if mi < matches.len() && matches[mi].start < j {
                 theme[Element::Match]
             } else {
                 let st = if colored {

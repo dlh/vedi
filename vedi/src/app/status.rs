@@ -11,6 +11,7 @@ use crate::input::action::{Action, Command};
 use crate::input::setting;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
+use crate::text::search::Case;
 use crate::view::layout::{self, Layout, Mode as WrapMode, WrapStyle};
 use crate::view::screen::{Grid, Region, Terminal};
 use crate::view::style::{Element, Style};
@@ -202,23 +203,10 @@ impl<T: Terminal> App<T> {
                 width += runes(g, line, width, h - 1, m, ms);
             }
         }
-        if self.focus == Focus::Prompting(Kind::Filter)
-            && let Some(f) = &self.filter
-        {
-            let total = self.views.text().buf().len();
-            let count: Vec<char> = format!("{}/{total}", f.listed()).chars().collect();
-            if width + 2 + count.len() <= w {
-                runes(g, line, w - count.len(), h - 1, &count, st);
-            }
-        }
-        if let Focus::Prompting(Kind::Search { .. }) = self.focus
-            && let Some(p) = prompt
-            && !p.text().is_empty()
-            && let Some((at, of)) = self.views.shown.count()
-        {
-            let count: Vec<char> = format!("{at}/{of}").chars().collect();
-            if width + 2 + count.len() <= w {
-                runes(g, line, w - count.len(), h - 1, &count, st);
+        if let Some(right) = prompt.and_then(|p| self.search_prompt_right(p)) {
+            let right: Vec<char> = right.chars().collect();
+            if width + 2 + right.len() <= w {
+                runes(g, line, w - right.len(), h - 1, &right, st);
             }
         }
         let help = Command {
@@ -236,6 +224,42 @@ impl<T: Terminal> App<T> {
             }
         }
         cur
+    }
+
+    /// What the / ? and & prompts show at the right: the search modes
+    /// not the default, then which match of how many, or how many lines
+    /// listed of the text's, or why the regex does not compile.
+    fn search_prompt_right(&self, p: &Prompt) -> Option<String> {
+        let found = match self.focus {
+            Focus::Prompting(Kind::Filter) => {
+                let f = self.filter.as_ref()?;
+                let total = self.views.text().buf().len();
+                match f.error() {
+                    Some(_) => Some("bad regex".to_string()),
+                    None => Some(format!("{}/{total}", f.listed())),
+                }
+            }
+            Focus::Prompting(Kind::Search { .. }) if p.text().is_empty() => None,
+            Focus::Prompting(Kind::Search { .. }) => {
+                let v = &self.views.shown;
+                match v.matcher().error() {
+                    Some(_) => Some("bad regex".to_string()),
+                    None => v.count().map(|(at, of)| format!("{at}/{of}")),
+                }
+            }
+            Focus::Prompting(Kind::Command) | Focus::Viewing => return None,
+        };
+        let mut parts = Vec::new();
+        if self.settings.search_regex {
+            parts.push("regex".to_string());
+        }
+        match self.settings.search_case {
+            Case::Smart => {}
+            Case::Sensitive => parts.push("case".to_string()),
+            Case::Insensitive => parts.push("nocase".to_string()),
+        }
+        parts.extend(found);
+        (!parts.is_empty()).then(|| parts.join("  "))
     }
 
     /// The row's text, and the message after it.
