@@ -1,5 +1,6 @@
-use crate::input::action::Command;
+use crate::input::action::{Command, Only};
 use crate::input::key::Key;
+use crate::input::setting;
 
 /// The default bindings, read by the config parser.
 pub const DEFAULTS: &str = include_str!("defaults.conf");
@@ -79,12 +80,160 @@ impl Default for Scope {
 }
 
 impl Scope {
+    /// Those a flag names, in the order completion offers them.
+    const FLAGGED: [Scope; 7] = [
+        Scope::View(Some(View::Text)),
+        Scope::View(Some(View::Filter)),
+        Scope::View(Some(View::Help)),
+        Scope::Prompt(Some(Prompt::Search)),
+        Scope::Prompt(Some(Prompt::Filter)),
+        Scope::Prompt(Some(Prompt::Command)),
+        Scope::Prompt(None),
+    ];
+
     /// Every view, or every prompt.
     pub fn every(self) -> Scope {
         match self {
             Scope::View(_) => Scope::View(None),
             Scope::Prompt(_) => Scope::Prompt(None),
         }
+    }
+
+    /// The `map` flag naming it; every view, the default, has none.
+    fn flag(self) -> Option<&'static str> {
+        match self {
+            Scope::View(v) => v.map(View::flag),
+            Scope::Prompt(Some(p)) => Some(p.flag()),
+            Scope::Prompt(None) => Some("--prompt"),
+        }
+    }
+
+    /// The prompts it takes in.
+    fn prompts(self) -> &'static [Prompt] {
+        match self {
+            Scope::View(_) => &[],
+            Scope::Prompt(None) => &Prompt::ALL,
+            Scope::Prompt(Some(p)) => match p {
+                Prompt::Search => &[Prompt::Search],
+                Prompt::Filter => &[Prompt::Filter],
+                Prompt::Command => &[Prompt::Command],
+            },
+        }
+    }
+}
+
+/// The scopes the flags leading a `map` or `clear_all_shortcuts` line
+/// name, and what `map` binds there.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Scopes(Vec<Scope>);
+
+impl Scopes {
+    /// The scopes the flags leading `f` name, for `verb`, and the
+    /// words after them.
+    pub fn parse<'a, 'b>(
+        verb: &str,
+        mut f: &'b [&'a str],
+    ) -> Result<(Scopes, &'b [&'a str]), String> {
+        let mut scopes = Vec::new();
+        while let Some(&flag) = f.first().filter(|w| w.starts_with("--")) {
+            let s = Scope::FLAGGED
+                .into_iter()
+                .find(|s| s.flag() == Some(flag))
+                .ok_or_else(|| format!("unknown {verb} flag {flag}"))?;
+            scopes.push(s);
+            f = &f[1..];
+        }
+        Ok((Scopes(scopes), f))
+    }
+
+    /// The scopes named, or `default` when no flag named one.
+    pub fn or(self, default: &[Scope]) -> Vec<Scope> {
+        if self.0.is_empty() {
+            default.to_vec()
+        } else {
+            self.0
+        }
+    }
+
+    fn has_view(&self) -> bool {
+        self.0.iter().any(|s| matches!(s, Scope::View(_)))
+    }
+
+    fn has_prompt(&self) -> bool {
+        self.0.iter().any(|s| matches!(s, Scope::Prompt(_)))
+    }
+
+    /// The flags `map` takes after these, not one given: a view's
+    /// after a view's, a prompt's after a prompt's, none after both.
+    pub fn next_flags(&self) -> Vec<&'static str> {
+        let (view, prompt) = (self.has_view(), self.has_prompt());
+        if view && prompt {
+            return Vec::new();
+        }
+        Scope::FLAGGED
+            .into_iter()
+            .filter(|s| !self.0.contains(s))
+            .filter(|s| match s {
+                Scope::View(_) => !prompt,
+                Scope::Prompt(_) => !view,
+            })
+            .filter_map(Scope::flag)
+            .collect()
+    }
+
+    /// Whether `map` with these flags binds `key` to `cmd`, or unbinds
+    /// it for `None`; the error says why not. A prompt key edits the
+    /// line, moves what is under the prompt or changes a setting, and
+    /// leaves the prompt open: it can't be one the prompt needs to end,
+    /// select, or cycle what reloads, nor run what does nothing at one
+    /// of its prompts.
+    pub fn admits(&self, key: Key, cmd: Option<&Command>) -> Result<(), String> {
+        if !self.has_prompt() {
+            let Some(c) = cmd else {
+                return Ok(());
+            };
+            let filter = Scope::View(Some(View::Filter));
+            return match c.action.only() {
+                Some(Only::Filter) if self.0.is_empty() || self.0.iter().any(|&s| s != filter) => {
+                    Err(format!("{} takes --filter", c.action))
+                }
+                Some(Only::Prompt) => Err(format!("{} takes a prompt's flag", c.action)),
+                _ => Ok(()),
+            };
+        }
+        if self.has_view() {
+            return Err("a prompt key takes no view".to_string());
+        }
+        let ends = ["Enter", "Tab", "Esc", "Ctrl+g", "Ctrl+c"];
+        if ends.iter().any(|k| {
+            k.parse::<Key>()
+                .is_ok_and(|k| k.normalized() == key.normalized())
+        }) {
+            return Err(format!("a prompt key can't be {}", setting::or_list(&ends)));
+        }
+        let Some(c) = cmd else {
+            return Ok(());
+        };
+        if c.cycle.as_ref().is_some_and(|a| a.verb.name == "open_cmd") {
+            return Err("a prompt key can't cycle open_cmd".to_string());
+        }
+        let Some((_, works)) = c.action.at_prompt().filter(|_| !c.extend) else {
+            return Err(format!("a prompt key can't run {c}"));
+        };
+        if self
+            .0
+            .iter()
+            .flat_map(|s| s.prompts())
+            .any(|p| !works.contains(p))
+        {
+            let flags: Vec<&str> = works.iter().map(|p| p.flag()).collect();
+            let flags = match flags.as_slice() {
+                [one] => one.to_string(),
+                _ => setting::or_list(&flags),
+            };
+            return Err(format!("{} takes {flags}", c.action));
+        }
+        Ok(())
     }
 }
 

@@ -27,6 +27,7 @@ impl<T: Terminal> App<T> {
                 self.query.toggle_negate();
                 self.query_changed();
             }
+            // map binds search_negate at / ? and & alone.
             Kind::Command => {}
         }
     }

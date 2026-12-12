@@ -676,7 +676,12 @@ and
 .Cm filter_close
 take
 .Fl \-filter ;
-the line's actions take a prompt's flag.
+the line's actions take a prompt's flag, and
+.Cm search_negate
+takes
+.Fl \-search\-prompt
+or
+.Fl \-filter\-prompt .
 A key bound at no prompt types there.
 .Cm clear_all_shortcuts
 drops every binding so far, the defaults and prompt keys included.

@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 
 use glob::Pattern;
 
-use crate::input::action::{Command, Only};
+use crate::input::action::Command;
 use crate::input::key::Key;
-use crate::input::keymap::{Binding, DEFAULTS, Keymap, Prompt, Scope, View};
+use crate::input::keymap::{Binding, DEFAULTS, Keymap, Scope, Scopes};
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
 use crate::view::style::Element;
@@ -234,36 +234,14 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     }
     match verb {
         "map" => {
-            let (mut scopes, f) = scope_flags(verb, &f[1..])?;
+            let (scopes, f) = Scopes::parse(verb, &f[1..])?;
             if f.len() != 2 && !(f.len() > 2 && f[1] == "cycle") {
                 return Err("map takes a key and an action".to_string());
             }
             let key: Key = f[0].parse().map_err(|e| format!("{e}"))?;
             let cmd = Command::parse_binding(&f[1..].join(" ")).map_err(|e| format!("{e}"))?;
-            let prompt = scopes.iter().any(|s| matches!(s, Scope::Prompt(_)));
-            if prompt && scopes.iter().any(|s| matches!(s, Scope::View(_))) {
-                return Err("a prompt key takes no view".to_string());
-            }
-            if prompt {
-                check_prompt_key(key, cmd.as_ref())?;
-            }
-            if scopes.is_empty() {
-                scopes.push(Scope::default());
-            }
-            if let Some(c) = &cmd {
-                let (fits, flag) = match c.action.only() {
-                    None => (true, ""),
-                    Some(Only::Filter) => (
-                        scopes.iter().all(|&s| s == Scope::View(Some(View::Filter))),
-                        "--filter",
-                    ),
-                    Some(Only::Prompt) => (prompt, "a prompt's flag"),
-                };
-                if !fits {
-                    return Err(format!("{} takes {flag}", c.action));
-                }
-            }
-            for scope in scopes {
+            scopes.admits(key, cmd.as_ref())?;
+            for scope in scopes.or(&[Scope::default()]) {
                 c.keys.push(Binding {
                     key,
                     scope,
@@ -282,13 +260,11 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             c.settings.colored[e as usize] = true;
         }
         "clear_all_shortcuts" => {
-            let (mut scopes, rest) = scope_flags(verb, &f[1..])?;
+            let (scopes, rest) = Scopes::parse(verb, &f[1..])?;
             if !rest.is_empty() {
                 return Err("clear_all_shortcuts takes only flags".to_string());
             }
-            if scopes.is_empty() {
-                scopes = vec![Scope::View(None), Scope::Prompt(None)];
-            }
+            let scopes = scopes.or(&[Scope::View(None), Scope::Prompt(None)]);
             let m = scopes.into_iter().fold(c.keymap(), |m, s| m.clear(s));
             c.base = Some(m);
             c.keys.clear();
@@ -310,53 +286,6 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
         _ => return Err(format!("unknown verb {verb:?}")),
     }
     Ok(Some(verb))
-}
-
-/// The scopes the flags leading `f` name, for `verb`, and the words
-/// after them.
-fn scope_flags<'a, 'b>(
-    verb: &str,
-    mut f: &'b [&'a str],
-) -> Result<(Vec<Scope>, &'b [&'a str]), String> {
-    let mut scopes = Vec::new();
-    while let Some(&flag) = f.first().filter(|w| w.starts_with("--")) {
-        let view = View::ALL.into_iter().find(|v| v.flag() == flag);
-        let prompt = Prompt::ALL.into_iter().find(|p| p.flag() == flag);
-        scopes.push(match (view, prompt) {
-            (Some(v), _) => Scope::View(Some(v)),
-            (_, Some(p)) => Scope::Prompt(Some(p)),
-            _ if flag == "--prompt" => Scope::Prompt(None),
-            _ => return Err(format!("unknown {verb} flag {flag}")),
-        });
-        f = &f[1..];
-    }
-    Ok((scopes, f))
-}
-
-/// A prompt key edits the line, moves what is under the prompt or
-/// changes a setting, and leaves the prompt open: it can't be one the
-/// prompt needs to end, select, or cycle what reloads.
-fn check_prompt_key(key: Key, cmd: Option<&Command>) -> Result<(), String> {
-    let ends = ["Enter", "Tab", "Esc", "Ctrl+g", "Ctrl+c"];
-    if ends.iter().any(|k| {
-        k.parse::<Key>()
-            .is_ok_and(|k| k.normalized() == key.normalized())
-    }) {
-        return Err(format!("a prompt key can't be {}", setting::or_list(&ends)));
-    }
-    let Some(cmd) = cmd else {
-        return Ok(());
-    };
-    match &cmd.cycle {
-        Some(a) if a.verb.name == "open_cmd" => {
-            Err("a prompt key can't cycle open_cmd".to_string())
-        }
-        Some(_) => Ok(()),
-        None if cmd.extend || !cmd.action.at_prompt() => {
-            Err(format!("a prompt key can't run {cmd}"))
-        }
-        None => Ok(()),
-    }
 }
 
 /// What follows open_cmd: `--no-fallback` and a pattern, or a pattern, when
@@ -434,6 +363,7 @@ mod tests {
     use super::*;
     use crate::input::help::{Row, Section};
     use crate::input::key::{KeyCode, Mods};
+    use crate::input::keymap::{Prompt, View};
     use crate::input::setting::DefaultColors;
     use crate::text::ansi::ViewStyle;
     use crate::view::layout::{Mode, WrapStyle};
@@ -627,6 +557,10 @@ mod tests {
             (
                 "map --filter --filter-prompt x cycle wrap",
                 "a prompt key takes no view",
+            ),
+            (
+                "map --prompt x search_negate",
+                "search_negate takes --search-prompt or --filter-prompt",
             ),
             (
                 "map --prompt x cycle open_cmd",

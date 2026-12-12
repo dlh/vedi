@@ -1,0 +1,19 @@
+search_negate works at the / ? and & prompts alone: map refuses it at
+the : prompt, and so at every prompt.
+
+-- size --
+70x3
+-- input --
+line 1
+-- keys --
+: "map --command-prompt Alt+n search_negate" Enter
+-- screen --
+line 1
+~
+[search_negate takes --search-prompt or --filter-prompt]          h help
+-- keys --
+: "map --prompt Alt+n search_negate" Enter
+-- screen --
+line 1
+~
+[search_negate takes --search-prompt or --filter-prompt]          h help

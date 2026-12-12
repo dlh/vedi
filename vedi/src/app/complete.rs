@@ -5,8 +5,9 @@ use std::path::PathBuf;
 use crate::app::command::{Args, args, commands, is_command};
 use crate::app::options::Lister;
 use crate::app::write::{self, Form};
-use crate::input::action::{Command, Only};
-use crate::input::keymap::{Prompt, View};
+use crate::input::action::{Action, Command, CycleArg};
+use crate::input::key::Key;
+use crate::input::keymap::Scopes;
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
 use crate::view::style::{self, Element};
@@ -154,47 +155,40 @@ impl Completion {
     /// after write, a flag when `word` begins with -, else a file name.
     /// Names come sorted; a setting's values from the one after its
     /// current, so the first is a change; cycle's setting's values in
-    /// their order; map's flags when `word` begins with --, a view's
-    /// or a prompt's as those before it are, and the actions those
-    /// flags take.
+    /// their order; map's flags when `word` begins with --, those the
+    /// flags before it allow, and what map binds the key to there.
     fn candidates(&self, before: &[&str], word: &str) -> Vec<String> {
         let Some((verb, mut rest)) = before.split_first() else {
             return sorted(commands().map(String::from).collect());
         };
-        let mut prompt = false;
-        let mut filter = false;
+        let mut scopes = Scopes::default();
         if let Some(Args::Map) = args(verb) {
-            let flags = rest.iter().take_while(|w| w.starts_with("--")).count();
-            let prompts: Vec<&str> = Prompt::ALL
-                .map(Prompt::flag)
-                .into_iter()
-                .chain(["--prompt"])
-                .collect();
-            let views = View::ALL.map(View::flag);
-            prompt = rest[..flags].iter().any(|f| prompts.contains(f));
-            let view = rest[..flags].iter().any(|f| views.contains(f));
-            filter = view && rest[..flags].iter().all(|&f| f == View::Filter.flag());
-            if flags == rest.len() && word.starts_with("--") {
-                let all = match (view, prompt) {
-                    (false, true) => prompts,
-                    (true, false) => views.to_vec(),
-                    _ => views.into_iter().chain(prompts).collect(),
-                };
-                return sorted(
-                    all.into_iter()
-                        .filter(|f| !rest.contains(f))
-                        .map(String::from)
-                        .collect(),
-                );
+            let Ok((s, after)) = Scopes::parse(verb, rest) else {
+                return Vec::new();
+            };
+            if after.is_empty() && word.starts_with("--") {
+                return sorted(s.next_flags().into_iter().map(String::from).collect());
             }
-            rest = &rest[flags..];
+            (scopes, rest) = (s, after);
         }
         match (args(verb), rest) {
             (Some(Args::Cycle), rest) => cycled(rest),
-            (Some(Args::Map), [_]) => Command::names()
-                .into_iter()
-                .filter(|n| takes(n, prompt, filter))
-                .collect(),
+            (Some(Args::Map), [key]) => {
+                let Ok(key) = key.parse() else {
+                    return Vec::new();
+                };
+                Command::names()
+                    .into_iter()
+                    .filter(|n| match Command::parse_binding(n) {
+                        Ok(c) => scopes.admits(key, c.as_ref()).is_ok(),
+                        // cycle, which needs a setting
+                        Err(_) => !admitted_cycles(&scopes, key).is_empty(),
+                    })
+                    .collect()
+            }
+            (Some(Args::Map), [key, "cycle"]) => key
+                .parse()
+                .map_or_else(|_| Vec::new(), |key| admitted_cycles(&scopes, key)),
             (Some(Args::Map), [_, "cycle", rest @ ..]) => cycled(rest),
             (Some(Args::Write), []) if word.starts_with('-') => {
                 Form::FLAGS.map(|(f, _)| f.to_string()).into()
@@ -252,19 +246,23 @@ impl Completion {
     }
 }
 
-/// Whether map takes action `name` at a prompt, or else in the views
-/// given, the filter's alone or not; cycle, which takes a setting
-/// to parse, and none fit all.
-fn takes(name: &str, prompt: bool, filter: bool) -> bool {
-    let Ok(Some(c)) = Command::parse_binding(name) else {
-        return true;
-    };
-    match c.action.only() {
-        _ if prompt => !c.extend && c.action.at_prompt(),
-        Some(Only::Filter) => filter,
-        Some(Only::Prompt) => false,
-        None => true,
-    }
+/// The settings map binds `key` to cycle with `scopes`, sorted.
+fn admitted_cycles(scopes: &Scopes, key: Key) -> Vec<String> {
+    let names = setting::cycled()
+        .filter(|&name| {
+            let c = Command {
+                action: Action::Cycle,
+                extend: false,
+                cycle: setting::verb(name).map(|verb| CycleArg {
+                    verb,
+                    values: Vec::new(),
+                }),
+            };
+            scopes.admits(key, Some(&c)).is_ok()
+        })
+        .map(String::from)
+        .collect();
+    sorted(names)
 }
 
 /// A candidate filled in whole, with the space that lets the next word
@@ -363,6 +361,53 @@ mod tests {
         assert_eq!(split("write --c"), ("--c", vec!["write"]));
         assert_eq!(split("write --raw -x"), ("-x", vec!["write", "--raw"]));
         assert_eq!(split("wrap_style w"), ("w", vec!["wrap_style"]));
+    }
+
+    /// After map's flags and a key, Tab offers each action, and each
+    /// setting to cycle, the config takes there, and nothing else.
+    #[test]
+    fn map_offers_what_config_takes() {
+        use crate::input::config::{Config, parse_line};
+        let c = Completion::new(
+            &Settings::default(),
+            std::rc::Rc::new(|_| Ok(Vec::new())),
+            None,
+        );
+        let flags = [
+            "",
+            "--text",
+            "--filter",
+            "--filter --help",
+            "--prompt",
+            "--search-prompt",
+            "--filter-prompt",
+            "--command-prompt",
+            "--search-prompt --filter-prompt",
+            "--filter --search-prompt",
+        ];
+        for flags in flags {
+            for key in ["x", "Esc"] {
+                let line = format!("map {flags} {key}");
+                let before: Vec<&str> = line.split_whitespace().collect();
+                let offered = c.candidates(&before, "");
+                for name in Command::names().into_iter().filter(|n| n != "cycle") {
+                    let ok = parse_line(&format!("{line} {name}"), &mut Config::default()).is_ok();
+                    assert_eq!(offered.contains(&name), ok, "{line} {name}");
+                }
+                let mut before = before.clone();
+                before.push("cycle");
+                let offered = c.candidates(&before, "");
+                for name in setting::cycled() {
+                    let ok = [
+                        format!("{line} cycle {name}"),
+                        format!("{line} cycle {name} 1 2"),
+                    ]
+                    .iter()
+                    .any(|l| parse_line(l, &mut Config::default()).is_ok());
+                    assert_eq!(offered.iter().any(|n| n == name), ok, "{line} cycle {name}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::input::keymap::Prompt;
 use crate::input::setting::{self, Verb};
 
 /// Movement actions come first, so `is_movement` is a range.
@@ -167,26 +168,33 @@ impl Action {
         }
     }
 
-    /// Whether a prompt key can run it: a motion acts on the line, or
-    /// on what is under the prompt.
-    pub fn at_prompt(self) -> bool {
+    /// What a prompt key running it does, and the prompts it does it
+    /// at; `None` for an action a prompt key can't run.
+    pub fn at_prompt(self) -> Option<(AtPrompt, &'static [Prompt])> {
         use Action::*;
-        self.only() == Some(Only::Prompt)
-            || matches!(
-                self,
-                Up | Down
-                    | Left
-                    | Right
-                    | Home
-                    | End
-                    | WordLeft
-                    | WordRight
-                    | PageUp
-                    | PageDown
-                    | HalfPageUp
-                    | HalfPageDown
-            )
+        let effect = match self {
+            Left | Right | Home | End | WordLeft | WordRight | HistoryPrev | HistoryNext
+            | DeleteLeft | DeleteRight | DeleteWordLeft | DeleteHome | DeleteEnd => AtPrompt::Line,
+            Up | Down | PageUp | PageDown | HalfPageUp | HalfPageDown => AtPrompt::Under,
+            Cycle => AtPrompt::Cycle,
+            SearchNegate => return Some((AtPrompt::Negate, &[Prompt::Search, Prompt::Filter])),
+            _ => return None,
+        };
+        Some((effect, &Prompt::ALL))
     }
+}
+
+/// What a prompt key does.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum AtPrompt {
+    /// Edits the line, moves in it, or recalls another.
+    Line,
+    /// Scrolls the text, or moves the & pointer.
+    Under,
+    /// Steps a setting.
+    Cycle,
+    /// Toggles a negated search.
+    Negate,
 }
 
 /// Where an action that does not work everywhere does.

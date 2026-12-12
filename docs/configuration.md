@@ -78,7 +78,7 @@ no view. A key bound at no prompt types there. Help lists prompt keys under
 Prompts.
 
 `filter_jump` and `filter_close` take `--filter`; the line's actions take a
-prompt's flag.
+prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 
     # x moves down in the filter alone
     map --filter x down

@@ -1,8 +1,9 @@
 Tab after map, on a word beginning with --, offers the flags not yet
-given: after a view's, only views', and after a prompt's, only
-prompts'. After the key it offers the actions the flags take: a
-prompt's only those that work there, and filter_ ones only after
---filter alone. A cycle's setting completes as without flags.
+given: after a view's, only views', after a prompt's, only prompts',
+and after both, none. After the key it offers the actions the flags
+take: a prompt's only those that work at each prompt named, and
+filter_ ones only after --filter alone. A cycle's setting completes as
+without flags, but for open_cmd at a prompt.
 
 -- size --
 110x4
@@ -30,6 +31,13 @@ line 1
 ~
 :map --search-prompt --command-prompt   [--command-prompt]  --filter-prompt  --prompt
 -- keys --
+Esc : "map --filter --search-prompt --" Tab
+-- screen --
+line 1
+~
+~
+:map --filter --search-prompt --
+-- keys --
 Esc : "map --prompt F2 delete_r" Tab
 -- screen --
 line 1
@@ -50,6 +58,20 @@ line 1
 ~
 ~
 :map --filter-prompt F2 cycle
+-- keys --
+Esc : "map --command-prompt F2 search_" Tab
+-- screen --
+line 1
+~
+~
+:map --command-prompt F2 search_
+-- keys --
+Esc : "map --prompt F2 cycle open" Tab
+-- screen --
+line 1
+~
+~
+:map --prompt F2 cycle open
 -- keys --
 Esc : "map --filter x filter_" Tab
 -- screen --
@@ -78,3 +100,10 @@ line 1
 ~
 ~
 :map --filter + cycle tab_width
+-- keys --
+Esc : "map + cycle open" Tab
+-- screen --
+line 1
+~
+~
+:map + cycle open_cmd

@@ -4,7 +4,7 @@
 use crate::app::complete::Completion;
 use crate::app::text_view::{Motion, is_word};
 use crate::app::{App, Flow, Focus, Kind};
-use crate::input::action::{Action, Command};
+use crate::input::action::{Action, AtPrompt, Command};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting::Settings;
 use crate::text::search::Query;
@@ -403,43 +403,48 @@ impl<T: Terminal> App<T> {
     /// line, or a motion of what is under the prompt, the & pointer or
     /// the text.
     pub(super) fn prompt_command(&mut self, kind: Kind, c: Command) -> Flow {
-        if c.action == Action::Cycle {
-            let flow = self.view_key(c);
-            self.command.set_settings(&self.settings);
-            return flow;
-        }
-        if c.action == Action::SearchNegate {
-            self.toggle_negate(kind);
+        let Some((effect, _)) = c.action.at_prompt() else {
             return Flow::Continue;
-        }
-        let line = match kind {
-            Kind::Search { .. } => &mut self.search,
-            Kind::Command => &mut self.command,
-            Kind::Filter => &mut self.query,
         };
-        if line.act(c.action) {
-            self.prompt_edited(kind);
-            return Flow::Continue;
-        }
-        let m = match c.action {
-            Action::Up => Motion::Up,
-            Action::Down => Motion::Down,
-            Action::PageUp => Motion::PageUp,
-            Action::PageDown => Motion::PageDown,
-            Action::HalfPageUp => Motion::HalfPageUp,
-            Action::HalfPageDown => Motion::HalfPageDown,
-            _ => return Flow::Continue,
-        };
-        match kind {
-            Kind::Filter => self.move_pointer(m),
-            _ => self.scroll_view(|a| {
-                let v = &mut a.views.shown;
-                match m {
-                    Motion::Up => v.scroll(-1),
-                    Motion::Down => v.scroll(1),
-                    _ => _ = v.scroll_page(m),
+        match effect {
+            AtPrompt::Cycle => {
+                let flow = self.view_key(c);
+                self.command.set_settings(&self.settings);
+                return flow;
+            }
+            AtPrompt::Negate => self.toggle_negate(kind),
+            AtPrompt::Line => {
+                let line = match kind {
+                    Kind::Search { .. } => &mut self.search,
+                    Kind::Command => &mut self.command,
+                    Kind::Filter => &mut self.query,
+                };
+                if line.act(c.action) {
+                    self.prompt_edited(kind);
                 }
-            }),
+            }
+            AtPrompt::Under => {
+                let m = match c.action {
+                    Action::Up => Motion::Up,
+                    Action::Down => Motion::Down,
+                    Action::PageUp => Motion::PageUp,
+                    Action::PageDown => Motion::PageDown,
+                    Action::HalfPageUp => Motion::HalfPageUp,
+                    Action::HalfPageDown => Motion::HalfPageDown,
+                    _ => return Flow::Continue,
+                };
+                match kind {
+                    Kind::Filter => self.move_pointer(m),
+                    _ => self.scroll_view(|a| {
+                        let v = &mut a.views.shown;
+                        match m {
+                            Motion::Up => v.scroll(-1),
+                            Motion::Down => v.scroll(1),
+                            _ => _ = v.scroll_page(m),
+                        }
+                    }),
+                }
+            }
         }
         Flow::Continue
     }
