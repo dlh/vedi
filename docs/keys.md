@@ -33,7 +33,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | z | Scroll back to the cursor |
 | s | Jump to a match or line by hint |
 | [, ] | Previous, next input or title |
-| m | Mark as a letter; Enter, a free one |
+| m | Mark as a letter; Enter, a free one; Backspace clears the line's marks |
 | ' | To a mark; ' to before the last jump; [, ] the previous, next |
 | : | Command prompt; N goes to line N |
 
