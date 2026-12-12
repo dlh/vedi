@@ -1,5 +1,29 @@
 # Changelog
 
+## v2.15.0 - 2026-12-12
+
+### Features
+
+- default colors mixed from the terminal's own ([747b437](https://github.com/dlh/vedi/commit/747b437))
+- `search_case` and `search_regex` modes, `Alt+c` and `Alt+r` at the prompt ([98f73b7](https://github.com/dlh/vedi/commit/98f73b7), [f75d4bf](https://github.com/dlh/vedi/commit/f75d4bf))
+- `search_negate`, `Alt+n` at the prompt lists or goes to lines without a match ([67ade27](https://github.com/dlh/vedi/commit/67ade27), [b81122b](https://github.com/dlh/vedi/commit/b81122b))
+- `v` edits the file at the cursor's line ([afa7f67](https://github.com/dlh/vedi/commit/afa7f67))
+- `map` scopes a key to a view or a prompt, and binds prompt line keys and the filter's `Enter` and `Esc` ([c56cf99](https://github.com/dlh/vedi/commit/c56cf99), [87666be](https://github.com/dlh/vedi/commit/87666be), [b5c5fb2](https://github.com/dlh/vedi/commit/b5c5fb2), [f3a18e0](https://github.com/dlh/vedi/commit/f3a18e0))
+- `+/` and `+&` start on a search or the filter, with `--search-negate` ([90db714](https://github.com/dlh/vedi/commit/90db714), [9308259](https://github.com/dlh/vedi/commit/9308259))
+- `clear_all_shortcuts` takes `map`'s flags to clear a view or prompt ([ca12f1a](https://github.com/dlh/vedi/commit/ca12f1a), [f6aad1d](https://github.com/dlh/vedi/commit/f6aad1d))
+- `:about`, or `a` in help, shows the version and license ([cb87f29](https://github.com/dlh/vedi/commit/cb87f29), [7d1920b](https://github.com/dlh/vedi/commit/7d1920b))
+
+### Fixes
+
+- scrollbar thumb holds the lines on screen ([19092d8](https://github.com/dlh/vedi/commit/19092d8))
+- show the scrollbar on text that fits while a line is marked ([125071f](https://github.com/dlh/vedi/commit/125071f))
+
+### Performance
+
+- watch files with kqueue on macOS ([8b8205a](https://github.com/dlh/vedi/commit/8b8205a))
+
+Full diff: [v2.14.3...v2.15.0](https://github.com/dlh/vedi/compare/v2.14.3...v2.15.0)
+
 ## v2.14.3 - 2026-12-11
 
 ### Fixes
