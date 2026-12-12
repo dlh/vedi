@@ -202,6 +202,10 @@ Lines still being read join the list as they come, and a reload rebuilds it.
 
 The status line starts with the input's name: the file, or `<stdin>`.
 
+`v` edits the cursor's file at the cursor's line, in `$VISUAL` or `$EDITOR`;
+[`edit_cmd`](configuration.md#edit_cmd) sets another command. Once the editor
+quits, a changed file is read again.
+
 ### Several files
 
 - The name is the file the cursor is in and its number among them, `b.txt 2/3`.

@@ -13,13 +13,14 @@ use std::time::Duration;
 use std::time::Instant;
 
 use vedi::app::{
-    App, Copier, Done, Entry, Event, Flow, Mouse, MouseKind, Opener, Options, Runtime, Sink,
-    Verdict, Wake, one_page,
+    App, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener, Options,
+    Runtime, Sink, Verdict, Wake, one_page,
 };
 use vedi::cli;
 use vedi::input::config::{self, Config};
 use vedi::input::keymap::Keymap;
 use vedi::sys::clipboard::CommandCopier;
+use vedi::sys::edit::find_line;
 use vedi::sys::proc::{Killer, Killers};
 use vedi::text::ansi::ViewStyle;
 use vedi::text::buffer::{Buffer, Progress, Storage};
@@ -114,6 +115,8 @@ struct Scenario<'s, 'a> {
     clip: Rc<RefCell<Option<String>>>,
     /// What :write wrote, by file name.
     written: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
+    /// What the editor was last run on: `+LINE NAME`.
+    edited: Rc<RefCell<Option<String>>>,
     /// Wakes the app for a copy's result, and where the wake lands.
     wake: Wake,
     copied: Receiver<()>,
@@ -157,6 +160,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         app: None,
         clip: Rc::new(RefCell::new(None)),
         written: Rc::new(RefCell::new(BTreeMap::new())),
+        edited: Rc::new(RefCell::new(None)),
         wake: Arc::new(move || {
             let _ = wake_tx.send(());
         }),
@@ -382,6 +386,14 @@ impl Scenario<'_, '_> {
                 let got = String::from_utf8_lossy(got);
                 if got != want {
                     return Err(fail(format!("{name} = {got:?}, want {want:?}")));
+                }
+            }
+            "edited" => {
+                self.ready().map_err(fail)?;
+                let want = sec.body.trim();
+                let got = self.edited.borrow().clone();
+                if got.as_deref() != Some(want) {
+                    return Err(fail(format!("edited {got:?}, want {want:?}")));
                 }
             }
             "quit" => {
@@ -655,6 +667,21 @@ impl Scenario<'_, '_> {
                 }) as Opener
             }),
             open_cmd,
+            edit: file.then(|| {
+                let (edited, names) = (Rc::clone(&self.edited), names(&files));
+                let disks = Rc::clone(&self.disks);
+                Box::new(move |part: usize, at| {
+                    let line = match at {
+                        EditAt::Line(n) => n,
+                        EditAt::Text { text, near } => {
+                            let disk = disks.borrow().get(part).map(|d| d.text.clone());
+                            find_line(disk.unwrap_or_default().as_bytes(), &text, near).unwrap_or(1)
+                        }
+                    };
+                    *edited.borrow_mut() = Some(format!("+{line} {}", names[part]));
+                    Ok(())
+                }) as Editor
+            }),
             stop: Box::new(|| {}),
             suspend: None,
         };

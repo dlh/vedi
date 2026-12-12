@@ -33,6 +33,8 @@ pub const USAGE: &str = r#"usage: vedi [flags] [file...]
   --cursor-col N               put the cursor in column N of the last screenful
   --clipboard-cmd CMD          pipe copied text to CMD instead of OSC 52
   --no-clipboard-cmd           copy with OSC 52, or pbcopy in Terminal.app
+  --edit-cmd CMD               edit with CMD, %s the file and %l the line, not $VISUAL
+  --no-edit-cmd                edit with $VISUAL, else $EDITOR, else vi
   --[no-]copy-on-select        copy what the mouse selects when the button comes up (default: on)
   --open-cmd CMD               read each file by running CMD, %s the file
   --no-open-cmd                read each file as it is
@@ -76,6 +78,7 @@ pub struct Options {
     /// Set by any of --scrolled-by, --cursor-row, --cursor-col.
     pub screen: Option<StartScreen>,
     pub clipboard_cmd: CmdFlag,
+    pub edit_cmd: CmdFlag,
     pub open_cmd: CmdFlag,
     /// `None` for the default location.
     pub config: Option<PathBuf>,
@@ -189,6 +192,19 @@ impl Options {
         Ok(Some(Box::new(move |_| vec![argv.clone()])))
     }
 
+    /// The command `v` runs, split; `None` for $VISUAL's. The error is
+    /// a flag that does not split.
+    pub fn edit_cmd(&self, cfg: &Config) -> Result<Option<Vec<String>>, String> {
+        let argv = match &self.edit_cmd {
+            CmdFlag::Unset => cfg.edit_cmd.clone(),
+            CmdFlag::Off => None,
+            CmdFlag::Cmd(flag) => {
+                Some(words::split(flag).map_err(|e| format!("edit command: {e}"))?)
+            }
+        };
+        Ok(argv.filter(|a| !a.is_empty()))
+    }
+
     /// The command copied text is piped to; `None` for the terminal's
     /// clipboard.
     pub fn clipboard_cmd(&self, cfg: &Config) -> Option<String> {
@@ -248,6 +264,7 @@ mod tests {
             open: None,
             open_cmd: None,
             stop: Box::new(|| {}),
+            edit: None,
             suspend: None,
         }
     }

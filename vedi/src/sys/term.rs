@@ -2,6 +2,8 @@
 
 use std::fs::File;
 use std::io::{self, Read, Write};
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
@@ -65,11 +67,14 @@ const REPLY_WAIT: Duration = Duration::from_secs(2);
 /// over a slow line; past it the Esc was the key.
 const ESC_WAIT: Duration = Duration::from_millis(50);
 
-/// /dev/tty, open for `Term::enter`: stdout may be a pipe.
+/// /dev/tty, open for `Term::enter`: stdout may be a pipe. With the
+/// ends of `Term::hold`, which the event thread waits on beside it.
 pub struct Device {
     out: File,
     input: File,
     sized: File,
+    hold: UnixStream,
+    holding: UnixStream,
 }
 
 /// Opens the terminal. Called before the input files are opened: the
@@ -80,10 +85,13 @@ pub fn open() -> io::Result<Device> {
         .write(true)
         .open("/dev/tty")
         .map_err(|e| io::Error::new(e.kind(), format!("open /dev/tty: {e}")))?;
+    let (hold, holding) = UnixStream::pair()?;
     Ok(Device {
         input: out.try_clone()?,
         sized: out.try_clone()?,
         out,
+        hold,
+        holding,
     })
 }
 
@@ -97,18 +105,26 @@ pub struct Term {
     raw: Receiver<Vec<u8>>,
     /// What pushed the keyboard flags, to push them again on resuming.
     keys_on: Vec<u8>,
+    /// Holds the event thread off the tty: a byte to hold it, which it
+    /// answers on `held`, and a byte to let it go.
+    hold: UnixStream,
+    held: Receiver<()>,
 }
 
 impl Term {
     /// Takes the terminal over.
     pub fn enter(device: Device, ask: Ask) -> io::Result<(Term, Events)> {
         let tty = device.out;
+        let (hold, holding) = (device.hold, device.holding);
+        let (held_tx, held) = mpsc::channel();
         let mut events = Events {
             tty: device.input,
             sized: device.sized,
             parser: Parser::default(),
             early: Vec::new(),
             colors: TermColors::default(),
+            hold: holding,
+            held: held_tx,
         };
         tty::raw(&tty)?;
         set_size(tty::size(&tty));
@@ -121,6 +137,8 @@ impl Term {
             raw_tx,
             raw,
             keys_on: Vec::new(),
+            hold,
+            held,
         };
         t.out.extend_from_slice(ALT_SCREEN_ON);
         t.out.extend_from_slice(MOUSE_ON);
@@ -206,12 +224,17 @@ impl Terminal for Term {
         self.out.extend_from_slice(bytes);
     }
 
-    fn suspend(&mut self, stop: &dyn Fn()) {
+    fn suspend(&mut self, away: &dyn Fn()) {
+        // What runs meanwhile reads the keys. With the event thread
+        // gone, the hold goes unanswered and the wait ends.
+        if self.hold.write_all(b"h").is_ok() {
+            let _ = self.held.recv();
+        }
         self.take_raw();
         let mut out = std::mem::take(&mut self.out);
         self.renderer.reset(&mut out);
         restore(&mut self.tty, out);
-        stop();
+        away();
         // Failing, keys come a line at a time, with nothing better to
         // fall back to.
         let _ = tty::raw(&self.tty);
@@ -226,6 +249,7 @@ impl Terminal for Term {
         }
         self.out.extend_from_slice(SHIFT_ESCAPE_ON);
         let _ = self.flush();
+        let _ = self.hold.write_all(b"g");
     }
 }
 
@@ -290,6 +314,9 @@ pub struct Events {
     early: Vec<Input>,
     /// The colors the terminal answered, if asked.
     pub colors: TermColors,
+    /// `Term::hold`'s other end.
+    hold: UnixStream,
+    held: Sender<()>,
 }
 
 impl Events {
@@ -376,6 +403,13 @@ impl Events {
                         self.parser.flush(&mut inputs);
                         continue;
                     }
+                    let fds = [self.tty.as_raw_fd(), self.hold.as_raw_fd()];
+                    if tty::first_readable(&fds, None) == Some(1) {
+                        if !held(&mut self.hold, &self.held) {
+                            return;
+                        }
+                        continue;
+                    }
                     match self.tty.read(&mut buf) {
                         Ok(n @ 1..) => self.parser.feed(&buf[..n], &mut inputs),
                         Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
@@ -389,5 +423,27 @@ impl Events {
                 }
             })
             .expect("spawn event thread")
+    }
+}
+
+/// Stays off the tty from the hold's byte until the next, saying so on
+/// `held`; false once `Term` is gone.
+fn held(hold: &mut UnixStream, held: &Sender<()>) -> bool {
+    if !byte(hold) {
+        return false;
+    }
+    let _ = held.send(());
+    byte(hold)
+}
+
+/// Reads a byte; false at the end or on failure.
+fn byte(r: &mut impl Read) -> bool {
+    let mut b = [0];
+    loop {
+        match r.read(&mut b) {
+            Ok(n) => return n == 1,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(_) => return false,
+        }
     }
 }

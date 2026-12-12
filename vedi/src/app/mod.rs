@@ -24,6 +24,7 @@ mod text_view;
 mod views;
 mod write;
 
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -32,8 +33,8 @@ pub use event::{Event, Mouse, MouseKind};
 pub use input::pick_open_cmds;
 pub use onepage::{Verdict, one_page};
 pub use options::{
-    Clock, Copier, CopyResult, Done, Entry, Lister, OpenCmdFor, Opener, Options, Runtime, STDIN,
-    Sink, StartLine, StartScreen, Stop, Wake, Writer,
+    Clock, Copier, CopyResult, Done, EditAt, Editor, Entry, Lister, OpenCmdFor, Opener, Options,
+    Runtime, STDIN, Sink, StartLine, StartScreen, Stop, Wake, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -103,6 +104,7 @@ pub struct App<T: Terminal> {
     /// A copy whose result is still to come.
     copying: Option<copy::Copying>,
     wake: Wake,
+    edit: Option<Editor>,
     stop: Stop,
     suspend: Option<Stop>,
     clock: Clock,
@@ -167,6 +169,7 @@ impl<T: Terminal> App<T> {
             copier: opts.runtime.copier,
             copying: None,
             wake: opts.runtime.wake,
+            edit: opts.runtime.edit,
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
             clock: opts.clock,
@@ -530,6 +533,7 @@ impl<T: Terminal> App<T> {
             }
             Action::Help => self.show_help(),
             Action::Reload => return self.reload(true),
+            Action::Edit => return self.edit(),
             Action::Quit => return Flow::Quit,
             Action::Suspend => {
                 if let Some(stop) = &self.suspend {
@@ -539,6 +543,39 @@ impl<T: Terminal> App<T> {
             }
         }
         Flow::Continue
+    }
+
+    /// Opens the cursor's file in the editor at its line. The text comes
+    /// back as a changed file does.
+    fn edit(&mut self) -> Flow {
+        if self.views.role() != Role::Text {
+            return Flow::Continue;
+        }
+        let Some(edit) = &self.edit else {
+            return Flow::Fail("not a file".to_string());
+        };
+        let v = &self.views.shown;
+        let line = v.cursor().line;
+        let (part, lines) = v.buf().part(line);
+        let near = line - lines.start + 1;
+        let at = match self.input.command_for(part) {
+            None => EditAt::Line(near),
+            Some(_) => {
+                let mut text = Vec::new();
+                v.buf().text(line, &mut text);
+                EditAt::Text {
+                    text: text.into_iter().collect(),
+                    near,
+                }
+            }
+        };
+        let done = Cell::new(Ok(()));
+        self.screen
+            .terminal_mut()
+            .suspend(&|| done.set(edit(part, at.clone())));
+        self.resumed();
+        done.into_inner()
+            .map_or_else(Flow::Fail, |()| Flow::Continue)
     }
 
     /// Pins the cursor's line, or the selected lines, to the top;

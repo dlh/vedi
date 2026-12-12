@@ -95,6 +95,7 @@ impl Options {
                 "-F" | "--quit-if-one-page" => self.quit_if_one_page = true,
                 "--no-quit-if-one-page" => self.quit_if_one_page = false,
                 "--no-clipboard-cmd" => self.clipboard_cmd = CmdFlag::Off,
+                "--no-edit-cmd" => self.edit_cmd = CmdFlag::Off,
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
                 _ if a.starts_with('+') => {
@@ -171,6 +172,10 @@ fn value_flag(name: &str) -> Option<Set> {
         },
         "--clipboard-cmd" => |o, v| {
             o.clipboard_cmd = CmdFlag::Cmd(v.to_string());
+            Some(())
+        },
+        "--edit-cmd" => |o, v| {
+            o.edit_cmd = CmdFlag::Cmd(v.to_string());
             Some(())
         },
         "--open-cmd" => |o, v| {

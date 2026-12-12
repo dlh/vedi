@@ -259,9 +259,10 @@ pub trait Terminal {
     fn flush(&mut self) -> io::Result<()>;
     /// Writes bytes as they are, past the cells.
     fn write_raw(&mut self, bytes: &[u8]);
-    /// Hands the terminal back and calls `stop`, which returns once vedi
-    /// is continued; then takes the terminal again, its cells unknown.
-    fn suspend(&mut self, stop: &dyn Fn());
+    /// Hands the terminal back, keys too, and calls `away`, which returns
+    /// once vedi is to have it again: continued, or its editor done.
+    /// Then takes the terminal again, its cells unknown.
+    fn suspend(&mut self, away: &dyn Fn());
 }
 
 pub struct Screen<T: Terminal> {
@@ -392,8 +393,8 @@ impl Terminal for TestTerminal {
     }
 
     /// Blank after, as what ran meanwhile drew over it.
-    fn suspend(&mut self, stop: &dyn Fn()) {
-        stop();
+    fn suspend(&mut self, away: &dyn Fn()) {
+        away();
         self.suspends += 1;
         self.grid = Grid::new(self.grid.w, self.grid.h);
     }

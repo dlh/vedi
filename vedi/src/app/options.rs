@@ -37,6 +37,20 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 /// Stops vedi, returning once it is continued.
 pub type Stop = Box<dyn Fn()>;
 
+/// Where in its file the editor opens.
+#[derive(Clone, PartialEq, Debug)]
+pub enum EditAt {
+    /// 1-based.
+    Line(usize),
+    /// The line of the file reading `text`, nearest line `near`: the
+    /// file was read through a command, whose lines need not be its.
+    Text { text: String, near: usize },
+}
+
+/// Opens the text's file `part`, 0-based, in the editor, and returns
+/// once the editor is done. The error is what the status line says.
+pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
+
 /// Reads the input again for a reload, each file through the command
 /// given for it, or as it is for `None` or none given: an empty buffer
 /// whose reader, started, sends `Event::Progress` for the generation
@@ -93,6 +107,8 @@ pub struct Runtime {
     pub open: Option<Opener>,
     /// The command each input was opened through, for the status line.
     pub open_cmd: Option<OpenCmdFor>,
+    /// `None` when an input is not a file.
+    pub edit: Option<Editor>,
     /// Stops vedi alone, on SIGTSTP.
     pub stop: Stop,
     /// Stops vedi's job, the commands it runs too; `None` without job

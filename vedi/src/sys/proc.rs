@@ -234,6 +234,19 @@ impl Killers {
     }
 }
 
+/// A program runs on the terminal in vedi's place.
+static HANDED_OVER: AtomicBool = AtomicBool::new(false);
+
+/// Runs `cmd` on the terminal in vedi's place and waits for it. In
+/// vedi's process group, so it has the terminal's keys and a stop
+/// stops the job. Meanwhile Ctrl+C and Ctrl+\ are its alone.
+pub fn run_in_place(cmd: &mut Command) -> io::Result<ExitStatus> {
+    HANDED_OVER.store(true, Ordering::SeqCst);
+    let status = cmd.status();
+    HANDED_OVER.store(false, Ordering::SeqCst);
+    status
+}
+
 /// Runs `cleanup` on SIGHUP, SIGINT, SIGQUIT or SIGTERM, then dies of the
 /// signal: the commands are in groups of their own, so the terminal's
 /// Ctrl+C never reaches them and a default death would leave them
@@ -249,10 +262,15 @@ pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
     thread::Builder::new()
         .name("vedi-signal".into())
         .spawn(move || {
-            if let Some(sig) = signals.forever().next() {
+            for sig in signals.forever() {
+                // The terminal's keys, for the program in vedi's place.
+                if matches!(sig, SIGINT | SIGQUIT) && HANDED_OVER.load(Ordering::SeqCst) {
+                    continue;
+                }
                 cleanup();
                 // Whoever waits for vedi sees what it died of.
                 let _ = emulate_default_handler(sig);
+                return;
             }
         })
         .expect("spawn signal thread");
@@ -278,7 +296,9 @@ pub fn on_stop_signal(
             for sig in signals.forever() {
                 if sig == SIGCONT {
                     continued();
-                } else if !stopped() {
+                } else if HANDED_OVER.load(Ordering::SeqCst) || !stopped() {
+                    // A program in vedi's place stopped its job, and
+                    // the terminal is its to hand back.
                     stop();
                 }
             }

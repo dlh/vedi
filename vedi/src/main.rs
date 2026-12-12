@@ -12,14 +12,15 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use vedi::app::{App, Event, Opener, Runtime, Stop, Verdict, one_page, pick_open_cmds};
+use vedi::app::{
+    App, EditAt, Editor, Event, Opener, Runtime, Stop, Verdict, one_page, pick_open_cmds,
+};
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
-use vedi::sys::opencmd;
 use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
-use vedi::sys::{clipboard, tty};
+use vedi::sys::{clipboard, edit, opencmd, tty};
 use vedi::text::ansi::{Printer, ViewStyle};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
 use vedi::text::reader::{self, Gen};
@@ -93,6 +94,7 @@ fn run() -> Result<(), Fail> {
         Err(e) => return Err(e.to_string().into()),
     };
     let open_cmd = opts.open_cmd(&cfg)?;
+    let edit_cmd = opts.edit_cmd(&cfg)?;
     // A glob brings directories among the files. One would open, fail
     // on its first read and end the text there, with no reload after.
     let (dirs, files): (Vec<OsString>, Vec<OsString>) = files
@@ -200,6 +202,22 @@ fn run() -> Result<(), Fail> {
             let _ = wake_tx.send(Event::Copied);
         }),
         open_cmd,
+        edit: on_disk.then(|| {
+            let files = files.clone();
+            Box::new(move |part: usize, at| {
+                let Some(f) = files.get(part) else {
+                    return Err("not a file".to_string());
+                };
+                let line = match at {
+                    EditAt::Line(n) => n,
+                    EditAt::Text { text, near } => fs::read(f)
+                        .ok()
+                        .and_then(|file| edit::find_line(&file, &text, near))
+                        .unwrap_or(1),
+                };
+                edit::edit(edit_cmd.as_deref(), f, line)
+            }) as Editor
+        }),
         stop: Box::new(proc::stop),
         suspend: proc::job_control().then(|| {
             let stopping = [readers.0.clone(), copies.clone()];

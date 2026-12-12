@@ -92,6 +92,23 @@ instead of writing it with OSC 52.
 Copy with OSC 52, or
 .Xr pbcopy 1
 in Terminal.app.
+.It Fl \-edit\-cmd Ar cmd
+Edit with
+.Ar cmd
+instead of
+.Ev VISUAL ,
+with
+.Ql %s
+replaced by the file's name, or the name as the last argument, and
+.Ql %l
+by the line.
+.It Fl \-no\-edit\-cmd
+Edit with
+.Ev VISUAL ,
+else
+.Ev EDITOR ,
+else
+.Xr vi 1 .
 .It Fl \-copy\-on\-select , Fl \-no\-copy\-on\-select
 Copy what the mouse selects when the button comes up.
 Default: on.
@@ -311,6 +328,29 @@ rule, once the text scrolls past them.
 again unpins them.
 .It Ic R
 Reload the file.
+.It Ic v
+Edit the cursor's file at the cursor's line N with
+.Cm edit_cmd ,
+else as
+.Ql $VISUAL +N file :
+as
+.Ql -g file:N
+for VS Code and its forks,
+.Ql file:N
+for
+.Xr subl 1 ,
+.Xr zed 1
+and
+.Xr hx 1 ,
+and
+.Ql -l N file
+for
+.Xr mate 1 .
+For a file read through an
+.Cm open_cmd ,
+N is the nearest line of the file reading as the cursor's line does, or 1
+for none or a blank line.
+A changed file is read again once the editor quits.
 .It Ic O
 Read each file through its next matching
 .Cm open_cmd ,
@@ -365,6 +405,7 @@ There
 .Ar setting value
 changes any setting of the config file for the rest of the run, except
 .Cm clipboard_cmd ,
+.Cm edit_cmd ,
 .Cm open_cmd
 and
 .Cm one_page_rows_below .
@@ -434,8 +475,24 @@ or
 .Ql 24bit
 when the terminal has 24-bit color, for vedi to mix its colors from the
 terminal's.
+.It Ev EDITOR
+The editor
+.Ic v
+runs when
+.Ev VISUAL
+is unset or empty.
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
+.It Ev VISUAL
+The editor
+.Ic v
+runs without
+.Cm edit_cmd ,
+a command line for
+.Xr sh 1 .
+Without it or
+.Ev EDITOR ,
+.Xr vi 1 .
 .It Ev XDG_CONFIG_HOME
 Where the config file is looked for, instead of
 .Pa ~/.config .
@@ -456,7 +513,7 @@ for
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
 .Cm default_colors , Cm hint_order , Cm line_numbers , Cm line_numbers_side ,
 .Cm pin ,
-.Cm one_page_rows_below , Cm clipboard_cmd
+.Cm one_page_rows_below , Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .
 A glob before an

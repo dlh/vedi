@@ -11,7 +11,7 @@ search key returns to the text and does nothing else, so q returns
 rather than quits and the cursor is where it was.
 
 -- size --
-80x81
+80x82
 -- input --
 abc
 def
@@ -29,6 +29,7 @@ Down h
   #                                       Toggle the line numbers.
   P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
+  v                                       Edit the file at the cursor's line.
   O                                       Read through the next open_cmd.
   ⌃Z                                      Suspend to the shell.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -106,6 +107,7 @@ q
 -- screen --
 abc
 def
+~
 ~
 ~
 ~

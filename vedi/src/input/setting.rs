@@ -266,15 +266,15 @@ pub struct Verb {
     /// say it: wrap, wrap_style and view_style are on it; status_line
     /// is it.
     pub summarized: bool,
-    /// The : prompt takes it: not clipboard_cmd, which a paste could
-    /// set to any command for y to run; clear_all_shortcuts, which
+    /// The : prompt takes it: not clipboard_cmd or edit_cmd, which a
+    /// paste could set to any command for y or v to run; clear_all_shortcuts, which
     /// would unbind : and q; open_cmd, the input being open; nor
     /// one_page_rows_below, which only -F reads.
     pub prompt: bool,
     /// A flag spells it, --name with - for _, and --no-name for a
-    /// yes/no: not map or clear_all_shortcuts, nor clipboard_cmd and
-    /// open_cmd, whose --no- forms and --open-cmd say what no config
-    /// line can.
+    /// yes/no: not map or clear_all_shortcuts, nor clipboard_cmd,
+    /// edit_cmd and open_cmd, whose --no- forms and --open-cmd say what
+    /// no config line can.
     pub flag: bool,
 }
 
@@ -549,6 +549,14 @@ pub const VERBS: &[Verb] = &[
     },
     Verb {
         name: "clipboard_cmd",
+        cycle: Cycle::No,
+        field: None,
+        summarized: false,
+        prompt: false,
+        flag: false,
+    },
+    Verb {
+        name: "edit_cmd",
         cycle: Cycle::No,
         field: None,
         summarized: false,
@@ -831,6 +839,7 @@ mod tests {
             out,
             [
                 "clipboard_cmd",
+                "edit_cmd",
                 "clear_all_shortcuts",
                 "open_cmd",
                 "one_page_rows_below"
@@ -860,6 +869,7 @@ mod tests {
             "--clear-all-shortcuts",
             "--open-cmd",
             "--clipboard-cmd",
+            "--edit-cmd",
             "--no-open-cmd",
             "-S",
             "wrap",

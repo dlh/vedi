@@ -51,7 +51,7 @@ _vedi() {
     --one-page-rows-below | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width | --pin | --header)
         return
         ;;
-    --clipboard-cmd | --open-cmd)
+    --clipboard-cmd | --edit-cmd | --open-cmd)
         _vedi_lines -c -- "$cur"
         return
         ;;
@@ -63,6 +63,7 @@ _vedi() {
             --auto-reload --no-auto-reload
             --scrolled-by --cursor-row --cursor-col
             --clipboard-cmd --no-clipboard-cmd
+            --edit-cmd --no-edit-cmd
             --copy-on-select --no-copy-on-select
             --open-cmd --no-open-cmd
             --tab-width

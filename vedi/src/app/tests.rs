@@ -76,6 +76,7 @@ fn runtime() -> Runtime {
         open: None,
         open_cmd: None,
         stop: Box::new(|| {}),
+        edit: None,
         suspend: None,
     }
 }
@@ -279,6 +280,28 @@ fn ctrl_z_without_job_control() {
     let mut a = app(10, 3, "ab\n", options());
     assert_eq!(press(&mut a, "Ctrl+z"), Flow::Continue);
     assert_eq!(a.terminal().suspends(), 0);
+}
+
+// v hands the terminal to the editor and draws every cell once it is
+// back; the editor's failure shows in the status line.
+#[test]
+fn edit_hands_over_the_terminal() {
+    let mut opts = options();
+    opts.runtime.edit = Some(Box::new(|part, at| {
+        assert_eq!((part, at), (0, EditAt::Line(2)));
+        Err("vi: exit status: 1".into())
+    }));
+    let mut a = app(30, 3, "ab\ncd\n", opts);
+    press(&mut a, "Down");
+    a.terminal_mut().take_draws();
+    press(&mut a, "v");
+    assert!(
+        row(&a, 2).contains("vi: exit status: 1"),
+        "{:?}",
+        row(&a, 2)
+    );
+    assert_eq!(a.terminal().suspends(), 1);
+    assert_eq!(a.terminal_mut().take_draws().len(), 30 * 3);
 }
 
 /// Drawing a screen again sends the terminal nothing, wide and linked
@@ -844,13 +867,13 @@ fn theme_styles_help_keys() {
     for view_style in [ViewStyle::Color, ViewStyle::Plain] {
         let mut opts = themed();
         opts.settings.view_style = view_style;
-        let mut a = app(60, 15, "abc", opts);
+        let mut a = app(60, 16, "abc", opts);
         press(&mut a, "h");
         assert!(row(&a, 4).starts_with("  h "), "{:?}", row(&a, 4));
         assert_eq!(style(&a, 2, 4), t[Element::HelpKey], "{view_style:?}");
         assert_eq!(style(&a, 42, 4), Style::default(), "{view_style:?}");
-        assert!(row(&a, 13).starts_with(" ━━"), "{:?}", row(&a, 13));
-        assert_eq!(style(&a, 1, 13), t[Element::Separator], "{view_style:?}");
+        assert!(row(&a, 14).starts_with(" ━━"), "{:?}", row(&a, 14));
+        assert_eq!(style(&a, 1, 14), t[Element::Separator], "{view_style:?}");
     }
 }
 

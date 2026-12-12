@@ -14,6 +14,8 @@ complete -c vedi -l cursor-row -x -d 'Put the cursor on row N of the last screen
 complete -c vedi -l cursor-col -x -d 'Put the cursor in column N of the last screenful'
 complete -c vedi -l clipboard-cmd -x -a '(__fish_complete_command)' -d 'Pipe copied text to a command instead of OSC 52'
 complete -c vedi -l no-clipboard-cmd -d 'Copy with OSC 52, or pbcopy in Terminal.app'
+complete -c vedi -l edit-cmd -x -a '(__fish_complete_command)' -d 'Edit with a command, %s the file and %l the line, not $VISUAL'
+complete -c vedi -l no-edit-cmd -d 'Edit with $VISUAL, else $EDITOR, else vi'
 complete -c vedi -l copy-on-select -d 'Copy what the mouse selects when the button comes up'
 complete -c vedi -l no-copy-on-select -d 'Leave what the mouse selects to the copy keys'
 complete -c vedi -l open-cmd -x -a '(__fish_complete_command)' -d 'Read each file by running a command, %s the file'

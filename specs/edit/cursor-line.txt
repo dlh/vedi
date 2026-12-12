@@ -1,0 +1,33 @@
+v opens the cursor's file in the editor at the cursor's line of that
+file: $VISUAL, else $EDITOR, else vi, given +LINE and the name. Once
+the editor quits, a changed file is read again as any changed file is.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- keys --
+] Down v
+-- edited --
++2 b.txt
+-- reload b.txt --
+b1
+B2
+b3
+
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+B2
+b3
+b.txt 2/2  line 2/3  wrap
+-- cursor --
+2 0

@@ -117,6 +117,7 @@ const SECTIONS: &[HelpSection] = {
                     "Cycle the default colors: mixed, palette",
                 ),
                 bound(&[Act(Reload)], "Reload the file"),
+                bound(&[Act(Edit)], "Edit the file at the cursor's line"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),
             ],

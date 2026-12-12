@@ -1,0 +1,35 @@
+A file read through an open_cmd may not keep its lines: v opens it at
+the line whose text is the cursor's line, whitespace runs taken as one
+space, nearest the cursor's line number. With none, or on a blank line,
+which a command that reflows makes a guess, it opens at line 1. This
+file holds raw tabs.
+
+-- config --
+open_cmd fmt %s
+-- args --
+f.txt
+-- input --
+== f.txt ==
+a
+    b
+
+a
+    b
+-- file --
+a
+	b
+
+a
+	b
+-- keys --
+G v
+-- edited --
++5 f.txt
+-- keys --
+g v
+-- edited --
++1 f.txt
+-- keys --
+Down Down Down v
+-- edited --
++1 f.txt

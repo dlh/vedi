@@ -12,6 +12,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | # | Toggle the line numbers |
 | P | Pin the line or selection / unpin |
 | R | Reload the file |
+| v | Edit the file at the cursor's line |
 | O | Read through the next open_cmd |
 | Ctrl+z | Suspend to the shell |
 

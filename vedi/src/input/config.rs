@@ -24,6 +24,8 @@ pub struct Config {
     pub clear: bool,
     /// Copy pipes to this, not OSC 52.
     pub clipboard_cmd: Option<String>,
+    /// `v` runs this argv, %s the file and %l the line, not $VISUAL.
+    pub edit_cmd: Option<Vec<String>>,
     /// open_cmd lines, in order.
     pub open_cmds: Vec<OpenCmd>,
     /// The setting lines laid over the defaults, later lines winning.
@@ -260,6 +262,13 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
                 return Err("clipboard_cmd takes a command".to_string());
             }
             c.clipboard_cmd = Some(rest.to_string());
+        }
+        "edit_cmd" => {
+            let argv = words::split(rest).map_err(|e| format!("edit_cmd: {e}"))?;
+            if argv.is_empty() {
+                return Err("edit_cmd takes a command".to_string());
+            }
+            c.edit_cmd = Some(argv);
         }
         "open_cmd" => c.open_cmds.push(parse_open_cmd(rest)?),
         _ => return Err(format!("unknown verb {verb:?}")),
@@ -1220,7 +1229,7 @@ open_cmd cat %s
         let secs = default_keymap().help();
         let top = &secs[0];
         assert_eq!(top.name, "");
-        assert_eq!(top.rows.len(), 9);
+        assert_eq!(top.rows.len(), 10);
         assert_eq!(top.rows[0].doc, "Show the key bindings");
         assert_eq!(top.rows[0].keys, ["h"]);
         let moving = &secs[1];

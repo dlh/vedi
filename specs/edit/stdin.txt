@@ -1,0 +1,13 @@
+v with stdin says so: a pipe has no file to edit.
+
+-- input --
+text
+-- keys --
+v
+-- screen --
+text
+~
+~
+~
+~
+<stdin>  line 1/1  wrap  [not a file]

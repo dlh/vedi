@@ -3,7 +3,7 @@
 
 use std::fs::File;
 use std::io;
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, RawFd};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -76,39 +76,62 @@ pub fn cooked(tty: &File) {
 /// Waits for input on `tty`; false when none came within `wait`.
 /// With select: on macOS poll says /dev/tty is invalid.
 pub fn readable_within(tty: &File, wait: Duration) -> bool {
-    let fd = tty.as_raw_fd();
+    first_readable(&[tty.as_raw_fd()], Some(wait)).is_some()
+}
+
+/// Waits for input on any of `fds`, for `wait` or with no end: the
+/// first in `fds` that has some, or `None` when none came. A failure
+/// says the first has some, for its read to report.
+pub fn first_readable(fds: &[RawFd], wait: Option<Duration>) -> Option<usize> {
     // An fd_set holds no descriptor past its size. Such a wait is over
     // at once: saying input came would leave the caller in a read with
     // no end, where this way it only gives up early.
-    if usize::try_from(fd).is_ok_and(|fd| fd >= libc::FD_SETSIZE) {
-        return false;
+    if fds
+        .iter()
+        .any(|&fd| !usize::try_from(fd).is_ok_and(|fd| fd < libc::FD_SETSIZE))
+    {
+        return None;
     }
+    let top = fds.iter().copied().max()?;
     loop {
-        let mut tv = libc::timeval {
+        let mut tv = wait.map(|wait| libc::timeval {
             tv_sec: wait.as_secs().try_into().unwrap_or(0),
             // Below a million, so it fits; the type is i32 on macOS
             // and i64 on Linux, where a checked conversion is a lint.
             tv_usec: wait.subsec_micros() as libc::suseconds_t,
-        };
-        // SAFETY: fd_set is plain data, zeroed is valid; fd is open and
-        // below FD_SETSIZE, and the set and timeout outlive the call.
-        let n = unsafe {
+        });
+        let tv_ptr = tv.as_mut().map_or(std::ptr::null_mut(), |tv| tv as *mut _);
+        // SAFETY: fd_set is plain data, zeroed is valid; each fd is
+        // open and below FD_SETSIZE, and the set and timeout outlive the
+        // call.
+        let (n, set) = unsafe {
             let mut set: libc::fd_set = std::mem::zeroed();
-            libc::FD_SET(fd, &mut set);
-            libc::select(
-                fd + 1,
+            for &fd in fds {
+                libc::FD_SET(fd, &mut set);
+            }
+            let n = libc::select(
+                top + 1,
                 &mut set,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
-                &mut tv,
-            )
+                tv_ptr,
+            );
+            (n, set)
         };
-        // A signal, SIGWINCH for one, starts the wait over. Any other
-        // failure is left for the read to report.
+        // A signal, SIGWINCH for one, starts the wait over.
         if n < 0 && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
             continue;
         }
-        return n != 0;
+        if n < 0 {
+            return Some(0);
+        }
+        if n == 0 {
+            return None;
+        }
+        // SAFETY: FD_ISSET reads the set, which select filled.
+        return fds
+            .iter()
+            .position(|&fd| unsafe { libc::FD_ISSET(fd, &set) });
     }
 }
 

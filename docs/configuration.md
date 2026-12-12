@@ -167,6 +167,33 @@ line, run by `sh`.
 
 [Terminals](terminals.md#clipboard) says when one is needed.
 
+## edit_cmd
+
+`v` edits the cursor's file at the cursor's line in `$VISUAL`, else `$EDITOR`,
+else `vi`, run by `sh`. The editor's first word says how it takes the line:
+
+| Editor | Arguments |
+| --- | --- |
+| `code`, `code-insiders`, `codium`, `vscodium`, `cursor`, `windsurf` | `-g FILE:LINE` |
+| `subl`, `zed`, `hx`, `helix` | `FILE:LINE` |
+| `mate` | `-l LINE FILE` |
+| Any other | `+LINE FILE` |
+
+`edit_cmd` runs a command instead, `%s` the file and `%l` the line:
+
+    edit_cmd code --wait -g %s:%l
+
+- It is split into words as `open_cmd` is, and runs without a shell.
+- With no `%s`, the name is appended.
+- A name starting with `-` or `+` is passed as `./name`.
+- `--edit-cmd CMD` sets it for one run, and `--no-edit-cmd` goes back to
+  `$VISUAL`.
+- For a file read through an `open_cmd`, the line is the nearest line of the
+  file reading as the cursor's line does, whitespace aside. With none, or on a
+  blank line, it is 1.
+- An editor that returns at once, as `code` does without `--wait`, leaves the
+  text showing; a save reloads it.
+
 ## open_cmd
 
 `open_cmd` reads each file through a command, to color or format it:
@@ -529,6 +556,9 @@ map P pin
 # Reload the file
 map R reload
 
+# Edit the file at the cursor's line
+map v edit
+
 # Read through the next open_cmd
 map O cycle open_cmd
 
@@ -561,8 +591,9 @@ map B select_word_left
 # { and } move by paragraph
 map { paragraph_up
 map } paragraph_down
-# v starts a selection that motions extend, and ends it
+# v starts a selection that motions extend, and ends it; edit moves to E
 map v toggle_selection
+map E edit
 ```
 
 ## emacs

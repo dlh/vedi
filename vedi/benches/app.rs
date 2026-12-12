@@ -66,6 +66,7 @@ fn options() -> Options {
             open: None,
             open_cmd: None,
             stop: Box::new(|| {}),
+            edit: None,
             suspend: None,
         },
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),

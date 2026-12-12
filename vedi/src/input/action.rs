@@ -52,10 +52,11 @@ pub enum Action {
     Suspend,
     Help,
     Reload,
+    Edit,
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 46] = [
+const NAMES: [(Action, &str); 47] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -102,6 +103,7 @@ const NAMES: [(Action, &str); 46] = [
     (Action::Suspend, "suspend"),
     (Action::Help, "help"),
     (Action::Reload, "reload"),
+    (Action::Edit, "edit"),
 ];
 
 /// The name that unbinds a key.
