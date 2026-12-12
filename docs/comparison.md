@@ -111,7 +111,7 @@ columns of colored text each, and reports the median of five runs.
 |---|---|
 | Date | 2026-12-12 |
 | Machine | Apple M3 Max, macOS 26.3 |
-| vedi | 2.15.1 |
+| vedi | 2.16.0 |
 | less | 710 |
 | moor | 2.19.9 |
 | ov | 0.55.0 |
