@@ -94,7 +94,6 @@ impl Settings {
         search::Mode {
             case: self.search_case,
             regex: self.search_regex,
-            negate: false,
         }
     }
 

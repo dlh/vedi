@@ -7,6 +7,7 @@ use crate::app::{App, Flow, Focus, Kind};
 use crate::input::action::{Action, Command};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting::Settings;
+use crate::text::search::Query;
 use crate::view::layout::Layout;
 use crate::view::screen::Terminal;
 
@@ -26,6 +27,8 @@ pub(super) struct Prompt {
     draft: Vec<char>,
     /// Tab completion, at a prompt opened with it.
     completion: Option<Completion>,
+    /// The / ? or & prompt lists or goes to lines without a match.
+    negate: bool,
 }
 
 /// What a key did at a prompt.
@@ -63,13 +66,14 @@ impl Prompt {
     }
 
     fn start(&mut self, prefix: char) {
-        self.open_with(prefix, "");
+        self.open_with(prefix, &Query::default());
     }
 
-    /// `open`, with `text` on the line, the cursor at its end.
-    pub fn open_with(&mut self, prefix: char, text: &str) {
+    /// `open`, with `query` on the line, the cursor at its end.
+    pub fn open_with(&mut self, prefix: char, query: &Query) {
         self.prefix = prefix;
-        self.set(text);
+        self.set(&query.pattern);
+        self.negate = query.negate;
         self.pos = self.history.len();
     }
 
@@ -96,6 +100,22 @@ impl Prompt {
     /// The line without its prefix.
     pub fn text(&self) -> String {
         self.text.iter().collect()
+    }
+
+    /// The line, negated or not.
+    pub fn query(&self) -> Query {
+        Query {
+            pattern: self.text(),
+            negate: self.negate,
+        }
+    }
+
+    pub fn negated(&self) -> bool {
+        self.negate
+    }
+
+    pub fn toggle_negate(&mut self) {
+        self.negate = !self.negate;
     }
 
     /// Replaces the line, the cursor at its end.

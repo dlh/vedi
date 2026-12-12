@@ -83,6 +83,7 @@ pub struct Options {
     /// Set by any of --scrolled-by, --cursor-row, --cursor-col.
     pub screen: Option<StartScreen>,
     pub start_search: Option<StartSearch>,
+    /// --search-negate, which `parse` gives to the start search.
     pub search_negate: bool,
     pub clipboard_cmd: CmdFlag,
     pub edit_cmd: CmdFlag,
@@ -132,7 +133,6 @@ impl Options {
             follow: self.follow,
             screen: self.screen,
             start_search: self.start_search.clone(),
-            search_negate: self.search_negate,
             clock: Box::new(Instant::now),
             keys: cfg.keymap(),
             runtime,

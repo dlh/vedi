@@ -3,7 +3,7 @@
 use crate::app::text_view::{Origin, Outcome};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
-use crate::text::search::{Matcher, Mode};
+use crate::text::search::{Matcher, Query};
 use crate::view::screen::Terminal;
 
 impl<T: Terminal> App<T> {
@@ -12,29 +12,22 @@ impl<T: Terminal> App<T> {
         self.focus(Focus::Prompting(Kind::Search { back }));
         self.end_drag();
         self.origin = Some(self.views.shown.origin());
-        self.negate = false;
         self.search.open(if back { '?' } else { '/' });
-    }
-
-    /// How the open prompt reads its line: as the settings say, negated
-    /// or not.
-    pub(super) fn prompt_mode(&self) -> Mode {
-        Mode {
-            negate: self.negate,
-            ..self.settings.search_mode()
-        }
     }
 
     /// Alt+n: the / ? or & prompt goes to, or lists, the lines without
     /// a match, or with one again.
     pub(super) fn toggle_negate(&mut self, kind: Kind) {
-        if kind == Kind::Command {
-            return;
-        }
-        self.negate = !self.negate;
         match kind {
-            Kind::Search { back } => self.search_typed(back),
-            _ => self.query_changed(),
+            Kind::Search { back } => {
+                self.search.toggle_negate();
+                self.search_typed(back);
+            }
+            Kind::Filter => {
+                self.query.toggle_negate();
+                self.query_changed();
+            }
+            Kind::Command => {}
         }
     }
 
@@ -44,15 +37,15 @@ impl<T: Terminal> App<T> {
         let Some(o) = &self.origin else {
             return;
         };
-        let line = self.search.text();
-        let mode = self.prompt_mode();
-        if line.is_empty() {
+        let q = self.search.query();
+        let mode = self.settings.search_mode();
+        if q.pattern.is_empty() {
             self.views.shown.back_to(o);
             self.views.shown.rematch(mode);
         } else {
             self.views
                 .shown
-                .search_from(o, Matcher::with_mode(&line, mode), back);
+                .search_from(o, Matcher::new(&q, mode), back);
         }
     }
 
@@ -64,10 +57,17 @@ impl<T: Terminal> App<T> {
             return Flow::Continue;
         };
         self.restore(&o);
-        if line.is_empty() {
-            self.views.shown.reread(self.prompt_mode());
-        }
-        let pattern = (!line.is_empty()).then(|| Matcher::with_mode(line, self.prompt_mode()));
+        let negate = self.search.negated();
+        let pattern = if line.is_empty() {
+            self.views.shown.renegate(negate);
+            None
+        } else {
+            let q = Query {
+                pattern: line.into(),
+                negate,
+            };
+            Some(Matcher::new(&q, self.settings.search_mode()))
+        };
         if let Some(e) = pattern.as_ref().and_then(Matcher::error) {
             return Flow::Fail(format!("bad regex: {e}"));
         }

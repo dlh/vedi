@@ -115,7 +115,7 @@ fn search(c: &mut Criterion) {
     // "zzz" rules every block out by its bytes; the x of "some texts" is
     // on every line, so each line is checked.
     for (name, pat) in [("miss", "zzz"), ("miss_every_line", "some texts")] {
-        let m = Matcher::new(pat);
+        let m = Matcher::new(&pat.into(), Mode::default());
         g.bench_function(name, |b| {
             b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
         });
@@ -123,7 +123,7 @@ fn search(c: &mut Criterion) {
     // As miss_every_line, with each space a cursor forward, which every
     // line's strip turns back into one.
     let buf = buffer(&captured(LINES));
-    let m = Matcher::new("some texts");
+    let m = Matcher::new(&"some texts".into(), Mode::default());
     g.bench_function("miss_every_line_captured", |b| {
         b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
     });
@@ -132,9 +132,8 @@ fn search(c: &mut Criterion) {
     let regex = Mode {
         case: Case::Smart,
         regex: true,
-        ..Mode::default()
     };
-    let m = Matcher::with_mode("zz+z", regex);
+    let m = Matcher::new(&"zz+z".into(), regex);
     g.bench_function("regex_miss", |b| {
         b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
     });

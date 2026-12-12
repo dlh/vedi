@@ -12,7 +12,7 @@ use crate::input::key::Key;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
-use crate::text::search::{self, Matcher, Mode};
+use crate::text::search::{self, Matcher, Mode, Query};
 use crate::view::render::{osc8, sgr};
 use crate::view::screen::Terminal;
 
@@ -93,8 +93,8 @@ impl<'a> Blocks<'a> {
 }
 
 impl Filter {
-    pub(super) fn query(&self) -> &str {
-        self.state.matcher.pattern()
+    pub(super) fn query(&self) -> &Query {
+        self.state.matcher.query()
     }
 
     /// The query as the status line names it.
@@ -115,7 +115,7 @@ impl Filter {
     /// Whether the & prompt draws the pointed line: with no query the
     /// list is the text, and a reverse line would read as a selection.
     pub(super) fn pointer_shown(&self) -> bool {
-        self.moved || !self.query().is_empty()
+        self.moved || !self.query().pattern.is_empty()
     }
 
     /// The text's line listed line `i` is.
@@ -307,23 +307,23 @@ impl<T: Terminal> App<T> {
     }
 
     /// Opens the & prompt over the list: the one Enter left, with its
-    /// query and its place, or a new one, over every line.
-    pub(super) fn open_filter(&mut self) {
+    /// query and its place, or a new one, over every line, on `start`
+    /// if given.
+    pub(super) fn open_filter(&mut self, start: Option<Query>) {
         self.end_drag();
         let query = match &mut self.filter {
             None => {
                 // A search being looked at is what the list starts from.
                 let v = &self.views.shown;
                 let seed = v.highlight() && !v.matcher().is_empty();
-                let query = seed.then(|| v.matcher().pattern().to_string());
-                self.negate = seed && v.matcher().mode().negate;
+                let query = start.or_else(|| seed.then(|| v.matcher().query().clone()));
                 let literal = self.settings.view_style == ViewStyle::Raw;
                 let buf = Buffer::new(Storage::Memory(Vec::new()), literal);
                 let list = TextView::new(buf, Start::default(), self.geometry());
                 self.views.raise(Role::List, list);
                 self.filter = Some(Filter {
                     state: State {
-                        matcher: Matcher::new(""),
+                        matcher: Matcher::default(),
                         lines: Vec::new(),
                         scanned: 0,
                         ix: Indexer::new(),
@@ -341,23 +341,14 @@ impl<T: Terminal> App<T> {
             Some(f) => {
                 f.moved = false;
                 f.scrolled = false;
-                self.negate = f.state.matcher.mode().negate;
                 if let Some(list) = f.parked.take() {
                     self.views.raise(Role::List, list);
                 }
-                f.query().to_string()
+                f.query().clone()
             }
         };
         self.query.open_with('&', &query);
         self.focus(Focus::Prompting(Kind::Filter));
-        self.query_changed();
-    }
-
-    /// Opens the & prompt on `query`, at startup (+&).
-    pub(super) fn start_filter(&mut self, query: &str, negate: bool) {
-        self.open_filter();
-        self.negate = negate;
-        self.query.open_with('&', query);
         self.query_changed();
     }
 
@@ -464,13 +455,13 @@ impl<T: Terminal> App<T> {
     /// pointer back at the top. A query that grew around the last one
     /// narrows the lines listed rather than search the text again.
     pub(super) fn query_changed(&mut self) {
-        let mode = self.prompt_mode();
+        let mode = self.settings.search_mode();
         let Some(f) = &mut self.filter else {
             return;
         };
-        let q = self.query.text();
+        let q = self.query.query();
         let old = f.state.matcher.clone();
-        if q == old.pattern() && mode == old.mode() {
+        if q == *old.query() && mode == old.mode() {
             return;
         }
         f.moved = false;
@@ -479,7 +470,7 @@ impl<T: Terminal> App<T> {
         let Some((text, list, state)) = self.filter_parts() else {
             return;
         };
-        state.matcher = Matcher::with_mode(&q, mode);
+        state.matcher = Matcher::new(&q, mode);
         if state.matcher.narrows(&old) {
             let mut scratch = Vec::new();
             let kept: Vec<usize> = state
@@ -512,11 +503,10 @@ impl<T: Terminal> App<T> {
         let Some((_, list, state)) = self.filter_parts() else {
             return;
         };
-        let m = state.matcher.remode(mode);
-        if state.matcher.mode() == m.mode() {
+        if state.matcher.mode() == mode {
             return;
         }
-        state.matcher = m;
+        state.matcher = Matcher::new(state.matcher.query(), mode);
         let searched = list.searched();
         self.refilter();
         if let Some((_, list, _)) = self.filter_parts() {

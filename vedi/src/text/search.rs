@@ -47,20 +47,35 @@ impl fmt::Display for Case {
     }
 }
 
-/// How a pattern is read.
+/// What was typed at a search prompt.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Query {
+    pub pattern: String,
+    /// A line without a match matches, once, empty, at its start.
+    pub negate: bool,
+}
+
+impl From<&str> for Query {
+    fn from(pattern: &str) -> Query {
+        Query {
+            pattern: pattern.into(),
+            negate: false,
+        }
+    }
+}
+
+/// How a pattern is read: the settings, which outlast a query.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
 pub struct Mode {
     pub case: Case,
     /// A regular expression, not a plain string.
     pub regex: bool,
-    /// A line without a match matches, once, empty, at its start.
-    pub negate: bool,
 }
 
-/// A pattern, read as its mode says.
+/// A query, read as its mode says.
 #[derive(Clone, Debug)]
 pub struct Matcher {
-    src: String,
+    query: Query,
     mode: Mode,
     kind: Kind,
 }
@@ -289,13 +304,15 @@ fn regex_ranges(re: &Regex, text: &[char]) -> Vec<Range<usize>> {
         .collect()
 }
 
-impl Matcher {
-    /// `pattern` as plain text, smartcase.
-    pub fn new(pattern: &str) -> Matcher {
-        Matcher::with_mode(pattern, Mode::default())
+impl Default for Matcher {
+    fn default() -> Matcher {
+        Matcher::new(&Query::default(), Mode::default())
     }
+}
 
-    pub fn with_mode(pattern: &str, mode: Mode) -> Matcher {
+impl Matcher {
+    pub fn new(query: &Query, mode: Mode) -> Matcher {
+        let pattern = query.pattern.as_str();
         let upper = || match mode.regex {
             true => names_upper(pattern),
             false => pattern.chars().any(char::is_uppercase),
@@ -318,22 +335,26 @@ impl Matcher {
             }
         };
         Matcher {
-            src: pattern.into(),
+            query: query.clone(),
             mode,
             kind,
         }
     }
 
-    /// The pattern as given to `new`.
+    /// The query's pattern.
     pub fn pattern(&self) -> &str {
-        &self.src
+        &self.query.pattern
+    }
+
+    pub fn query(&self) -> &Query {
+        &self.query
     }
 
     /// The pattern after the prompt that took it, as the status line
     /// names it, the two after a ! when negated.
     pub fn said(&self, prompt: &str) -> String {
-        let not = if self.mode.negate { "!" } else { "" };
-        format!("{not}{prompt}{}", self.src)
+        let not = if self.query.negate { "!" } else { "" };
+        format!("{not}{prompt}{}", self.query.pattern)
     }
 
     pub fn mode(&self) -> Mode {
@@ -349,31 +370,23 @@ impl Matcher {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.src.is_empty()
-    }
-
-    /// The pattern read as `mode` says, but negated or not as now.
-    pub fn remode(&self, mode: Mode) -> Matcher {
-        let mode = Mode {
-            negate: self.mode.negate,
-            ..mode
-        };
-        Matcher::with_mode(&self.src, mode)
+        self.query.pattern.is_empty()
     }
 
     /// Whether a line holding `self`'s match holds `old`'s, so the
     /// lines matching `old` are all `self` can match.
     pub fn narrows(&self, old: &Matcher) -> bool {
-        !self.mode.negate
+        !self.query.negate
+            && !old.query.negate
             && matches!(self.kind, Kind::Plain(_))
             && matches!(old.kind, Kind::Plain(_))
             && self.mode == old.mode
             && !old.is_empty()
-            && self.src.contains(&old.src)
+            && self.pattern().contains(old.pattern())
     }
 
     fn prefilter(&self) -> Option<&Prefilter> {
-        if self.mode.negate {
+        if self.query.negate {
             return None;
         }
         match &self.kind {
@@ -428,7 +441,7 @@ impl Matcher {
 
     /// The negated match on `text`, if it is one to negate.
     fn negated(&self, text: &[char]) -> Option<Option<usize>> {
-        self.mode.negate.then(|| match self.kind {
+        self.query.negate.then(|| match self.kind {
             Kind::Bad(_) => None,
             _ => self.found(text, 0).is_none().then_some(0),
         })
@@ -785,6 +798,14 @@ mod tests {
         s.chars().collect()
     }
 
+    fn plain(pattern: &str) -> Matcher {
+        with_mode(pattern, Mode::default())
+    }
+
+    fn with_mode(pattern: &str, mode: Mode) -> Matcher {
+        Matcher::new(&pattern.into(), mode)
+    }
+
     fn found(line: usize, col: usize, wrapped: bool) -> Option<Found> {
         Some(Found {
             pos: at(line, col),
@@ -794,32 +815,23 @@ mod tests {
 
     #[test]
     fn smartcase() {
-        assert_eq!(Matcher::new("abc").find(&chars("xABCx"), 0), Some(1));
-        assert_eq!(Matcher::new("Abc").find(&chars("xabcx"), 0), None);
-        assert_eq!(Matcher::new("Abc").find(&chars("xAbcx"), 0), Some(1));
-        assert_eq!(Matcher::new("οδος").find(&chars("ΟΔΟΣ"), 0), Some(0));
-        assert_eq!(Matcher::new("οδοσ").find(&chars("οδος"), 0), Some(0));
-        assert_eq!(Matcher::new("ΟΔΟΣ").find(&chars("οδος"), 0), None);
-        assert_eq!(Matcher::new("").find(&chars("abc"), 0), None);
-        assert!(Matcher::new("").is_empty());
-        assert_eq!(Matcher::new("Abc").pattern(), "Abc");
-        assert_eq!(Matcher::new("héllo").all(&chars("a héllo")), vec![2..7]);
+        assert_eq!(plain("abc").find(&chars("xABCx"), 0), Some(1));
+        assert_eq!(plain("Abc").find(&chars("xabcx"), 0), None);
+        assert_eq!(plain("Abc").find(&chars("xAbcx"), 0), Some(1));
+        assert_eq!(plain("οδος").find(&chars("ΟΔΟΣ"), 0), Some(0));
+        assert_eq!(plain("οδοσ").find(&chars("οδος"), 0), Some(0));
+        assert_eq!(plain("ΟΔΟΣ").find(&chars("οδος"), 0), None);
+        assert_eq!(plain("").find(&chars("abc"), 0), None);
+        assert!(plain("").is_empty());
+        assert_eq!(plain("Abc").pattern(), "Abc");
+        assert_eq!(plain("héllo").all(&chars("a héllo")), vec![2..7]);
     }
 
     /// The case setting overrides smartcase either way; a regex is
     /// smart about the letters it names, not its escapes.
     #[test]
     fn modes() {
-        let with = |pat, case, regex| {
-            Matcher::with_mode(
-                pat,
-                Mode {
-                    case,
-                    regex,
-                    ..Mode::default()
-                },
-            )
-        };
+        let with = |pat, case, regex| with_mode(pat, Mode { case, regex });
         let find = |m: Matcher, text| m.find(&chars(text), 0);
         assert_eq!(
             find(with("abc", Case::Sensitive, false), "ABC abc"),
@@ -856,47 +868,42 @@ mod tests {
     /// that does not compile matches nothing and says why.
     #[test]
     fn regex() {
-        let m = Matcher::with_mode(
+        let m = with_mode(
             "é+|b",
             Mode {
                 case: Case::Smart,
                 regex: true,
-                ..Mode::default()
             },
         );
         let text = chars("xééb aéx");
         assert_eq!(m.all(&text), [1..3, 3..4, 6..7]);
         assert_eq!(m.find(&text, 2), Some(3));
         assert_eq!(m.find_last(&text, 3), Some(1));
-        let m = Matcher::with_mode(
+        let m = with_mode(
             "^|x*$",
             Mode {
                 case: Case::Smart,
                 regex: true,
-                ..Mode::default()
             },
         );
         assert_eq!(m.all(&chars("ax")), [0..0, 1..2]);
-        let m = Matcher::with_mode(
+        let m = with_mode(
             "a(",
             Mode {
                 case: Case::Smart,
                 regex: true,
-                ..Mode::default()
             },
         );
         assert_eq!(m.error(), Some("unclosed group"));
         assert_eq!(m.find(&chars("a("), 0), None);
         assert!(!m.is_empty());
-        let plain = |p| Matcher::new(p);
         assert!(plain("abc").narrows(&plain("b")));
         assert!(!plain("abc").narrows(&plain("")));
-        let re = Matcher::with_mode(
+        let re = with_mode(
             "ab",
             Mode {
                 case: Case::Smart,
                 regex: true,
-                ..Mode::default()
             },
         );
         assert!(!re.narrows(&plain("a")));
@@ -907,12 +914,15 @@ mod tests {
     /// The byte filter, which rules out lines without a match, is off.
     #[test]
     fn negate() {
-        let not = |p, regex| {
-            Matcher::with_mode(
-                p,
+        let not = |p: &str, regex| {
+            let q = Query {
+                pattern: p.into(),
+                negate: true,
+            };
+            Matcher::new(
+                &q,
                 Mode {
                     regex,
-                    negate: true,
                     ..Mode::default()
                 },
             )
@@ -929,8 +939,7 @@ mod tests {
         assert_eq!(m.starts(&chars("xy")).collect::<Vec<_>>(), [0]);
         assert!(!m.narrows(&not("a", false)));
         assert_eq!(not("a(", true).find(&chars("x"), 0), None);
-        assert!(!m.remode(Mode::default()).narrows(&m));
-        assert!(m.remode(Mode::default()).mode().negate);
+        assert!(!plain("abc").narrows(&not("ab", false)));
         let mut out = Vec::new();
         lines(&mk(&["ab", "x", "ab", "y"]), &m, 0..4, &mut out);
         assert_eq!(out, [1, 3]);
@@ -938,13 +947,13 @@ mod tests {
 
     #[test]
     fn find_from_and_last() {
-        let m = Matcher::new("ab");
+        let m = plain("ab");
         let text = chars("ab ab ab");
         assert_eq!(m.find(&text, 1), Some(3));
         assert_eq!(m.find(&text, 7), None);
         assert_eq!(m.find_last(&text, 6), Some(3));
         assert_eq!(m.find_last(&text, 0), None);
-        let starts: Vec<usize> = Matcher::new("aa").starts(&chars("aaaa")).collect();
+        let starts: Vec<usize> = plain("aa").starts(&chars("aaaa")).collect();
         assert_eq!(starts, [0, 1, 2]);
     }
 
@@ -954,13 +963,13 @@ mod tests {
     #[test]
     fn counts() {
         let b = mk(&["foo", "bar foo", "foo", "zzz"]);
-        let m = Matcher::new("foo");
+        let m = plain("foo");
         assert_eq!(count(&b, &m, 0..4, &mut Vec::new()), 3);
         assert_eq!(count(&b, &m, 1..2, &mut Vec::new()), 1);
         assert_eq!(count(&b, &m, 2..99, &mut Vec::new()), 1);
         assert_eq!(count(&b, &m, 4..4, &mut Vec::new()), 0);
-        assert_eq!(count(&b, &Matcher::new(""), 0..4, &mut Vec::new()), 0);
-        assert_eq!(count(&b, &Matcher::new("zzz"), 0..4, &mut Vec::new()), 1);
+        assert_eq!(count(&b, &plain(""), 0..4, &mut Vec::new()), 0);
+        assert_eq!(count(&b, &plain("zzz"), 0..4, &mut Vec::new()), 1);
         for (p, want) in [
             (at(0, 0), (1, 3)),
             (at(1, 3), (1, 3)),
@@ -971,10 +980,7 @@ mod tests {
         ] {
             assert_eq!(position(&b, &m, p, &mut Vec::new()), want, "{p:?}");
         }
-        assert_eq!(
-            position(&b, &Matcher::new("q"), at(0, 0), &mut Vec::new()),
-            (0, 0)
-        );
+        assert_eq!(position(&b, &plain("q"), at(0, 0), &mut Vec::new()), (0, 0));
         let mut lines = Vec::new();
         position(&b, &m, at(1, 4), &mut lines);
         assert_eq!(lines, [0, 1, 2]);
@@ -982,7 +988,7 @@ mod tests {
         assert_eq!(count(&b, &m, 1..4, &mut lines), 2);
         assert_eq!(lines, [1, 2]);
         let b = mk(&["banana"]);
-        let m = Matcher::new("ana");
+        let m = plain("ana");
         assert_eq!(count(&b, &m, 0..1, &mut Vec::new()), 2);
         assert_eq!(position(&b, &m, at(0, 0), &mut Vec::new()), (0, 2));
         assert_eq!(position(&b, &m, at(0, 1), &mut Vec::new()), (1, 2));
@@ -992,7 +998,7 @@ mod tests {
     #[test]
     fn next_wraps() {
         let b = mk(&["foo", "bar foo", "foo"]);
-        let m = Matcher::new("foo");
+        let m = plain("foo");
         for (from, after, want) in [
             (at(0, 0), false, found(0, 0, false)),
             (at(0, 0), true, found(1, 4, false)),
@@ -1002,14 +1008,14 @@ mod tests {
         ] {
             assert_eq!(next(&b, &m, from, after), want, "{from:?} after={after}");
         }
-        assert_eq!(next(&b, &Matcher::new("zzz"), Pos::default(), false), None);
+        assert_eq!(next(&b, &plain("zzz"), Pos::default(), false), None);
         assert_eq!(next(&buffer(b"", false), &m, Pos::default(), false), None);
     }
 
     #[test]
     fn prev_wraps() {
         let b = mk(&["foo", "bar foo", "foo"]);
-        let m = Matcher::new("foo");
+        let m = plain("foo");
         for (from, want) in [
             (at(2, 0), found(1, 4, false)),
             (at(1, 4), found(0, 0, false)),
@@ -1023,17 +1029,14 @@ mod tests {
     #[test]
     fn single_match_wraps_to_itself() {
         let b = mk(&["x", "foo", "y"]);
-        assert_eq!(
-            next(&b, &Matcher::new("foo"), at(1, 0), true),
-            found(1, 0, true)
-        );
+        assert_eq!(next(&b, &plain("foo"), at(1, 0), true), found(1, 0, true));
     }
 
     #[test]
     fn replacement_matches_invalid_byte() {
         let b = buffer(b"a\xff", false);
         assert_eq!(
-            next(&b, &Matcher::new("a\u{FFFD}"), Pos::default(), false),
+            next(&b, &plain("a\u{FFFD}"), Pos::default(), false),
             found(0, 0, false)
         );
     }
@@ -1078,7 +1081,7 @@ mod tests {
         ] {
             let mut scratch = Vec::new();
             assert_eq!(
-                Matcher::new(pat).may_match(line.as_bytes(), &mut scratch, false),
+                plain(pat).may_match(line.as_bytes(), &mut scratch, false),
                 want,
                 "{pat:?} on {line:?}"
             );
@@ -1086,7 +1089,7 @@ mod tests {
         // Literal text drops C1 too, folding or not.
         for pat in ["foo", "Foo"] {
             let mut scratch = Vec::new();
-            assert!(Matcher::new(pat).may_match("F\u{9b}oo".as_bytes(), &mut scratch, true));
+            assert!(plain(pat).may_match("F\u{9b}oo".as_bytes(), &mut scratch, true));
         }
     }
 
@@ -1219,7 +1222,7 @@ mod tests {
         for input in odd_inputs() {
             let buf = buffer(&input, false);
             for pat in ODD_PATS {
-                let m = Matcher::new(pat);
+                let m = plain(pat);
                 for li in 0..buf.len() {
                     buf.text(li, &mut text);
                     for col in 0..=text.len() {
@@ -1250,7 +1253,7 @@ mod tests {
         for input in odd_inputs() {
             let buf = buffer(&input, false);
             for pat in ODD_PATS {
-                let m = Matcher::new(pat);
+                let m = plain(pat);
                 let all: Vec<usize> = (0..buf.len())
                     .filter(|&li| {
                         buf.text(li, &mut text);
@@ -1265,9 +1268,9 @@ mod tests {
                 }
             }
             let mut got = Vec::new();
-            lines(&buf, &Matcher::new(""), 0..buf.len(), &mut got);
+            lines(&buf, &plain(""), 0..buf.len(), &mut got);
             assert!(got.is_empty());
-            lines(&buf, &Matcher::new("x"), 3..3, &mut got);
+            lines(&buf, &plain("x"), 3..3, &mut got);
             assert!(got.is_empty());
         }
     }
@@ -1278,26 +1281,20 @@ mod tests {
     fn next_literal() {
         let mut buf = buffer(b"plain\nre\x1b[31md\nTAIL 31M\n", false);
         let start = Pos::default();
-        assert_eq!(
-            next(&buf, &Matcher::new("red"), start, false),
-            found(1, 0, false)
-        );
+        assert_eq!(next(&buf, &plain("red"), start, false), found(1, 0, false));
         buf.set_literal(true);
-        assert_eq!(
-            next(&buf, &Matcher::new("31m"), start, false),
-            found(1, 4, false)
-        );
+        assert_eq!(next(&buf, &plain("31m"), start, false), found(1, 4, false));
         // Folded, and so found by its bytes lowered.
-        assert_eq!(prev(&buf, &Matcher::new("31m"), start), found(2, 5, true));
-        assert_eq!(next(&buf, &Matcher::new("red"), start, false), None);
+        assert_eq!(prev(&buf, &plain("31m"), start), found(2, 5, true));
+        assert_eq!(next(&buf, &plain("red"), start, false), None);
         assert_eq!(
-            next(&buf, &Matcher::new("RE\x1b"), start, false),
+            next(&buf, &plain("RE\x1b"), start, false),
             None,
             "the pattern has capitals"
         );
-        assert_eq!(next(&buf, &Matcher::new("E\x1b[31MD"), start, false), None);
+        assert_eq!(next(&buf, &plain("E\x1b[31MD"), start, false), None);
         assert_eq!(
-            next(&buf, &Matcher::new("re\x1b[31md"), at(1, 1), false),
+            next(&buf, &plain("re\x1b[31md"), at(1, 1), false),
             found(1, 0, true)
         );
     }

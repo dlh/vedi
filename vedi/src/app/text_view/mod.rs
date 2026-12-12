@@ -192,7 +192,7 @@ impl TextView {
             xoff: 0,
             geom,
             start,
-            matcher: Matcher::new(""),
+            matcher: Matcher::default(),
             backward: false,
             highlight: false,
             count: None,

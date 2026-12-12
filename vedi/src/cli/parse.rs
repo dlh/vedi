@@ -30,8 +30,11 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
         (o.start_line, o.follow, o.screen, o.start_search, negate) = from_env;
         o.search_negate |= negate;
     }
-    if o.search_negate && o.start_search.is_none() {
-        return Err("--search-negate needs +/, +&, --search or --filter".into());
+    if std::mem::take(&mut o.search_negate) {
+        match &mut o.start_search {
+            Some(StartSearch::Search(q) | StartSearch::Filter(q)) => q.negate = true,
+            None => return Err("--search-negate needs +/, +&, --search or --filter".into()),
+        }
     }
     Ok((o, files))
 }
@@ -107,13 +110,13 @@ impl Options {
                 "+G" => self.follow = true,
                 "--search-negate" => self.search_negate = true,
                 _ if a.starts_with("+/") || a.starts_with("+&") => {
-                    let pattern = a[2..].to_string();
+                    let pattern = &a[2..];
                     if pattern.is_empty() {
                         return Err(format!("{a:?} needs a pattern"));
                     }
                     self.start_search = Some(match a.as_bytes()[1] {
-                        b'/' => StartSearch::Search(pattern),
-                        _ => StartSearch::Filter(pattern),
+                        b'/' => StartSearch::Search(pattern.into()),
+                        _ => StartSearch::Filter(pattern.into()),
                     });
                 }
                 _ if a.starts_with('+') => {
@@ -203,12 +206,12 @@ fn value_flag(name: &str) -> Option<Set> {
         },
         "--search" => |o, v| {
             (!v.is_empty()).then_some(())?;
-            o.start_search = Some(StartSearch::Search(v.to_string()));
+            o.start_search = Some(StartSearch::Search(v.into()));
             Some(())
         },
         "--filter" => |o, v| {
             (!v.is_empty()).then_some(())?;
-            o.start_search = Some(StartSearch::Filter(v.to_string()));
+            o.start_search = Some(StartSearch::Filter(v.into()));
             Some(())
         },
         "--clipboard-cmd" => |o, v| {
@@ -248,6 +251,7 @@ fn value_flag(name: &str) -> Option<Set> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text::search::Query;
 
     fn strs(s: &[&str]) -> Vec<String> {
         s.iter().map(|s| s.to_string()).collect()
@@ -255,6 +259,13 @@ mod tests {
 
     fn oss(s: &[&str]) -> Vec<OsString> {
         s.iter().map(OsString::from).collect()
+    }
+
+    fn not(pattern: &str) -> Query {
+        Query {
+            pattern: pattern.into(),
+            negate: true,
+        }
     }
 
     fn cmd(s: &str) -> CmdFlag {
@@ -415,10 +426,7 @@ mod tests {
             (
                 "negated filter",
                 &["--search-negate", "--filter=x"],
-                |o| {
-                    o.start_search = Some(StartSearch::Filter("x".into()));
-                    o.search_negate = true;
-                },
+                |o| o.start_search = Some(StartSearch::Filter(not("x"))),
                 &[],
             ),
             (
@@ -802,10 +810,7 @@ mod tests {
                 "start pattern in env",
                 "'+/a b' --search-negate",
                 &[],
-                |o| {
-                    o.start_search = Some(StartSearch::Search("a b".into()));
-                    o.search_negate = true;
-                },
+                |o| o.start_search = Some(StartSearch::Search(not("a b"))),
                 &[],
             ),
             (
@@ -826,10 +831,7 @@ mod tests {
                 "negate joins a start pattern in env",
                 "+/a",
                 &["--search-negate"],
-                |o| {
-                    o.start_search = Some(StartSearch::Search("a".into()));
-                    o.search_negate = true;
-                },
+                |o| o.start_search = Some(StartSearch::Search(not("a"))),
                 &[],
             ),
             (

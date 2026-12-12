@@ -202,20 +202,32 @@ impl TextView {
         }
     }
 
-    /// Reads the pattern as `mode` says, negated or not as it was,
-    /// counting its matches again if they were.
+    /// Reads the query as `mode` says, counting its matches again if
+    /// they were.
     pub fn rematch(&mut self, mode: search::Mode) {
-        let negate = self.matcher.mode().negate;
-        self.reread(search::Mode { negate, ..mode });
+        if self.matcher.mode() != mode {
+            self.reread(self.matcher.query().clone(), mode);
+        }
     }
 
-    /// Reads the pattern as `mode` says, negation included, counting
-    /// its matches again if they were.
-    pub fn reread(&mut self, mode: search::Mode) {
-        if self.matcher.is_empty() || self.matcher.mode() == mode {
+    /// Reads the query negated or not, counting its matches again if
+    /// they were.
+    pub fn renegate(&mut self, negate: bool) {
+        let q = self.matcher.query();
+        if q.negate != negate {
+            let q = search::Query {
+                negate,
+                ..q.clone()
+            };
+            self.reread(q, self.matcher.mode());
+        }
+    }
+
+    fn reread(&mut self, query: search::Query, mode: search::Mode) {
+        if self.matcher.is_empty() {
             return;
         }
-        self.matcher = Matcher::with_mode(self.matcher.pattern(), mode);
+        self.matcher = Matcher::new(&query, mode);
         if self.count.is_some() {
             self.recount();
         }

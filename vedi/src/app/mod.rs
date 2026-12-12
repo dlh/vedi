@@ -45,7 +45,7 @@ use crate::input::setting::Settings;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::reader::Gen;
-use crate::text::search::{Matcher, Mode};
+use crate::text::search::Matcher;
 use crate::view::screen::{Grid, Screen, Terminal};
 use filter::Filter;
 use input::{Applied, Input};
@@ -136,8 +136,6 @@ pub struct App<T: Terminal> {
     /// Where the view was when the / prompt opened, which each edit of
     /// the line searches from.
     origin: Option<Origin>,
-    /// The open / ? or & prompt lists or goes to lines without a match.
-    negate: bool,
     /// The : prompt's line.
     command: Prompt,
     /// The & prompt's line.
@@ -164,13 +162,10 @@ impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
-        let mode = Mode {
-            negate: opts.search_negate,
-            ..opts.settings.search_mode()
-        };
+        let mode = opts.settings.search_mode();
         let (search, filter) = match opts.start_search {
-            Some(StartSearch::Search(p)) => (Some(Matcher::with_mode(&p, mode)), None),
-            Some(StartSearch::Filter(p)) => (None, Some(p)),
+            Some(StartSearch::Search(q)) => (Some(Matcher::new(&q, mode)), None),
+            Some(StartSearch::Filter(q)) => (None, Some(q)),
             None => (None, None),
         };
         let bad = search.as_ref().and_then(|m| m.error().map(str::to_string));
@@ -209,7 +204,6 @@ impl<T: Terminal> App<T> {
             focus: Focus::Viewing,
             search: Prompt::default(),
             origin: None,
-            negate: false,
             command: Prompt::default(),
             query: Prompt::default(),
             mouse: mouse::State::default(),
@@ -231,7 +225,7 @@ impl<T: Terminal> App<T> {
             a.warn(format!("bad regex: {e}"));
         }
         if let Some(q) = filter {
-            a.start_filter(&q, mode.negate);
+            a.open_filter(Some(q));
         }
         a
     }
@@ -575,7 +569,7 @@ impl<T: Terminal> App<T> {
                 let found = v.find_prev();
                 return self.report(found);
             }
-            Action::Filter => self.open_filter(),
+            Action::Filter => self.open_filter(None),
             Action::FilterJump if list => {
                 v.deselect();
                 self.jump();

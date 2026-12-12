@@ -59,7 +59,6 @@ fn options() -> Options {
         follow: false,
         screen: None,
         start_search: None,
-        search_negate: false,
         clock: Box::new(Instant::now),
         keys: config::default_keymap(),
         runtime: Runtime {

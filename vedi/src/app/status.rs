@@ -250,7 +250,7 @@ impl<T: Terminal> App<T> {
             Focus::Prompting(Kind::Command) | Focus::Viewing => return None,
         };
         let mut parts = Vec::new();
-        if self.negate {
+        if p.negated() {
             parts.push("not".to_string());
         }
         if self.settings.search_regex {
