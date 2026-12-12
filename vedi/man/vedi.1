@@ -1,4 +1,4 @@
-.Dd December 11, 2026
+.Dd December 12, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -645,6 +645,10 @@ the line's actions take a prompt's flag.
 A key bound at no prompt types there.
 .Cm clear_all_shortcuts
 drops every binding so far, the defaults and prompt keys included.
+With
+.Cm map Ns 's
+flags it drops them there alone, keys bound for every view or prompt
+included.
 .Pp
 .Cm include Ar file
 reads another file there.

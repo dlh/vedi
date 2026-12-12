@@ -137,6 +137,37 @@ impl Keymap {
         Keymap(m)
     }
 
+    /// A copy of the map with nothing bound at `s`, not even for every
+    /// view or prompt: a binding for every one becomes the others' own,
+    /// where they have none.
+    pub fn clear(&self, s: Scope) -> Keymap {
+        let every = s.every();
+        let others: Vec<Scope> = match every {
+            _ if s == every => Vec::new(),
+            Scope::View(_) => View::ALL.map(|v| Scope::View(Some(v))).to_vec(),
+            Scope::Prompt(_) => Prompt::ALL.map(|p| Scope::Prompt(Some(p))).to_vec(),
+        };
+        let mut m = Vec::new();
+        for b in &self.0 {
+            if b.scope == every {
+                for &o in others.iter().filter(|&&o| o != s) {
+                    if !self.0.iter().any(|x| x.key == b.key && x.scope == o) {
+                        m.push(Binding {
+                            scope: o,
+                            ..b.clone()
+                        });
+                    }
+                }
+            } else if b.scope.every() != every
+                // A `None` in another only hid the binding for every one.
+                || s != every && b.scope != s && b.cmd.is_some()
+            {
+                m.push(b.clone());
+            }
+        }
+        Keymap(m)
+    }
+
     /// What `key` does `at` a view or prompt, normalized as a parsed
     /// name is.
     pub fn lookup(&self, key: Key, at: Scope) -> Option<Command> {
@@ -263,6 +294,40 @@ mod tests {
         assert_eq!(m.lookup(key("+"), FILTER), cmd(Action::Up));
         assert_eq!(m.lookup(key("x"), TEXT), None);
         assert_eq!(m.lookup(key("a"), SEARCH), cmd(Action::Down));
+    }
+
+    /// Clearing a view leaves the others what they had, the keys for
+    /// every view included, and the prompts alone; clearing every view
+    /// leaves none.
+    #[test]
+    fn clear() {
+        const HELP: Scope = Scope::View(Some(View::Help));
+        let m = Keymap::new(vec![
+            bind("x", Some(Action::Quit)),
+            scoped("x", FILTER, None),
+            scoped("y", TEXT, Some(Action::Up)),
+            scoped("z", FILTER, Some(Action::Down)),
+            scoped("a", Scope::Prompt(None), Some(Action::Left)),
+        ]);
+        let got = m.clear(TEXT);
+        assert_eq!(
+            got.bindings(),
+            [
+                scoped("x", HELP, Some(Action::Quit)),
+                scoped("z", FILTER, Some(Action::Down)),
+                scoped("a", Scope::Prompt(None), Some(Action::Left)),
+            ]
+        );
+        let got = got.clear(FILTER).clear(HELP);
+        assert_eq!(got, m.clear(Scope::View(None)));
+        assert_eq!(
+            got.bindings(),
+            [scoped("a", Scope::Prompt(None), Some(Action::Left))]
+        );
+        let got = m.clear(SEARCH);
+        assert_eq!(got.lookup(key("a"), SEARCH), None);
+        assert_eq!(got.lookup(key("a"), COMMAND), m.lookup(key("a"), COMMAND));
+        assert_eq!(got.lookup(key("x"), TEXT), m.lookup(key("x"), TEXT));
     }
 
     #[test]

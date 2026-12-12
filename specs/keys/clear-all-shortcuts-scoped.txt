@@ -1,0 +1,31 @@
+clear_all_shortcuts takes map's flags and clears there alone: with
+--text the text has no bindings, not even those for every view, while
+the filter keeps j and the & prompt keeps Left.
+
+-- size --
+50x5
+-- config --
+clear_all_shortcuts --text
+map --text & filter
+-- input --
+a1
+b2
+xa1
+-- keys --
+j
+-- screen --
+a1
+b2
+xa1
+~
+<stdin>  line 1/3  wrap  [not bound: j]
+-- keys --
+& "1" Left "a" Enter j
+-- screen --
+{a1}
+x{a1}
+~
+~
+&a1  2/2  line 3/3  wrap                    h help
+-- cursor --
+1 0

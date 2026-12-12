@@ -20,8 +20,9 @@ use crate::view::style::Element;
 pub struct Config {
     /// map lines, in order.
     pub keys: Vec<Binding>,
-    /// clear_all_shortcuts: the map starts empty.
-    pub clear: bool,
+    /// The map as the last clear_all_shortcuts left it, for the map
+    /// lines to lay over in place of the defaults.
+    pub base: Option<Keymap>,
     /// Copy pipes to this, not OSC 52.
     pub clipboard_cmd: Option<String>,
     /// `v` runs this argv, %s the file and %l the line, not $VISUAL.
@@ -114,13 +115,13 @@ impl Config {
         matched
     }
 
-    /// The bindings in effect: the defaults, or none after
-    /// clear_all_shortcuts, with the map lines laid over.
+    /// The bindings in effect: the defaults, or what
+    /// clear_all_shortcuts left, with the map lines laid over.
     pub fn keymap(&self) -> Keymap {
-        if self.clear {
-            return Keymap::new(self.keys.clone());
+        match &self.base {
+            Some(m) => m.apply(&self.keys),
+            None => default_keymap().apply(&self.keys),
         }
-        default_keymap().apply(&self.keys)
     }
 }
 
@@ -233,19 +234,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     }
     match verb {
         "map" => {
-            let mut scopes = Vec::new();
-            let mut f = &f[1..];
-            while let Some(&flag) = f.first().filter(|w| w.starts_with("--")) {
-                let view = View::ALL.into_iter().find(|v| v.flag() == flag);
-                let prompt = Prompt::ALL.into_iter().find(|p| p.flag() == flag);
-                scopes.push(match (view, prompt) {
-                    (Some(v), _) => Scope::View(Some(v)),
-                    (_, Some(p)) => Scope::Prompt(Some(p)),
-                    _ if flag == "--prompt" => Scope::Prompt(None),
-                    _ => return Err(format!("unknown map flag {flag}")),
-                });
-                f = &f[1..];
-            }
+            let (mut scopes, f) = scope_flags(verb, &f[1..])?;
             if f.len() != 2 && !(f.len() > 2 && f[1] == "cycle") {
                 return Err("map takes a key and an action".to_string());
             }
@@ -293,11 +282,16 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             c.settings.colored[e as usize] = true;
         }
         "clear_all_shortcuts" => {
-            if f.len() != 1 {
-                return Err("clear_all_shortcuts takes nothing".to_string());
+            let (mut scopes, rest) = scope_flags(verb, &f[1..])?;
+            if !rest.is_empty() {
+                return Err("clear_all_shortcuts takes only flags".to_string());
             }
+            if scopes.is_empty() {
+                scopes = vec![Scope::View(None), Scope::Prompt(None)];
+            }
+            let m = scopes.into_iter().fold(c.keymap(), |m, s| m.clear(s));
+            c.base = Some(m);
             c.keys.clear();
-            c.clear = true;
         }
         "clipboard_cmd" => {
             if rest.is_empty() {
@@ -316,6 +310,27 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
         _ => return Err(format!("unknown verb {verb:?}")),
     }
     Ok(Some(verb))
+}
+
+/// The scopes the flags leading `f` name, for `verb`, and the words
+/// after them.
+fn scope_flags<'a, 'b>(
+    verb: &str,
+    mut f: &'b [&'a str],
+) -> Result<(Vec<Scope>, &'b [&'a str]), String> {
+    let mut scopes = Vec::new();
+    while let Some(&flag) = f.first().filter(|w| w.starts_with("--")) {
+        let view = View::ALL.into_iter().find(|v| v.flag() == flag);
+        let prompt = Prompt::ALL.into_iter().find(|p| p.flag() == flag);
+        scopes.push(match (view, prompt) {
+            (Some(v), _) => Scope::View(Some(v)),
+            (_, Some(p)) => Scope::Prompt(Some(p)),
+            _ if flag == "--prompt" => Scope::Prompt(None),
+            _ => return Err(format!("unknown {verb} flag {flag}")),
+        });
+        f = &f[1..];
+    }
+    Ok((scopes, f))
 }
 
 /// A prompt key edits the line, moves what is under the prompt or
@@ -491,7 +506,15 @@ mod tests {
             ),
             (
                 "clear_all_shortcuts yes\n",
-                "vedi.conf:1: clear_all_shortcuts takes nothing",
+                "vedi.conf:1: clear_all_shortcuts takes only flags",
+            ),
+            (
+                "clear_all_shortcuts --text yes\n",
+                "vedi.conf:1: clear_all_shortcuts takes only flags",
+            ),
+            (
+                "clear_all_shortcuts --view\n",
+                "vedi.conf:1: unknown clear_all_shortcuts flag --view",
             ),
             ("map h\n", "vedi.conf:1: map takes a key and an action"),
             (
@@ -625,7 +648,6 @@ mod tests {
     fn clear_all_shortcuts() {
         let c = parse("vedi.conf", "map j quit\nclear_all_shortcuts\nmap x quit\n").unwrap();
         let want = vec![bind("x", "quit")];
-        assert!(c.clear);
         assert_eq!(c.keys, want);
         assert_eq!(c.keymap(), Keymap::new(want));
         let c = parse("vedi.conf", "clear_all_shortcuts\n").unwrap();

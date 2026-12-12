@@ -30,7 +30,7 @@ stops vedi before it opens, naming the file and line.
 | --- | --- |
 | `<setting> <value>` | Sets a [setting](#settings). |
 | `map <key> <action>` | Binds a [key](#keys) to an [action](#actions). The action `none` unbinds it. Flags before the key say [where it works](#where-a-key-works). |
-| `clear_all_shortcuts` | Drops every binding so far, defaults and prompt keys included. |
+| `clear_all_shortcuts` | Drops every binding so far, defaults and prompt keys included. With `map`'s [flags](#where-a-key-works), drops them there alone, keys bound for every view or prompt included. |
 | `color <element> <style>` | Sets a [color](#colors). |
 | `include FILE` | Reads another file there, as if its lines were in this one. |
 
@@ -49,6 +49,10 @@ from this file's directory.
     map q quit
     map j down
     map k up
+
+    # or, keeping the prompts' keys
+    clear_all_shortcuts --text --filter --help
+    map q quit
 
 ### Where a key works
 
