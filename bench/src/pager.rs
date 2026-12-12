@@ -397,13 +397,18 @@ mod tests {
     }
 
     /// A pipe on stdin still leaves the pty as the controlling terminal.
+    /// The key keeps the child alive until its output is read: macOS can
+    /// drop what a pty's last writer leaves unread.
     #[test]
     fn session_stdin() {
         let (r, mut w) = io::pipe().unwrap();
         w.write_all(b"hello\n").unwrap();
         drop(w);
-        let mut s = start(None, &argv(&["cat"]), Some(r.into())).unwrap();
+        let a = argv(&["sh", "-c", "cat; read k </dev/tty; echo bye"]);
+        let mut s = start(None, &a, Some(r.into())).unwrap();
         s.wait("hello", Duration::from_secs(5)).unwrap();
+        s.send("\r").unwrap();
+        s.wait("bye", Duration::from_secs(5)).unwrap();
         s.finish(Duration::from_secs(5)).unwrap();
     }
 
