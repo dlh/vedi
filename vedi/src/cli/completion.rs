@@ -180,7 +180,7 @@ mod tests {
         let keys = crate::input::keymap::DEFAULTS
             .lines()
             .filter_map(|l| l.strip_prefix("map "))
-            .map(|l| l.split(' ').next().unwrap());
+            .map(|l| l.split(' ').find(|w| !w.starts_with("--")).unwrap());
         for key in keys {
             assert!(names(&page, &format!("Ic {key}")), "man: no {key}");
         }

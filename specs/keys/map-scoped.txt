@@ -1,0 +1,51 @@
+map --text, --filter or --help binds a key in that view alone, over a
+binding for every view, and none there unbinds it there alone. A
+later binding for every view replaces the views' own.
+
+-- size --
+50x5
+-- config --
+map --text x down
+map --filter @ down
+map --filter j none
+map + down
+-- input --
+a1
+a2
+a3
+-- keys --
+x
+-- cursor --
+1 0
+-- keys --
+@
+-- screen --
+a1
+a2
+a3
+~
+<stdin>  line 2/3  wrap  [not bound: @]       h help
+-- keys --
+& "a" Enter @ +
+-- cursor --
+2 0
+-- keys --
+x
+-- screen --
+{a}1
+{a}2
+{{a}}3
+~
+&a  3/3  line 3/3  wrap  [not bound: x]       h help
+-- keys --
+j
+-- screen --
+{a}1
+{a}2
+{{a}}3
+~
+&a  3/3  line 3/3  wrap  [not bound: j]       h help
+-- keys --
+Esc k j
+-- cursor --
+1 0

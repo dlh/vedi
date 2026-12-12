@@ -1,6 +1,6 @@
 use crate::input::action::{Action, Command, CycleArg};
 use crate::input::key::Mods;
-use crate::input::keymap::Keymap;
+use crate::input::keymap::{Binding, Keymap, Prompt, Scope, View};
 
 /// One line of the help screen: the keys bound to its actions, in map
 /// order, and what they do. Fixed rows, for the mouse and the prompt,
@@ -15,6 +15,8 @@ pub struct Row {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Section {
     pub name: String,
+    /// A line under the name; empty for none.
+    pub note: String,
     pub rows: Vec<Row>,
 }
 
@@ -303,12 +305,41 @@ impl Keymap {
     /// key is left out, and a section with no rows left. A fixed Cmd+
     /// key is listed where the map binds any. A key that cycles a
     /// setting through its own values gets a row naming them, at the
-    /// end of the first section, one row per list.
+    /// end of the first section, one row per list. The keys for every
+    /// view are in the table's sections, the prompts' at the end of
+    /// Prompts, naming those they work at; each view's own follow
+    /// Searching in a section of their own.
     pub fn help(&self) -> Vec<Section> {
         let cmd = self
             .bindings()
             .iter()
             .any(|b| b.key.mods.contains(Mods::CMD));
+        let scoped = |scope: Scope| self.bindings().iter().filter(move |b| b.scope == scope);
+        let mut prompt = scoped_rows(scoped(Scope::Prompt(None)));
+        prompt.extend(prompt_rows(self.bindings()));
+        let mut secs =
+            Keymap::new(scoped(Scope::View(None)).cloned().collect()).sections(cmd, prompt);
+        let views = View::ALL.into_iter().filter_map(|view| {
+            let rows = scoped_rows(scoped(Scope::View(Some(view))));
+            (!rows.is_empty()).then(|| Section {
+                name: format!("In {}", view.name()),
+                note: "These work only there, in place of the keys above.".to_string(),
+                rows,
+            })
+        });
+        let at = secs
+            .iter()
+            .position(|s| s.name == "Searching")
+            .map_or(secs.len(), |i| i + 1);
+        secs.splice(at..at, views.collect::<Vec<_>>());
+        secs
+    }
+
+    /// The sections for the map's bindings, `cmd` saying whether to
+    /// list the fixed Cmd+ keys, with `prompt`, the prompt's mapped
+    /// keys, at the end of Prompts.
+    fn sections(&self, cmd: bool, prompt: Vec<Row>) -> Vec<Section> {
+        let mut prompt = Some(prompt);
         let mut secs = Vec::new();
         for s in SECTIONS {
             let mut rows = Vec::new();
@@ -336,9 +367,13 @@ impl Keymap {
             if s.name.is_empty() {
                 rows.extend(self.cycle_rows());
             }
+            if s.name == "Prompts" {
+                rows.extend(prompt.take().into_iter().flatten());
+            }
             if !rows.is_empty() {
                 secs.push(Section {
                     name: s.name.to_string(),
+                    note: String::new(),
                     rows,
                 });
             }
@@ -376,6 +411,84 @@ impl Keymap {
             }
         }
         rows.into_iter().map(|(_, row)| row).collect()
+    }
+}
+
+/// A row for each doc of what `bs` run, the table's or one naming the
+/// command, with every key bound to it.
+fn scoped_rows<'a>(bs: impl Iterator<Item = &'a Binding>) -> Vec<Row> {
+    let mut rows: Vec<Row> = Vec::new();
+    for b in bs {
+        let doc = match &b.cmd {
+            Some(c) => doc(c),
+            None => "Not bound".to_string(),
+        };
+        let key = b.key.to_string();
+        match rows.iter_mut().find(|r| r.doc == doc) {
+            Some(row) => row.keys.push(key),
+            None => rows.push(Row {
+                keys: vec![key],
+                doc,
+            }),
+        }
+    }
+    rows
+}
+
+/// A row for each doc of what the bindings at some prompts run, and
+/// the prompts: a key bound alike at several is listed once.
+fn prompt_rows(bs: &[Binding]) -> Vec<Row> {
+    let mut keys: Vec<(&Binding, Vec<Prompt>)> = Vec::new();
+    for b in bs {
+        let Scope::Prompt(Some(p)) = b.scope else {
+            continue;
+        };
+        match keys
+            .iter_mut()
+            .find(|(k, _)| (k.key, &k.cmd) == (b.key, &b.cmd))
+        {
+            Some((_, ps)) => ps.push(p),
+            None => keys.push((b, vec![p])),
+        }
+    }
+    let mut rows: Vec<Row> = Vec::new();
+    for (b, ps) in keys {
+        let names: Vec<&str> = ps.iter().map(|p| p.name()).collect();
+        let what = match &b.cmd {
+            Some(c) => doc(c),
+            None => "Not bound".to_string(),
+        };
+        let mut what = what.chars();
+        let first = what.next().map(|c| c.to_lowercase().to_string());
+        let doc = format!(
+            "At {}: {}{}",
+            names.join(" "),
+            first.unwrap_or_default(),
+            what.as_str()
+        );
+        let key = b.key.to_string();
+        match rows.iter_mut().find(|r| r.doc == doc) {
+            Some(row) => row.keys.push(key),
+            None => rows.push(Row {
+                keys: vec![key],
+                doc,
+            }),
+        }
+    }
+    rows
+}
+
+/// What `c` does: the table's doc for it, else one naming it.
+fn doc(c: &Command) -> String {
+    let tabled = SECTIONS.iter().flat_map(|s| s.rows).find(|r| match r.keys {
+        Keys::Bound(cmds) => cmds.iter().any(|h| h == c),
+        Keys::Fixed(_) => false,
+    });
+    match (tabled, &c.cycle) {
+        (Some(r), _) => r.doc.to_string(),
+        (None, Some(a)) if a.values.is_empty() => format!("Cycle {}", a.verb.name),
+        (None, Some(a)) => format!("Cycle {}: {}", a.verb.name, a.values.join(", ")),
+        (None, None) => c.to_string(),
     }
 }
 
@@ -446,7 +559,13 @@ mod tests {
             let maps: Vec<&str> = group
                 .lines()
                 .filter_map(|l| l.strip_prefix("map "))
-                .map(|l| l.split_once(' ').unwrap().1)
+                .map(|l| {
+                    let mut l = l;
+                    while let Some(rest) = l.strip_prefix("--") {
+                        l = rest.split_once(' ').unwrap().1;
+                    }
+                    l.split_once(' ').unwrap().1
+                })
                 .collect();
             let bound = !maps.is_empty();
             let (title, cmds) = if bound {
@@ -477,10 +596,51 @@ mod tests {
     /// Keys come in map order; a row with no key bound is left out, and
     /// a section with no rows; fixed rows stay, less their Cmd+ keys
     /// where no binding has Cmd.
+    /// Each view's own keys follow Searching, in the views' order,
+    /// with a note; a view with none of its own has no section.
+    #[test]
+    fn help_lists_views_apart() {
+        let bind = |k: &str, view, c: &str| Binding {
+            key: k.parse::<Key>().unwrap(),
+            scope: Scope::View(view),
+            cmd: Some(c.parse().unwrap()),
+        };
+        let m = Keymap::new(vec![
+            bind("q", None, "quit"),
+            bind("/", None, "search"),
+            bind("x", Some(View::Help), "quit"),
+            bind("x", Some(View::Text), "down"),
+        ]);
+        let secs = m.help();
+        let names: Vec<&str> = secs.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "",
+                "Mouse",
+                "Searching",
+                "In the text",
+                "In help",
+                "Prompts"
+            ]
+        );
+        let quit = Row {
+            keys: vec!["x".into()],
+            doc: "Quit".into(),
+        };
+        assert_eq!(secs[4].rows, [quit]);
+        assert_eq!(
+            secs[3].note,
+            "These work only there, in place of the keys above."
+        );
+        assert_eq!(secs[0].note, "");
+    }
+
     #[test]
     fn help_lists_bound_keys() {
         let bind = |k: &str, c: &str| Binding {
             key: k.parse::<Key>().unwrap(),
+            scope: Default::default(),
             cmd: Some(c.parse().unwrap()),
         };
         let m = Keymap::new(vec![
@@ -520,6 +680,7 @@ mod tests {
     fn help_lists_cycle_values() {
         let bind = |k: &str, c: &str| Binding {
             key: k.parse::<Key>().unwrap(),
+            scope: Default::default(),
             cmd: Some(c.parse().unwrap()),
         };
         let m = Keymap::new(vec![

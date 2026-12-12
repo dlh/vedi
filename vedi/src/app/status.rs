@@ -226,7 +226,7 @@ impl<T: Terminal> App<T> {
             extend: false,
             cycle: None,
         };
-        if let Some(k) = self.keys.find(&help) {
+        if let Some(k) = self.keys.find(&help, self.views.key_scope()) {
             let hint: Vec<char> = format!("{k} help").chars().collect();
             if self.focus == Focus::Viewing
                 && !self.views.role().is_page()
@@ -260,11 +260,14 @@ impl<T: Terminal> App<T> {
     /// not return, and one that does.
     fn page_hint(&self) -> String {
         let key = |action| {
-            self.keys.find(&Command {
-                action,
-                extend: false,
-                cycle: None,
-            })
+            self.keys.find(
+                &Command {
+                    action,
+                    extend: false,
+                    cycle: None,
+                },
+                self.views.key_scope(),
+            )
         };
         let page = match self.views.role() {
             Role::About => "about",

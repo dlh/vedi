@@ -4,6 +4,7 @@
 use std::mem;
 
 use crate::app::text_view::TextView;
+use crate::input::keymap::{Scope, View};
 
 /// What a view is, in the order they stack: a view is raised only over
 /// a lower role.
@@ -46,6 +47,16 @@ impl Views {
     #[inline]
     pub(super) fn role(&self) -> Role {
         self.role
+    }
+
+    /// Where a key pressed over the shown view is looked up; about is
+    /// a page as help is.
+    pub(super) fn key_scope(&self) -> Scope {
+        Scope::View(Some(match self.role {
+            Role::Text => View::Text,
+            Role::List => View::Filter,
+            Role::Help | Role::About => View::Help,
+        }))
     }
 
     /// Whether a view of `role` is shown or under the shown one.

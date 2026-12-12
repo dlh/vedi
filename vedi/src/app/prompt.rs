@@ -6,6 +6,7 @@ use crate::app::text_view::{Motion, is_word};
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::action::Action;
 use crate::input::key::{Key, KeyCode, Mods};
+use crate::input::setting::Settings;
 use crate::view::layout::Layout;
 use crate::view::screen::Terminal;
 
@@ -295,6 +296,13 @@ impl Prompt {
         self.cursor = 0;
     }
 
+    /// Takes `settings`, changed by a prompt key, for completion.
+    pub fn set_settings(&mut self, settings: &Settings) {
+        if let Some(c) = &mut self.completion {
+            c.set_settings(settings);
+        }
+    }
+
     /// Types `text` as one line at the cursor: a control, a newline
     /// above all, is dropped rather than pressed, so a paste cannot
     /// submit. The listing goes, as with any key but Tab.
@@ -412,7 +420,10 @@ impl<T: Terminal> App<T> {
     /// The page motion `key` is bound to, which a prompt passes on.
     /// Not one that extends: a prompt does not select.
     pub(super) fn page_motion(&self, key: Key) -> Option<Motion> {
-        let c = self.keys.lookup(key).filter(|c| !c.extend)?;
+        let c = self
+            .keys
+            .lookup(key, self.views.key_scope())
+            .filter(|c| !c.extend)?;
         match c.action {
             Action::PageUp => Some(Motion::PageUp),
             Action::PageDown => Some(Motion::PageDown),

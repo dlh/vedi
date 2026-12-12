@@ -436,7 +436,7 @@ Given values, step through those instead: to the one after the current, or to
 the first when the current is not among them.
 Any setting the prompt takes accepts two or more different values:
 .Ql cycle tab_width 4 8 .
-.It Cm map Ar key action
+.It Cm map Oo Ar flags Oc Ar key action
 Bind a key, as in the config file.
 .It Cm color Ar element style
 Set an element's style, as in the config file.
@@ -525,10 +525,34 @@ with
 .Fl \-no\-fallback
 before the glob, those files use no line without a glob.
 .Pp
-.Cm map Ar key action
+.Cm map Oo Ar flags Oc Ar key action
 binds a key; later lines win, and the action
 .Cm none
 unbinds.
+.Fl \-text ,
+.Fl \-filter
+and
+.Fl \-help
+before the key bind it in that view alone: the text, the filter, help.
+There it beats the key's binding for every view,
+.Cm none
+included; a later binding for every view replaces the views' own.
+.Fl \-search\-prompt ,
+.Fl \-filter\-prompt
+and
+.Fl \-command\-prompt
+bind a key at that prompt:
+.Ic / No and Ic \&? ,
+.Ic & ,
+.Ic \&: .
+.Fl \-prompt
+binds it at every prompt.
+There it comes before the line's own keys; it takes
+.Cm cycle ,
+and the prompt stays open, without the status message.
+Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
+no view.
+A key bound at no prompt types there.
 .Cm clear_all_shortcuts
 drops every binding so far, the defaults included.
 .Pp

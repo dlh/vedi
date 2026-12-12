@@ -23,7 +23,7 @@ stops vedi before it opens, naming the file and line.
 | Directive | Does |
 | --- | --- |
 | `<setting> <value>` | Sets a [setting](#settings). |
-| `map <key> <action>` | Binds a [key](#keys) to an [action](#actions). The action `none` unbinds it. |
+| `map <key> <action>` | Binds a [key](#keys) to an [action](#actions). The action `none` unbinds it. Flags before the key say [where it works](#where-a-key-works). |
 | `clear_all_shortcuts` | Drops every binding so far, defaults included. |
 | `color <element> <style>` | Sets a [color](#colors). |
 | `include FILE` | Reads another file there, as if its lines were in this one. |
@@ -43,6 +43,25 @@ from this file's directory.
     map q quit
     map j down
     map k up
+
+### Where a key works
+
+`--text`, `--filter` and `--help` before the key bind it in that view alone: the
+text, the [filter](usage.md#filter), help. There it beats the key's binding for
+every view, `none` included; a later binding for every view replaces the views'
+own. Help lists each view's own keys in a section of their own.
+
+`--search-prompt`, `--filter-prompt` and `--command-prompt` bind a key at that
+prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. There it
+comes before the line's own keys; it takes `cycle`, and the prompt stays open,
+without the status message. Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt
+keys, and a prompt key takes no view. A key bound at no prompt types there. Help
+lists prompt keys under Prompts.
+
+    # x moves down in the filter alone
+    map --filter x down
+    # Alt+l toggles the line numbers at every prompt
+    map --prompt Alt+l cycle line_numbers
 
 ## Settings
 

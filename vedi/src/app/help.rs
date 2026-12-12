@@ -126,6 +126,9 @@ fn help_text(secs: &[Section], theme: &Theme) -> String {
             let name = styled(Style::default().bold(), &s.name);
             out.push_str(&format!("\n{}{name}\n\n", " ".repeat(pad)));
         }
+        if !s.note.is_empty() {
+            out.push_str(&format!("{}\n\n", help_center(&s.note)));
+        }
         for r in &s.rows {
             let kl = wrap_words(&glyphs(&r.keys), "  ", keyw);
             let doc: Vec<String> = format!("{}.", r.doc)
@@ -234,10 +237,12 @@ mod tests {
         let secs = [
             Section {
                 name: String::new(),
+                note: String::new(),
                 rows: vec![row(&["h"], "Show the key bindings")],
             },
             Section {
                 name: "Moving".into(),
+                note: String::new(),
                 rows: vec![
                     row(&["Up", "Down", "j"], "Move the cursor"),
                     row(

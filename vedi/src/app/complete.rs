@@ -6,14 +6,14 @@ use crate::app::command::{Args, args, commands, is_command};
 use crate::app::options::Lister;
 use crate::app::write::{self, Form};
 use crate::input::action::Command;
+use crate::input::keymap::{Prompt, View};
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
 use crate::view::style::{self, Element};
 
 pub(super) struct Completion {
-    /// The settings as the prompt opened: a setting's values are
-    /// offered from the one after its current. None can change while
-    /// the prompt is open.
+    /// The settings in effect: a setting's values are offered from the
+    /// one after its current.
     settings: Settings,
     /// Lists a directory, for write's name, and what its ~ stands for.
     list: Lister,
@@ -29,6 +29,11 @@ pub(super) struct Completion {
 }
 
 impl Completion {
+    /// Takes `settings`, changed by a prompt key.
+    pub fn set_settings(&mut self, settings: &Settings) {
+        self.settings.clone_from(settings);
+    }
+
     pub fn new(settings: &Settings, list: Lister, home: Option<PathBuf>) -> Completion {
         Completion {
             settings: settings.clone(),
@@ -149,13 +154,42 @@ impl Completion {
     /// after write, a flag when `word` begins with -, else a file name.
     /// Names come sorted; a setting's values from the one after its
     /// current, so the first is a change; cycle's setting's values in
-    /// their order.
+    /// their order; map's flags when `word` begins with --, a view's
+    /// or a prompt's as those before it are, and after a prompt's only
+    /// cycle.
     fn candidates(&self, before: &[&str], word: &str) -> Vec<String> {
-        let Some((verb, rest)) = before.split_first() else {
+        let Some((verb, mut rest)) = before.split_first() else {
             return sorted(commands().map(String::from).collect());
         };
+        let mut prompt = false;
+        if let Some(Args::Map) = args(verb) {
+            let flags = rest.iter().take_while(|w| w.starts_with("--")).count();
+            let prompts: Vec<&str> = Prompt::ALL
+                .map(Prompt::flag)
+                .into_iter()
+                .chain(["--prompt"])
+                .collect();
+            let views = View::ALL.map(View::flag);
+            prompt = rest[..flags].iter().any(|f| prompts.contains(f));
+            let view = rest[..flags].iter().any(|f| views.contains(f));
+            if flags == rest.len() && word.starts_with("--") {
+                let all = match (view, prompt) {
+                    (false, true) => prompts,
+                    (true, false) => views.to_vec(),
+                    _ => views.into_iter().chain(prompts).collect(),
+                };
+                return sorted(
+                    all.into_iter()
+                        .filter(|f| !rest.contains(f))
+                        .map(String::from)
+                        .collect(),
+                );
+            }
+            rest = &rest[flags..];
+        }
         match (args(verb), rest) {
             (Some(Args::Cycle), rest) => cycled(rest),
+            (Some(Args::Map), [_]) if prompt => vec!["cycle".into()],
             (Some(Args::Map), [_]) => sorted(Command::names()),
             (Some(Args::Map), [_, "cycle", rest @ ..]) => cycled(rest),
             (Some(Args::Write), []) if word.starts_with('-') => {

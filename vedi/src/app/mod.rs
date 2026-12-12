@@ -40,7 +40,7 @@ pub use options::{
 
 use crate::input::action::{Action, Command};
 use crate::input::key::{Key, KeyCode, Mods};
-use crate::input::keymap::Keymap;
+use crate::input::keymap::{self, Keymap, Scope};
 use crate::input::setting::Settings;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
@@ -85,6 +85,17 @@ enum Kind {
     Command,
     /// The & prompt.
     Filter,
+}
+
+impl Kind {
+    /// What the key map calls it.
+    fn prompt(self) -> keymap::Prompt {
+        match self {
+            Kind::Search { .. } => keymap::Prompt::Search,
+            Kind::Command => keymap::Prompt::Command,
+            Kind::Filter => keymap::Prompt::Filter,
+        }
+    }
 }
 
 pub struct App<T: Terminal> {
@@ -454,10 +465,11 @@ impl<T: Terminal> App<T> {
                 _ => None,
             }
         });
-        let lookup = |keys: &Keymap| keys.lookup(k).or_else(|| keys.lookup(typed?));
+        let lookup = |keys: &Keymap, at| keys.lookup(k, at).or_else(|| keys.lookup(typed?, at));
+        let view = self.views.key_scope();
         match self.focus {
             Focus::Viewing if self.views.role().is_page() => {
-                let cmd = lookup(&self.keys);
+                let cmd = lookup(&self.keys, view);
                 self.page_key(cmd)
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
@@ -466,12 +478,22 @@ impl<T: Terminal> App<T> {
                 if let Some(flow) = self.list_key(k) {
                     return flow;
                 }
-                match lookup(&self.keys) {
+                match lookup(&self.keys, view) {
                     Some(c) => self.view_key(c),
                     None => Flow::Fail(format!("not bound: {k}")),
                 }
             }
-            Focus::Prompting(kind) => self.prompt_key(kind, k, text),
+            // A prompt key cycles, as the config checked.
+            Focus::Prompting(kind) => {
+                match lookup(&self.keys, Scope::Prompt(Some(kind.prompt()))) {
+                    Some(c) => {
+                        let flow = self.view_key(c);
+                        self.command.set_settings(&self.settings);
+                        flow
+                    }
+                    None => self.prompt_key(kind, k, text),
+                }
+            }
         }
     }
 

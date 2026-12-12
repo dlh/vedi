@@ -10,7 +10,7 @@ use glob::Pattern;
 
 use crate::input::action::Command;
 use crate::input::key::Key;
-use crate::input::keymap::{Binding, DEFAULTS, Keymap};
+use crate::input::keymap::{Binding, DEFAULTS, Keymap, Prompt, Scope, View};
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
 use crate::view::style::Element;
@@ -233,12 +233,41 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     }
     match verb {
         "map" => {
-            if f.len() != 3 && !(f.len() > 3 && f[2] == "cycle") {
+            let mut scopes = Vec::new();
+            let mut f = &f[1..];
+            while let Some(&flag) = f.first().filter(|w| w.starts_with("--")) {
+                let view = View::ALL.into_iter().find(|v| v.flag() == flag);
+                let prompt = Prompt::ALL.into_iter().find(|p| p.flag() == flag);
+                scopes.push(match (view, prompt) {
+                    (Some(v), _) => Scope::View(Some(v)),
+                    (_, Some(p)) => Scope::Prompt(Some(p)),
+                    _ if flag == "--prompt" => Scope::Prompt(None),
+                    _ => return Err(format!("unknown map flag {flag}")),
+                });
+                f = &f[1..];
+            }
+            if f.len() != 2 && !(f.len() > 2 && f[1] == "cycle") {
                 return Err("map takes a key and an action".to_string());
             }
-            let key: Key = f[1].parse().map_err(|e| format!("{e}"))?;
-            let cmd = Command::parse_binding(&f[2..].join(" ")).map_err(|e| format!("{e}"))?;
-            c.keys.push(Binding { key, cmd });
+            let key: Key = f[0].parse().map_err(|e| format!("{e}"))?;
+            let cmd = Command::parse_binding(&f[1..].join(" ")).map_err(|e| format!("{e}"))?;
+            let prompt = scopes.iter().any(|s| matches!(s, Scope::Prompt(_)));
+            if prompt && scopes.iter().any(|s| matches!(s, Scope::View(_))) {
+                return Err("a prompt key takes no view".to_string());
+            }
+            if prompt {
+                check_prompt_key(key, cmd.as_ref())?;
+            }
+            if scopes.is_empty() {
+                scopes.push(Scope::default());
+            }
+            for scope in scopes {
+                c.keys.push(Binding {
+                    key,
+                    scope,
+                    cmd: cmd.clone(),
+                });
+            }
         }
         "color" => {
             let [_, name, _, ..] = f[..] else {
@@ -274,6 +303,28 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
         _ => return Err(format!("unknown verb {verb:?}")),
     }
     Ok(Some(verb))
+}
+
+/// A prompt key changes a setting and leaves the prompt open: it can't
+/// be one the prompt needs to end, or a cycle that reloads.
+fn check_prompt_key(key: Key, cmd: Option<&Command>) -> Result<(), String> {
+    let ends = ["Enter", "Tab", "Esc", "Ctrl+g", "Ctrl+c"];
+    if ends.iter().any(|k| {
+        k.parse::<Key>()
+            .is_ok_and(|k| k.normalized() == key.normalized())
+    }) {
+        return Err(format!("a prompt key can't be {}", setting::or_list(&ends)));
+    }
+    let Some(cmd) = cmd else {
+        return Ok(());
+    };
+    match &cmd.cycle {
+        Some(a) if a.verb.name == "open_cmd" => {
+            Err("a prompt key can't cycle open_cmd".to_string())
+        }
+        Some(_) => Ok(()),
+        None => Err("a prompt key takes cycle".to_string()),
+    }
 }
 
 /// What follows open_cmd: `--no-fallback` and a pattern, or a pattern, when
@@ -367,6 +418,7 @@ mod tests {
     fn bind(k: &str, c: &str) -> Binding {
         Binding {
             key: key(k),
+            scope: Scope::default(),
             cmd: cmd(c),
         }
     }
@@ -388,22 +440,27 @@ mod tests {
             [
                 Binding {
                     key: Key::new(KeyCode::Char('h'), Mods::NONE),
+                    scope: Scope::default(),
                     cmd: cmd("left")
                 },
                 Binding {
                     key: Key::new(KeyCode::Char('L'), Mods::NONE),
+                    scope: Scope::default(),
                     cmd: cmd("select_right")
                 },
                 Binding {
                     key: Key::new(KeyCode::Char('?'), Mods::NONE),
+                    scope: Scope::default(),
                     cmd: None
                 },
                 Binding {
                     key: Key::new(KeyCode::Char('w'), Mods::ALT),
+                    scope: Scope::default(),
                     cmd: cmd("cycle wrap_style")
                 },
                 Binding {
                     key: Key::new(KeyCode::Char('T'), Mods::NONE),
+                    scope: Scope::default(),
                     cmd: cmd("cycle tab_width 4 8")
                 },
             ]
@@ -491,6 +548,50 @@ mod tests {
         }
     }
 
+    /// Flags scope a key to views, or to prompts, not both.
+    #[test]
+    fn map_scopes() {
+        let c = parse("vedi.conf", "map --text --help Alt+w cycle wrap\n").unwrap();
+        let scopes: Vec<Scope> = c.keys.iter().map(|b| b.scope).collect();
+        let (text, help) = (Some(View::Text), Some(View::Help));
+        assert_eq!(scopes, [Scope::View(text), Scope::View(help)]);
+        let c = parse(
+            "vedi.conf",
+            "map --prompt x none\nmap --search-prompt --command-prompt y cycle wrap\n",
+        )
+        .unwrap();
+        let scopes: Vec<Scope> = c.keys.iter().map(|b| b.scope).collect();
+        let (search, command) = (Some(Prompt::Search), Some(Prompt::Command));
+        assert_eq!(
+            scopes,
+            [
+                Scope::Prompt(None),
+                Scope::Prompt(search),
+                Scope::Prompt(command)
+            ]
+        );
+        for (src, want) in [
+            ("map --list x quit", "unknown map flag --list"),
+            ("map --filter x", "map takes a key and an action"),
+            ("map --prompt x down", "a prompt key takes cycle"),
+            (
+                "map --filter --filter-prompt x cycle wrap",
+                "a prompt key takes no view",
+            ),
+            (
+                "map --prompt x cycle open_cmd",
+                "a prompt key can't cycle open_cmd",
+            ),
+            (
+                "map --filter-prompt Ctrl+g cycle wrap",
+                "a prompt key can't be Enter, Tab, Esc, Ctrl+g or Ctrl+c",
+            ),
+        ] {
+            let err = parse_err(src);
+            assert!(err.ends_with(want), "{src}: {err}");
+        }
+    }
+
     /// clear_all_shortcuts drops what was bound before it, the defaults
     /// included; map lines after it build the map from nothing.
     #[test]
@@ -512,7 +613,9 @@ mod tests {
         let keys = parse("defaults.conf", DEFAULTS).unwrap().keys;
         for (i, b) in keys.iter().enumerate() {
             assert!(
-                keys[i + 1..].iter().all(|o| o.key != b.key),
+                keys[i + 1..]
+                    .iter()
+                    .all(|o| (o.key, o.scope) != (b.key, b.scope)),
                 "{} bound twice",
                 b.key
             );
@@ -566,7 +669,11 @@ mod tests {
             ("cmd q is unbound", Key::new(ch('q'), Mods::CMD), "none"),
         ];
         for (name, k, want) in tests {
-            assert_eq!(default_keymap().lookup(k), cmd(want), "{name}");
+            assert_eq!(
+                default_keymap().lookup(k, Scope::View(Some(View::Text))),
+                cmd(want),
+                "{name}"
+            );
         }
     }
 
@@ -579,10 +686,16 @@ mod tests {
         ]);
         // The kitty protocol reports Alt+< as , with Shift and Alt.
         let kitty = Key::new(KeyCode::Char(','), Mods::SHIFT | Mods::ALT);
-        assert_eq!(m.lookup(kitty), cmd("first"));
-        assert_eq!(m.lookup(key("h")), cmd("left"));
+        assert_eq!(m.lookup(kitty, Scope::View(Some(View::Text))), cmd("first"));
+        assert_eq!(
+            m.lookup(key("h"), Scope::View(Some(View::Text))),
+            cmd("left")
+        );
         let shift_l = Key::new(KeyCode::Char('L'), Mods::SHIFT);
-        assert_eq!(m.lookup(shift_l), cmd("select_right"));
+        assert_eq!(
+            m.lookup(shift_l, Scope::View(Some(View::Text))),
+            cmd("select_right")
+        );
     }
 
     #[test]
@@ -617,7 +730,9 @@ mod tests {
         fs::write(&path, "map h left\n").unwrap();
         let c = load(&path).unwrap();
         assert_eq!(
-            default_keymap().apply(&c.keys).lookup(key("h")),
+            default_keymap()
+                .apply(&c.keys)
+                .lookup(key("h"), Scope::View(Some(View::Text))),
             cmd("left")
         );
         fs::write(&path, "map h left\n\nmap x foo\n").unwrap();

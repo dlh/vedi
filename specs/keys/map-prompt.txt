@@ -1,0 +1,46 @@
+A prompt key works at the prompts its flags name, before the line's own
+keys: it cycles a setting, and the prompt stays open with what it
+holds. At another prompt the key does what it did. Tab completes from
+the setting as the key changed it. A prompt key takes only cycle.
+
+-- size --
+40x5
+-- config --
+map --search-prompt Alt+l cycle line_numbers
+map --prompt Alt+n cycle line_numbers
+-- input --
+a1
+foo2
+b3
+-- keys --
+/ "foo" Alt+l
+-- screen --
+1 a1
+2 {{foo}}2
+3 b3
+  ~
+/foo                                 1/1
+-- keys --
+Esc : Alt+l
+-- screen --
+1 a1
+2 foo2
+3 b3
+  ~
+:
+-- keys --
+Esc : Alt+n "line_numbers " Tab
+-- screen --
+a1
+foo2
+b3
+~
+:line_numbers yes   [yes]  no
+-- keys --
+Esc : "map --prompt x down" Enter
+-- screen --
+a1
+foo2
+b3
+~
+[a prompt key takes cycle]          h help

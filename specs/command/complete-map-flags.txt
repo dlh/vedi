@@ -1,0 +1,44 @@
+Tab after map, on a word beginning with --, offers the flags not yet
+given: after a view's, only views', and after a prompt's, only
+prompts'. After a prompt flag and the key it offers only cycle. The key
+and action after the flags complete as without them.
+
+-- size --
+110x4
+-- input --
+line 1
+-- keys --
+: "map --" Tab
+-- screen --
+line 1
+~
+~
+:map --command-prompt   [--command-prompt]  --filter  --filter-prompt  --help  --prompt  --search-prompt  --text
+-- keys --
+Esc : "map --text --" Tab
+-- screen --
+line 1
+~
+~
+:map --text --filter   [--filter]  --help
+-- keys --
+Esc : "map --search-prompt --" Tab
+-- screen --
+line 1
+~
+~
+:map --search-prompt --command-prompt   [--command-prompt]  --filter-prompt  --prompt
+-- keys --
+Esc : "map --prompt x " Tab
+-- screen --
+line 1
+~
+~
+:map --prompt x cycle
+-- keys --
+Esc : "map --filter + cycle tab" Tab
+-- screen --
+line 1
+~
+~
+:map --filter + cycle tab_width
