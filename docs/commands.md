@@ -9,6 +9,8 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:50%`, `:goto 50%` | Go to the line halfway through the file. |
 | `:goto a` | Go to [mark](usage.md#marks) `a`, as `'a` does. |
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
+| `:edit`, `:suspend`, `:follow`, `:copy` | What `v`, `Ctrl+z`, `F` and `y` do. |
+| `:prev_file`, `:next_file` | What `[` and `]` do. |
 | `:about` | Show the version and license; any key returns. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |
@@ -16,6 +18,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:color <element> <style>` | Set a [color](configuration.md#colors), as in the config file. |
 | `:write FILE` | [Save](#write) the text or the selection to a new file. |
 | `:write! FILE` | Save the text or the selection, replacing a file that exists. |
+| `:mark [letter]` | Set a [mark](usage.md#marks), or with no letter the first free one. |
 | `:mark_clear [letter...]` | Clear the [marks](usage.md#marks) named, or all of them. |
 
 ## Settings

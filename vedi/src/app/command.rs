@@ -20,7 +20,7 @@ use crate::view::screen::Terminal;
 /// completing one both read it.
 #[derive(Copy, Clone)]
 pub(super) enum Args {
-    /// Nothing: help, about, reload, quit.
+    /// Nothing: an action's name, run as its key is.
     None,
     /// A line number, a percent or a mark: goto.
     Line,
@@ -36,6 +36,8 @@ pub(super) enum Args {
     Color,
     /// Mark letters, or none for all: mark_clear.
     Marks,
+    /// A mark letter, or none for the first free one: mark.
+    Mark,
 }
 
 /// What the : prompt runs itself; the config verbs follow.
@@ -46,7 +48,14 @@ const BUILTINS: &[(&str, Args)] = &[
     ("about", Args::None),
     ("reload", Args::None),
     ("quit", Args::None),
+    ("edit", Args::None),
+    ("suspend", Args::None),
+    ("follow", Args::None),
+    ("copy", Args::None),
+    ("prev_file", Args::None),
+    ("next_file", Args::None),
     ("write", Args::Write),
+    ("mark", Args::Mark),
     ("mark_clear", Args::Marks),
 ];
 
@@ -92,14 +101,12 @@ impl<T: Terminal> App<T> {
 
     /// A number alone, or goto and a number, goes to that 1-based line,
     /// clamped to the input, or with % that far through it; goto and a
-    /// letter goes to its mark; cycle
-    /// steps a setting; help, about, reload and quit do what their
-    /// actions do;
-    /// write saves the input to the file named by the rest of the line,
-    /// after a form flag when there is one; mark_clear clears the marks
-    /// named, or all; a config verb sets what it
-    /// would in a file, for the rest of the run. Nothing typed does
-    /// nothing.
+    /// letter goes to its mark; cycle steps a setting; an action's name
+    /// does what its key does; write saves the input to the file named by
+    /// the rest of the line, after a form flag when there is one; mark
+    /// sets the mark named, or the first free one; mark_clear clears the
+    /// marks named, or all; a config verb sets what it would in a file,
+    /// for the rest of the run. Nothing typed does nothing.
     fn command(&mut self, line: &str) -> Result<Flow, String> {
         let f: Vec<&str> = line.split_whitespace().collect();
         let [verb, ref rest @ ..] = f[..] else {
@@ -137,6 +144,12 @@ impl<T: Terminal> App<T> {
                 return self.write(name, verb == "write!", form);
             }
             (Some(Args::Marks), letters) => return self.mark_clear(letters),
+            (Some(Args::Mark), []) => return Ok(self.set_mark(None)),
+            (Some(Args::Mark), [l]) => match marks::letter(l) {
+                Some(c) => return Ok(self.set_mark(Some(c))),
+                None => return Err(format!("not a mark: {l}")),
+            },
+            (Some(Args::Mark), _) => return Err(format!("{verb} takes one letter")),
             (Some(Args::Setting(_) | Args::Map | Args::Color), _) => self.set(line)?,
             (None, _) => return Err(format!("unknown command {verb:?}")),
         }

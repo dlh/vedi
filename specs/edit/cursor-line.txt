@@ -1,6 +1,7 @@
 v opens the cursor's file in the editor at the cursor's line of that
 file: $VISUAL, else $EDITOR, else vi, given +LINE and the name. Once
-the editor quits, a changed file is read again as any changed file is.
+the editor quits, a changed file is read again as any changed file
+is. :edit edits as v does.
 
 -- size --
 28x5
@@ -31,3 +32,7 @@ b3
 b.txt 2/2  line 2/3  wrap
 -- cursor --
 2 0
+-- keys --
+Up : "edit" Enter
+-- edited --
++1 b.txt

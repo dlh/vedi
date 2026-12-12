@@ -163,8 +163,9 @@ going to a mark.
 
 - Each letter, `a` to `z` and `A` to `Z`, holds one mark; marking it again
   moves it.
-- `m` and Enter marks with the first free letter, `a` to `z`, then `A` to `Z`;
-  on a marked line it keeps that line's letter.
+- `:mark a` marks as `m` and `a` do.
+- `m` and Enter, or `:mark` alone, marks with the first free letter, `a` to
+  `z`, then `A` to `Z`; on a marked line it keeps that line's letter.
 - A line holds one mark; marking it with another letter replaces the one
   there.
 - `'[` and `']` go to the nearest mark above and below the cursor's line,

@@ -1,10 +1,9 @@
-//! Marks: m and a letter marks the cursor's place and the view; ' and
-//! the letter goes back to it, '' to before the last jump. m and Enter
-//! takes the first free letter. A line holds one mark: marking it
-//! replaces another letter's. m and
+//! Marks: m and a letter, or :mark, marks the cursor's place and the
+//! view; ' and the letter goes back to it, '' to before the last jump.
+//! m and Enter, or :mark alone, takes the first free letter. A line
+//! holds one mark: marking it replaces another letter's. m and
 //! Backspace, or :mark_clear, clears them. They are the text's: in the
 //! & list they act on the pointed line's place in the text.
-
 use crate::app::text_view::Motion;
 use crate::app::views::Role;
 use crate::app::{App, Flow};
@@ -69,35 +68,11 @@ impl<T: Terminal> App<T> {
         }
         let c = match k.code {
             KeyCode::Char(c) => c,
-            KeyCode::Enter if m == Marking::Set => {
-                let Some(at) = at else {
-                    return Flow::Fail("no line listed".to_string());
-                };
-                match self.views.text().free_mark(at.line) {
-                    Some(c) => c,
-                    None => return Flow::Fail("no free letter".to_string()),
-                }
-            }
+            KeyCode::Enter if m == Marking::Set => return self.set_mark(None),
             _ => return Flow::Continue,
         };
         let to = match m {
-            Marking::Set if c.is_ascii_alphabetic() => {
-                let gone = if !listing {
-                    self.views.shown.put_mark(c)
-                } else if let Some(at) = at {
-                    let g = self.geometry();
-                    let text = self.views.text_mut();
-                    text.resize(g);
-                    text.put_mark_at(c, at)
-                } else {
-                    return Flow::Fail("no line listed".to_string());
-                };
-                let gone: Vec<String> = gone.iter().map(char::to_string).collect();
-                return Flow::Say(match &gone[..] {
-                    [] => format!("marked {c}"),
-                    _ => format!("marked {c}, replaced {}", gone.join(" ")),
-                });
-            }
+            Marking::Set if c.is_ascii_alphabetic() => return self.set_mark(Some(c)),
             Marking::Go { extend } if c == '[' => return self.step_mark(Step::Prev, extend),
             Marking::Go { extend } if c == ']' => return self.step_mark(Step::Next, extend),
             Marking::Go { .. } if c == '\'' => {
@@ -116,6 +91,35 @@ impl<T: Terminal> App<T> {
         };
         self.go_text(to, m == Marking::Go { extend: true });
         Flow::Continue
+    }
+
+    /// Marks the cursor's place, or in the list the pointed line's, with
+    /// `c`, or with no letter the first free one.
+    pub(super) fn set_mark(&mut self, c: Option<char>) -> Flow {
+        let at = match self.views.role() {
+            Role::List => self.listed_pos(),
+            _ => Some(self.views.shown.cursor()),
+        };
+        let Some(at) = at else {
+            return Flow::Fail("no line listed".to_string());
+        };
+        let Some(c) = c.or_else(|| self.views.text().free_mark(at.line)) else {
+            return Flow::Fail("no free letter".to_string());
+        };
+        let gone = match self.views.role() {
+            Role::List => {
+                let g = self.geometry();
+                let text = self.views.text_mut();
+                text.resize(g);
+                text.put_mark_at(c, at)
+            }
+            _ => self.views.shown.put_mark(c),
+        };
+        let gone: Vec<String> = gone.iter().map(char::to_string).collect();
+        Flow::Say(match &gone[..] {
+            [] => format!("marked {c}"),
+            _ => format!("marked {c}, replaced {}", gone.join(" ")),
+        })
     }
 
     /// :goto and a letter: to its mark.

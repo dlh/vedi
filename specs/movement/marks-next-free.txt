@@ -1,6 +1,6 @@
 m and Enter marks the cursor's place with the first free letter, a to
 z, then A to Z. On a line already marked it keeps that letter. With
-all 52 taken it says so.
+all 52 taken it says so. :mark alone marks as m and Enter does.
 
 -- size --
 40x3
@@ -76,6 +76,12 @@ m Enter
 line 2
 line 3
 <stdin>  line 3/53  wrap  [marked c]
+-- keys --
+j : "mark" Enter
+-- screen --
+line 3
+line 4
+<stdin>  line 4/53  wrap  [marked d]
 -- keys --
 g ' c
 -- cursor --

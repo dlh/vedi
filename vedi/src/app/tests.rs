@@ -252,9 +252,9 @@ fn selection_style_is_constant() {
     }
 }
 
-// SIGTSTP stops vedi alone and Ctrl+z its job, each once the terminal
-// is handed back; once vedi is continued, every cell is drawn again, as
-// what ran meanwhile may have drawn over them.
+// SIGTSTP stops vedi alone, and Ctrl+z or :suspend its job, each once
+// the terminal is handed back; once vedi is continued, every cell is
+// drawn again, as what ran meanwhile may have drawn over them.
 #[test]
 fn suspend_redraws_all() {
     let stops = Rc::new(Cell::new((0, 0)));
@@ -273,6 +273,8 @@ fn suspend_redraws_all() {
     assert_eq!((stops.get(), a.terminal().suspends()), ((1, 1), 2));
     assert_eq!(a.terminal_mut().take_draws().len(), 10 * 3);
     assert_eq!(row(&a, 0), "ab");
+    press(&mut a, ": s u s p e n d Enter");
+    assert_eq!((stops.get(), a.terminal().suspends()), ((1, 2), 3));
 }
 
 // Without job control Ctrl+z keeps the terminal.

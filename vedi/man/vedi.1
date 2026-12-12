@@ -537,6 +537,10 @@ Any setting the prompt takes accepts two or more different values:
 Bind a key, as in the config file.
 .It Cm color Ar element style
 Set an element's style, as in the config file.
+.It Cm mark Op Ar letter
+Set the mark
+.Ar letter ,
+or with none the first free one.
 .It Cm mark_clear Op Ar letter ...
 Clear the marks named, or all of them.
 .It Cm help , Cm reload , Cm quit
@@ -545,6 +549,20 @@ What
 .Ic R
 and
 .Ic q
+do.
+.It Cm edit , Cm suspend , Cm follow , Cm copy
+What
+.Ic v ,
+.Ic Ctrl+z ,
+.Ic F
+and
+.Ic y
+do.
+.It Cm prev_file , Cm next_file
+What
+.Ic \&[
+and
+.Ic \&]
 do.
 .It Cm about
 Show the version and license; any key returns.
