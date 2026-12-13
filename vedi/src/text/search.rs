@@ -386,9 +386,6 @@ impl Matcher {
     }
 
     fn prefilter(&self) -> Option<&Prefilter> {
-        if self.query.negate {
-            return None;
-        }
         match &self.kind {
             Kind::Plain(p) => p.bytes.as_ref(),
             _ => None,
@@ -546,6 +543,22 @@ enum Bytes {
     Match,
 }
 
+/// What a `scan` caller needs of a matching line.
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum Need {
+    /// That it matches.
+    Line,
+    /// Where its matches are, which bytes tell only of a negated
+    /// match: one, at column 0.
+    Places,
+}
+
+/// A line as `scan` gives it: decoded, or known by its bytes to match.
+enum Seen<'t> {
+    Text(&'t [char]),
+    Sure,
+}
+
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum Dir {
     Forward,
@@ -597,26 +610,26 @@ impl<'a> Walk<'a> {
     /// `find` within block `k`.
     fn block(&mut self, k: usize, lines: &Range<usize>, dir: Dir) -> Option<Pos> {
         let m = self.m;
-        self.scan(k, lines, dir, None, |li, text| {
-            let col = match dir {
-                Dir::Forward => m.find(text, 0),
-                Dir::Back => m.find_last(text, usize::MAX),
+        self.scan(k, lines, dir, Need::Places, |li, seen| {
+            let col = match (seen, dir) {
+                (Seen::Sure, _) => Some(0),
+                (Seen::Text(text), Dir::Forward) => m.find(text, 0),
+                (Seen::Text(text), Dir::Back) => m.find_last(text, usize::MAX),
             };
             col.map(|col| Pos { line: li, col })
         })
     }
 
-    /// Decodes the lines of `lines` in block `k` whose bytes may match,
-    /// in `dir`'s order, and gives each to `f` until it returns `Some`.
-    /// Those whose bytes hold a match go to `sure` instead, undecoded,
-    /// when it is given.
+    /// Gives `f` the lines of `lines` in block `k` that may match, in
+    /// `dir`'s order, until it returns `Some`: undecoded when their bytes
+    /// tell what `need` asks, else decoded.
     fn scan<R>(
         &mut self,
         k: usize,
         lines: &Range<usize>,
         dir: Dir,
-        mut sure: Option<&mut Vec<usize>>,
-        mut f: impl FnMut(usize, &[char]) -> Option<R>,
+        need: Need,
+        mut f: impl FnMut(usize, Seen) -> Option<R>,
     ) -> Option<R> {
         let Walk {
             buf,
@@ -630,13 +643,16 @@ impl<'a> Walk<'a> {
         let mut starts = [0; BLOCK_LINES + 1];
         let mut n = BLOCK_LINES;
         let pre = m.prefilter();
+        let negate = m.query.negate;
         // Unread bytes cannot rule a line out, so then each is decoded.
         let raw = buf.raw_block(k, raw).ok();
+        let mut anchored = true;
         if let Some(raw) = raw {
-            if let Some(p) = pre
-                && !p.anchored(raw)
-            {
-                return None;
+            if let Some(p) = pre {
+                anchored = p.anchored(raw);
+                if !anchored && !negate {
+                    return None;
+                }
             }
             n = 0;
             let mut at = 0;
@@ -663,10 +679,22 @@ impl<'a> Walk<'a> {
                 Some(raw) => {
                     let line = buffer::body(&raw[starts[j]..starts[j + 1].min(raw.len())]);
                     if pre.is_some() {
-                        match (m.by_bytes(line, plain, *literal), &mut sure) {
-                            (Bytes::Miss, _) => continue,
-                            (Bytes::Match, Some(sure)) => {
-                                sure.push(li);
+                        let bytes = match anchored {
+                            true => m.by_bytes(line, plain, *literal),
+                            false => Bytes::Miss,
+                        };
+                        // A negated query matches where the pattern cannot.
+                        let bytes = match (bytes, negate) {
+                            (Bytes::Miss, true) => Bytes::Match,
+                            (Bytes::Match, true) => Bytes::Miss,
+                            (b, _) => b,
+                        };
+                        match bytes {
+                            Bytes::Miss => continue,
+                            Bytes::Match if negate || need == Need::Line => {
+                                if let Some(r) = f(li, Seen::Sure) {
+                                    return Some(r);
+                                }
                                 continue;
                             }
                             _ => {}
@@ -677,7 +705,7 @@ impl<'a> Walk<'a> {
                 }
                 None => buf.text(li, text),
             }
-            if let Some(r) = f(li, text) {
+            if let Some(r) = f(li, Seen::Text(text)) {
                 return Some(r);
             }
         }
@@ -697,20 +725,17 @@ pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
         return;
     }
     let mut w = Walk::new(buf, m);
-    let mut sure = Vec::new();
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        let start = out.len();
-        w.scan(k, &lines, Dir::Forward, Some(&mut sure), |li, text| {
-            if m.find(text, 0).is_some() {
+        w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen| {
+            let hit = match seen {
+                Seen::Sure => true,
+                Seen::Text(text) => m.find(text, 0).is_some(),
+            };
+            if hit {
                 out.push(li);
             }
             None::<()>
         });
-        // Lines sure by their bytes skipped the others' order.
-        if !sure.is_empty() {
-            out.append(&mut sure);
-            out[start..].sort_unstable();
-        }
     }
 }
 
@@ -724,8 +749,11 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     let mut n = 0;
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, None, |li, text| {
-            let k = m.starts(text).count();
+        w.scan(k, &lines, Dir::Forward, Need::Places, |li, seen| {
+            let k = match seen {
+                Seen::Sure => 1,
+                Seen::Text(text) => m.starts(text).count(),
+            };
             if k > 0 {
                 out.push(li);
             }
@@ -1286,14 +1314,18 @@ mod tests {
 
     /// From every position, `next` and `prev` find what decoding every
     /// line finds, over text that bytes alone misjudge and across block
-    /// edges.
+    /// edges, and negated.
     #[test]
     fn walk_matches_every_line_decoded() {
         let mut text = Vec::new();
         for input in odd_inputs() {
             let buf = buffer(&input, false);
-            for pat in ODD_PATS {
-                let m = plain(pat);
+            for (pat, negate) in ODD_PATS.into_iter().flat_map(|p| [(p, false), (p, true)]) {
+                let q = Query {
+                    pattern: pat.into(),
+                    negate,
+                };
+                let m = Matcher::new(&q, Mode::default());
                 for li in 0..buf.len() {
                     buf.text(li, &mut text);
                     for col in 0..=text.len() {
@@ -1302,13 +1334,13 @@ mod tests {
                             assert_eq!(
                                 next(&buf, &m, from, after),
                                 ref_next(&buf, &m, from, after),
-                                "next({pat:?}, {from:?}, {after})"
+                                "next({pat:?}, {negate}, {from:?}, {after})"
                             );
                         }
                         assert_eq!(
                             prev(&buf, &m, from),
                             ref_prev(&buf, &m, from),
-                            "prev({pat:?}, {from:?})"
+                            "prev({pat:?}, {negate}, {from:?})"
                         );
                     }
                 }
@@ -1316,8 +1348,8 @@ mod tests {
         }
     }
 
-    /// `lines` and `first` find what decoding every line finds, over
-    /// the same text and patterns as `walk_matches_every_line_decoded`,
+    /// `lines`, `first` and `count` find what decoding every line finds,
+    /// over the same text and patterns as `walk_matches_every_line_decoded`,
     /// and negated.
     #[test]
     fn lines_match_every_line_decoded() {
@@ -1350,6 +1382,19 @@ mod tests {
                         want,
                         "first({pat:?}, {negate}, {start}..)"
                     );
+                    let want: usize = (start..buf.len())
+                        .map(|li| {
+                            buf.text(li, &mut text);
+                            m.starts(&text).count()
+                        })
+                        .sum();
+                    let mut counted = Vec::new();
+                    assert_eq!(
+                        count(&buf, &m, start..buf.len() + 5, &mut counted),
+                        want,
+                        "count({pat:?}, {negate}, {start}..)"
+                    );
+                    assert_eq!(counted, got, "count's lines({pat:?}, {negate}, {start}..)");
                 }
             }
             let mut got = Vec::new();

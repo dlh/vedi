@@ -246,7 +246,7 @@ fn search(c: &mut Criterion) {
 
 /// A key and its undo at the / prompt: each searches from where the
 /// prompt opened and counts the matches again, on one line in a
-/// hundred, then on every line.
+/// hundred, then on every line; then negated.
 fn search_type(c: &mut Criterion) {
     let mut a = app();
     for k in ["/", "0", "0", ":"] {
@@ -256,6 +256,16 @@ fn search_type(c: &mut Criterion) {
         b.iter(|| {
             press(&mut a, "Backspace");
             press(&mut a, ":");
+        })
+    });
+    let mut a = app();
+    for k in ["/", "Alt+n", "9", "9"] {
+        press(&mut a, k);
+    }
+    c.bench_function("app/search/negated", |b| {
+        b.iter(|| {
+            press(&mut a, ":");
+            press(&mut a, "Backspace");
         })
     });
 }
@@ -320,7 +330,8 @@ fn help(c: &mut Criterion) {
 
 /// The filter over every line: & copies the whole text into the list,
 /// and Esc drops it. Then a query narrowed to the lines of one in a
-/// thousand and widened back to one in ten, as typing does.
+/// thousand and widened back to one in ten, as typing does; then
+/// negated, listing most lines.
 fn filter(c: &mut Criterion) {
     let mut a = app();
     c.bench_function("app/filter/open", |b| {
@@ -335,6 +346,16 @@ fn filter(c: &mut Criterion) {
     c.bench_function("app/filter/type", |b| {
         b.iter(|| {
             press(&mut a, "0");
+            press(&mut a, "Backspace");
+        })
+    });
+    let mut a = app();
+    for k in ["&", "Alt+n", "9", "9"] {
+        press(&mut a, k);
+    }
+    c.bench_function("app/filter/negated", |b| {
+        b.iter(|| {
+            press(&mut a, ":");
             press(&mut a, "Backspace");
         })
     });
