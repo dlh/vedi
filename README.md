@@ -173,7 +173,7 @@ however it is started.
 | [Themes](/docs/themes.md) | A screenshot of each theme vedi ships |
 | [Pager](/docs/pager.md) | vedi as the pager for the shell, git, man, bat and delta; shell completion |
 | [Terminals](/docs/terminals.md) | The clipboard, Terminal.app's keys, Option as Alt and kitty's scrollback |
-| [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with benchmarks |
+| [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with [benchmarks](/docs/comparison.md#speed-and-memory) |
 | [Development](/docs/development.md) | Checks, commits and releases |
 | [Decisions](/docs/decisions.md) | Why vedi is the way it is, and what it chose not to be |
 
