@@ -133,6 +133,20 @@ fn rarity(c: u8) -> usize {
     COMMON.iter().position(|&x| x == c).unwrap_or(COMMON.len())
 }
 
+/// How many times `needle` starts in `hay`, overlapping.
+fn occurrences(hay: &[u8], needle: &[u8]) -> usize {
+    let Some((&first, rest)) = needle.split_first() else {
+        return 0;
+    };
+    let mut n = 0;
+    let mut h = hay;
+    while let Some(i) = h.iter().position(|&c| c == first) {
+        n += usize::from(h[i + 1..].starts_with(rest));
+        h = &h[i + 1..];
+    }
+    n
+}
+
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     let Some((&first, rest)) = needle.split_first() else {
         return true;
@@ -397,7 +411,9 @@ impl Matcher {
     /// valid char's bytes whole and an ASCII byte its own, so bytes
     /// holding the pattern are text holding it, unless a dropped control,
     /// a loose fold or a stripped escape could change the text.
-    fn by_bytes(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool) -> Bytes {
+    /// A match it holds counts them for `Need::Count`; a match start is
+    /// a char's first byte in the bytes as in the text.
+    fn by_bytes(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool, need: Need) -> Bytes {
         let Kind::Plain(m) = &self.kind else {
             return Bytes::Maybe;
         };
@@ -407,9 +423,13 @@ impl Matcher {
         if !p.anchored(line) {
             return Bytes::Miss;
         }
-        let found = |b: &[u8]| match contains(b, &p.raw) {
-            true => Bytes::Match,
-            false => Bytes::Miss,
+        let found = |b: &[u8]| match need {
+            Need::Count => match occurrences(b, &p.raw) {
+                0 => Bytes::Miss,
+                n => Bytes::Match(n),
+            },
+            _ if contains(b, &p.raw) => Bytes::Match(1),
+            _ => Bytes::Miss,
         };
         if literal {
             if !m.fold {
@@ -444,7 +464,7 @@ impl Matcher {
             prev = *c;
         }
         match found(scratch) {
-            Bytes::Match if joins => Bytes::Maybe,
+            Bytes::Match(_) if joins => Bytes::Maybe,
             b => b,
         }
     }
@@ -540,7 +560,8 @@ pub struct Found {
 enum Bytes {
     Miss,
     Maybe,
-    Match,
+    /// How many matches, when asked; else at least one.
+    Match(usize),
 }
 
 /// What a `scan` caller needs of a matching line.
@@ -548,15 +569,18 @@ enum Bytes {
 enum Need {
     /// That it matches.
     Line,
+    /// How many matches it holds.
+    Count,
     /// Where its matches are, which bytes tell only of a negated
     /// match: one, at column 0.
     Places,
 }
 
-/// A line as `scan` gives it: decoded, or known by its bytes to match.
+/// A line as `scan` gives it: decoded, or known by its bytes to hold
+/// matches, as many as `Need::Count` asks.
 enum Seen<'t> {
     Text(&'t [char]),
-    Sure,
+    Sure(usize),
 }
 
 #[derive(Copy, Clone, PartialEq, Eq)]
@@ -612,7 +636,7 @@ impl<'a> Walk<'a> {
         let m = self.m;
         self.scan(k, lines, dir, Need::Places, |li, seen| {
             let col = match (seen, dir) {
-                (Seen::Sure, _) => Some(0),
+                (Seen::Sure(_), _) => Some(0),
                 (Seen::Text(text), Dir::Forward) => m.find(text, 0),
                 (Seen::Text(text), Dir::Back) => m.find_last(text, usize::MAX),
             };
@@ -644,6 +668,9 @@ impl<'a> Walk<'a> {
         let mut n = BLOCK_LINES;
         let pre = m.prefilter();
         let negate = m.query.negate;
+        // A negated query needs only whether the pattern is there: one
+        // occurrence rules a line out, so counting the rest is waste.
+        let ask = if negate { Need::Line } else { need };
         // Unread bytes cannot rule a line out, so then each is decoded.
         let raw = buf.raw_block(k, raw).ok();
         let mut anchored = true;
@@ -680,19 +707,19 @@ impl<'a> Walk<'a> {
                     let line = buffer::body(&raw[starts[j]..starts[j + 1].min(raw.len())]);
                     if pre.is_some() {
                         let bytes = match anchored {
-                            true => m.by_bytes(line, plain, *literal),
+                            true => m.by_bytes(line, plain, *literal, ask),
                             false => Bytes::Miss,
                         };
                         // A negated query matches where the pattern cannot.
                         let bytes = match (bytes, negate) {
-                            (Bytes::Miss, true) => Bytes::Match,
-                            (Bytes::Match, true) => Bytes::Miss,
+                            (Bytes::Miss, true) => Bytes::Match(1),
+                            (Bytes::Match(_), true) => Bytes::Miss,
                             (b, _) => b,
                         };
                         match bytes {
                             Bytes::Miss => continue,
-                            Bytes::Match if negate || need == Need::Line => {
-                                if let Some(r) = f(li, Seen::Sure) {
+                            Bytes::Match(n) if negate || need != Need::Places => {
+                                if let Some(r) = f(li, Seen::Sure(n)) {
                                     return Some(r);
                                 }
                                 continue;
@@ -728,7 +755,7 @@ pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
         w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen| {
             let hit = match seen {
-                Seen::Sure => true,
+                Seen::Sure(_) => true,
                 Seen::Text(text) => m.find(text, 0).is_some(),
             };
             if hit {
@@ -749,9 +776,9 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     let mut n = 0;
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, Need::Places, |li, seen| {
+        w.scan(k, &lines, Dir::Forward, Need::Count, |li, seen| {
             let k = match seen {
-                Seen::Sure => 1,
+                Seen::Sure(k) => k,
                 Seen::Text(text) => m.starts(text).count(),
             };
             if k > 0 {
@@ -1123,15 +1150,15 @@ mod tests {
     fn by_bytes() {
         use Bytes::{Match, Maybe, Miss};
         for (pat, line, want) in [
-            ("foo", "a foo", Match),
-            ("foo", "a FOO", Match),
-            ("foo", "fo\x1b[31mo", Match),
+            ("foo", "a foo", Match(1)),
+            ("foo", "a FOO", Match(1)),
+            ("foo", "fo\x1b[31mo", Match(1)),
             ("foo", "bar", Miss),
             ("foo", "fo", Miss),
             ("foo", "\x1b]0;foo\x07bar", Miss),
             ("foo", "ab\x1b]0;foo", Miss),
             ("Foo", "a foo", Miss),
-            ("Foo", "a Foo", Match),
+            ("Foo", "a Foo", Match(1)),
             // A dropped control may sit inside a match.
             ("foo", "f\x01oo", Maybe),
             ("foo", "f\x7foo", Maybe),
@@ -1148,43 +1175,58 @@ mod tests {
             // Bytes do not fold past ASCII, so they rule nothing out.
             ("é", "plain", Maybe),
             ("É", "plain", Miss),
-            ("É", "CAFÉ", Match),
+            ("É", "CAFÉ", Match(1)),
             ("\u{FFFD}", "plain", Maybe),
             ("kiki", "plain", Maybe),
             // A cursor forward draws spaces, a repeat its char again.
-            ("e t", "once\x1b[1Cthe", Match),
-            ("  ", "a\x1b[2Cb", Match),
+            ("e t", "once\x1b[1Cthe", Match(1)),
+            ("  ", "a\x1b[2Cb", Match(1)),
             ("  ", "a\x1b[31mb", Miss),
-            ("abbb", "ab\x1b[2b", Match),
+            ("abbb", "ab\x1b[2b", Match(1)),
             ("abbb", "ab\x1b[1b", Miss),
-            ("a  a", "a\x1b[2Ca\x1b[b", Match),
+            ("a  a", "a\x1b[2Ca\x1b[b", Match(1)),
         ] {
             let mut scratch = Vec::new();
             assert_eq!(
-                plain(pat).by_bytes(line.as_bytes(), &mut scratch, false),
+                plain(pat).by_bytes(line.as_bytes(), &mut scratch, false, Need::Line),
                 want,
                 "{pat:?} on {line:?}"
             );
         }
         // A bad byte decodes alone, so a char after it is whole.
-        let got = plain("É").by_bytes(b"\xe0\xc3\x89", &mut Vec::new(), false);
-        assert_eq!(got, Match, "after a bad byte");
+        let got = plain("É").by_bytes(b"\xe0\xc3\x89", &mut Vec::new(), false, Need::Line);
+        assert_eq!(got, Match(1), "after a bad byte");
         // Stray bytes an escape kept apart are no char, and neither are
         // those a repeat puts together.
         for line in [&b"\xc3\x1b[31m\x89"[..], b"\xc3\x1b[1b\x89"] {
-            let got = plain("É").by_bytes(line, &mut Vec::new(), false);
+            let got = plain("É").by_bytes(line, &mut Vec::new(), false, Need::Line);
             assert_eq!(got, Maybe, "{line:?}");
         }
-        let got = plain("x").by_bytes(b"\xc3\x1b[31mx\x89", &mut Vec::new(), false);
-        assert_eq!(got, Match, "an ASCII byte is its own char");
+        let got = plain("x").by_bytes(b"\xc3\x1b[31mx\x89", &mut Vec::new(), false, Need::Line);
+        assert_eq!(got, Match(1), "an ASCII byte is its own char");
+        // Counted, matches overlap, and a repeat's chars count.
+        for (pat, line, want) in [
+            ("oo", "oooo", Match(3)),
+            ("o", "f\x1b[31moo", Match(2)),
+            ("b", "ab\x1b[2b", Match(3)),
+            ("foo", "a FOO foo", Match(2)),
+            ("foo", "bar", Miss),
+            ("foo", "f\x01oo foo", Maybe),
+        ] {
+            let got = plain(pat).by_bytes(line.as_bytes(), &mut Vec::new(), false, Need::Count);
+            assert_eq!(got, want, "count {pat:?} on {line:?}");
+        }
         // Literal text drops C1 too, folding or not.
         for pat in ["foo", "Foo"] {
             let mut scratch = Vec::new();
-            let got = plain(pat).by_bytes("F\u{9b}oo".as_bytes(), &mut scratch, true);
+            let got = plain(pat).by_bytes("F\u{9b}oo".as_bytes(), &mut scratch, true, Need::Line);
             assert_eq!(got, Maybe, "{pat:?}");
         }
-        for (pat, line, want) in [("\x1b[1m", "a\x1b[1mb", Match), ("foo", "a\x1b[1mb", Miss)] {
-            let got = plain(pat).by_bytes(line.as_bytes(), &mut Vec::new(), true);
+        for (pat, line, want) in [
+            ("\x1b[1m", "a\x1b[1mb", Match(1)),
+            ("foo", "a\x1b[1mb", Miss),
+        ] {
+            let got = plain(pat).by_bytes(line.as_bytes(), &mut Vec::new(), true, Need::Line);
             assert_eq!(got, want, "literal {pat:?} on {line:?}");
         }
     }
@@ -1279,6 +1321,7 @@ mod tests {
         lines[BLOCK_LINES - 1] = b"foo".to_vec();
         lines[BLOCK_LINES] = b"bar".to_vec();
         lines.push(b"\xc3\x1b[31m\x89 \xc3\x1b[1b\x89".to_vec());
+        lines.push(b"oooo xx \x1b[3bfoo".to_vec());
         lines.push(b"end foo".to_vec());
         let mut crlf = lines[..3].join(&b"\r\n"[..]);
         crlf.extend_from_slice(b"\r\n");
