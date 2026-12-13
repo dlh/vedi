@@ -109,29 +109,29 @@ struct Prefilter {
     /// byte, in both cases when folding.
     anchor: Vec<u8>,
     fold: bool,
-    /// A folding pattern with a letter that a char past ASCII matches.
-    loose: bool,
+    /// The chars past ASCII that, folding, match a letter of a literal.
+    loose: Vec<String>,
     /// Holding the one literal is a match: a plain pattern's.
     sure: bool,
 }
 
 impl Prefilter {
     /// `None` when bytes cannot tell: an empty literal, folding past
-    /// ASCII, or U+FFFD, which stands for any invalid byte. `loose` are
-    /// the ASCII letters a char past ASCII matches when folding: a line
-    /// may hold one of those chars in place of the letter's byte.
-    fn new(lits: Vec<Vec<u8>>, fold: bool, loose: &[u8], sure: bool) -> Option<Prefilter> {
+    /// ASCII, or U+FFFD, which stands for any invalid byte. `loose` pairs
+    /// an ASCII letter with the char past ASCII that matches it when
+    /// folding: a line may hold that char in place of the letter's byte.
+    fn new(lits: Vec<Vec<u8>>, fold: bool, loose: &[(u8, char)], sure: bool) -> Option<Prefilter> {
         let mut anchor = Vec::new();
-        let mut is_loose = false;
+        let mut stand_ins = Vec::new();
         for l in &lits {
             if l.is_empty() || contains(l, "\u{FFFD}".as_bytes()) || fold && !l.is_ascii() {
                 return None;
             }
             let mut best = None;
             for &c in l {
-                // Those chars hold neither byte, so it is no anchor.
-                if fold && loose.contains(&c) {
-                    is_loose = true;
+                // The char standing in holds no such byte, so it is no anchor.
+                if let Some(&(_, ch)) = loose.iter().find(|(l, _)| fold && *l == c) {
+                    stand_ins.push(ch.to_string());
                     continue;
                 }
                 if best.is_none_or(|a| rarity(c) >= rarity(a)) {
@@ -150,11 +150,13 @@ impl Prefilter {
         }
         anchor.sort_unstable();
         anchor.dedup();
+        stand_ins.sort_unstable();
+        stand_ins.dedup();
         Some(Prefilter {
             lits,
             anchor,
             fold,
-            loose: is_loose,
+            loose: stand_ins,
             sure,
         })
     }
@@ -189,7 +191,15 @@ impl Prefilter {
         // Simple case folding, the regex's, takes only two chars past
         // ASCII to an ASCII letter: K (Kelvin sign) to k and ſ (long s)
         // to s. regex_folds_two_chars_to_ascii holds it to that.
-        Prefilter::new(lits, fold, b"ks", false)
+        Prefilter::new(lits, fold, &[(b'k', '\u{212A}'), (b's', '\u{17F}')], false)
+    }
+
+    /// Whether `b` holds a char that stands in for a literal's letter:
+    /// one in the text is whole in the bytes.
+    #[cold]
+    #[inline(never)]
+    fn stand_in(&self, b: &[u8]) -> bool {
+        self.loose.iter().any(|ch| contains(b, ch.as_bytes()))
     }
 
     fn anchored(&self, b: &[u8]) -> bool {
@@ -303,7 +313,12 @@ impl Plain {
         // K (Kelvin sign) to k and İ (I with dot above) to i, the first
         // of the two it lowers to. only_two_chars_fold_to_ascii holds it
         // to that.
-        let bytes = Prefilter::new(vec![raw], fold, b"ki", true);
+        let bytes = Prefilter::new(
+            vec![raw],
+            fold,
+            &[(b'k', '\u{212A}'), (b'i', '\u{130}')],
+            true,
+        );
         Plain { pat, fold, bytes }
     }
 
@@ -563,10 +578,12 @@ impl Matcher {
         // once it is stripped, or a repeat may copy one next to another,
         // and look like a char past ASCII.
         let joins = p.sure && !literal && !p.lits[0].is_ascii() && line.contains(&0x1b);
+        if !p.loose.is_empty() && p.stand_in(scratch) {
+            return Bytes::Maybe;
+        }
         let mut prev = 0;
         for c in scratch.iter_mut() {
             match *c {
-                0x80.. if p.loose => return Bytes::Maybe,
                 // C1: dropped in every view.
                 0x80..=0x9f if prev == 0xc2 => return Bytes::Maybe,
                 // Dropped from the text, so a match may span it.
@@ -1283,7 +1300,10 @@ mod tests {
             // K and İ fold to k and i.
             ("kelvin", "\u{212A}elvin", Maybe),
             ("istanbul", "\u{0130}stanbul", Maybe),
-            ("elvin", "\u{212A}elvin", Maybe),
+            // A line without the char standing in for its letter can match.
+            ("elvin", "\u{212A}elvin", Match(1)),
+            ("kelvin", "caf\u{e9} kelvin", Match(1)),
+            ("kelvin", "caf\u{e9} \u{130}", Miss),
             ("foo", "\u{212A}elvin", Miss),
             // Bytes do not fold past ASCII, so they rule nothing out.
             ("é", "plain", Maybe),
@@ -1382,10 +1402,29 @@ mod tests {
         for pat in [format!(".*\u{FFFD}{a99}"), format!("{a99}\u{FFFD}.*")] {
             assert_eq!(lits(&pat, false), Some(vec![a99.clone()]), "{pat:?}");
         }
+        // A folding regex's line is maybe only with the char that stands
+        // in for a letter, not with any char past ASCII.
+        let mode = Mode {
+            regex: true,
+            case: Case::Insensitive,
+        };
+        for (line, want) in [
+            ("\u{17F}top", Bytes::Maybe),
+            ("caf\u{e9} top", Bytes::Miss),
+            ("caf\u{e9} STOP", Bytes::Maybe),
+        ] {
+            let got = with_mode("stop", mode).by_bytes(
+                line.as_bytes(),
+                &mut Vec::new(),
+                false,
+                Need::Line,
+            );
+            assert_eq!(got, want, "{line:?}");
+        }
         let p = Prefilter::regex("kelvin", true).unwrap();
-        assert!(p.loose, "K matches k");
+        assert_eq!(p.loose, ["\u{212A}"], "K matches k");
         let p = Prefilter::regex("ſ|s", false).unwrap();
-        assert!(!p.loose, "not folding");
+        assert!(p.loose.is_empty(), "not folding");
     }
 
     /// A bad byte decodes to U+FFFD, which a regex may name: its byte
@@ -1502,6 +1541,8 @@ mod tests {
             "FOO Foo",
             "\u{212A}elvin \u{0130}stanbul \u{17F}top",
             "caf\u{e9} CAF\u{c9}",
+            "\u{e9}t\u{e9} KISS kiss",
+            // A bad byte, which a str cannot hold: set below.
             "",
             "zoo\r",
             "ab \x1b]0;foo",
@@ -1516,7 +1557,7 @@ mod tests {
             .map(|i| {
                 if i % every == 5 && i / every < odd.len() {
                     match i / every {
-                        6 => b"a\xffb".to_vec(),
+                        7 => b"a\xffb".to_vec(),
                         o => odd[o].as_bytes().to_vec(),
                     }
                 } else {
@@ -1535,7 +1576,7 @@ mod tests {
     }
 
     /// Patterns that exercise folding, the byte filter and U+FFFD.
-    const ODD_PATS: [&str; 22] = [
+    const ODD_PATS: [&str; 23] = [
         "foo",
         "Foo",
         "FOO",
@@ -1559,6 +1600,7 @@ mod tests {
         "kkkk",
         // A line's "\r" before its "\n" is no text.
         "o\r",
+        "kiss",
     ];
 
     /// Regexes whose literals the bytes are checked for, or that have
