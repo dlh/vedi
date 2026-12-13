@@ -913,6 +913,28 @@ fn about_changelog_links() {
     assert_eq!(style(&a, 25, 2), Style::default());
 }
 
+/// The project's page on the about page is underlined and opens.
+#[test]
+fn about_page_link() {
+    let mut a = app(80, 15, "abc", options());
+    a.run_command("about");
+    a.draw();
+    assert_eq!(row(&a, 10).trim(), "https://github.com/dlh/vedi");
+    let url = |x| {
+        a.terminal()
+            .cell(x, 10)
+            .link
+            .as_ref()
+            .map(|l| l.url.to_string())
+    };
+    assert_eq!(url(26).as_deref(), Some("https://github.com/dlh/vedi"));
+    assert_eq!(url(52).as_deref(), Some("https://github.com/dlh/vedi"));
+    assert_eq!(url(25), None);
+    assert_eq!(url(53), None);
+    assert_eq!(style(&a, 26, 10), Style::default().with(Attrs::UNDERLINE));
+    assert_eq!(style(&a, 25, 10), Style::default());
+}
+
 #[test]
 fn about_logo_shines() {
     let (opts, now) = clocked();
@@ -944,7 +966,7 @@ fn about_logo_shines() {
 }
 
 /// The shine keeps to the logo's place on the page: with the logo in
-/// the text's style, the page and license lines stay plain through a
+/// the text's style, the page and license lines keep theirs through a
 /// sweep.
 #[test]
 fn about_shine_keeps_to_the_logo() {
@@ -958,7 +980,12 @@ fn about_shine_keeps_to_the_logo() {
         a.handle(Event::Tick);
         a.draw();
         for (y, x) in (10..15).flat_map(|y| (0..80).map(move |x| (y, x))) {
-            assert_eq!(style(&a, x, y), Style::default(), "frame {f}, ({x}, {y})");
+            let want = if y == 10 && (26..53).contains(&x) {
+                Style::default().with(Attrs::UNDERLINE)
+            } else {
+                Style::default()
+            };
+            assert_eq!(style(&a, x, y), want, "frame {f}, ({x}, {y})");
         }
     }
     assert_eq!(style(&a, 26, 1), Style::default());

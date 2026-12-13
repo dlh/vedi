@@ -12,7 +12,7 @@ use crate::app::help::{HELP_COLS, page_buffer, styled};
 use crate::app::views::Role;
 use crate::text::buffer::Pos;
 use crate::view::screen::{Grid, Terminal};
-use crate::view::style::{Element, Style, Theme};
+use crate::view::style::{Attrs, Element, Style, Theme};
 
 /// How long the shine stays on a diagonal.
 const FRAME: Duration = Duration::from_millis(40);
@@ -155,9 +155,11 @@ fn logo_col(cols: usize) -> usize {
     cols.saturating_sub(widest) / 2
 }
 
+const URL: &str = "https://github.com/dlh/vedi";
+
 /// The lines under the logo, after the name and version.
 const LINES: [&str; 4] = [
-    "https://github.com/dlh/vedi",
+    URL,
     "",
     "Copyright (C) 2026 Daniel Lee Harple",
     "GNU General Public License, version 3 only",
@@ -184,8 +186,8 @@ fn line_col(version: &str, cols: usize, line: usize) -> usize {
 
 /// The logo centered in `cols` in the separators' style, and under its
 /// left edge, or as near it as the widest line fits, the name in bold
-/// with `version`, the project's page, and the license; then the
-/// changelog.
+/// with `version`, the project's page, underlined as a link, and the
+/// license; then the changelog.
 fn about_text(version: &str, theme: &Theme, cols: usize) -> String {
     head_text(version, theme, cols) + &changelog_text(CHANGELOG, theme)
 }
@@ -203,6 +205,10 @@ fn head_text(version: &str, theme: &Theme, cols: usize) -> String {
     for line in LINES {
         match line {
             "" => out.push('\n'),
+            URL => {
+                let text = styled(Style::default().with(Attrs::UNDERLINE), URL);
+                out.push_str(&format!("{tpad}\x1b]8;;{URL}\x1b\\{text}\x1b]8;;\x1b\\\n"));
+            }
             l => out.push_str(&format!("{tpad}{l}\n")),
         }
     }
@@ -213,8 +219,8 @@ fn head_text(version: &str, theme: &Theme, cols: usize) -> String {
 mod tests {
     use super::*;
 
-    /// The logo in the separators' style and the name in bold, under
-    /// the logo's left edge.
+    /// The logo in the separators' style, and under its left edge the
+    /// name in bold and the page as an underlined link.
     #[test]
     fn about_text_layout() {
         let pad = " ".repeat(26);
@@ -226,7 +232,7 @@ mod tests {
             "\n".into(),
             logo,
             format!("\n{pad}\x1b[0;1mvedi\x1b[0m 1.2.3\n\n"),
-            format!("{pad}https://github.com/dlh/vedi\n\n"),
+            format!("{pad}\x1b]8;;{URL}\x1b\\\x1b[0;4m{URL}\x1b[0m\x1b]8;;\x1b\\\n\n"),
             format!("{pad}Copyright (C) 2026 Daniel Lee Harple\n"),
             format!("{pad}GNU General Public License, version 3 only\n"),
         ]
