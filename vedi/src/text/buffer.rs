@@ -356,6 +356,20 @@ impl Buffer {
         r
     }
 
+    /// `raw_block`, always copied into `dst`, for one who keeps it: on
+    /// error `dst` holds the bytes that could be read.
+    pub fn read_block(&self, k: usize, dst: &mut Vec<u8>) -> Result<(), ReadError> {
+        let Some(b) = self.blocks.get(k) else {
+            dst.clear();
+            return Ok(());
+        };
+        let r = self.read_at(b.start, (self.block_end(k) - b.start) as usize, dst);
+        if let Err(e) = &r {
+            self.note(e.clone());
+        }
+        r
+    }
+
     /// A line's chars from its `body` in `raw_block`, as `text` gives
     /// them without decoding the block: the state a line starts in sets
     /// its colors, never its chars.
@@ -1143,6 +1157,26 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn read_block_copies() {
+        let mut f = Fill::memory(false);
+        f.write(b"ab\n");
+        f.write(b"cd\n");
+        f.finish(None);
+        let (p, _path) = paged(b"ab\ncd\n");
+        for (name, b) in [
+            ("straddling", f.buf),
+            ("one chunk", memory(b"ab\ncd\n")),
+            ("paged", p),
+        ] {
+            let mut dst = b"junk".to_vec();
+            b.read_block(0, &mut dst).unwrap();
+            assert_eq!(dst, b"ab\ncd\n", "{name}");
+            b.read_block(1, &mut dst).unwrap();
+            assert!(dst.is_empty(), "{name}: out of range");
+        }
+    }
+
+    #[test]
     fn raw_block_of_short_block_is_error() {
         let (b, path) = paged(b"one\ntwo\nthree\n");
         fs::write(&path, b"one\ntwo\n").unwrap();
@@ -1153,6 +1187,12 @@ pub(crate) mod tests {
         ));
         assert_eq!(dst, b"one\ntwo\n", "the bytes left");
         assert!(matches!(b.read_error(), Some(ReadError::Truncated)));
+        let mut dst = b"junk".to_vec();
+        assert!(matches!(
+            b.read_block(0, &mut dst),
+            Err(ReadError::Truncated)
+        ));
+        assert_eq!(dst, b"one\ntwo\n", "read_block: the bytes left");
     }
 
     #[test]

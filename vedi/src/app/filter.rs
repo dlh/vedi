@@ -71,10 +71,8 @@ impl<'a> Blocks<'a> {
         if self.k != Some(k) {
             // A read that fails leaves nothing of the block before.
             self.k = None;
-            self.bytes.clear();
             self.starts.clear();
-            let mut scratch = Vec::new();
-            self.bytes = self.buf.raw_block(k, &mut scratch).ok()?.to_vec();
+            self.buf.read_block(k, &mut self.bytes).ok()?;
             self.k = Some(k);
             self.starts.push(0);
             let mut at = 0;
