@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.16.2 - 2026-12-13
+
+### Fixes
+
+- underline the about page's link ([a6f03ca](https://github.com/dlh/vedi/commit/a6f03ca))
+- `open_cmd` lines apply in config order ([446d738](https://github.com/dlh/vedi/commit/446d738))
+- quitting prints plain text to a pipe ([6fca0e9](https://github.com/dlh/vedi/commit/6fca0e9))
+- `\` toggles the edge markers ([421939e](https://github.com/dlh/vedi/commit/421939e))
+
+Full diff: [v2.16.1...v2.16.2](https://github.com/dlh/vedi/compare/v2.16.1...v2.16.2)
+
 ## v2.16.1 - 2026-12-12
 
 ### Performance
