@@ -19,7 +19,7 @@ use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::tests::{Fill, temp};
-use crate::text::buffer::{Progress, ReadError, Storage};
+use crate::text::buffer::{CACHED_BLOCKS, Progress, ReadError, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
 use crate::view::screen::TestTerminal;
 use crate::view::style::{
@@ -517,7 +517,9 @@ fn truncated_file_draws() {
     let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
     press(&mut a, "Right Right");
     // Evict the decoded block, not the layouts.
-    a.views.shown.buf().line(100);
+    for k in 1..=CACHED_BLOCKS {
+        a.views.shown.buf().line(k * BLOCK_LINES);
+    }
     File::options()
         .write(true)
         .open(&path)

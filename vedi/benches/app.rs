@@ -208,6 +208,18 @@ fn keys(c: &mut Criterion) {
             })
         });
     }
+    // The screen across a block edge.
+    let mut a = app();
+    for _ in 0..90 {
+        press(&mut a, "j");
+    }
+    let mut flip = false;
+    g.bench_function("down/straddle", |b| {
+        b.iter(|| {
+            flip = !flip;
+            press(&mut a, if flip { "j" } else { "k" });
+        })
+    });
     // Pinned lines above, at the end, where the text scrolls under them.
     let mut opts = options();
     opts.settings.pin_lines = 3;

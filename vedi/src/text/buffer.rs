@@ -1,7 +1,7 @@
 //! The input as bytes, in memory or on disk, with lines decoded on
 //! demand from the index.
 
-use std::cell::{Ref, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::fmt;
 use std::fs::File;
 use std::io::{self, Write};
@@ -80,6 +80,13 @@ pub enum Progress {
     },
 }
 
+/// Blocks kept decoded: a screen across a block edge holds two, and
+/// pinned lines a third.
+pub const CACHED_BLOCKS: usize = 4;
+/// Decoded bytes past which older blocks go: a block of long lines can
+/// take megabytes. The block just decoded always stays.
+const CACHED_BYTES: usize = 1 << 20;
+
 /// Block `block`, decoded when it ended at `end`. A block cut short by
 /// a read holds fewer lines than it should, and `err` says why.
 struct Decoded {
@@ -87,6 +94,9 @@ struct Decoded {
     end: u64,
     lines: Vec<Line>,
     err: Option<ReadError>,
+    size: usize,
+    /// The `tick` it was last read at.
+    used: Cell<u64>,
 }
 
 pub struct Buffer {
@@ -105,7 +115,8 @@ pub struct Buffer {
     parts: Vec<usize>,
     done: Option<Result<(), ReadError>>,
     trailing_newline: bool,
-    cache: RefCell<Option<Decoded>>,
+    cache: RefCell<Vec<Decoded>>,
+    tick: Cell<u64>,
     read_err: RefCell<Option<ReadError>>,
     #[cfg(test)]
     decodes: std::cell::Cell<usize>,
@@ -136,7 +147,8 @@ impl Buffer {
             parts: Vec::new(),
             done: None,
             trailing_newline: true,
-            cache: RefCell::new(None),
+            cache: RefCell::new(Vec::new()),
+            tick: Cell::new(0),
             read_err: RefCell::new(None),
             #[cfg(test)]
             decodes: std::cell::Cell::new(0),
@@ -204,7 +216,7 @@ impl Buffer {
     pub fn set_literal(&mut self, on: bool) {
         if self.literal != on {
             self.literal = on;
-            *self.cache.get_mut() = None;
+            self.cache.get_mut().clear();
         }
     }
 
@@ -235,20 +247,36 @@ impl Buffer {
         }
         let k = i / BLOCK_LINES;
         let end = self.block_end(k);
+        let tick = self.tick.get() + 1;
+        self.tick.set(tick);
         // The last block is decoded again as lines join it. The hit test
         // borrows shared, so a hit works while a line guard lives.
-        if !matches!(&*self.cache.borrow(), Some(d) if d.block == k && d.end == end) {
-            *self.cache.borrow_mut() = Some(self.decode(k));
-        }
+        let hit = (self.cache.borrow().iter()).position(|d| d.block == k && d.end == end);
+        let at = hit.unwrap_or_else(|| self.keep(self.decode(k)));
         let cache = self.cache.borrow();
-        match Ref::filter_map(cache, |c| c.as_ref()?.lines.get(i % BLOCK_LINES)) {
+        cache[at].used.set(tick);
+        match Ref::filter_map(cache, |c| c[at].lines.get(i % BLOCK_LINES)) {
             Ok(l) => Some(l),
             Err(c) => {
-                let err = c.as_ref().and_then(|d| d.err.clone());
+                let err = c[at].err.clone();
                 self.note(err.unwrap_or(ReadError::Truncated));
                 None
             }
         }
+    }
+
+    /// Caches `d`, in place of an older decode of its block, dropping
+    /// the least recently read past the limits; returns its slot.
+    fn keep(&self, d: Decoded) -> usize {
+        let mut c = self.cache.borrow_mut();
+        c.retain(|o| o.block != d.block);
+        c.push(d);
+        let mut size: usize = c.iter().map(|d| d.size).sum();
+        while c.len() > 1 && (c.len() > CACHED_BLOCKS || size > CACHED_BYTES) {
+            let old = (0..c.len() - 1).min_by_key(|&j| c[j].used.get());
+            size -= c.remove(old.unwrap_or(0)).size;
+        }
+        c.len() - 1
     }
 
     fn decode(&self, k: usize) -> Decoded {
@@ -278,11 +306,17 @@ impl Buffer {
             };
             lines.push(self.decode_line(&mut parser, line, &mut title));
         }
+        let size = lines
+            .iter()
+            .map(|l| l.text.capacity() * size_of::<char>() + l.runs.capacity() * size_of::<Run>())
+            .sum();
         Decoded {
             block: k,
             end,
             lines,
             err,
+            size,
+            used: Cell::new(0),
         }
     }
 
@@ -1115,6 +1149,36 @@ pub(crate) mod tests {
         ));
         assert_eq!(dst, b"one\ntwo\n", "the bytes left");
         assert!(matches!(b.read_error(), Some(ReadError::Truncated)));
+    }
+
+    #[test]
+    fn blocks_stay_decoded() {
+        let input: String = (0..(CACHED_BLOCKS + 1) * BLOCK_LINES)
+            .map(|i| format!("{i}\n"))
+            .collect();
+        let b = memory(input.as_bytes());
+        let first = |k: usize| k * BLOCK_LINES;
+        for k in (0..CACHED_BLOCKS).chain((0..CACHED_BLOCKS).rev()) {
+            assert_eq!(text(&b.line(first(k))), first(k).to_string());
+        }
+        assert_eq!(b.decodes(), CACHED_BLOCKS, "each block once");
+        b.line(first(CACHED_BLOCKS));
+        b.line(first(0));
+        assert_eq!(b.decodes(), CACHED_BLOCKS + 1, "block 0, read last, stays");
+        b.line(first(CACHED_BLOCKS - 1));
+        assert_eq!(b.decodes(), CACHED_BLOCKS + 2, "the least recent went");
+    }
+
+    #[test]
+    fn long_lines_crowd_out_blocks() {
+        let mut input: Vec<u8> = b"x\n".repeat(BLOCK_LINES);
+        let long = CACHED_BYTES / size_of::<char>() + 1;
+        input.extend(std::iter::repeat_n(b'y', long));
+        let b = memory(&input);
+        b.line(0);
+        assert_eq!(b.line(BLOCK_LINES).text.len(), long);
+        assert_eq!(text(&b.line(0)), "x");
+        assert_eq!(b.decodes(), 3, "the long line's block dropped the other");
     }
 
     #[test]
