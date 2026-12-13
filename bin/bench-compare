@@ -1,26 +1,70 @@
 #!/bin/sh
-# Runs the criterion benchmarks at BASE (default main), saving them as
-# baseline "base", then in the working tree, where criterion compares
-# against that baseline and prints the change per benchmark. COUNT is
-# the sample size (default 100, at least 10). The target directory is
-# shared so the working tree finds BASE's baseline.
-# Usage: bin/bench-compare [BASE] [COUNT]
+# Compares the criterion benchmarks at BASE (default main) with the working
+# tree in ROUNDS alternating rounds (default 3); a change is real when its
+# sign holds in every round. Functions are aligned, so code moving
+# elsewhere moves no benchmark. COUNT is the sample size (default 100, at
+# least 10); FILTER, a regex, picks benchmarks.
+# Usage: bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
 set -eu
 base=${1:-main}
 count=${2:-100}
+rounds=${3:-3}
+filter=${4:-}
 [ "$count" -ge 10 ] || { echo "COUNT must be at least 10" >&2; exit 2; }
+[ "$rounds" -ge 1 ] || { echo "ROUNDS must be at least 1" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel)
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
+export CARGO_TARGET_DIR="$root/target/bench"
+export RUSTFLAGS="${RUSTFLAGS:-} -C llvm-args=-align-all-functions=6"
 tmp=$(mktemp -d)
 trap 'git -C "$root" worktree remove --force "$tmp/base" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+export CRITERION_HOME="$tmp/criterion"
+
+# Copied aside: the other side's build overwrites them.
+build() {
+    mkdir -p "$1"
+    cargo bench -p vedi --no-run 2>&1 |
+        sed -n 's/^ *Executable benches\/\([^.]*\)\.rs (\(.*\))$/\1 \2/p' |
+        while read -r name exe; do
+            case $exe in /*) ;; *) exe="$PWD/$exe" ;; esac
+            cp "$exe" "$1/$name"
+        done
+    [ -n "$(ls "$1")" ] || { echo "no benchmarks built in $PWD" >&2; exit 2; }
+}
+
+# Binaries hold their own paths, so only the source can tell them alike.
+if git -C "$root" diff --quiet "$base" -- vedi Cargo.toml Cargo.lock; then
+    echo "$base and the working tree have the same code" >&2
+    exit 2
+fi
 git -C "$root" worktree add -q --detach "$tmp/base" "$base"
 [ -d "$tmp/base/vedi/benches" ] || { echo "$base has no criterion benches" >&2; exit 2; }
-# A baseline left by an earlier BASE would be compared silently.
-if [ -d "$CARGO_TARGET_DIR/criterion" ]; then
-    find "$CARGO_TARGET_DIR/criterion" -type d -name base -prune -exec rm -rf {} +
-fi
-echo "benchmarking $base" >&2
-(cd "$tmp/base" && cargo bench -p vedi -- --sample-size "$count" --save-baseline base)
-echo "benchmarking working tree" >&2
-# Lenient: benchmarks new since BASE have no baseline.
-cd "$root" && cargo bench -p vedi -- --sample-size "$count" --baseline-lenient base
+echo "building $base" >&2
+(cd "$tmp/base" && build "$tmp/bin/base")
+echo "building working tree" >&2
+(cd "$root" && build "$tmp/bin/tree")
+
+run() {
+    side=$1
+    shift
+    for exe in "$tmp/bin/$side"/*; do
+        (cd "$root" && "$exe" --bench --sample-size "$count" "$@" ${filter:+"$filter"})
+    done
+}
+
+r=1
+while [ "$r" -le "$rounds" ]; do
+    echo "round $r of $rounds" >&2
+    run base --save-baseline base >/dev/null 2>&1
+    # Lenient: a benchmark new since BASE has no baseline. A long name
+    # has a line of its own.
+    run tree --baseline-lenient base 2>&1 |
+        awk '/^[^ ]/ && (/ time: / || NF == 1) { name = $1 }
+            /change: \[/ { sub(/.*change: \[[^ ]+ /, ""); print name, $1 }' \
+            >"$tmp/round$r"
+    r=$((r + 1))
+done
+
+awk '!($1 in row) { names[++n] = $1 }
+    { row[$1] = row[$1] "  " $2 }
+    END { for (i = 1; i <= n; i++) printf "%-36s%s\n", names[i], row[names[i]] }' \
+    "$tmp"/round*

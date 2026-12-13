@@ -20,11 +20,13 @@ bench:
 	cargo bench -p vedi
 
 BENCH_GIT_BRANCH ?= main
-BENCH_COUNT ?= 10
+BENCH_COUNT ?= 20
+BENCH_ROUNDS ?= 3
+BENCH_FILTER ?=
 
-# Benchmarks at BENCH_GIT_BRANCH vs the working tree, BENCH_COUNT samples each.
+# BENCH_FILTER, a regex, picks benchmarks.
 bench-compare:
-	bin/bench-compare $(BENCH_GIT_BRANCH) $(BENCH_COUNT)
+	bin/bench-compare $(BENCH_GIT_BRANCH) $(BENCH_COUNT) $(BENCH_ROUNDS) '$(BENCH_FILTER)'
 
 # Needs less on PATH; takes a few minutes. BENCHFLAGS: --lines, --runs.
 bench-pagers: build

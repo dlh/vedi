@@ -5,6 +5,7 @@
 - [Specs](#specs)
 - [Man page](#man-page)
 - [Markdown](#markdown)
+- [Criterion benchmarks](#criterion-benchmarks)
 - [Pager benchmarks](#pager-benchmarks)
 - [Media](#media)
 - [Commits](#commits)
@@ -34,7 +35,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make audit          fail on a RustSec vulnerability in Cargo.lock
     make outdated       list dependency updates published at least two weeks ago
     make bench          criterion benchmarks
-    make bench-compare  benchmarks at BENCH_GIT_BRANCH (main) as a baseline, then here against it, BENCH_COUNT (10) samples each
+    make bench-compare  benchmarks here against BENCH_GIT_BRANCH (main); see below
     make install        cargo install --path vedi --locked
     make bench-pagers   vedi, less, moor, ov and vim on a large file; needs them on PATH
     make release-check  validate .goreleaser.yaml (needs goreleaser and a git remote)
@@ -85,6 +86,21 @@ Prose in `.md` files wraps at 80 columns; tables and code blocks do not.
 - In `docs/configuration.md`, the Defaults blocks are `defaults.conf`, the vim
   and emacs blocks parse, and the Colors table names each element and its
   default.
+
+## Criterion benchmarks
+
+`make bench-compare` judges a change to speed. It runs the benchmarks at
+`BENCH_GIT_BRANCH` and in the working tree in turn, `BENCH_ROUNDS` (3) times
+with `BENCH_COUNT` (20) samples, and prints each one's change per round. A
+change is real when its sign holds in every round. Both sides build with
+functions aligned, so code moving elsewhere moves no benchmark. `BENCH_FILTER`,
+a regex, picks benchmarks:
+
+    make bench-compare BENCH_FILTER='^(search/|app/search)'
+
+A round far off the others means the machine was busy. Loops stay unaligned, so
+a steady shift where the change never reaches can still be layout; a build
+without the change's new work shows it.
 
 ## Pager benchmarks
 

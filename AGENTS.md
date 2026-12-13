@@ -27,6 +27,7 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - A commit that changes what the gifs or theme screenshots in `docs/media/`
   show re-records them with `make -B media`.
 - `make test` must pass before every commit.
+- A claim about speed comes from `make bench-compare`, not a single run.
 - `docs/development.md` says how to check, commit and release.
 - When updating the benchmarks in `docs/comparison.md`, its vedi version is the
   one `make -s next-version` prints, without the `v`; when it fails, the last
