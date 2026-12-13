@@ -3,48 +3,48 @@
 A fast pager for reading, selecting and copying text, with the keyboard or
 mouse.
 
-![vedi searching, selecting and copying colored text](docs/media/demo.gif)
+![vedi searching, selecting and copying colored text](/docs/media/demo.gif)
 
 <details>
 <summary>The filter feature</summary>
 
-![vedi filtering a source file and copying a function](docs/media/filter.gif)
+![vedi filtering a source file and copying a function](/docs/media/filter.gif)
 
 </details>
 
 <details>
 <summary>The hints feature</summary>
 
-![vedi jumping to a paragraph by hint and selecting it](docs/media/hint.gif)
+![vedi jumping to a paragraph by hint and selecting it](/docs/media/hint.gif)
 
 </details>
 
 ## Features
 
-- **[Select and copy](docs/usage.md#selecting-and-copying).** Shift with the
+- **[Select and copy](/docs/usage.md#selecting-and-copying).** Shift with the
   arrows selects, and Ctrl+c or Cmd+c copies. The mouse selects too, and copies
   when the button comes up.
-- **[Copy over OSC 52](docs/terminals.md#clipboard).** Copy reaches your
+- **[Copy over OSC 52](/docs/terminals.md#clipboard).** Copy reaches your
   local clipboard, even over SSH, with no clipboard tool.
-- **[Search](docs/usage.md#search).** `/` searches as you type, for text or a
+- **[Search](/docs/usage.md#search).** `/` searches as you type, for text or a
   regex.
-- **[Filter](docs/usage.md#filter).** `&` lists only the matching lines. Jump to
-  a match, or select and copy from the list.
-- **[Hints](docs/usage.md#hints).** `s` labels each match or line; type a label
+- **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
+  to a match, or select and copy from the list.
+- **[Hints](/docs/usage.md#hints).** `s` labels each match or line; type a label
   to jump there.
-- **[Marks](docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
+- **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back to it.
-- **[Scrollbar](docs/usage.md#scrolling).** The scrollbar shows matches, marks
+- **[Scrollbar](/docs/usage.md#scrolling).** The scrollbar shows matches, marks
   and the cursor; click or drag it to scroll.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
   hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
-- **[Open commands](docs/configuration.md#open_cmd).** Read each file
+- **[Open commands](/docs/configuration.md#open_cmd).** Read each file
   through a command chosen by its type, to color or format it.
 - **Reload.** A file that changes on disk is read again.
-- **[Commands](docs/commands.md).** `:` changes any setting for the rest of the
+- **[Commands](/docs/commands.md).** `:` changes any setting for the rest of the
   run, and `:write FILE` saves the text or the selection.
-- **[Themes](docs/themes.md).** Each color vedi draws itself, from the selection
-  to the status line, can be set, and vedi ships several themes.
+- **[Themes](/docs/themes.md).** Each color vedi draws itself, from the
+  selection to the status line, can be set, and vedi ships several themes.
 
 ## Install
 
@@ -66,7 +66,7 @@ mouse.
 
 **A binary** for linux or macOS is on the
 [releases page](https://github.com/dlh/vedi/releases).
-[Verify it](SECURITY.md#verifying-a-download).
+[Verify it](/SECURITY.md#verifying-a-download).
 
 **From source**, from [crates.io](https://crates.io/crates/vedi):
 
@@ -74,7 +74,7 @@ mouse.
 
 Homebrew and the packages install the man page and tab completion for bash,
 zsh and fish. An archive holds them in `man/` and `completions/`; see
-[Shell completion](docs/pager.md#shell-completion).
+[Shell completion](/docs/pager.md#shell-completion).
 
 ## Usage
 
@@ -166,16 +166,16 @@ however it is started.
 
 | Doc | Covers |
 |---|---|
-| [Using vedi](docs/usage.md) | The cursor, selecting, search, hints, the filter and several files |
-| [Keys](docs/keys.md) | Every default key |
-| [Commands](docs/commands.md) | What the `:` prompt takes, `:write` included |
-| [Configuration](docs/configuration.md) | `vedi.conf`: settings, `open_cmd`, colors and rebinding |
-| [Themes](docs/themes.md) | A screenshot of each theme vedi ships |
-| [Pager](docs/pager.md) | vedi as the pager for the shell, git, man, bat and delta; shell completion |
-| [Terminals](docs/terminals.md) | The clipboard, Terminal.app's keys, Option as Alt and kitty's scrollback |
-| [Comparison](docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with benchmarks |
-| [Development](docs/development.md) | Checks, commits and releases |
-| [Decisions](docs/decisions.md) | Why vedi is the way it is, and what it chose not to be |
+| [Using vedi](/docs/usage.md) | The cursor, selecting, search, hints, the filter and several files |
+| [Keys](/docs/keys.md) | Every default key |
+| [Commands](/docs/commands.md) | What the `:` prompt takes, `:write` included |
+| [Configuration](/docs/configuration.md) | `vedi.conf`: settings, `open_cmd`, colors and rebinding |
+| [Themes](/docs/themes.md) | A screenshot of each theme vedi ships |
+| [Pager](/docs/pager.md) | vedi as the pager for the shell, git, man, bat and delta; shell completion |
+| [Terminals](/docs/terminals.md) | The clipboard, Terminal.app's keys, Option as Alt and kitty's scrollback |
+| [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with benchmarks |
+| [Development](/docs/development.md) | Checks, commits and releases |
+| [Decisions](/docs/decisions.md) | Why vedi is the way it is, and what it chose not to be |
 
 ## License
 
