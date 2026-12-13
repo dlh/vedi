@@ -40,6 +40,10 @@ _vedi() {
         COMPREPLY=($(compgen -W 'top_down bottom_up' -- "$cur"))
         return
         ;;
+    --color-on-quit)
+        COMPREPLY=($(compgen -W 'auto always never' -- "$cur"))
+        return
+        ;;
     --search-case)
         COMPREPLY=($(compgen -W 'smart sensitive insensitive' -- "$cur"))
         return
@@ -67,7 +71,7 @@ _vedi() {
         COMPREPLY=($(compgen -W '
             -S --wrap --no-wrap --wrap-style --wrap-width
             -F --quit-if-one-page --no-quit-if-one-page --one-page-rows-below
-            --keep-view-on-quit --no-keep-view-on-quit --history-size
+            --keep-view-on-quit --no-keep-view-on-quit --color-on-quit --history-size
             --auto-reload --no-auto-reload
             --search --filter --search-negate
             --scrolled-by --cursor-row --cursor-col

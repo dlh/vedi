@@ -118,6 +118,9 @@ however it is started.
       --one-page-rows-below N           rows -F leaves for the shell's prompt (default: 1)
       --[no-]keep-view-on-quit          leave the lines in view on the screen after quitting
                                         (default: off)
+      --color-on-quit auto|always|never
+                                        keep colors in what Q and --keep-view-on-quit print: only to a
+                                        terminal, always or never (default: auto)
 
     View:
       -S, --[no-]wrap                   wrap long lines; -S is --no-wrap (default: on)

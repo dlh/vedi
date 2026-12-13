@@ -151,6 +151,7 @@ pub struct App<T: Terminal> {
     /// Lists a directory, for completing its name.
     list: Lister,
     home: Option<PathBuf>,
+    stdout_tty: bool,
     /// What print_and_quit left to print once the terminal is put back.
     printing: Option<Vec<u8>>,
 
@@ -217,6 +218,7 @@ impl<T: Terminal> App<T> {
             write: opts.write,
             list: opts.list,
             home: opts.home,
+            stdout_tty: opts.stdout_tty,
             printing: None,
             scratch: Vec::new(),
             last_draw: None,

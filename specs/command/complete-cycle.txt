@@ -18,7 +18,7 @@ Tab
 line 1
 ~
 ~
-:cycle auto_reload   [auto_reload]  copy_on_select  default_colors  edge_markers  end_markers  file_separators
+:cycle auto_reload   [auto_reload]  color_on_quit  copy_on_select  default_colors  edge_markers  end_markers  fi
 -- keys --
 Esc : "cycle view_style " Tab
 -- screen --

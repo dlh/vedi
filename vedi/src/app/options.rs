@@ -99,6 +99,8 @@ pub struct Options {
     pub list: Lister,
     /// What a leading ~ in a :write name stands for; `None` when unknown.
     pub home: Option<PathBuf>,
+    /// Stdout is a terminal: color_on_quit auto prints in color.
+    pub stdout_tty: bool,
     /// What the prompts recall from earlier runs.
     pub history: History,
 }

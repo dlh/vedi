@@ -44,6 +44,7 @@ pub struct Settings {
     pub one_page_rows_below: usize,
     /// Quitting prints the lines in view to stdout.
     pub keep_view_on_quit: bool,
+    pub color_on_quit: ColorOnQuit,
     /// Lines each prompt's saved history keeps; 0 saves none.
     pub history_size: usize,
     /// Lines pinned to the top once the text scrolls past them: this
@@ -83,6 +84,7 @@ impl Default for Settings {
             line_numbers_side: Side::Left,
             one_page_rows_below: 1,
             keep_view_on_quit: false,
+            color_on_quit: ColorOnQuit::Auto,
             history_size: 100,
             pin_lines: 0,
             pin_line: 0,
@@ -153,6 +155,39 @@ impl fmt::Display for HintOrder {
         f.write_str(match self {
             HintOrder::TopDown => "top_down",
             HintOrder::BottomUp => "bottom_up",
+        })
+    }
+}
+
+/// Whether what vedi prints on quitting keeps the view's colors and
+/// links, or goes as copy sends it.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum ColorOnQuit {
+    /// When stdout is a terminal.
+    Auto,
+    Always,
+    Never,
+}
+
+impl FromStr for ColorOnQuit {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, ()> {
+        match s {
+            "auto" => Ok(ColorOnQuit::Auto),
+            "always" => Ok(ColorOnQuit::Always),
+            "never" => Ok(ColorOnQuit::Never),
+            _ => Err(()),
+        }
+    }
+}
+
+impl fmt::Display for ColorOnQuit {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            ColorOnQuit::Auto => "auto",
+            ColorOnQuit::Always => "always",
+            ColorOnQuit::Never => "never",
         })
     }
 }
@@ -602,6 +637,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.keep_view_on_quit),
             set: |s, a| {
                 s.keep_view_on_quit = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "color_on_quit",
+        cycle: Cycle::Values(&["auto", "always", "never"]),
+        field: Some(Field {
+            get: |s| s.color_on_quit.to_string(),
+            set: |s, a| {
+                s.color_on_quit = a.parse().expect("checked");
                 Ok(())
             },
         }),

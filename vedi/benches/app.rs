@@ -74,6 +74,7 @@ fn options() -> Options {
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: std::rc::Rc::new(|_| Err(std::io::Error::other("no directory"))),
         home: None,
+        stdout_tty: true,
         history: History::default(),
     }
 }

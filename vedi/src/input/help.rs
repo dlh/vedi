@@ -246,6 +246,10 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 bound(&[Act(PrintAndQuit)], "Quit and print the selection or view"),
                 bound(
+                    &[Cyc("color_on_quit")],
+                    "Cycle colors on quit: auto, always, never",
+                ),
+                bound(
                     &[Cyc("copy_on_select")],
                     "Toggle copying what the mouse selects",
                 ),

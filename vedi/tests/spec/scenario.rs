@@ -723,6 +723,8 @@ impl Scenario<'_, '_> {
         let files = names(&files);
         let now = Rc::clone(&self.now);
         opts.clock = Box::new(move || now.get());
+        // As run at a shell, whatever cargo hands the tests.
+        opts.stdout_tty = true;
         let (written, existing) = (Rc::clone(&self.written), files.clone());
         opts.write = Box::new(move |name, overwrite| {
             let name = name.to_string_lossy();

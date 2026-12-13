@@ -1,10 +1,12 @@
 //! What vedi prints to stdout once it quits:
-//! keep_view_on_quit's view, or print_and_quit's selection.
+//! keep_view_on_quit's view, or print_and_quit's selection, in color as
+//! color_on_quit says.
 
 use std::ops::Range;
 
 use crate::app::text_view::{Selection, Shown};
 use crate::app::{App, Flow};
+use crate::input::setting::ColorOnQuit;
 use crate::text::ansi::{Printer, ViewStyle};
 use crate::text::buffer::{Buffer, Pos};
 use crate::view::screen::Terminal;
@@ -21,7 +23,7 @@ impl<T: Terminal> App<T> {
 
     /// Quits to print the selection, or with none the view.
     pub(super) fn print_and_quit(&mut self) -> Flow {
-        let style = self.settings.view_style;
+        let style = self.print_style();
         let v = &mut self.views.shown;
         let text = match v.selection() {
             Some(sel) => {
@@ -34,11 +36,26 @@ impl<T: Terminal> App<T> {
         Flow::Quit
     }
 
+    /// The view's style, or without colors or links: under `Raw` a
+    /// decoded line is the chars shown, as copy sends them.
+    fn print_style(&self) -> ViewStyle {
+        let color = match self.settings.color_on_quit {
+            ColorOnQuit::Auto => self.stdout_tty,
+            ColorOnQuit::Always => true,
+            ColorOnQuit::Never => false,
+        };
+        if color {
+            self.settings.view_style
+        } else {
+            ViewStyle::Raw
+        }
+    }
+
     /// The text rows in view, printable: from the first row's start to
     /// the last row's end, wrapped rows joined, no status line, numbers
     /// or markers.
     fn view_text(&mut self) -> Vec<u8> {
-        let style = self.settings.view_style;
+        let style = self.print_style();
         let v = &mut self.views.shown;
         // Each stretch of rows that follow on in the text, pinned lines
         // apart from the rest, and whether its last row ends its line.

@@ -59,6 +59,10 @@ With the output piped or redirected, vedi picks text for the next command:
 
     git log | vedi > hunk.txt
 
+Quitting prints colors and links only to a terminal; elsewhere it prints the
+text as copied. `color_on_quit always` keeps them in a pipe, `never` drops
+them everywhere.
+
 ## VEDI
 
 vedi reads flags from the `VEDI` environment variable, so they apply whatever

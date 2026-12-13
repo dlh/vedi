@@ -15,6 +15,7 @@ use crate::app::status::Tone;
 use crate::app::text_view::{Geometry, Motion, Row, Start, TextView};
 use crate::input::config;
 use crate::input::key::Key;
+use crate::input::setting::ColorOnQuit;
 use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::ansi::ViewStyle;
@@ -68,6 +69,7 @@ fn options() -> Options {
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: Rc::new(|_| Err(std::io::Error::other("no directory"))),
         home: None,
+        stdout_tty: true,
         history: History::default(),
     }
 }
@@ -1816,4 +1818,24 @@ fn kept_view_colors() {
     );
     let mut a = app(20, 2, "\x1b[31mred\n", kept(ViewStyle::Raw));
     assert_eq!(a.kept_view().as_deref(), Some(&b"^[[31mred\n"[..]));
+}
+
+// color_on_quit auto prints Q's text in color to a terminal, and as copy
+// sends it, no link either, to a pipe; always and never override it.
+#[test]
+fn color_on_quit() {
+    let printed = |color_on_quit, stdout_tty| {
+        let mut opts = options();
+        opts.settings.color_on_quit = color_on_quit;
+        opts.stdout_tty = stdout_tty;
+        let mut a = app(20, 2, "\x1b[31mred\x1b]8;;http://x\x07 link\n", opts);
+        press(&mut a, "Q");
+        a.kept_view().expect("printed")
+    };
+    let color = b"\x1b[0;31mred\x1b]8;;http://x\x1b\\ link\x1b]8;;\x1b\\\x1b[0m\n";
+    let plain = b"red link\n";
+    assert_eq!(printed(ColorOnQuit::Auto, true), color);
+    assert_eq!(printed(ColorOnQuit::Auto, false), plain);
+    assert_eq!(printed(ColorOnQuit::Always, false), color);
+    assert_eq!(printed(ColorOnQuit::Never, true), plain);
 }
