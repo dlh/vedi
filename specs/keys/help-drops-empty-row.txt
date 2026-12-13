@@ -4,7 +4,7 @@ unbound there is no wrap row, and the rows below move up.
 -- config --
 map w none
 -- size --
-80x81
+80x82
 -- input --
 abc
 -- keys --
@@ -17,6 +17,7 @@ h
   h                                       Show the key bindings.
   q                                       Quit.
   W                                       Wrap at 80 cells / the screen's edge.
+  ⌥W                                      Cycle the wrap style: char, word.
   \                                       Toggle the edge markers.
   #                                       Toggle the line numbers.
   P                                       Pin the line or selection / unpin.

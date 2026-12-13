@@ -876,13 +876,13 @@ fn theme_styles_help_keys() {
     for view_style in [ViewStyle::Color, ViewStyle::Plain] {
         let mut opts = themed();
         opts.settings.view_style = view_style;
-        let mut a = app(60, 17, "abc", opts);
+        let mut a = app(60, 18, "abc", opts);
         press(&mut a, "h");
         assert!(row(&a, 4).starts_with("  h "), "{:?}", row(&a, 4));
         assert_eq!(style(&a, 2, 4), t[Element::HelpKey], "{view_style:?}");
         assert_eq!(style(&a, 42, 4), Style::default(), "{view_style:?}");
-        assert!(row(&a, 15).starts_with(" ━━"), "{:?}", row(&a, 15));
-        assert_eq!(style(&a, 1, 15), t[Element::Separator], "{view_style:?}");
+        assert!(row(&a, 16).starts_with(" ━━"), "{:?}", row(&a, 16));
+        assert_eq!(style(&a, 1, 16), t[Element::Separator], "{view_style:?}");
     }
 }
 

@@ -678,6 +678,9 @@ map w cycle wrap
 # Wrap at 80 cells / the screen's edge
 map W cycle wrap_width 0 80
 
+# Cycle the wrap style: char, word
+map Alt+w cycle wrap_style
+
 # Toggle the edge markers
 map \ cycle edge_markers
 
@@ -719,9 +722,11 @@ map --help a about
 map h left
 map Alt+h help
 map l right
-# w and b move by word; wrap moves to Alt+w, and Ctrl+b still pages up
+# w and b move by word; wrap moves to Alt+w and wrap style to Alt+W, and
+# Ctrl+b still pages up
 map w word_right
 map Alt+w cycle wrap
+map Alt+W cycle wrap_style
 map b word_left
 # Shifted, the same keys extend the selection
 map H select_left
@@ -754,7 +759,8 @@ map Ctrl+e end
 # Ctrl+s and Ctrl+r search
 map Ctrl+s search
 map Ctrl+r search_back
-# Alt+w copies; Ctrl+g clears the selection, like Esc
+# Alt+w copies, leaving the wrap style unbound; Ctrl+g clears the selection,
+# like Esc
 map Alt+w copy
 map Ctrl+g clear_selection
 # Ctrl+Space starts a selection that motions extend until Ctrl+g

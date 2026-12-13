@@ -1,0 +1,26 @@
+Alt+w is cycle wrap_style by default: it wraps rows at words, then at
+the screen's edge again.
+
+-- size --
+30x4
+-- input --
+the quick brown fox jumps over the lazy dog and the cat
+-- screen --
+the quick brown fox jumps over
+ the lazy dog and the cat
+~
+<stdin>  line 1/1  wrap
+-- keys --
+Alt+w
+-- screen --
+the quick brown fox jumps
+over the lazy dog and the cat
+~
+<stdin>  line 1/1  word wrap
+-- keys --
+Alt+w
+-- screen --
+the quick brown fox jumps over
+ the lazy dog and the cat
+~
+<stdin>  line 1/1  wrap
