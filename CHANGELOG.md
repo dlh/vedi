@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.16.1 - 2026-12-12
+
+### Performance
+
+- find overlapping matches in linear time, not quadratic ([e9a4add](https://github.com/dlh/vedi/commit/e9a4add))
+- search, match counts and negated search check a line's bytes and decode only lines that may match ([88d9ba2](https://github.com/dlh/vedi/commit/88d9ba2), [d54d6ba](https://github.com/dlh/vedi/commit/d54d6ba), [c05693c](https://github.com/dlh/vedi/commit/c05693c), [d598ce0](https://github.com/dlh/vedi/commit/d598ce0), [2c815a6](https://github.com/dlh/vedi/commit/2c815a6))
+- the filter matches lines from their bytes and copies each block once ([4a49347](https://github.com/dlh/vedi/commit/4a49347), [7e4d17b](https://github.com/dlh/vedi/commit/7e4d17b))
+- a key inside a 1 MiB line takes 0.5 ms, not 13 ms; matches are highlighted without copying the line ([3cfc26e](https://github.com/dlh/vedi/commit/3cfc26e), [863d3d1](https://github.com/dlh/vedi/commit/863d3d1))
+- a screen across a block edge, or with pinned lines, no longer decodes its blocks again on every key ([79248d5](https://github.com/dlh/vedi/commit/79248d5))
+
+### Other
+
+- on crates.io: `cargo install --locked vedi` ([2ceb1fa](https://github.com/dlh/vedi/commit/2ceb1fa))
+
+Full diff: [v2.16.0...v2.16.1](https://github.com/dlh/vedi/compare/v2.16.0...v2.16.1)
+
 ## v2.16.0 - 2026-12-12
 
 ### Features
