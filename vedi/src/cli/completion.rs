@@ -159,7 +159,9 @@ mod tests {
                 );
             }
         }
-        page.replace("\\-", "-").replace("\\&", "")
+        page.replace("\\-", "-")
+            .replace("\\&", "")
+            .replace("\\e", "\\")
     }
 
     /// A flag added to the usage text fails here until the man page

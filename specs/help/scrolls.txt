@@ -19,9 +19,9 @@ PgDn
 -- screen --
   w                                       Toggle wrap / nowr
   W                                       Wrap at 80 cells /
+  \                                       Toggle the edge ma
   #                                       Toggle the line nu
   P                                       Pin the line or se
-  R                                       Reload the file.
 help  motion scrolls, / searches, a about, other keys return
 -- keys --
 G

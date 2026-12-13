@@ -58,5 +58,5 @@ h
   q                                       Quit.
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.
-  ⌥W                                      Toggle the edge markers.
+  \  ⌥W                                   Toggle the edge markers.
 help  motion scrolls, / searches, a about, other keys return

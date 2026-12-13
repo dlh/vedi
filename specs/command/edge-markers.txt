@@ -1,5 +1,5 @@
 edge_markers yes or no at the : prompt turns the markers on or off for
-the rest of the run.
+the rest of the run; \ is cycle edge_markers.
 
 -- size --
 6x3
@@ -23,3 +23,9 @@ abcde[>]
 abcdef
 ~
 <stdin
+-- keys --
+\
+-- screen --
+abcde[>]
+~
+[edge_m]

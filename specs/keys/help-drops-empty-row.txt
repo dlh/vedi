@@ -17,6 +17,7 @@ h
   h                                       Show the key bindings.
   q                                       Quit.
   W                                       Wrap at 80 cells / the screen's edge.
+  \                                       Toggle the edge markers.
   #                                       Toggle the line numbers.
   P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
@@ -89,5 +90,4 @@ h
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                  In the filter
-
 help  motion scrolls, / searches, a about, other keys return

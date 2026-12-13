@@ -678,6 +678,9 @@ map w cycle wrap
 # Wrap at 80 cells / the screen's edge
 map W cycle wrap_width 0 80
 
+# Toggle the edge markers
+map \ cycle edge_markers
+
 # Toggle the line numbers
 map # cycle line_numbers
 

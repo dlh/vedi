@@ -20,6 +20,7 @@ Alt+h
   q                                       Quit.
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.
+  \                                       Toggle the edge markers.
   #                                       Toggle the line numbers.
   P                                       Pin the line or selection / unpin.
   R                                       Reload the file.
@@ -92,5 +93,4 @@ Alt+h
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                  In the filter
-
 help  motion scrolls, / searches, a about, other keys return
