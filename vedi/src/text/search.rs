@@ -1306,10 +1306,13 @@ mod tests {
             "",
             "end\x1b[2Cfo\x1b[bk\x1b[3b",
         ];
-        let mut lines: Vec<Vec<u8>> = (0..2 * BLOCK_LINES + 9)
+        let n = 2 * BLOCK_LINES + 9;
+        // Spaced so each odd line is used once.
+        let every = n / odd.len();
+        let mut lines: Vec<Vec<u8>> = (0..n)
             .map(|i| {
-                if i % 13 == 5 {
-                    match i / 13 % odd.len() {
+                if i % every == 5 && i / every < odd.len() {
+                    match i / every {
                         6 => b"a\xffb".to_vec(),
                         o => odd[o].as_bytes().to_vec(),
                     }
