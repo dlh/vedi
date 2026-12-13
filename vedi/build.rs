@@ -4,6 +4,12 @@ use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-env-changed=VEDI_VERSION");
+    // The release sets the package version only for crates.io; a checkout
+    // keeps 0.0.0 and asks git.
+    let published = env::var("CARGO_PKG_VERSION")
+        .ok()
+        .filter(|v| v != "0.0.0")
+        .map(|v| format!("v{v}"));
     let manifest = env::var("CARGO_MANIFEST_DIR").unwrap();
     let dirs = git_dirs(Path::new(&manifest));
     if let Some((git, common)) = &dirs {
@@ -13,6 +19,7 @@ fn main() {
     let version = env::var("VEDI_VERSION")
         .ok()
         .filter(|v| !v.is_empty())
+        .or(published)
         .or_else(|| dirs.is_some().then(describe).flatten())
         .unwrap_or_else(|| "unknown".into());
     println!("cargo:rustc-env=VEDI_VERSION={version}");

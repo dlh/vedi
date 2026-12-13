@@ -70,6 +70,30 @@ jobs:
       - if: github.event_name == 'workflow_dispatch'
         run: bin/verify-checksums dist
 
+  # After the GitHub release, so a crate never runs ahead of it. Trusted
+  # publishing: crates.io trusts this workflow in the release environment.
+  crates:
+    needs: goreleaser
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+      # The checkout's version is 0.0.0; the tag sets it.
+      - run: |
+          sed -i "s/^version = \"0.0.0\"$/version = \"${GITHUB_REF_NAME#v}\"/" vedi/Cargo.toml
+          cargo publish -p vedi --allow-dirty
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
   # Its own job, so a failure re-runs without releasing again. It runs after a
   # failed goreleaser too, which may have published the release before failing.
   attest:

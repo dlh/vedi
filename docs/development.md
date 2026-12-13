@@ -218,6 +218,8 @@ A pushed tag runs `.github/workflows/release.yml`, which publishes:
   source archive, and [vedi-bin](https://aur.archlinux.org/packages/vedi-bin)
   installs the linux archives.
 - A `.deb` and an `.rpm` for each linux platform, on the GitHub release.
+- The crate on [crates.io](https://crates.io/crates/vedi), at the tag's version;
+  a checkout's `Cargo.toml` stays at 0.0.0.
 
 `.goreleaser.yaml` lists what each archive and package holds.
 
@@ -245,6 +247,12 @@ role.
     APPLE_API_KEY_P8_BASE64        API key .p8, base64
     HOMEBREW_TAP_TOKEN             GitHub token that pushes to the tap
     AUR_KEY                        SSH private key that pushes to the AUR
+
+crates.io needs no secret: it trusts the release workflow. On the crate's
+Settings → Trusted Publishing, add repository `dlh/vedi`, workflow `release.yml`
+and environment `release`. A crate's first publish needs a token: set the
+version in `vedi/Cargo.toml` by hand, then run
+`cargo publish -p vedi --allow-dirty`.
 
 The tap token is a fine-grained personal access token: Settings → Developer
 settings → Fine-grained tokens, repository `dlh/homebrew-tap` only, Contents

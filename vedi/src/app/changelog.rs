@@ -6,8 +6,9 @@ use crate::app::help::{HELP_COLS, rule, styled};
 use crate::view::style::{Attrs, Element, Style, Theme};
 
 /// Built from commit subjects before a release is tagged, so a release
-/// carries its own entry.
-pub(super) const CHANGELOG: &str = include_str!("../../../CHANGELOG.md");
+/// carries its own entry. `vedi/CHANGELOG.md` links to it, so the published
+/// crate holds it.
+pub(super) const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
 
 #[derive(Clone, Copy)]
 struct Cell<'a> {

@@ -68,9 +68,9 @@ mouse.
 [releases page](https://github.com/dlh/vedi/releases).
 [Verify it](SECURITY.md#verifying-a-download).
 
-**From source**
+**From source**, from [crates.io](https://crates.io/crates/vedi):
 
-    cargo install --git https://github.com/dlh/vedi vedi
+    cargo install --locked vedi
 
 Homebrew and the packages install the man page and tab completion for bash,
 zsh and fish. An archive holds them in `man/` and `completions/`; see
