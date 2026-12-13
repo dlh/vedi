@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.16.3 - 2026-12-13
+
+### Fixes
+
+- `Alt+w` switches wrapping between char and word ([c4472c0](https://github.com/dlh/vedi/commit/c4472c0))
+
+Full diff: [v2.16.2...v2.16.3](https://github.com/dlh/vedi/compare/v2.16.2...v2.16.3)
+
 ## v2.16.2 - 2026-12-13
 
 ### Fixes
