@@ -127,16 +127,23 @@ fn search(c: &mut Criterion) {
     g.bench_function("miss_every_line_captured", |b| {
         b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
     });
-    // A regex has no byte filter: every line is decoded and searched.
+    // Regexes: "zz" rules every block out by its bytes; "plain text" is
+    // on every line, so each is decoded; \d{9} has no literal to check.
     let buf = buffer(&input(LINES));
     let regex = Mode {
         case: Case::Smart,
         regex: true,
     };
-    let m = Matcher::new(&"zz+z".into(), regex);
-    g.bench_function("regex_miss", |b| {
-        b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
-    });
+    for (name, pat) in [
+        ("regex_miss", "zz+z"),
+        ("regex_miss_every_line", "plain text.*zz"),
+        ("regex_unchecked", "\\d{9}"),
+    ] {
+        let m = Matcher::new(&pat.into(), regex);
+        g.bench_function(name, |b| {
+            b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
+        });
+    }
     g.finish();
 }
 

@@ -9,6 +9,7 @@ use regex::{Regex, RegexBuilder};
 use regex_syntax::ast::{
     self, Ast, ClassAscii, ClassAsciiKind, ClassSet, ClassSetItem, ClassUnicode, ClassUnicodeKind,
 };
+use regex_syntax::hir::literal::{ExtractKind, Extractor};
 
 use crate::text::ansi;
 use crate::text::buffer::{self, Buffer, Pos};
@@ -83,7 +84,8 @@ pub struct Matcher {
 #[derive(Clone, Debug)]
 enum Kind {
     Plain(Plain),
-    Regex(Regex),
+    /// `None` when bytes cannot tell, as for `Plain`.
+    Regex(Regex, Option<Prefilter>),
     /// A regex that does not compile, and why: it matches nothing.
     Bad(String),
 }
@@ -100,16 +102,96 @@ struct Plain {
 /// For ruling lines out by their bytes, undecoded.
 #[derive(Clone, Debug)]
 struct Prefilter {
-    /// `pat` in UTF-8.
-    raw: Vec<u8>,
-    /// Every matching line holds one of these: the pattern's rarest
+    /// Every match holds one of these, in UTF-8, lowered when folding:
+    /// a plain pattern itself, or a regex's prefixes or suffixes.
+    lits: Vec<Vec<u8>>,
+    /// Every matching line holds one of these: each literal's rarest
     /// byte, in both cases when folding.
     anchor: Vec<u8>,
-    /// A folding pattern with k or i, which K and İ match.
+    fold: bool,
+    /// A folding pattern with a letter that a char past ASCII matches.
     loose: bool,
+    /// Holding the one literal is a match: a plain pattern's.
+    sure: bool,
 }
 
 impl Prefilter {
+    /// `None` when bytes cannot tell: an empty literal, folding past
+    /// ASCII, or U+FFFD, which stands for any invalid byte. `loose` are
+    /// the ASCII letters a char past ASCII matches when folding: a line
+    /// may hold one of those chars in place of the letter's byte.
+    fn new(lits: Vec<Vec<u8>>, fold: bool, loose: &[u8], sure: bool) -> Option<Prefilter> {
+        let mut anchor = Vec::new();
+        let mut is_loose = false;
+        for l in &lits {
+            if l.is_empty() || contains(l, "\u{FFFD}".as_bytes()) || fold && !l.is_ascii() {
+                return None;
+            }
+            let mut best = None;
+            for &c in l {
+                // Those chars hold neither byte, so it is no anchor.
+                if fold && loose.contains(&c) {
+                    is_loose = true;
+                    continue;
+                }
+                if best.is_none_or(|a| rarity(c) >= rarity(a)) {
+                    best = Some(c);
+                }
+            }
+            let a = best?;
+            anchor.push(a);
+            if fold && a.is_ascii_lowercase() {
+                anchor.push(a.to_ascii_uppercase());
+            }
+            // A cursor forward, ESC [ C, draws spaces the bytes do not hold.
+            if a == b' ' {
+                anchor.push(0x1b);
+            }
+        }
+        anchor.sort_unstable();
+        anchor.dedup();
+        Some(Prefilter {
+            lits,
+            anchor,
+            fold,
+            loose: is_loose,
+            sure,
+        })
+    }
+
+    /// For a regex: the prefixes or suffixes every match has, whichever
+    /// are longer, when few enough to look for. They are taken with the
+    /// regex's own folding, which applies before a class's set
+    /// operations, and then lowered, so their cases come together.
+    fn regex(pattern: &str, fold: bool) -> Option<Prefilter> {
+        const MAX_LITS: usize = 8;
+        let hir = regex_syntax::ParserBuilder::new()
+            .case_insensitive(fold)
+            .build()
+            .parse(pattern)
+            .ok()?;
+        let (min, lits) = [ExtractKind::Prefix, ExtractKind::Suffix]
+            .into_iter()
+            .filter_map(|kind| {
+                let seq = Extractor::new().kind(kind).extract(&hir);
+                let mut lits = (seq.literals()?.iter())
+                    .map(|l| whole_chars(l.as_bytes(), fold))
+                    .collect::<Option<Vec<_>>>()?;
+                lits.sort_unstable();
+                lits.dedup();
+                let min = lits.iter().map(Vec::len).min()?;
+                (lits.len() <= MAX_LITS).then_some((min, lits))
+            })
+            .max_by_key(|(min, _)| *min)?;
+        if min == 0 {
+            return None;
+        }
+        // Simple case folding, the regex's, takes only two chars past
+        // ASCII to an ASCII letter: K (Kelvin sign) to k and ſ (long s)
+        // to s. regex_folds_two_chars_to_ascii holds it to that.
+        Prefilter::new(lits, fold, b"ks", false)
+    }
+
     fn anchored(&self, b: &[u8]) -> bool {
         self.anchor.iter().any(|c| b.contains(c))
     }
@@ -147,6 +229,55 @@ fn occurrences(hay: &[u8], needle: &[u8]) -> usize {
     n
 }
 
+/// The whole chars of an extracted literal, which may be cut inside
+/// one: part of a char may be part of U+FFFD, which a bad byte decodes
+/// to and so holds none of. Folding, K and ſ become the letters they
+/// match, and ASCII is lowered.
+fn whole_chars(b: &[u8], fold: bool) -> Option<Vec<u8>> {
+    let start = (b.iter())
+        .position(|&c| !(0x80..0xc0).contains(&c))
+        .unwrap_or(b.len());
+    let b = &b[start..];
+    let s = match std::str::from_utf8(b) {
+        Ok(s) => s,
+        Err(e) if e.error_len().is_none() => std::str::from_utf8(&b[..e.valid_up_to()]).ok()?,
+        Err(_) => return None,
+    };
+    if !fold {
+        return Some(s.as_bytes().to_vec());
+    }
+    let s: String = (s.chars())
+        .map(|c| match c {
+            '\u{212A}' => 'k',
+            '\u{17F}' => 's',
+            c => c.to_ascii_lowercase(),
+        })
+        .collect();
+    Some(s.into_bytes())
+}
+
+/// `contains`, ignoring ASCII case when `fold`, for a lowered `needle`.
+fn contains_fold(hay: &[u8], needle: &[u8], fold: bool) -> bool {
+    if !fold {
+        return contains(hay, needle);
+    }
+    let Some((&first, rest)) = needle.split_first() else {
+        return true;
+    };
+    let upper = first.to_ascii_uppercase();
+    let mut h = hay;
+    while let Some(i) = h.iter().position(|&c| c == first || c == upper) {
+        if h[i + 1..]
+            .get(..rest.len())
+            .is_some_and(|t| t.eq_ignore_ascii_case(rest))
+        {
+            return true;
+        }
+        h = &h[i + 1..];
+    }
+    false
+}
+
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     let Some((&first, rest)) = needle.split_first() else {
         return true;
@@ -167,43 +298,13 @@ impl Plain {
         if fold {
             pat.iter_mut().for_each(|c| *c = lower(*c));
         }
-        let mut m = Plain {
-            pat,
-            fold,
-            bytes: None,
-        };
-        if m.pat
-            .iter()
-            .any(|&c| c == char::REPLACEMENT_CHARACTER || fold && !c.is_ascii())
-        {
-            return m;
-        }
-        let raw: Vec<u8> = m.pat.iter().collect::<String>().into_bytes();
-        let mut loose = false;
-        let mut anchor = None;
-        for &c in &raw {
-            // K and İ hold neither byte, so they are no anchor.
-            if fold && (c == b'k' || c == b'i') {
-                loose = true;
-                continue;
-            }
-            if anchor.is_none_or(|a| rarity(c) >= rarity(a)) {
-                anchor = Some(c);
-            }
-        }
-        let Some(a) = anchor else {
-            return m;
-        };
-        let mut anchor = vec![a];
-        if fold && a.is_ascii_lowercase() {
-            anchor.push(a.to_ascii_uppercase());
-        }
-        // A cursor forward, ESC [ C, draws spaces the bytes do not hold.
-        if a == b' ' {
-            anchor.push(0x1b);
-        }
-        m.bytes = Some(Prefilter { raw, anchor, loose });
-        m
+        let raw = pat.iter().collect::<String>().into_bytes();
+        // `lower` takes only two chars past ASCII to an ASCII letter:
+        // K (Kelvin sign) to k and İ (I with dot above) to i, the first
+        // of the two it lowers to. only_two_chars_fold_to_ascii holds it
+        // to that.
+        let bytes = Prefilter::new(vec![raw], fold, b"ki", true);
+        Plain { pat, fold, bytes }
     }
 
     fn match_at(&self, text: &[char], i: usize) -> bool {
@@ -340,7 +441,7 @@ impl Matcher {
             Kind::Plain(Plain::new(pattern, fold))
         } else {
             match RegexBuilder::new(pattern).case_insensitive(fold).build() {
-                Ok(re) => Kind::Regex(re),
+                Ok(re) => Kind::Regex(re, Prefilter::regex(pattern, fold)),
                 Err(e) => {
                     let e = e.to_string();
                     let why = e.lines().last().unwrap_or_default();
@@ -402,6 +503,7 @@ impl Matcher {
     fn prefilter(&self) -> Option<&Prefilter> {
         match &self.kind {
             Kind::Plain(p) => p.bytes.as_ref(),
+            Kind::Regex(_, bytes) => bytes.as_ref(),
             _ => None,
         }
     }
@@ -414,25 +516,36 @@ impl Matcher {
     /// A match it holds counts them for `Need::Count`; a match start is
     /// a char's first byte in the bytes as in the text.
     fn by_bytes(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool, need: Need) -> Bytes {
-        let Kind::Plain(m) = &self.kind else {
-            return Bytes::Maybe;
-        };
-        let Some(p) = &m.bytes else {
+        let Some(p) = self.prefilter() else {
             return Bytes::Maybe;
         };
         if !p.anchored(line) {
             return Bytes::Miss;
         }
-        let found = |b: &[u8]| match need {
-            Need::Count => match occurrences(b, &p.raw) {
-                0 => Bytes::Miss,
-                n => Bytes::Match(n),
-            },
-            _ if contains(b, &p.raw) => Bytes::Match(1),
-            _ => Bytes::Miss,
+        // A literal already in the bytes as they are can tell no more
+        // than maybe, which needs no stripping.
+        if !p.sure && p.lits.iter().any(|l| contains_fold(line, l, p.fold)) {
+            return Bytes::Maybe;
+        }
+        let found = |b: &[u8]| {
+            if !p.sure {
+                return match p.lits.iter().any(|l| contains(b, l)) {
+                    true => Bytes::Maybe,
+                    false => Bytes::Miss,
+                };
+            }
+            let raw = &p.lits[0];
+            match need {
+                Need::Count => match occurrences(b, raw) {
+                    0 => Bytes::Miss,
+                    n => Bytes::Match(n),
+                },
+                _ if contains(b, raw) => Bytes::Match(1),
+                _ => Bytes::Miss,
+            }
         };
         if literal {
-            if !m.fold {
+            if !p.fold {
                 // A C1 control (C2 80 to C2 9F) is dropped from literal
                 // text too; contains is memchr, so ASCII pays little.
                 let c1 = line.contains(&0xc2)
@@ -449,7 +562,7 @@ impl Matcher {
         // Stray bytes an escape kept apart, decoded each alone, may meet
         // once it is stripped, or a repeat may copy one next to another,
         // and look like a char past ASCII.
-        let joins = !literal && !p.raw.is_ascii() && line.contains(&0x1b);
+        let joins = p.sure && !literal && !p.lits[0].is_ascii() && line.contains(&0x1b);
         let mut prev = 0;
         for c in scratch.iter_mut() {
             match *c {
@@ -458,7 +571,7 @@ impl Matcher {
                 0x80..=0x9f if prev == 0xc2 => return Bytes::Maybe,
                 // Dropped from the text, so a match may span it.
                 0..0x20 | 0x7f if !literal && *c != b'\t' && *c != b'\r' => return Bytes::Maybe,
-                b'A'..=b'Z' if m.fold => c.make_ascii_lowercase(),
+                b'A'..=b'Z' if p.fold => c.make_ascii_lowercase(),
                 _ => {}
             }
             prev = *c;
@@ -488,7 +601,7 @@ impl Matcher {
     fn found(&self, text: &[char], from: usize) -> Option<usize> {
         match &self.kind {
             Kind::Plain(p) => p.find(text, from),
-            Kind::Regex(re) => regex_ranges(re, text)
+            Kind::Regex(re, _) => regex_ranges(re, text)
                 .into_iter()
                 .map(|r| r.start)
                 .find(|&i| i >= from),
@@ -503,7 +616,7 @@ impl Matcher {
         }
         match &self.kind {
             Kind::Plain(p) => p.find_last(text, before),
-            Kind::Regex(re) => regex_ranges(re, text)
+            Kind::Regex(re, _) => regex_ranges(re, text)
                 .into_iter()
                 .map(|r| r.start)
                 .rfind(|&i| i < before),
@@ -522,7 +635,7 @@ impl Matcher {
                 })),
                 None,
             ),
-            Kind::Regex(re) => (
+            Kind::Regex(re, _) => (
                 None,
                 Some(regex_ranges(re, text).into_iter().map(|r| r.start)),
             ),
@@ -542,7 +655,7 @@ impl Matcher {
         }
         match &self.kind {
             Kind::Plain(p) => self.starts(text).map(|i| i..i + p.pat.len()).collect(),
-            Kind::Regex(re) => regex_ranges(re, text),
+            Kind::Regex(re, _) => regex_ranges(re, text),
             Kind::Bad(_) => Vec::new(),
         }
     }
@@ -1231,6 +1344,96 @@ mod tests {
         }
     }
 
+    /// A regex's bytes are checked for the longer of its prefixes and
+    /// suffixes, few and not empty, lowered when folding.
+    #[test]
+    fn regex_literals() {
+        let lits = |pat: &str, fold| {
+            Prefilter::regex(pat, fold).map(|p| {
+                let mut l: Vec<String> = (p.lits.iter())
+                    .map(|l| String::from_utf8(l.clone()).unwrap())
+                    .collect();
+                l.sort();
+                l
+            })
+        };
+        for (pat, fold, want) in [
+            ("error.*timeout", false, Some(&["timeout"][..])),
+            ("foo|bar", false, Some(&["bar", "foo"])),
+            ("[a-c]x", false, Some(&["ax", "bx", "cx"])),
+            ("Foo", true, Some(&["foo"])),
+            ("é", false, Some(&["é"])),
+            ("(?i)k", false, Some(&["K", "k", "\u{212A}"])),
+            ("é", true, None),
+            (".*", false, None),
+            ("x*", false, None),
+            ("\\w+", false, None),
+            ("\\x{FFFD}", false, None),
+            ("a|b|c|d|e|f|g|h|j", false, None),
+            // Folding applies before a class's set operations.
+            ("[ab&&Ab]", true, Some(&["a", "b"])),
+        ] {
+            let want = want.map(|w| w.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+            assert_eq!(lits(pat, fold), want, "{pat:?}, fold {fold}");
+        }
+        // A literal cut short at 100 bytes keeps whole chars alone: part
+        // of U+FFFD, which stands for any bad byte, is no byte to find.
+        let a99 = "a".repeat(99);
+        for pat in [format!(".*\u{FFFD}{a99}"), format!("{a99}\u{FFFD}.*")] {
+            assert_eq!(lits(&pat, false), Some(vec![a99.clone()]), "{pat:?}");
+        }
+        let p = Prefilter::regex("kelvin", true).unwrap();
+        assert!(p.loose, "K matches k");
+        let p = Prefilter::regex("ſ|s", false).unwrap();
+        assert!(!p.loose, "not folding");
+    }
+
+    /// A bad byte decodes to U+FFFD, which a regex may name: its byte
+    /// check must not look for U+FFFD's bytes, whole or cut short.
+    #[test]
+    fn regex_finds_bad_byte_past_cut() {
+        let a99 = "a".repeat(99);
+        let mode = Mode {
+            regex: true,
+            case: Case::Sensitive,
+        };
+        for (input, pat) in [
+            (
+                [b"\xff", a99.as_bytes()].concat(),
+                format!(".*\u{FFFD}{a99}"),
+            ),
+            (
+                [a99.as_bytes(), b"\xff"].concat(),
+                format!("{a99}\u{FFFD}.*"),
+            ),
+        ] {
+            let b = buffer(&input, false);
+            let mut got = Vec::new();
+            lines(&b, &with_mode(&pat, mode), 0..1, &mut got);
+            assert_eq!(got, [0], "{pat:?} on {input:?}");
+        }
+    }
+
+    /// The folding regex treats only K and ſ, past ASCII, as an ASCII
+    /// letter: `Prefilter::regex` counts on it.
+    #[test]
+    fn regex_folds_two_chars_to_ascii() {
+        let hir = regex_syntax::ParserBuilder::new()
+            .case_insensitive(true)
+            .build()
+            .parse("[a-z]")
+            .unwrap();
+        let regex_syntax::hir::HirKind::Class(regex_syntax::hir::Class::Unicode(c)) = hir.kind()
+        else {
+            panic!("{hir:?}");
+        };
+        let past: Vec<char> = (c.ranges().iter())
+            .flat_map(|r| r.start()..=r.end())
+            .filter(|c| !c.is_ascii())
+            .collect();
+        assert_eq!(past, ['\u{17F}', '\u{212A}']);
+    }
+
     /// `by_bytes` counts on K and İ being the only chars past ASCII that
     /// lower-case into it.
     #[test]
@@ -1297,7 +1500,7 @@ mod tests {
             "fo\x1b[31mo\x1b[0m",
             "f\x01oo",
             "FOO Foo",
-            "\u{212A}elvin \u{0130}stanbul",
+            "\u{212A}elvin \u{0130}stanbul \u{17F}top",
             "caf\u{e9} CAF\u{c9}",
             "",
             "zoo\r",
@@ -1358,6 +1561,52 @@ mod tests {
         "o\r",
     ];
 
+    /// Regexes whose literals the bytes are checked for, or that have
+    /// none to check.
+    const ODD_REGEXES: [&str; 20] = [
+        "fo+",
+        "foo|bar",
+        "f.o",
+        "end\\s+fo",
+        "kelvin|istanbul",
+        "k.*n",
+        "caf.",
+        "É+",
+        "x{2}",
+        "\\bfoo\\b",
+        "(?i)KELVIN",
+        "[A-Z]oo",
+        "z+|q+",
+        "oo+ xx",
+        "\\x{FFFD}",
+        "ç|é",
+        ".*",
+        "x*",
+        "stop",
+        "[fo&&Fo]oo",
+    ];
+
+    /// The odd patterns as plain strings and as regexes, each also
+    /// negated, named for messages.
+    fn odd_matchers() -> Vec<(String, Matcher)> {
+        let mode = |regex, case| Mode { case, regex };
+        let plain = ODD_PATS.map(|p| (p, mode(false, Case::Smart)));
+        let regex = (ODD_PATS.into_iter().chain(ODD_REGEXES))
+            .flat_map(|p| [Case::Smart, Case::Insensitive].map(|c| (p, mode(true, c))));
+        let mut out = Vec::new();
+        for (pat, mode) in plain.into_iter().chain(regex) {
+            for negate in [false, true] {
+                let q = Query {
+                    pattern: pat.into(),
+                    negate,
+                };
+                let not = if negate { "!" } else { "" };
+                out.push((format!("{not}{pat:?} {mode:?}"), Matcher::new(&q, mode)));
+            }
+        }
+        out
+    }
+
     /// From every position, `next` and `prev` find what decoding every
     /// line finds, over text that bytes alone misjudge and across block
     /// edges, and negated.
@@ -1366,12 +1615,7 @@ mod tests {
         let mut text = Vec::new();
         for input in odd_inputs() {
             let buf = buffer(&input, false);
-            for (pat, negate) in ODD_PATS.into_iter().flat_map(|p| [(p, false), (p, true)]) {
-                let q = Query {
-                    pattern: pat.into(),
-                    negate,
-                };
-                let m = Matcher::new(&q, Mode::default());
+            for (pat, m) in odd_matchers() {
                 for li in 0..buf.len() {
                     buf.text(li, &mut text);
                     for col in 0..=text.len() {
@@ -1380,13 +1624,13 @@ mod tests {
                             assert_eq!(
                                 next(&buf, &m, from, after),
                                 ref_next(&buf, &m, from, after),
-                                "next({pat:?}, {negate}, {from:?}, {after})"
+                                "next({pat}, {from:?}, {after})"
                             );
                         }
                         assert_eq!(
                             prev(&buf, &m, from),
                             ref_prev(&buf, &m, from),
-                            "prev({pat:?}, {negate}, {from:?})"
+                            "prev({pat}, {from:?})"
                         );
                     }
                 }
@@ -1402,12 +1646,7 @@ mod tests {
         let mut text = Vec::new();
         for input in odd_inputs() {
             let buf = buffer(&input, false);
-            for (pat, negate) in ODD_PATS.into_iter().flat_map(|p| [(p, false), (p, true)]) {
-                let q = Query {
-                    pattern: pat.into(),
-                    negate,
-                };
-                let m = Matcher::new(&q, Mode::default());
+            for (pat, m) in odd_matchers() {
                 let all: Vec<usize> = (0..buf.len())
                     .filter(|&li| {
                         buf.text(li, &mut text);
@@ -1418,7 +1657,7 @@ mod tests {
                     let mut got = Vec::new();
                     lines(&buf, &m, start..buf.len() + 5, &mut got);
                     let want: Vec<usize> = all.iter().copied().filter(|&l| l >= start).collect();
-                    assert_eq!(got, want, "lines({pat:?}, {negate}, {start}..)");
+                    assert_eq!(got, want, "lines({pat}, {start}..)");
                     let want = want.first().map(|&li| {
                         buf.text(li, &mut text);
                         at(li, m.find(&text, 0).unwrap())
@@ -1426,7 +1665,7 @@ mod tests {
                     assert_eq!(
                         first(&buf, &m, start..buf.len() + 5),
                         want,
-                        "first({pat:?}, {negate}, {start}..)"
+                        "first({pat}, {start}..)"
                     );
                     let want: usize = (start..buf.len())
                         .map(|li| {
@@ -1438,9 +1677,9 @@ mod tests {
                     assert_eq!(
                         count(&buf, &m, start..buf.len() + 5, &mut counted),
                         want,
-                        "count({pat:?}, {negate}, {start}..)"
+                        "count({pat}, {start}..)"
                     );
-                    assert_eq!(counted, got, "count's lines({pat:?}, {negate}, {start}..)");
+                    assert_eq!(counted, got, "count's lines({pat}, {start}..)");
                 }
             }
             let mut got = Vec::new();
