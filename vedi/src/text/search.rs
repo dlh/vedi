@@ -605,12 +605,13 @@ impl<'a> Walk<'a> {
         let base = k * BLOCK_LINES;
         let mut starts = [0; BLOCK_LINES + 1];
         let mut n = BLOCK_LINES;
+        let pre = m.prefilter();
         // Unread bytes cannot rule a line out, so then each is decoded.
-        let filter = m
-            .prefilter()
-            .and_then(|p| Some((p, buf.raw_block(k, raw).ok()?)));
-        if let Some((p, raw)) = filter {
-            if !p.anchored(raw) {
+        let raw = buf.raw_block(k, raw).ok();
+        if let Some(raw) = raw {
+            if let Some(p) = pre
+                && !p.anchored(raw)
+            {
                 return None;
             }
             n = 0;
@@ -634,13 +635,17 @@ impl<'a> Walk<'a> {
             if !lines.contains(&li) {
                 continue;
             }
-            if let Some((_, raw)) = filter {
-                let line = &raw[starts[j]..(starts[j + 1] - 1).min(raw.len())];
-                if !m.may_match(line, plain, *literal) {
-                    continue;
+            match raw {
+                Some(raw) => {
+                    let line = &raw[starts[j]..(starts[j + 1] - 1).min(raw.len())];
+                    if pre.is_some() && !m.may_match(line, plain, *literal) {
+                        continue;
+                    }
+                    // Decoding the block would also evict the one on screen.
+                    buf.raw_text(line, starts[j + 1] <= raw.len(), text);
                 }
+                None => buf.text(li, text),
             }
-            buf.text(li, text);
             if let Some(r) = f(li, text) {
                 return Some(r);
             }

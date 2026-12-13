@@ -322,6 +322,22 @@ impl Buffer {
         r
     }
 
+    /// A line's chars from its bytes in `raw_block`, `\n` excluded, as
+    /// `text` gives them without decoding the block: the state a line
+    /// starts in sets its colors, never its chars. `ended` says the line
+    /// had a `\n`, without which a final `\r` is text.
+    pub fn raw_text(&self, line: &[u8], ended: bool, dst: &mut Vec<char>) {
+        let line = match ended {
+            true => line.strip_suffix(b"\r").unwrap_or(line),
+            false => line,
+        };
+        if self.literal {
+            ansi::literal(line, dst);
+        } else {
+            Parser::default().text(line, dst);
+        }
+    }
+
     pub fn blocks(&self) -> usize {
         self.blocks.len()
     }
@@ -1099,6 +1115,29 @@ pub(crate) mod tests {
         ));
         assert_eq!(dst, b"one\ntwo\n", "the bytes left");
         assert!(matches!(b.read_error(), Some(ReadError::Truncated)));
+    }
+
+    #[test]
+    fn raw_text_is_text() {
+        let input =
+            b"\x1b[31ma\r\nb\x1b[3C\x1b[2bc\r\n\x1b]2;t\x07d\x1b[0m\re\n\xff\xc2\x9fx\nlast\r";
+        for literal in [false, true] {
+            let mut f = Fill::memory(literal);
+            f.write(input);
+            f.finish(None);
+            let b = f.buf;
+            let raw = b.raw_block(0, &mut Vec::new()).unwrap().to_vec();
+            let mut lines = raw.split_inclusive(|&c| c == b'\n').peekable();
+            let (mut got, mut want) = (Vec::new(), Vec::new());
+            for i in 0..b.len() {
+                let line = lines.next().unwrap();
+                let ended = line.last() == Some(&b'\n');
+                b.raw_text(line.strip_suffix(b"\n").unwrap_or(line), ended, &mut got);
+                b.text(i, &mut want);
+                assert_eq!(got, want, "literal {literal}, line {i}");
+            }
+            assert!(lines.peek().is_none());
+        }
     }
 
     #[test]
