@@ -89,8 +89,8 @@ impl<T: Terminal> App<T> {
                 Shown::End(cell) => cell.filter(|c| c.shown).map(|c| c.x as usize),
                 Shown::Text(r) => {
                     if self.views.shown.highlight() && match_line != Some(r.line) {
-                        self.views.shown.buf().text(r.line, &mut self.scratch);
-                        matches = self.views.shown.matcher().all(&self.scratch);
+                        let line = self.views.shown.buf().line(r.line);
+                        matches = self.views.shown.matcher().all(&line.text);
                         // An empty match has nothing to color, though
                         // the glyph it falls in would take it.
                         matches.retain(|m| !m.is_empty());
