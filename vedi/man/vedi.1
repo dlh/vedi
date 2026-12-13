@@ -1,4 +1,4 @@
-.Dd December 12, 2026
+.Dd December 13, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -658,6 +658,8 @@ command limits it to the files it matches;
 with
 .Fl \-no\-fallback
 before the glob, those files use no line without a glob.
+A file is read through the first line that matches it, one with a glob before
+one without.
 .It Cm map Oo Ar flags Oc Ar key action
 Bind a key; the action
 .Cm none

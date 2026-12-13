@@ -26,7 +26,7 @@ O
 ━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 B
 ~
-[open_cmd mdcat %s]                 h help
+[open_cmd bat %s]                   h help
 -- keys --
 O
 -- screen --
@@ -44,4 +44,4 @@ O
 ━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 *B*
 ~
-[open_cmd bat %s]                   h help
+[open_cmd mdcat %s]                 h help

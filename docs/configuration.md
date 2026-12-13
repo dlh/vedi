@@ -264,15 +264,15 @@ A glob before the command limits it to files whose name matches, case ignored:
 - A glob is a word with `*`, `?` or `[`. `[!a-c]` excludes, and `[*]` is a
   literal star.
 - A line without a glob is a fallback.
-- A file is read through the last line whose glob matches it, else the last
+- A file is read through the first line whose glob matches it, else the first
   fallback.
 - With `--no-fallback` before a glob, the files it matches use no fallback
   line.
 
 ### Cycling
 
-`O` (`cycle open_cmd`) steps each file through every line that matches it, then
-reads it as it is. With the lines above:
+`O` (`cycle open_cmd`) steps each file through every line that matches it, in
+order with glob lines first, then reads it as it is. With the lines above:
 
 | File | `O` steps through |
 | --- | --- |

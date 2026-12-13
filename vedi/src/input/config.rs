@@ -87,10 +87,7 @@ impl fmt::Display for LoadError {
 impl std::error::Error for LoadError {}
 
 impl Config {
-    /// The commands `name` can be read through, the one it is read
-    /// through first: the pattern lines matching its base name,
-    /// ignoring case, then the plain lines unless a `--no-fallback` line
-    /// matched, each last line first.
+    /// The commands `name` is read through, in the order `O` steps.
     pub fn open_cmds_for(&self, name: &str) -> Vec<&[String]> {
         // Both sides lowercased: the glob crate folds ASCII only.
         let base = Path::new(name)
@@ -98,7 +95,7 @@ impl Config {
             .map_or(name.into(), |b| b.to_string_lossy())
             .to_lowercase();
         let (mut matched, mut plain, mut fallback) = (Vec::new(), Vec::new(), true);
-        for o in self.open_cmds.iter().rev() {
+        for o in &self.open_cmds {
             match &o.names {
                 Names::Rest => plain.push(&o.argv[..]),
                 Names::Matching(p) if p.matches(&base) => matched.push(&o.argv[..]),
@@ -1054,10 +1051,7 @@ mod tests {
         }
     }
 
-    /// A file is read through the last pattern line matching its base
-    /// name, ignoring case, else the last plain line, else as it is; O
-    /// steps on to the other matching lines, then the plain ones unless
-    /// a --no-fallback line matched.
+    /// Glob lines before fallbacks, each in config order.
     #[test]
     fn open_cmds_for() {
         let c = parse(
@@ -1072,10 +1066,10 @@ open_cmd less %s
         )
         .unwrap();
         for (name, want) in [
-            ("notes.md", &["glow", "mdcat", "less", "cat"][..]),
-            ("docs/README.MD", &["glow", "mdcat", "less", "cat"]),
-            ("a.py", &["bat", "less", "cat"]),
-            ("md/x.txt", &["less", "cat"]),
+            ("notes.md", &["mdcat", "glow", "cat", "less"][..]),
+            ("docs/README.MD", &["mdcat", "glow", "cat", "less"]),
+            ("a.py", &["bat", "cat", "less"]),
+            ("md/x.txt", &["cat", "less"]),
         ] {
             let got: Vec<&str> = c.open_cmds_for(name).iter().map(|a| &a[0][..]).collect();
             assert_eq!(got, want, "{name}");
@@ -1091,7 +1085,7 @@ open_cmd cat %s
 ",
         )
         .unwrap();
-        for (name, want) in [("a.json", &["jq", "bat"][..]), ("a.md", &["cat"])] {
+        for (name, want) in [("a.json", &["bat", "jq"][..]), ("a.md", &["cat"])] {
             let got: Vec<&str> = c.open_cmds_for(name).iter().map(|a| &a[0][..]).collect();
             assert_eq!(got, want, "{name}");
         }
