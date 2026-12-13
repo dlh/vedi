@@ -11,7 +11,7 @@ use regex_syntax::ast::{
 };
 
 use crate::text::ansi;
-use crate::text::buffer::{Buffer, Pos};
+use crate::text::buffer::{self, Buffer, Pos};
 use crate::text::index::BLOCK_LINES;
 
 /// When a search tells case apart.
@@ -395,48 +395,61 @@ impl Matcher {
         }
     }
 
-    /// Whether `line`, undecoded and without its `\n`, may hold a match:
-    /// false only when its text cannot. `literal` is the buffer's: the
-    /// text is then every byte.
-    fn may_match(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool) -> bool {
+    /// Whether the `body` of a line, undecoded, holds a match. `literal`
+    /// is the buffer's: the text is then every byte. Decoding keeps a
+    /// valid char's bytes whole and an ASCII byte its own, so bytes
+    /// holding the pattern are text holding it, unless a dropped control,
+    /// a loose fold or a stripped escape could change the text.
+    fn by_bytes(&self, line: &[u8], scratch: &mut Vec<u8>, literal: bool) -> Bytes {
         let Kind::Plain(m) = &self.kind else {
-            return true;
+            return Bytes::Maybe;
         };
         let Some(p) = &m.bytes else {
-            return true;
+            return Bytes::Maybe;
         };
         if !p.anchored(line) {
-            return false;
+            return Bytes::Miss;
         }
+        let found = |b: &[u8]| match contains(b, &p.raw) {
+            true => Bytes::Match,
+            false => Bytes::Miss,
+        };
         if literal {
             if !m.fold {
                 // A C1 control (C2 80 to C2 9F) is dropped from literal
                 // text too; contains is memchr, so ASCII pays little.
-                return line.contains(&0xc2)
+                let c1 = line.contains(&0xc2)
                     && line
                         .windows(2)
-                        .any(|w| w[0] == 0xc2 && (0x80..=0x9f).contains(&w[1]))
-                    || contains(line, &p.raw);
+                        .any(|w| w[0] == 0xc2 && (0x80..=0x9f).contains(&w[1]));
+                return if c1 { Bytes::Maybe } else { found(line) };
             }
             scratch.clear();
             scratch.extend_from_slice(line);
         } else {
             ansi::strip(line, scratch);
         }
+        // Stray bytes an escape kept apart, decoded each alone, may meet
+        // once it is stripped, or a repeat may copy one next to another,
+        // and look like a char past ASCII.
+        let joins = !literal && !p.raw.is_ascii() && line.contains(&0x1b);
         let mut prev = 0;
         for c in scratch.iter_mut() {
             match *c {
-                0x80.. if p.loose => return true,
+                0x80.. if p.loose => return Bytes::Maybe,
                 // C1: dropped in every view.
-                0x80..=0x9f if prev == 0xc2 => return true,
+                0x80..=0x9f if prev == 0xc2 => return Bytes::Maybe,
                 // Dropped from the text, so a match may span it.
-                0..0x20 | 0x7f if !literal && *c != b'\t' && *c != b'\r' => return true,
+                0..0x20 | 0x7f if !literal && *c != b'\t' && *c != b'\r' => return Bytes::Maybe,
                 b'A'..=b'Z' if m.fold => c.make_ascii_lowercase(),
                 _ => {}
             }
             prev = *c;
         }
-        contains(scratch, &p.raw)
+        match found(scratch) {
+            Bytes::Match if joins => Bytes::Maybe,
+            b => b,
+        }
     }
 
     /// The negated match on `text`, if it is one to negate.
@@ -525,6 +538,14 @@ pub struct Found {
     pub wrapped: bool,
 }
 
+/// What a line's bytes say of a match, undecoded.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+enum Bytes {
+    Miss,
+    Maybe,
+    Match,
+}
+
 #[derive(Copy, Clone, PartialEq, Eq)]
 enum Dir {
     Forward,
@@ -576,7 +597,7 @@ impl<'a> Walk<'a> {
     /// `find` within block `k`.
     fn block(&mut self, k: usize, lines: &Range<usize>, dir: Dir) -> Option<Pos> {
         let m = self.m;
-        self.scan(k, lines, dir, |li, text| {
+        self.scan(k, lines, dir, None, |li, text| {
             let col = match dir {
                 Dir::Forward => m.find(text, 0),
                 Dir::Back => m.find_last(text, usize::MAX),
@@ -587,11 +608,14 @@ impl<'a> Walk<'a> {
 
     /// Decodes the lines of `lines` in block `k` whose bytes may match,
     /// in `dir`'s order, and gives each to `f` until it returns `Some`.
+    /// Those whose bytes hold a match go to `sure` instead, undecoded,
+    /// when it is given.
     fn scan<R>(
         &mut self,
         k: usize,
         lines: &Range<usize>,
         dir: Dir,
+        mut sure: Option<&mut Vec<usize>>,
         mut f: impl FnMut(usize, &[char]) -> Option<R>,
     ) -> Option<R> {
         let Walk {
@@ -637,12 +661,19 @@ impl<'a> Walk<'a> {
             }
             match raw {
                 Some(raw) => {
-                    let line = &raw[starts[j]..(starts[j + 1] - 1).min(raw.len())];
-                    if pre.is_some() && !m.may_match(line, plain, *literal) {
-                        continue;
+                    let line = buffer::body(&raw[starts[j]..starts[j + 1].min(raw.len())]);
+                    if pre.is_some() {
+                        match (m.by_bytes(line, plain, *literal), &mut sure) {
+                            (Bytes::Miss, _) => continue,
+                            (Bytes::Match, Some(sure)) => {
+                                sure.push(li);
+                                continue;
+                            }
+                            _ => {}
+                        }
                     }
                     // Decoding the block would also evict the one on screen.
-                    buf.raw_text(line, starts[j + 1] <= raw.len(), text);
+                    buf.raw_text(line, text);
                 }
                 None => buf.text(li, text),
             }
@@ -666,13 +697,20 @@ pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
         return;
     }
     let mut w = Walk::new(buf, m);
+    let mut sure = Vec::new();
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, |li, text| {
+        let start = out.len();
+        w.scan(k, &lines, Dir::Forward, Some(&mut sure), |li, text| {
             if m.find(text, 0).is_some() {
                 out.push(li);
             }
             None::<()>
         });
+        // Lines sure by their bytes skipped the others' order.
+        if !sure.is_empty() {
+            out.append(&mut sure);
+            out[start..].sort_unstable();
+        }
     }
 }
 
@@ -686,7 +724,7 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     let mut n = 0;
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, |li, text| {
+        w.scan(k, &lines, Dir::Forward, None, |li, text| {
             let k = m.starts(text).count();
             if k > 0 {
                 out.push(li);
@@ -1051,59 +1089,79 @@ mod tests {
         );
     }
 
-    /// The bytes of a line rule it out only when its text cannot match.
+    /// The bytes of a line rule it out only when its text cannot match,
+    /// and in only when its text must.
     #[test]
-    fn may_match() {
+    fn by_bytes() {
+        use Bytes::{Match, Maybe, Miss};
         for (pat, line, want) in [
-            ("foo", "a foo", true),
-            ("foo", "a FOO", true),
-            ("foo", "fo\x1b[31mo", true),
-            ("foo", "bar", false),
-            ("foo", "fo", false),
-            ("foo", "\x1b]0;foo\x07bar", false),
-            ("foo", "ab\x1b]0;foo", false),
-            ("Foo", "a foo", false),
-            ("Foo", "a Foo", true),
+            ("foo", "a foo", Match),
+            ("foo", "a FOO", Match),
+            ("foo", "fo\x1b[31mo", Match),
+            ("foo", "bar", Miss),
+            ("foo", "fo", Miss),
+            ("foo", "\x1b]0;foo\x07bar", Miss),
+            ("foo", "ab\x1b]0;foo", Miss),
+            ("Foo", "a foo", Miss),
+            ("Foo", "a Foo", Match),
             // A dropped control may sit inside a match.
-            ("foo", "f\x01oo", true),
-            ("foo", "f\x7foo", true),
-            ("foo", "f\too", false),
-            ("foo", "f\u{9b}oo", true),
-            ("Foo", "F\u{9b}oo", true),
+            ("foo", "f\x01oo", Maybe),
+            ("foo", "f\x7foo", Maybe),
+            ("foo", "f\too", Miss),
+            ("foo", "f\u{9b}oo", Maybe),
+            ("Foo", "F\u{9b}oo", Maybe),
+            // A dropped control elsewhere may still join one.
+            ("foo", "foo\x01", Maybe),
             // K and İ fold to k and i.
-            ("kelvin", "\u{212A}elvin", true),
-            ("istanbul", "\u{0130}stanbul", true),
-            ("elvin", "\u{212A}elvin", true),
-            ("foo", "\u{212A}elvin", false),
+            ("kelvin", "\u{212A}elvin", Maybe),
+            ("istanbul", "\u{0130}stanbul", Maybe),
+            ("elvin", "\u{212A}elvin", Maybe),
+            ("foo", "\u{212A}elvin", Miss),
             // Bytes do not fold past ASCII, so they rule nothing out.
-            ("é", "plain", true),
-            ("É", "plain", false),
-            ("É", "CAFÉ", true),
-            ("\u{FFFD}", "plain", true),
-            ("kiki", "plain", true),
+            ("é", "plain", Maybe),
+            ("É", "plain", Miss),
+            ("É", "CAFÉ", Match),
+            ("\u{FFFD}", "plain", Maybe),
+            ("kiki", "plain", Maybe),
             // A cursor forward draws spaces, a repeat its char again.
-            ("e t", "once\x1b[1Cthe", true),
-            ("  ", "a\x1b[2Cb", true),
-            ("  ", "a\x1b[31mb", false),
-            ("abbb", "ab\x1b[2b", true),
-            ("abbb", "ab\x1b[1b", false),
-            ("a  a", "a\x1b[2Ca\x1b[b", true),
+            ("e t", "once\x1b[1Cthe", Match),
+            ("  ", "a\x1b[2Cb", Match),
+            ("  ", "a\x1b[31mb", Miss),
+            ("abbb", "ab\x1b[2b", Match),
+            ("abbb", "ab\x1b[1b", Miss),
+            ("a  a", "a\x1b[2Ca\x1b[b", Match),
         ] {
             let mut scratch = Vec::new();
             assert_eq!(
-                plain(pat).may_match(line.as_bytes(), &mut scratch, false),
+                plain(pat).by_bytes(line.as_bytes(), &mut scratch, false),
                 want,
                 "{pat:?} on {line:?}"
             );
         }
+        // A bad byte decodes alone, so a char after it is whole.
+        let got = plain("É").by_bytes(b"\xe0\xc3\x89", &mut Vec::new(), false);
+        assert_eq!(got, Match, "after a bad byte");
+        // Stray bytes an escape kept apart are no char, and neither are
+        // those a repeat puts together.
+        for line in [&b"\xc3\x1b[31m\x89"[..], b"\xc3\x1b[1b\x89"] {
+            let got = plain("É").by_bytes(line, &mut Vec::new(), false);
+            assert_eq!(got, Maybe, "{line:?}");
+        }
+        let got = plain("x").by_bytes(b"\xc3\x1b[31mx\x89", &mut Vec::new(), false);
+        assert_eq!(got, Match, "an ASCII byte is its own char");
         // Literal text drops C1 too, folding or not.
         for pat in ["foo", "Foo"] {
             let mut scratch = Vec::new();
-            assert!(plain(pat).may_match("F\u{9b}oo".as_bytes(), &mut scratch, true));
+            let got = plain(pat).by_bytes("F\u{9b}oo".as_bytes(), &mut scratch, true);
+            assert_eq!(got, Maybe, "{pat:?}");
+        }
+        for (pat, line, want) in [("\x1b[1m", "a\x1b[1mb", Match), ("foo", "a\x1b[1mb", Miss)] {
+            let got = plain(pat).by_bytes(line.as_bytes(), &mut Vec::new(), true);
+            assert_eq!(got, want, "literal {pat:?} on {line:?}");
         }
     }
 
-    /// `may_match` counts on K and İ being the only chars past ASCII that
+    /// `by_bytes` counts on K and İ being the only chars past ASCII that
     /// lower-case into it.
     #[test]
     fn only_two_chars_fold_to_ascii() {
@@ -1192,6 +1250,7 @@ mod tests {
             .collect();
         lines[BLOCK_LINES - 1] = b"foo".to_vec();
         lines[BLOCK_LINES] = b"bar".to_vec();
+        lines.push(b"\xc3\x1b[31m\x89 \xc3\x1b[1b\x89".to_vec());
         lines.push(b"end foo".to_vec());
         let mut crlf = lines[..3].join(&b"\r\n"[..]);
         crlf.extend_from_slice(b"\r\n");
@@ -1199,7 +1258,7 @@ mod tests {
     }
 
     /// Patterns that exercise folding, the byte filter and U+FFFD.
-    const ODD_PATS: [&str; 21] = [
+    const ODD_PATS: [&str; 22] = [
         "foo",
         "Foo",
         "FOO",
@@ -1221,6 +1280,8 @@ mod tests {
         "end  foo",
         "  ",
         "kkkk",
+        // A line's "\r" before its "\n" is no text.
+        "o\r",
     ];
 
     /// From every position, `next` and `prev` find what decoding every

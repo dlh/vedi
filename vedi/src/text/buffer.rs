@@ -296,7 +296,7 @@ impl Buffer {
         while lines.len() < count {
             let line = match rest.iter().position(|&c| c == b'\n') {
                 Some(nl) => {
-                    let line = rest[..nl].strip_suffix(b"\r").unwrap_or(&rest[..nl]);
+                    let line = body(&rest[..=nl]);
                     rest = &rest[nl + 1..];
                     line
                 }
@@ -356,15 +356,10 @@ impl Buffer {
         r
     }
 
-    /// A line's chars from its bytes in `raw_block`, `\n` excluded, as
-    /// `text` gives them without decoding the block: the state a line
-    /// starts in sets its colors, never its chars. `ended` says the line
-    /// had a `\n`, without which a final `\r` is text.
-    pub fn raw_text(&self, line: &[u8], ended: bool, dst: &mut Vec<char>) {
-        let line = match ended {
-            true => line.strip_suffix(b"\r").unwrap_or(line),
-            false => line,
-        };
+    /// A line's chars from its `body` in `raw_block`, as `text` gives
+    /// them without decoding the block: the state a line starts in sets
+    /// its colors, never its chars.
+    pub fn raw_text(&self, line: &[u8], dst: &mut Vec<char>) {
         if self.literal {
             ansi::literal(line, dst);
         } else {
@@ -541,6 +536,15 @@ impl Buffer {
     /// The first error reading a line hit.
     pub fn read_error(&self) -> Option<ReadError> {
         self.read_err.borrow().clone()
+    }
+}
+
+/// A line of a `raw_block`, its `\n` included when it has one, without
+/// its ending: a final `\r` is text only in a line with no `\n`.
+pub fn body(line: &[u8]) -> &[u8] {
+    match line.strip_suffix(b"\n") {
+        Some(l) => l.strip_suffix(b"\r").unwrap_or(l),
+        None => line,
     }
 }
 
@@ -1194,9 +1198,7 @@ pub(crate) mod tests {
             let mut lines = raw.split_inclusive(|&c| c == b'\n').peekable();
             let (mut got, mut want) = (Vec::new(), Vec::new());
             for i in 0..b.len() {
-                let line = lines.next().unwrap();
-                let ended = line.last() == Some(&b'\n');
-                b.raw_text(line.strip_suffix(b"\n").unwrap_or(line), ended, &mut got);
+                b.raw_text(body(lines.next().unwrap()), &mut got);
                 b.text(i, &mut want);
                 assert_eq!(got, want, "literal {literal}, line {i}");
             }
