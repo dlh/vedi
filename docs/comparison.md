@@ -72,6 +72,10 @@ reads `^[[33m` where a pager shows yellow. A plugin can color them:
 - neovim no longer runs AnsiEsc. Its own plugins, baleia.nvim among them, mark
   up the whole buffer before the first screen. A [past run](#speed-and-memory)
   has the time and memory for that.
+- neovim's built-in terminal colors them with no plugin:
+  `nvim --cmd 'set scrollback=1000000' -c 'lua vim.api.nvim_open_term(0, {})'`.
+  It opens at the last line, keeps at most a million lines, and cuts each at the
+  window's width.
 
 **Pipes.** vim reads its input to the end before it draws. A pipe shows nothing
 until the command feeding it exits, and a command that never exits shows nothing
@@ -104,8 +108,14 @@ columns of colored text each, and reports the median of five runs.
 - vedi and moor search as each character is typed, so their times are four
   searches.
 - vim runs with its plugin and no other configuration.
-- neovim is no longer in the run. In its last, on 2026-10-03, 0.12.5 with
-  baleia.nvim of 2026-06-01 took 7.3 s to the first screen and 2.2 GB of memory.
+- neovim's plugins and its terminal color the whole input before their first
+  screen, which for a million lines takes seconds, so they are left out. Their
+  past runs, to the first screen:
+  - baleia.nvim on neovim 0.12.5: 7.3 s and 2.2 GB (2026-10-03)
+  - nvimpager 0.14.0 on neovim 0.13.0: 5.0 s and 1.7 GB (2026-12-13)
+  - `nvim_open_term` on neovim 0.13.0: 70.6 s and 2.2 GB (2026-12-13)
+  - `nvim_open_term` on a neovim nightly with libghostty: 1.2 s and 0.9 GB
+    (2026-12-13)
 
 | Run | |
 |---|---|
