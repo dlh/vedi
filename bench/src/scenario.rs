@@ -30,12 +30,21 @@ pub struct Pager {
     home: &'static str,
     /// The keys that exit.
     quit: &'static str,
+    /// How a search's text is sent: as a terminal sends a paste, which
+    /// it brackets only for a pager that turns bracketed paste on.
+    query: Query,
+}
+
+#[derive(Clone, Copy)]
+enum Query {
+    Typed,
+    Pasted,
 }
 
 /// moor searches as each character is typed, so its search-miss time
-/// covers four searches, one per character. It prints nothing on a
-/// miss; the status line's hint changes after any search. ov draws a
-/// tilde row past the last line.
+/// covers four searches, one per character: it takes a paste as keys.
+/// It prints nothing on a miss; the status line's hint changes after
+/// any search. ov draws a tilde row past the last line.
 pub static PAGERS: [Pager; 5] = [
     Pager {
         name: "vedi",
@@ -47,6 +56,7 @@ pub static PAGERS: [Pager; 5] = [
         end: "G",
         home: "g",
         quit: "q",
+        query: Query::Pasted,
     },
     Pager {
         name: "less",
@@ -58,6 +68,7 @@ pub static PAGERS: [Pager; 5] = [
         end: "G",
         home: "g",
         quit: "q",
+        query: Query::Typed,
     },
     Pager {
         name: "moor",
@@ -69,6 +80,7 @@ pub static PAGERS: [Pager; 5] = [
         end: "G",
         home: "<",
         quit: "q",
+        query: Query::Typed,
     },
     Pager {
         name: "ov",
@@ -80,6 +92,7 @@ pub static PAGERS: [Pager; 5] = [
         end: "\x1b[F",
         home: "\x1b[H",
         quit: "q",
+        query: Query::Typed,
     },
     Pager {
         name: "vim",
@@ -107,6 +120,7 @@ pub static PAGERS: [Pager; 5] = [
         end: "G",
         home: "gg",
         quit: ":q!\r",
+        query: Query::Pasted,
     },
 ];
 
@@ -369,8 +383,12 @@ fn home(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
 
 /// Times a search for text that is not there.
 fn search_miss(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
+    let keys = match p.query {
+        Query::Typed => "/zzzz\r",
+        Query::Pasted => "/\x1b[200~zzzz\x1b[201~\r",
+    };
     let t = Instant::now();
-    s.send("/zzzz\r")?;
+    s.send(keys)?;
     s.wait(p.not_found, timeout)?;
     Ok(ms(t))
 }

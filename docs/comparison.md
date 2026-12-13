@@ -95,18 +95,19 @@ columns of colored text each, and reports the median of five runs.
 
 | | vedi | less | moor | ov | vim |
 |---|---:|---:|---:|---:|---:|
-| first screen from a file, ms | 4.2 | 5.1 | 38.2 | 63.5 | 532.2 |
-| then to the last line, ms | 86.2 | 234.8 | 107.6 | 2.0 | 9.8 |
-| then back to the first, ms | 0.1 | 0.3 | 0.4 | 0.2 | 4.9 |
-| a search that finds nothing, ms | 73.2 | 985.2 | 113.7 | 1739.5 | 23.8 |
-| first screen from stdin, ms | 4.0 | 5.1 | 27.5 | 63.3 | 656.4 |
-| that search, from stdin, ms | 25.4 | 964.3 | 113.8 | 1723.3 | 21.6 |
-| peak memory, file, MB | 4.8 | 2.4 | 346.5 | 76.0 | 99.1 |
-| peak memory, stdin, MB | 73.8 | 94.2 | 358.5 | 228.3 | 174.9 |
+| first screen from a file, ms | 4.5 | 5.2 | 38.0 | 64.7 | 541.7 |
+| then to the last line, ms | 86.9 | 237.5 | 111.6 | 2.0 | 4.8 |
+| then back to the first, ms | 0.1 | 0.3 | 0.4 | 0.2 | 4.7 |
+| a search that finds nothing, ms | 29.7 | 1005.2 | 117.2 | 1784.7 | 24.3 |
+| first screen from stdin, ms | 4.2 | 5.5 | 29.6 | 63.9 | 664.7 |
+| that search, from stdin, ms | 12.2 | 976.3 | 122.9 | 1759.7 | 22.5 |
+| peak memory, file, MB | 4.8 | 2.4 | 342.8 | 76.1 | 99.2 |
+| peak memory, stdin, MB | 73.9 | 94.3 | 351.0 | 227.1 | 174.9 |
 
 - The search covers the whole input, which is read by then.
-- vedi and moor search as each character is typed, so their times are four
-  searches.
+- The search's text is sent as a terminal sends a paste: bracketed for the
+  pagers that ask for it, vedi and vim, and as keys to the rest.
+- moor searches as each character is typed, so its time is four searches.
 - vim runs with its plugin and no other configuration.
 - neovim's plugins and its terminal color the whole input before their first
   screen, which for a million lines takes seconds, so they are left out. Their
@@ -119,9 +120,9 @@ columns of colored text each, and reports the median of five runs.
 
 | Run | |
 |---|---|
-| Date | 2026-12-12 |
+| Date | 2026-12-13 |
 | Machine | Apple M3 Max, macOS 26.3 |
-| vedi | 2.16.1 |
+| vedi | 2.16.2 |
 | less | 710 |
 | moor | 2.19.9 |
 | ov | 0.55.0 |
