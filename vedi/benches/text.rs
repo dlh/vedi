@@ -144,6 +144,20 @@ fn search(c: &mut Criterion) {
             b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
         });
     }
+    // A line of one byte and a pattern of a thousand: each place it
+    // starts overlaps the last, which a naive search reads again.
+    let mut line = vec![b'a'; 1 << 20];
+    line.push(b'\n');
+    let buf = buffer(&line);
+    let m = Matcher::new(&"a".repeat(1000).as_str().into(), Mode::default());
+    g.bench_function("count_overlapping", |b| {
+        b.iter(|| {
+            assert_eq!(
+                search::count(&buf, &m, 0..1, &mut Vec::new()),
+                (1 << 20) - 999
+            )
+        })
+    });
     g.finish();
 }
 

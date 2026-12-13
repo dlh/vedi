@@ -5,6 +5,7 @@ use std::fmt;
 use std::ops::Range;
 use std::str::FromStr;
 
+use memchr::memmem::Finder;
 use regex::{Regex, RegexBuilder};
 use regex_syntax::ast::{
     self, Ast, ClassAscii, ClassAsciiKind, ClassSet, ClassSetItem, ClassUnicode, ClassUnicodeKind,
@@ -94,6 +95,11 @@ enum Kind {
 struct Plain {
     pat: Vec<char>,
     fold: bool,
+    /// `pat`'s, for finding it in a pass.
+    borders: Vec<usize>,
+    /// `pat` reversed, and its borders, for finding it going back.
+    reversed: Vec<char>,
+    reversed_borders: Vec<usize>,
     /// `None` when bytes cannot tell: folding past ASCII, or U+FFFD,
     /// which stands for any invalid byte.
     bytes: Option<Prefilter>,
@@ -105,6 +111,10 @@ struct Prefilter {
     /// Every match holds one of these, in UTF-8, lowered when folding:
     /// a plain pattern itself, or a regex's prefixes or suffixes.
     lits: Vec<Vec<u8>>,
+    /// One for each literal.
+    finders: Vec<Finder<'static>>,
+    /// The first literal's, for counting its overlapping matches.
+    borders: Vec<usize>,
     /// Every matching line holds one of these: each literal's rarest
     /// byte, in both cases when folding.
     anchor: Vec<u8>,
@@ -153,6 +163,8 @@ impl Prefilter {
         stand_ins.sort_unstable();
         stand_ins.dedup();
         Some(Prefilter {
+            finders: lits.iter().map(|l| Finder::new(l).into_owned()).collect(),
+            borders: borders(&lits[0]),
             lits,
             anchor,
             fold,
@@ -202,6 +214,20 @@ impl Prefilter {
         self.loose.iter().any(|ch| contains(b, ch.as_bytes()))
     }
 
+    /// Whether `b` holds one of the literals.
+    fn holds(&self, b: &[u8]) -> bool {
+        self.finders.iter().any(|f| f.find(b).is_some())
+    }
+
+    /// How many times the first literal starts in `b`, overlapping.
+    fn occurrences(&self, b: &[u8]) -> usize {
+        // One that cannot overlap itself has only the matches memmem finds.
+        if self.borders.last() == Some(&0) {
+            return self.finders[0].find_iter(b).count();
+        }
+        starts(&self.lits[0], &self.borders, b.iter().copied()).count()
+    }
+
     fn anchored(&self, b: &[u8]) -> bool {
         self.anchor.iter().any(|c| b.contains(c))
     }
@@ -225,18 +251,69 @@ fn rarity(c: u8) -> usize {
     COMMON.iter().position(|&x| x == c).unwrap_or(COMMON.len())
 }
 
-/// How many times `needle` starts in `hay`, overlapping.
-fn occurrences(hay: &[u8], needle: &[u8]) -> usize {
-    let Some((&first, rest)) = needle.split_first() else {
-        return 0;
-    };
-    let mut n = 0;
-    let mut h = hay;
-    while let Some(i) = h.iter().position(|&c| c == first) {
-        n += usize::from(h[i + 1..].starts_with(rest));
-        h = &h[i + 1..];
+/// For each prefix of `pat`, how long its longest border is: a shorter
+/// prefix that is also its suffix. A match that fails past a prefix goes
+/// on from its border, so a search reads each item once.
+fn borders<T: PartialEq>(pat: &[T]) -> Vec<usize> {
+    let mut b = vec![0; pat.len()];
+    let mut k = 0;
+    for i in 1..pat.len() {
+        while k > 0 && pat[i] != pat[k] {
+            k = b[k - 1];
+        }
+        if pat[i] == pat[k] {
+            k += 1;
+        }
+        b[i] = k;
     }
-    n
+    b
+}
+
+/// The starts of `pat`'s matches in `hay`, overlapping, in one pass;
+/// `borders` is `pat`'s. An empty `pat` matches nowhere.
+struct Starts<'p, T, I> {
+    pat: &'p [T],
+    borders: &'p [usize],
+    hay: I,
+    /// Items read.
+    at: usize,
+    /// How much of `pat` the items before `at` end with.
+    k: usize,
+}
+
+fn starts<'p, T, I>(pat: &'p [T], borders: &'p [usize], hay: I) -> Starts<'p, T, I> {
+    Starts {
+        pat,
+        borders,
+        hay,
+        at: 0,
+        k: 0,
+    }
+}
+
+impl<T: PartialEq, I: Iterator<Item = T>> Iterator for Starts<'_, T, I> {
+    type Item = usize;
+
+    fn next(&mut self) -> Option<usize> {
+        let n = self.pat.len();
+        if n == 0 {
+            return None;
+        }
+        for c in self.hay.by_ref() {
+            self.at += 1;
+            while self.k > 0 && c != self.pat[self.k] {
+                self.k = self.borders[self.k - 1];
+            }
+            if c == self.pat[self.k] {
+                self.k += 1;
+            }
+            if self.k == n {
+                self.k = self.borders[n - 1];
+                return Some(self.at - n);
+            }
+        }
+        None
+    }
 }
 
 /// The whole chars of an extracted literal, which may be cut inside
@@ -289,17 +366,7 @@ fn contains_fold(hay: &[u8], needle: &[u8], fold: bool) -> bool {
 }
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
-    let Some((&first, rest)) = needle.split_first() else {
-        return true;
-    };
-    let mut h = hay;
-    while let Some(i) = h.iter().position(|&c| c == first) {
-        if h[i + 1..].starts_with(rest) {
-            return true;
-        }
-        h = &h[i + 1..];
-    }
-    false
+    memchr::memmem::find(hay, needle).is_some()
 }
 
 impl Plain {
@@ -319,29 +386,45 @@ impl Plain {
             &[(b'k', '\u{212A}'), (b'i', '\u{130}')],
             true,
         );
-        Plain { pat, fold, bytes }
+        let borders = borders(&pat);
+        let reversed: Vec<char> = pat.iter().rev().copied().collect();
+        let reversed_borders = self::borders(&reversed);
+        Plain {
+            pat,
+            fold,
+            borders,
+            reversed,
+            reversed_borders,
+            bytes,
+        }
     }
 
-    fn match_at(&self, text: &[char], i: usize) -> bool {
-        let Some(t) = text.get(i..i + self.pat.len()) else {
-            return false;
-        };
-        !self.pat.is_empty()
-            && t.iter()
-                .zip(&self.pat)
-                .all(|(&c, &p)| p == if self.fold { lower(c) } else { c })
+    /// `text`'s chars as the pattern is compared with them.
+    fn folded<'t>(&self, text: &'t [char]) -> impl DoubleEndedIterator<Item = char> + 't {
+        let fold = self.fold;
+        text.iter().map(move |&c| if fold { lower(c) } else { c })
     }
 
     fn find(&self, text: &[char], from: usize) -> Option<usize> {
-        let last = text.len().checked_sub(self.pat.len())?;
-        (from..=last).find(|&i| self.match_at(text, i))
+        let i = starts(&self.pat, &self.borders, self.folded(text.get(from..)?)).next()?;
+        Some(from + i)
     }
 
+    /// Read back from `before`, the first match is the nearest.
     fn find_last(&self, text: &[char], before: usize) -> Option<usize> {
-        let last = text.len().checked_sub(self.pat.len())?;
-        (0..before.min(last + 1))
-            .rev()
-            .find(|&i| self.match_at(text, i))
+        let n = self.pat.len();
+        // A match starting before `before` ends by the char before it plus
+        // the pattern's length.
+        let end = before
+            .checked_add(n.checked_sub(1)?)
+            .map_or(text.len(), |e| e.min(text.len()));
+        let back = self.folded(&text[..end]).rev();
+        let i = starts(&self.reversed, &self.reversed_borders, back).next()?;
+        Some(end - i - n)
+    }
+
+    fn starts<'t>(&'t self, text: &'t [char]) -> impl Iterator<Item = usize> + 't {
+        starts(&self.pat, &self.borders, self.folded(text))
     }
 }
 
@@ -542,22 +625,14 @@ impl Matcher {
         if !p.sure && p.lits.iter().any(|l| contains_fold(line, l, p.fold)) {
             return Bytes::Maybe;
         }
-        let found = |b: &[u8]| {
-            if !p.sure {
-                return match p.lits.iter().any(|l| contains(b, l)) {
-                    true => Bytes::Maybe,
-                    false => Bytes::Miss,
-                };
-            }
-            let raw = &p.lits[0];
-            match need {
-                Need::Count => match occurrences(b, raw) {
-                    0 => Bytes::Miss,
-                    n => Bytes::Match(n),
-                },
-                _ if contains(b, raw) => Bytes::Match(1),
-                _ => Bytes::Miss,
-            }
+        let found = |b: &[u8]| match (p.sure, need) {
+            (false, _) if p.holds(b) => Bytes::Maybe,
+            (true, Need::Count) => match p.occurrences(b) {
+                0 => Bytes::Miss,
+                n => Bytes::Match(n),
+            },
+            (true, _) if p.holds(b) => Bytes::Match(1),
+            _ => Bytes::Miss,
         };
         if literal {
             if !p.fold {
@@ -646,12 +721,7 @@ impl Matcher {
         let negated = self.negated(text);
         let (plain, regex) = match &self.kind {
             _ if negated.is_some() => (None, None),
-            Kind::Plain(p) => (
-                Some(std::iter::successors(p.find(text, 0), move |&i| {
-                    p.find(text, i + 1)
-                })),
-                None,
-            ),
+            Kind::Plain(p) => (Some(p.starts(text)), None),
             Kind::Regex(re, _) => (
                 None,
                 Some(regex_ranges(re, text).into_iter().map(|r| r.start)),
@@ -1272,6 +1342,46 @@ mod tests {
             next(&b, &plain("a\u{FFFD}"), Pos::default(), false),
             found(0, 0, false)
         );
+    }
+
+    /// A pattern is found in one pass, overlapping matches and all.
+    #[test]
+    fn finds_overlapping() {
+        assert_eq!(borders(b"aabaa"), [0, 1, 0, 1, 2]);
+        assert_eq!(borders(b"abcd"), [0, 0, 0, 0]);
+        let starts = |pat: &[u8], hay: &[u8]| {
+            starts(pat, &borders(pat), hay.iter().copied()).collect::<Vec<_>>()
+        };
+        assert_eq!(starts(b"aa", b"aaaa"), [0, 1, 2]);
+        assert_eq!(starts(b"abab", b"abababab"), [0, 2, 4]);
+        assert_eq!(starts(b"aabaa", b"aabaabaa"), [0, 3]);
+        assert_eq!(starts(b"ab", b"ba"), [] as [usize; 0]);
+        assert_eq!(starts(b"", b"ab"), [] as [usize; 0], "empty");
+
+        let m = plain("aa");
+        let text = chars("xAaAax");
+        assert_eq!(m.starts(&text).collect::<Vec<_>>(), [1, 2, 3]);
+        assert_eq!(m.find(&text, 2), Some(2));
+        assert_eq!(m.find(&text, 4), None);
+        assert_eq!(m.find(&text, 9), None, "past the end");
+        assert_eq!(m.find_last(&text, 3), Some(2));
+        assert_eq!(m.find_last(&text, usize::MAX), Some(3));
+        assert_eq!(m.find_last(&text, 1), None);
+        // Going back, the nearest match comes first, overlapping or not.
+        let m = plain("aba");
+        let text = chars("ababa");
+        assert_eq!(m.find_last(&text, 3), Some(2));
+        assert_eq!(m.find_last(&text, 2), Some(0));
+        assert_eq!(m.find_last(&text, 0), None);
+        // An empty pattern matches nowhere, going either way.
+        assert_eq!(Matcher::default().find_last(&[], 0), None);
+        assert_eq!(plain("").find_last(&chars("ab"), 1), None);
+
+        // Bordered or not, a literal's overlapping matches count.
+        for (pat, hay, want) in [("aa", "aaaa", 3), ("ab", "abab", 2), ("aba", "ababa", 2)] {
+            let p = Prefilter::new(vec![pat.into()], false, &[], true).unwrap();
+            assert_eq!(p.occurrences(hay.as_bytes()), want, "{pat:?} in {hay:?}");
+        }
     }
 
     /// The bytes of a line rule it out only when its text cannot match,

@@ -535,6 +535,7 @@ dependencies = [
  "criterion",
  "glob",
  "libc",
+ "memchr",
  "notify",
  "regex",
  "regex-syntax",
