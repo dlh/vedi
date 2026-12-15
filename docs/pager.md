@@ -32,8 +32,9 @@ links. The text cannot move the cursor or write to the clipboard:
 - Any other escape sequence or control character is left out.
 - A carriage return inside a line is printed as `^M`.
 
-`-F` leaves one row below the text for the shell's prompt. With a taller prompt
-the first lines may scroll off, so say how many rows it takes:
+`-F` leaves one row below the text for the shell's prompt. vedi cannot see how
+tall the prompt is, so with a taller one the first lines scroll off. Give its
+height in rows, blank lines included:
 
     export PAGER="vedi -F --one-page-rows-below 2"
 
