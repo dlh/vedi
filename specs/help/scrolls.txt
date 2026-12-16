@@ -17,11 +17,11 @@ help  / searches, a about, c configs, other keys return
 -- keys --
 PgDn
 -- screen --
+  Q                                       Quit and print the
   w                                       Toggle wrap / nowr
   W                                       Wrap at 80 cells /
   ⌥W                                      Cycle the wrap sty
   \                                       Toggle the edge ma
-  #                                       Toggle the line nu
 help  / searches, a about, c configs, other keys return
 -- keys --
 G

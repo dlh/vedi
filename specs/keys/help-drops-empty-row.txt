@@ -16,6 +16,7 @@ h
 
   h                                       Show the key bindings.
   q                                       Quit.
+  Q                                       Quit and print the selection or view.
   W                                       Wrap at 80 cells / the screen's edge.
   ⌥W                                      Cycle the wrap style: char, word.
   \                                       Toggle the edge markers.
@@ -77,7 +78,6 @@ h
                                     Copying
 
   ⌃C  ⌘C  y                               Copy the selection as plain text.
-  Q                                       Quit and print the selection or view.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching

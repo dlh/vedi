@@ -93,6 +93,11 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("keep_view_on_quit")],
                     "Toggle keeping the view on screen after quitting",
                 ),
+                bound(&[Act(PrintAndQuit)], "Quit and print the selection or view"),
+                bound(
+                    &[Cyc("color_on_quit")],
+                    "Cycle colors on quit: auto, always, never",
+                ),
                 bound(&[Cyc("wrap")], "Toggle wrap / nowrap"),
                 bound(
                     &[CycIn("wrap_width", &["0", "80"])],
@@ -249,11 +254,6 @@ const SECTIONS: &[HelpSection] = {
                 bound(
                     &[Act(CopyAndQuit)],
                     "Copy the selection and quit; with none, down a line",
-                ),
-                bound(&[Act(PrintAndQuit)], "Quit and print the selection or view"),
-                bound(
-                    &[Cyc("color_on_quit")],
-                    "Cycle colors on quit: auto, always, never",
                 ),
                 bound(
                     &[Cyc("copy_on_select")],

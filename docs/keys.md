@@ -7,6 +7,7 @@ These are the defaults. `h` shows the bindings in effect, and
 |---|---|
 | h | Show the key bindings |
 | q | Quit |
+| Q | Quit and print the selection or view |
 | w | Toggle wrap / nowrap |
 | W | Wrap at 80 cells / the screen's edge |
 | Alt+w | Cycle the wrap style: char, word |
@@ -63,7 +64,6 @@ These are the defaults. `h` shows the bindings in effect, and
 | Key | Action |
 |---|---|
 | Ctrl+c, Cmd+c, y | Copy the selection as plain text |
-| Q | Quit and print the selection or view |
 
 ## Searching
 

@@ -50,6 +50,8 @@ abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab
 ~
 ~
 <stdin>  line 1/1  nowrap  [edge_markers no]                                h help
+-- resize --
+80x12
 -- keys --
 h
 -- screen --
@@ -59,6 +61,7 @@ h
 
   h                                       Show the key bindings.
   q                                       Quit.
+  Q                                       Quit and print the selection or view.
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.
   ⌥W                                      Cycle the wrap style: char, word.
