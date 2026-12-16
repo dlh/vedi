@@ -31,6 +31,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make fmt            reformat the code with rustfmt
     make fmt-check      show what rustfmt would change (fails if any)
     make tidy           fail if Cargo.lock is out of date
+    make lint-commit    check the messages of COMMITS (origin/main..HEAD)
     make licenses       write target/LICENSE-THIRD-PARTY; fail on a license .config/about.toml does not accept
     make audit          fail on a RustSec vulnerability in Cargo.lock
     make outdated       list dependency updates published at least two weeks ago
@@ -185,16 +186,22 @@ The type says what a user gets:
 A bug in a feature not yet released is fixed in that feature's commit, as a
 fixup. A `fix:` would tell users of a fix to something they never had.
 
+`bin/lint-commit` checks the type, the lengths below and the backticks.
+`git config core.hooksPath .githooks` runs it and `make fmt-check` on every
+commit.
+
 A subject is the changelog line, linked to its commit, so it says what vedi does
 now, for the user:
 
-- It is short: it names the common behavior, and the cases go in the body.
+- It is at most 72 characters: it names the common behavior, and the cases go
+  in the body.
 - It names the visible result, not the mechanism: "prompts keep their history",
   not "save prompt history".
 - Keys, flags, settings and commands go in backticks, a command as `:edit`:
   "`&` starts with the search pattern".
 
-The body is two or three lines: what vedi now does, and the edge that matters.
+The body is at most three lines of 80: what vedi now does, and the edge that
+matters.
 The spec holds the rest. Subject and body speak in vedi's own keys, flags and
 settings; they name no other tool or editor that vedi echoes, and not how it is
 built.

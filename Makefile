@@ -1,4 +1,4 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt fmt-check tidy release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -61,6 +61,12 @@ fmt:
 # Shows what rustfmt would change and fails; never rewrites.
 fmt-check:
 	cargo fmt --all --check
+
+COMMITS ?= origin/main..HEAD
+
+# Checks the messages of COMMITS against docs/development.md's Commits section.
+lint-commit:
+	@bin/lint-commit -r $(COMMITS)
 
 # Fails when Cargo.lock is out of date; never rewrites.
 tidy:

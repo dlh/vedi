@@ -1,0 +1,98 @@
+#!/bin/sh
+# Checks commit messages against docs/development.md's Commits section:
+# a known type, a subject of at most 72 characters with no final period,
+# keys, flags and commands in backticks, and a body of at most three lines
+# of 80. fixup!, squash!, amend!, merge and revert subjects are skipped.
+# Usage: bin/lint-commit FILE      (a message, as the commit-msg hook gets)
+#        bin/lint-commit -r RANGE  (each commit in RANGE)
+set -eu
+
+LC_ALL=C.UTF-8
+export LC_ALL
+
+types='feat|fix|perf|docs|ci|chore|build|refactor|test'
+width=72
+body_width=80
+body_lines=3
+
+# Text outside backticks that names a key, flag or command: a modifier, a
+# flag, a `:` command, or punctuation standing alone, such as `&`.
+unticked='(Ctrl|Alt|Shift|Cmd|Opt|Option)\+|[⌃⌥⇧⌘]|(^| )--?[A-Za-z]|(^| ):[a-z]|(^| )[&/?<>^$%*+=!|~:]([ ,;]|$)'
+
+failed=0
+
+# fail WHERE MESSAGE
+fail() {
+    echo "$1: $2" >&2
+    failed=1
+}
+
+length() {
+    printf %s "$1" | wc -m | tr -d ' '
+}
+
+# lint WHERE: checks the message on stdin.
+lint() {
+    # Drops git's comments and everything below the scissors line.
+    msg=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d')
+    subject=$(printf '%s\n' "$msg" | sed -n 1p)
+
+    case $subject in
+    'fixup! '* | 'squash! '* | 'amend! '* | 'Merge '* | 'Revert '*) return ;;
+    esac
+
+    if ! printf '%s\n' "$subject" | grep -Eq "^($types)(\([^)]*\))?!?: [^ ]"; then
+        fail "$1" "subject needs a type, one of ${types}: \"$subject\""
+    fi
+    if [ "$(length "$subject")" -gt $width ]; then
+        fail "$1" "subject is over $width characters: \"$subject\""
+    fi
+    case $subject in
+    *.) fail "$1" "subject ends in a period: \"$subject\"" ;;
+    esac
+    if printf '%s\n' "$subject" | sed 's/`[^`]*`//g' | grep -Eq "$unticked"; then
+        fail "$1" "key, flag or command outside backticks: \"$subject\""
+    fi
+
+    second=$(printf '%s\n' "$msg" | sed -n 2p)
+    if [ -n "$second" ]; then
+        fail "$1" "a blank line goes between the subject and the body"
+    fi
+
+    # The body, less trailers such as Co-Authored-By.
+    body=$(printf '%s\n' "$msg" | sed -n '3,$p' | grep -Ev '^([A-Za-z-]+: |$)' || true)
+    [ -z "$body" ] && return
+    n=$(printf '%s\n' "$body" | wc -l | tr -d ' ')
+    if [ "$n" -gt $body_lines ]; then
+        fail "$1" "body is $n lines, over $body_lines"
+    fi
+    # Not awk's length: macOS awk counts bytes, and ⇧ is three.
+    while IFS= read -r line; do
+        if [ "$(length "$line")" -gt $body_width ]; then
+            fail "$1" "body line over $body_width characters: \"$line\""
+        fi
+    done <<EOF
+$body
+EOF
+}
+
+case ${1:-} in
+-r)
+    [ $# -eq 2 ] || { echo "usage: bin/lint-commit -r RANGE" >&2; exit 2; }
+    for c in $(git rev-list --reverse "$2"); do
+        msg=$(git log -1 --format=%B "$c")
+        lint "$(git rev-parse --short "$c")" <<EOF
+$msg
+EOF
+    done
+    ;;
+'' | -*)
+    sed -n '6,7s/^# //p' "$0" >&2
+    exit 2
+    ;;
+*)
+    lint "$1" <"$1"
+    ;;
+esac
+
+exit $failed
