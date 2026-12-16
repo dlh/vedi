@@ -30,7 +30,7 @@ bench-compare:
 
 # Needs less on PATH; takes a few minutes. BENCHFLAGS: --lines, --runs.
 bench-pagers: build
-	cargo run --release -q -p bench -- --vedi $(CURDIR)/target/release/vedi $(BENCHFLAGS)
+	cargo run --release -q -p bench-pagers -- --vedi $(CURDIR)/target/release/vedi $(BENCHFLAGS)
 
 # Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). A gif is
 # recorded when its tape or input is newer; -B forces it. The config home holds

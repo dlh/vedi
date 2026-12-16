@@ -23,7 +23,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use scenario::{Bench, PAGERS, Row, Sample};
 
-const USAGE: &str = "usage: bench [flags]
+const USAGE: &str = "usage: bench-pagers [flags]
   --lines N       lines of input (default 1000000)
   --plugins DIR   a directory of plugin checkouts; vim runs when given
   --runs N        runs per pager; the median is reported (default 5)
@@ -72,7 +72,7 @@ fn main() -> ExitCode {
 }
 
 fn fatal(e: io::Error) -> ExitCode {
-    eprintln!("bench: {e}");
+    eprintln!("bench-pagers: {e}");
     ExitCode::FAILURE
 }
 

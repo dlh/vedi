@@ -1,5 +1,5 @@
 [workspace]
-members = ["vedi", "bench"]
+members = ["vedi", "bench-pagers"]
 resolver = "3"
 
 [workspace.package]

@@ -16,7 +16,7 @@ builds:
     tool: bin/cargo-prebuilt
     command: build
     env: ['VEDI_VERSION={{ .Tag }}']
-    # The workspace also holds the bench crate.
+    # The workspace also holds the bench-pagers crate.
     flags: [--release, -p=vedi]
 
 archives:
