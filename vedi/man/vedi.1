@@ -1,4 +1,4 @@
-.Dd December 13, 2026
+.Dd December 15, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -205,12 +205,39 @@ Mix the colors no
 .Cm color
 line sets from the terminal's
 .Pq Cm mixed ,
-or take the palette's
+or use preset styles in the 16 ANSI colors
 .Pq Cm palette ;
 see
 .Sx Colors .
 Default:
 .Cm mixed .
+.It Fl \-theme Ar name
+Draw the colors no
+.Cm color
+line sets in a built-in theme:
+.Cm catppuccin-latte , catppuccin-mocha , dracula , gruvbox-dark , mono , nord ,
+.Cm solarized-dark
+or
+.Cm solarized-light ;
+.Cm default
+for none.
+The
+.Cm configs
+command shows them.
+Default:
+.Cm default .
+.It Fl \-keys Ar keys
+Bind keys as vim
+.Pq Cm vim
+or emacs
+.Pq Cm emacs
+does;
+.Cm map
+lines still win.
+.Cm default
+binds neither.
+Default:
+.Cm default .
 .It Fl \-hint\-order Ar order
 Number the hints of
 .Ic s
@@ -553,7 +580,11 @@ output, so they stay on the screen above the prompt.
 .It Ic h
 Show the key bindings;
 .Ic a
-there shows the version, license and changelog.
+there shows the version, license and changelog, and
+.Ic c
+lists the built-in configs.
+.Ic q
+closes help and every page over it.
 .El
 .Sh COMMANDS
 .Ic \&:
@@ -585,6 +616,7 @@ Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
 .Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
 .Cm status_line , Cm view_style , Cm copy_on_select , Cm default_colors ,
+.Cm theme , Cm keys ,
 .Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
 .Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit
 or
@@ -634,6 +666,27 @@ does, in color as
 says.
 .It Cm about
 Show the version, license and changelog; any key returns.
+.It Cm configs Op Ar name
+List the built-in configs by the
+.Cm theme
+or
+.Cm keys
+line that selects each; Enter opens the one on the cursor's line.
+With a name, such as
+.Cm nord ,
+or a line, such as
+.Cm keys default ,
+open that config; while a theme is open,
+.Nm
+draws in its colors.
+Keys move, select, copy and
+.Cm write
+there as in the text, and
+.Ic \&[ No and Ic \&]
+open the previous and next config.
+Esc with nothing selected goes back;
+.Ic q
+closes the configs and help.
 .It Cm write Oo Fl \-color | Fl \-raw Oc Ar file
 Save the text, or the selection, to a new file as plain text.
 .Cm write\&!
@@ -666,8 +719,8 @@ for
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
-.Cm default_colors , Cm hint_order , Cm search_case , Cm search_regex ,
-.Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
+.Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm history_size ,
 .Cm clipboard_cmd , Cm edit_cmd

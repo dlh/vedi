@@ -94,4 +94,4 @@ Alt+h
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                  In the filter
-help  motion scrolls, / searches, a about, other keys return
+help  / searches, a about, c configs, other keys return

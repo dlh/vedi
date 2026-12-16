@@ -67,8 +67,12 @@ View:
   --[no-]scrollbar                  show a scrollbar right of the text (default: on)
   --[no-]status-line                draw the status line; off, only for a prompt or a message
                                     (default: on)
-  --default-colors mixed|palette    mix vedi's colors from the terminal's, or use its own defaults
+  --default-colors mixed|palette    mix vedi's colors from the terminal's, or use preset ANSI styles
                                     (default: mixed)
+  --theme NAME                      draw in a built-in theme, which :configs lists; color lines
+                                    still win (default: default)
+  --keys default|vim|emacs          bind keys as vim or emacs does; map lines still win
+                                    (default: default)
   --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
                                     (default: top_down)
 
@@ -162,7 +166,7 @@ impl Options {
             screen: self.screen,
             start_search: self.start_search.clone(),
             clock: Box::new(Instant::now),
-            keys: cfg.keymap(),
+            maps: cfg.maps.clone(),
             runtime,
             write: Box::new(|name, overwrite| {
                 save::open(name, overwrite).map(|s| Box::new(s) as Box<dyn Sink>)

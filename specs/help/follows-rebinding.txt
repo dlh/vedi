@@ -1,0 +1,17 @@
+Help set aside under the built-in files follows a change to the
+bindings made there: back on it, it lists the keys as they are now,
+at the place it was.
+
+-- size --
+80x6
+-- input --
+abc
+-- keys --
+h c : "keys vim" Enter Esc
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  ⌥H                                      Show the key bindings.
+help  / searches, a about, c configs, other keys return

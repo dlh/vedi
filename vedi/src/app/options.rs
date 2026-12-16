@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::input::keymap::Keymap;
+use crate::input::bindings::Maps;
 use crate::input::setting::Settings;
 use crate::sys::history::History;
 use crate::sys::proc::Killer;
@@ -93,7 +93,7 @@ pub struct Options {
     pub screen: Option<StartScreen>,
     pub start_search: Option<StartSearch>,
     pub clock: Clock,
-    pub keys: Keymap,
+    pub maps: Maps,
     pub runtime: Runtime,
     pub write: Writer,
     pub list: Lister,

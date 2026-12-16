@@ -12,7 +12,8 @@ use super::*;
 use crate::app::copy::By;
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::status::Tone;
-use crate::app::text_view::{Geometry, Motion, Row, Start, TextView};
+use crate::app::text_view::{Geometry, Motion, Row, Separators, Start, TextView};
+use crate::input::bindings::Maps;
 use crate::input::config;
 use crate::input::key::Key;
 use crate::input::setting::ColorOnQuit;
@@ -64,7 +65,7 @@ fn options() -> Options {
         screen: None,
         start_search: None,
         clock: Box::new(Instant::now),
-        keys: config::default_keymap(),
+        maps: Maps::default(),
         runtime: runtime(),
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: Rc::new(|_| Err(std::io::Error::other("no directory"))),
@@ -997,6 +998,79 @@ fn about_shine_keeps_to_the_logo() {
     assert_eq!(style(&a, 26, 1), Style::default().bold());
 }
 
+/// A built-in theme's color line draws its element in the style it
+/// sets, and nothing else on the line.
+#[test]
+fn builtins_swatch() {
+    let mut a = app(80, 24, "abc", options());
+    a.run_command("configs dracula");
+    a.draw();
+    assert_eq!(row(&a, 6), "color selection       #f8f8f2 on #44475a");
+    let selection: Style = "#f8f8f2 on #44475a".parse().unwrap();
+    for x in 0..40 {
+        let st = if (6..15).contains(&x) {
+            selection
+        } else {
+            Style::default()
+        };
+        assert_eq!(style(&a, x, 6), st, "column {x}");
+    }
+}
+
+/// `:configs theme default` shows the mixed colors, when known, above
+/// the preset styles, and draws in the mixed ones, ignoring the theme
+/// and color lines.
+#[test]
+fn builtins_default_theme_mixed() {
+    let mut opts = options();
+    let mut mixed = Theme::default();
+    mixed[Element::Selection] = "#101010 on #e0e0e0".parse().unwrap();
+    mixed[Element::Status] = "#202020 on #d0d0d0".parse().unwrap();
+    opts.settings.set_mixed(Some(mixed));
+    opts.settings.theme[Element::Status] = "red".parse().unwrap();
+    let mut a = app(80, 40, "abc", opts);
+    a.run_command("configs theme default");
+    a.draw();
+    assert_eq!(
+        row(&a, 4),
+        "# Alternatives: copy one block; with both, the last wins."
+    );
+    assert_eq!(row(&a, 6), "# default_colors mixed");
+    assert_eq!(row(&a, 8), "# The default. From this terminal's colors.");
+    assert_eq!(row(&a, 10), "color selection       #101010 on #e0e0e0");
+    assert_eq!(row(&a, 33), "# default_colors palette");
+    assert_eq!(row(&a, 35), "# Preset styles in the 16 ANSI colors.");
+    assert_eq!(row(&a, 37), "color selection       reverse");
+    assert_eq!(style(&a, 0, 39), mixed[Element::Status]);
+    a.run_command("default_colors palette");
+    press(&mut a, "[ ]");
+    a.draw();
+    assert_eq!(style(&a, 0, 39), Theme::default()[Element::Status]);
+}
+
+/// vedi draws in a theme while it is shown, and in the user's colors
+/// once it closes. :theme sets one for the run; :theme default undoes
+/// it.
+#[test]
+fn builtins_theme_is_drawn_in() {
+    let mut a = app(80, 24, "abc", options());
+    a.run_command("configs nord");
+    a.draw();
+    assert_eq!(row(&a, 0), "theme nord");
+    let nord = |s: &str| -> Style { s.parse().unwrap() };
+    assert_eq!(style(&a, 0, 2), nord("#81a1c1"));
+    assert_eq!(style(&a, 0, 23), nord("#d8dee9 on #3b4252"));
+    press(&mut a, "q");
+    a.draw();
+    assert_eq!(style(&a, 0, 23), Style::default().reverse());
+    a.run_command("theme nord");
+    a.draw();
+    assert_eq!(style(&a, 0, 23), nord("#d8dee9 on #3b4252"));
+    a.run_command("theme default");
+    a.draw();
+    assert_eq!(style(&a, 0, 23), Style::default().reverse());
+}
+
 /// A control character's style is drawn over the text's: its colors
 /// where it sets them, and both attributes.
 #[test]
@@ -1552,7 +1626,7 @@ fn on_second_input(buf: Buffer) -> TextView {
         rows: 2,
         height: 3,
         cols: 20,
-        separators: true,
+        separators: Separators::Each,
         ..Geometry::default()
     };
     let mut v = TextView::new(buf, Start::default(), geom);
@@ -1754,9 +1828,7 @@ fn copy_supersedes_one_under_way() {
 fn copy_and_quit_app(done: &Rc<RefCell<Vec<Done>>>) -> App<TestTerminal> {
     let mut opts = options();
     opts.runtime.copier = Box::new(Slow(Rc::clone(done)));
-    opts.keys = opts
-        .keys
-        .apply(&config::parse("t", "map Enter copy_and_quit").unwrap().keys);
+    opts.maps = config::parse("t", "map Enter copy_and_quit").unwrap().maps;
     app(20, 3, "ab\ncd\n", opts)
 }
 

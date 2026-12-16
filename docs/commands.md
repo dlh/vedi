@@ -13,6 +13,8 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:prev_file`, `:next_file` | What `[` and `]` do. |
 | `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
 | `:about` | Show the version, license and changelog; any key returns. |
+| `:configs` | List the [built-in configs](#configs). |
+| `:configs NAME` | Show a [built-in config](#configs), such as `nord` or `keys default`. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |
 | `:map <key> <action>` | Bind a key, as in the [config file](configuration.md#the-file). |
@@ -21,6 +23,17 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:write! FILE` | Save the text or the selection, replacing a file that exists. |
 | `:mark [letter]` | Set a [mark](usage.md#marks), or with no letter the first free one. |
 | `:mark_clear [letter...]` | Clear the [marks](usage.md#marks) named, or all of them. |
+
+## configs
+
+`:configs` lists the built-in configs by the [`theme`](configuration.md#themes)
+or [`keys`](configuration.md#settings) line that selects each. Enter shows the
+one under the cursor. While a theme is shown, vedi draws in its colors, ignoring
+your `color` lines; `:theme NAME` applies it, under them.
+
+Keys move, select, copy and `:write` there as in the text. `[` and `]` show the
+previous and next config, `Esc` with nothing selected goes back, and `q`
+closes the configs and help.
 
 ## Settings
 

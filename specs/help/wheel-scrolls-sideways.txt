@@ -13,11 +13,11 @@ wheel right 2
                     SUMMARY OF VEDI COMM
 
 ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f
-help  motion scrolls, / searches, a abou
+help  / searches, a about, c configs, ot
 -- mouse --
 wheel Shift+up
 -- screen --
                         SUMMARY OF VEDI
 
   ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctr
-help  motion scrolls, / searches, a abou
+help  / searches, a about, c configs, ot

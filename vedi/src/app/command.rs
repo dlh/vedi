@@ -38,14 +38,17 @@ pub(super) enum Args {
     Marks,
     /// A mark letter, or none for the first free one: mark.
     Mark,
+    /// A built-in config's name or line, or none for the index: configs.
+    Configs,
 }
 
 /// What the : prompt runs itself; the config verbs follow.
-const BUILTINS: &[(&str, Args)] = &[
+const COMMANDS: &[(&str, Args)] = &[
     ("goto", Args::Line),
     ("cycle", Args::Cycle),
     ("help", Args::None),
     ("about", Args::None),
+    ("configs", Args::Configs),
     ("reload", Args::None),
     ("quit", Args::None),
     ("edit", Args::None),
@@ -62,7 +65,7 @@ const BUILTINS: &[(&str, Args)] = &[
 
 /// What the : prompt takes.
 pub(crate) fn commands() -> impl Iterator<Item = &'static str> {
-    BUILTINS
+    COMMANDS
         .iter()
         .map(|&(name, _)| name)
         .chain(setting::at_prompt())
@@ -72,7 +75,7 @@ pub(crate) fn commands() -> impl Iterator<Item = &'static str> {
 pub(super) fn args(name: &str) -> Option<Args> {
     // write! is write overwriting; Tab offers write alone.
     let name = if name == "write!" { "write" } else { name };
-    if let Some(&(_, a)) = BUILTINS.iter().find(|(n, _)| *n == name) {
+    if let Some(&(_, a)) = COMMANDS.iter().find(|(n, _)| *n == name) {
         return Some(a);
     }
     let v = setting::verb(name).filter(|v| v.prompt)?;
@@ -103,7 +106,8 @@ impl<T: Terminal> App<T> {
     /// A number alone, or goto and a number, goes to that 1-based line,
     /// clamped to the input, or with % that far through it; goto and a
     /// letter goes to its mark; cycle steps a setting; an action's name
-    /// does what its key does; write saves the input to the file named by
+    /// does what its key does; configs shows the index, or the config a
+    /// name or line names; write saves the input to the file named by
     /// the rest of the line, after a form flag when there is one; mark
     /// sets the mark named, or the first free one; mark_clear clears the
     /// marks named, or all; a config verb sets what it would in a file,
@@ -151,6 +155,9 @@ impl<T: Terminal> App<T> {
                 None => return Err(format!("not a mark: {l}")),
             },
             (Some(Args::Mark), _) => return Err(format!("{verb} takes one letter")),
+            (Some(Args::Configs), []) => self.show_configs(),
+            (Some(Args::Configs), words @ ([_] | [_, _])) => return self.open_named(words),
+            (Some(Args::Configs), _) => return Err(format!("{verb} takes a name or a line")),
             (Some(Args::Setting(_) | Args::Map | Args::Color), _) => self.set(line)?,
             (None, _) => return Err(format!("unknown command {verb:?}")),
         }
@@ -158,8 +165,10 @@ impl<T: Terminal> App<T> {
     }
 
     fn goto(&mut self, n: &str) {
+        let at = self.views.shown.cursor().line;
+        // The list counts its own lines, not the text's that `counted` reads.
+        let lines = (self.views.one_text()).unwrap_or_else(|| self.views.shown.buf().part(at).1);
         let v = &mut self.views.shown;
-        let (_, lines) = v.buf().part(v.cursor().line);
         // Past usize is past the end all the same.
         let n = match n.strip_suffix('%') {
             Some(p) => percent_line(lines.len(), p.parse::<usize>().unwrap_or(usize::MAX)),
@@ -176,15 +185,18 @@ impl<T: Terminal> App<T> {
 
     /// Sets what a config line would.
     fn set(&mut self, line: &str) -> Result<(), String> {
+        let theme = self.settings.theme;
         let mut c = Config {
             settings: self.settings.clone(),
             ..Config::default()
         };
         config::parse_line(line, &mut c)?;
-        if !c.keys.is_empty() {
-            self.keys = self.keys.apply(&c.keys);
-        }
+        let mapped = self.bindings.map(c.maps.lines);
         self.apply_settings(c.settings);
+        let keyed = self.bindings.set_keys(self.settings.keys);
+        if mapped || keyed || self.settings.theme != theme {
+            self.refresh_help();
+        }
         Ok(())
     }
 

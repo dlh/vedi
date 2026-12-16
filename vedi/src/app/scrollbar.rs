@@ -160,15 +160,14 @@ impl<T: Terminal> App<T> {
         self.bar.drawn = None;
         let role = self.views.role();
         let marked = match role {
-            Role::Text => self.views.shown.mark_lines(),
             Role::List => self.listed_marks(),
-            Role::Help | Role::About => Vec::new(),
+            _ if role.has_marks() => self.views.shown.mark_lines(),
+            _ => Vec::new(),
         };
+        // Copied: `self.views` is borrowed mutably below.
+        let theme = *self.theme();
         let v = &mut self.views.shown;
-        let cur = match role {
-            Role::Help | Role::About => None,
-            Role::Text | Role::List => Some(v.cursor().line),
-        };
+        let cur = role.bar_cursor().then(|| v.cursor().line);
         let cur_mark = (marked.iter())
             .find(|&&(l, _)| Some(l) == cur)
             .map(|&(_, c)| c);
@@ -204,7 +203,6 @@ impl<T: Terminal> App<T> {
         let x = geom
             .guide_col()
             .map_or(g.width() - 1, |c| geom.text_area().grid_col(c));
-        let theme = &self.settings.theme;
         let thumb = if held {
             theme[Element::ScrollbarThumbHeld]
         } else {
@@ -230,10 +228,7 @@ impl<T: Terminal> App<T> {
             }
             letters
         });
-        let found = match role {
-            Role::List => None,
-            Role::Text | Role::Help | Role::About => v.match_lines(),
-        };
+        let found = role.bar_matches().then(|| v.match_lines()).flatten();
         let buf = v.buf();
         let total = buf.len();
         for y in 0..rows {

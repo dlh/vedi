@@ -6,6 +6,7 @@ use crate::app::command::{Args, args, commands, is_command};
 use crate::app::options::Lister;
 use crate::app::write::{self, Form};
 use crate::input::action::{Action, Command, CycleArg};
+use crate::input::builtin::BUILTINS;
 use crate::input::key::Key;
 use crate::input::keymap::Scopes;
 use crate::input::setting::{self, Settings};
@@ -209,6 +210,17 @@ impl Completion {
             ),
             (Some(Args::Write), [_]) => sorted(self.paths(word)),
             (Some(Args::Color), []) => sorted(Element::ALL.map(|e| e.name().to_string()).into()),
+            // Both settings have a default, so it needs the line: keys default.
+            (Some(Args::Configs), []) => BUILTINS
+                .iter()
+                .filter(|b| b.name != "default")
+                .map(|b| b.name.to_string())
+                .collect(),
+            (Some(Args::Configs), [verb]) => BUILTINS
+                .iter()
+                .filter(|b| b.kind.verb() == *verb)
+                .map(|b| b.name.to_string())
+                .collect(),
             (Some(Args::Color), [_, ..]) => sorted(style::style_words()),
             (Some(Args::Setting(s)), []) if !s.values().is_empty() => {
                 let values = s.values();

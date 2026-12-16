@@ -1,0 +1,29 @@
+theme default has no file: its view writes out the colors of each
+default_colors value as color lines, each element drawn in its style:
+mixed from the terminal's, when it reports them, and the preset styles,
+as alternatives to copy one of.
+
+-- size --
+72x17
+-- input --
+abc
+-- keys --
+: "configs theme default" Enter
+-- screen --
+theme default
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# Alternatives: copy one block; with both, the last wins.
+
+# default_colors mixed
+#
+# The default. From the terminal's colors, but this one does not
+# report them, so vedi uses the preset styles below.
+
+# default_colors palette
+#
+# Preset styles in the 16 ANSI colors.
+
+color [selection]       reverse
+theme default  line 1/36  wrap                        Esc back, q closes

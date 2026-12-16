@@ -16,7 +16,7 @@ Source docs/media/terminal/dracula.tape
 # words, and its temp config includes the Dracula theme. vhs cannot send
 # Alt+Shift+Down, so the config binds its select_paragraph_down to P.
 Hide
-Type `conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip' --config $conf" && pbpaste() { cat "$clip"; } && clear`
+Type `conf=$(mktemp) && echo 'theme dracula' > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && cd docs/media && clip=$(mktemp) && export VEDI="--wrap-style word --clipboard-cmd 'cat > $clip' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 

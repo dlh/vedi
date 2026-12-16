@@ -638,7 +638,7 @@ impl Scenario<'_, '_> {
         self.files = files;
         self.rows_below = rows_below;
         self.seps = opts.settings.file_separators;
-        self.keys = opts.keys.clone();
+        self.keys = opts.maps.keymap(opts.settings.keys);
         if let Some(buf) = &mut self.buf {
             buf.set_literal(opts.settings.view_style == ViewStyle::Raw);
         }

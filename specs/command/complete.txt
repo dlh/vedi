@@ -70,14 +70,14 @@ line 1
 ~
 :zzgoto 1
 -- keys --
-Esc : "map x " Tab Tab Tab
+Esc : "map x " Tab Tab Tab Tab
 -- screen --
 line 1
 ~
 ~
 ~
 ~
-:map x command   [command]  copy  copy_and
+:map x configs   command  [configs]  copy
 -- keys --
 Tab
 -- screen --
@@ -86,4 +86,4 @@ line 1
 ~
 ~
 ~
-:map x copy   command  [copy]  copy_and_qu
+:map x copy   command  configs  [copy]  co

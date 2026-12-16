@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 use glob::Pattern;
 
 use crate::input::action::Command;
+use crate::input::bindings::Maps;
 use crate::input::key::Key;
-use crate::input::keymap::{Binding, DEFAULTS, Keymap, Scope, Scopes};
+use crate::input::keymap::{Binding, Keymap, Scope, Scopes};
 use crate::input::setting::{self, Settings};
 use crate::sys::words;
 use crate::view::style::Element;
@@ -18,11 +19,7 @@ use crate::view::style::Element;
 /// What a file sets.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Config {
-    /// map lines, in order.
-    pub keys: Vec<Binding>,
-    /// The map as the last clear_all_shortcuts left it, for the map
-    /// lines to lay over in place of the defaults.
-    pub base: Option<Keymap>,
+    pub maps: Maps,
     /// Copy pipes to this, not OSC 52.
     pub clipboard_cmd: Option<String>,
     /// `v` runs this argv, %s the file and %l the line, not $VISUAL.
@@ -112,23 +109,10 @@ impl Config {
         matched
     }
 
-    /// The bindings in effect: the defaults, or what
-    /// clear_all_shortcuts left, with the map lines laid over.
+    /// The bindings it makes.
     pub fn keymap(&self) -> Keymap {
-        match &self.base {
-            Some(m) => m.apply(&self.keys),
-            None => default_keymap().apply(&self.keys),
-        }
+        self.maps.keymap(self.settings.keys)
     }
-}
-
-/// The built-in key map.
-pub fn default_keymap() -> Keymap {
-    Keymap::new(
-        parse("defaults.conf", DEFAULTS)
-            .expect("defaults.conf parses")
-            .keys,
-    )
 }
 
 /// Applies `src` line by line.
@@ -239,7 +223,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             let cmd = Command::parse_binding(&f[1..].join(" ")).map_err(|e| format!("{e}"))?;
             scopes.admits(key, cmd.as_ref())?;
             for scope in scopes.or(&[Scope::default()]) {
-                c.keys.push(Binding {
+                c.maps.lines.push(Binding {
                     key,
                     scope,
                     cmd: cmd.clone(),
@@ -263,8 +247,10 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             }
             let scopes = scopes.or(&[Scope::View(None), Scope::Prompt(None)]);
             let m = scopes.into_iter().fold(c.keymap(), |m, s| m.clear(s));
-            c.base = Some(m);
-            c.keys.clear();
+            c.maps.base = Some(m);
+            c.maps.lines.clear();
+            // Its maps are now in the base, cleared or kept.
+            c.settings.keys = "default";
         }
         "clipboard_cmd" => {
             if rest.is_empty() {
@@ -358,8 +344,10 @@ fn load_in(path: &Path, home: Option<PathBuf>) -> Result<Config, LoadError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input::bindings::default_keymap;
     use crate::input::help::{Row, Section};
     use crate::input::key::{KeyCode, Mods};
+    use crate::input::keymap::DEFAULTS;
     use crate::input::keymap::{Prompt, View};
     use crate::input::setting::DefaultColors;
     use crate::text::ansi::ViewStyle;
@@ -395,7 +383,7 @@ mod tests {
         let src = "# vim\n\nmap h left\n\tmap  L\tselect_right \nmap ? none\r\nmap Alt+w cycle wrap_style\nmap T cycle  tab_width 04 8\n";
         let c = parse("vedi.conf", src).unwrap();
         assert_eq!(
-            c.keys,
+            c.maps.lines,
             [
                 Binding {
                     key: Key::new(KeyCode::Char('h'), Mods::NONE),
@@ -519,7 +507,7 @@ mod tests {
     #[test]
     fn map_scopes() {
         let c = parse("vedi.conf", "map --text --help Alt+w cycle wrap\n").unwrap();
-        let scopes: Vec<Scope> = c.keys.iter().map(|b| b.scope).collect();
+        let scopes: Vec<Scope> = c.maps.lines.iter().map(|b| b.scope).collect();
         let (text, help) = (Some(View::Text), Some(View::Help));
         assert_eq!(scopes, [Scope::View(text), Scope::View(help)]);
         let c = parse(
@@ -527,7 +515,7 @@ mod tests {
             "map --prompt x none\nmap --search-prompt --command-prompt y cycle wrap\n",
         )
         .unwrap();
-        let scopes: Vec<Scope> = c.keys.iter().map(|b| b.scope).collect();
+        let scopes: Vec<Scope> = c.maps.lines.iter().map(|b| b.scope).collect();
         let (search, command) = (Some(Prompt::Search), Some(Prompt::Command));
         assert_eq!(
             scopes,
@@ -579,18 +567,18 @@ mod tests {
     fn clear_all_shortcuts() {
         let c = parse("vedi.conf", "map j quit\nclear_all_shortcuts\nmap x quit\n").unwrap();
         let want = vec![bind("x", "quit")];
-        assert_eq!(c.keys, want);
+        assert_eq!(c.maps.lines, want);
         assert_eq!(c.keymap(), Keymap::new(want));
         let c = parse("vedi.conf", "clear_all_shortcuts\n").unwrap();
         assert_eq!(c.keymap().bindings(), []);
         let c = parse("vedi.conf", "map x quit\n").unwrap();
-        assert_eq!(c.keymap(), default_keymap().apply(&c.keys));
+        assert_eq!(c.keymap(), default_keymap().apply(&c.maps.lines));
     }
 
     #[test]
     fn defaults_bind_each_key_once() {
         // The map keeps one binding per key; the file must too.
-        let keys = parse("defaults.conf", DEFAULTS).unwrap().keys;
+        let keys = parse("defaults.conf", DEFAULTS).unwrap().maps.lines;
         for (i, b) in keys.iter().enumerate() {
             assert!(
                 keys[i + 1..]
@@ -711,7 +699,7 @@ mod tests {
         let c = load(&path).unwrap();
         assert_eq!(
             default_keymap()
-                .apply(&c.keys)
+                .apply(&c.maps.lines)
                 .lookup(key("h"), Scope::View(Some(View::Text))),
             cmd("left")
         );
@@ -749,7 +737,7 @@ mod tests {
             "green".parse().unwrap(),
             "later lines win"
         );
-        assert_eq!(c.keys.len(), 1);
+        assert_eq!(c.maps.lines.len(), 1);
         fs::write(&path, "include ~/themes/t.conf\n").unwrap();
         let c = load_in(&path, Some(dir.0.clone())).unwrap();
         let blue = "blue".parse().unwrap();
@@ -780,6 +768,61 @@ mod tests {
             parse("config", "include t.conf").unwrap_err().to_string(),
             "config:1: include needs a config file to be relative to"
         );
+    }
+
+    /// A theme sits under the color lines, and keys' maps between the
+    /// defaults and the map lines, whatever the lines' order.
+    #[test]
+    fn theme_and_keys_lay_under() {
+        let c = parse(
+            "config",
+            "color hint red
+theme mono
+map Ctrl+n up
+keys emacs
+",
+        )
+        .unwrap();
+        let t = c.settings.theme;
+        assert_eq!(t[Element::Match], "underline".parse().unwrap());
+        assert_eq!(t[Element::Hint], "red".parse().unwrap());
+        assert!(c.settings.uncolored(), "theme default can come later");
+        let m = c.keymap();
+        let view = Scope::View(Some(View::Text));
+        let up: Command = "up".parse().unwrap();
+        assert_eq!(m.lookup("Ctrl+n".parse().unwrap(), view), Some(up));
+        let home: Command = "home".parse().unwrap();
+        assert_eq!(m.lookup("Ctrl+a".parse().unwrap(), view), Some(home));
+        assert_eq!(
+            c.maps.keymap("default"),
+            default_keymap().apply(&c.maps.lines)
+        );
+        let err = |src| parse("config", src).unwrap_err().to_string();
+        assert!(err("theme nrod").starts_with("config:1: theme takes "));
+        assert!(err("keys vi").starts_with("config:1: keys takes "));
+    }
+
+    /// theme default after a theme goes back to the mixed colors.
+    #[test]
+    fn theme_default_restores_mixed() {
+        let mut c = parse("config", "theme nord").unwrap();
+        let mut mixed = Theme::default();
+        mixed[Element::Status] = "#202020 on #d0d0d0".parse().unwrap();
+        c.settings.set_mixed(Some(mixed));
+        assert_ne!(c.settings.theme[Element::Status], mixed[Element::Status]);
+        parse_line("theme default", &mut c).unwrap();
+        assert_eq!(c.settings.theme, mixed);
+    }
+
+    /// clear_all_shortcuts clears the keys setting's maps too; a keys
+    /// line after it lays them over what is left.
+    #[test]
+    fn clear_all_shortcuts_clears_keys() {
+        let c = parse("config", "keys emacs\nclear_all_shortcuts").unwrap();
+        assert_eq!(c.settings.keys, "default");
+        assert_eq!(c.keymap().bindings(), []);
+        let c = parse("config", "clear_all_shortcuts\nkeys emacs").unwrap();
+        assert!(!c.keymap().bindings().is_empty());
     }
 
     /// A color line marks its element colored, an included one too.
@@ -1176,48 +1219,13 @@ open_cmd cat %s
         fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
-    /// The first fenced code block after each "## " heading, by heading.
-    fn blocks(md: &str) -> Vec<(String, String)> {
-        let mut out: Vec<(String, String)> = Vec::new();
-        let mut heading = "";
-        let mut body: Option<String> = None;
-        for line in md.split('\n') {
-            if let Some(h) = line.strip_prefix("## ") {
-                heading = h;
-            } else if line.starts_with("```") {
-                match body.take() {
-                    Some(b) if !out.iter().any(|(h, _)| h == heading) => {
-                        out.push((heading.to_string(), b))
-                    }
-                    Some(_) => {}
-                    None => body = Some(String::new()),
-                }
-            } else if let Some(b) = &mut body {
-                b.push_str(line);
-                b.push('\n');
-            }
-        }
-        out
-    }
-
-    /// docs/configuration.md stays true: its Defaults blocks, under
-    /// their headings, are the embedded file past its header, and its
-    /// examples parse.
+    /// docs/configuration.md's Defaults blocks, under their headings,
+    /// are the embedded file past its header.
     #[test]
     fn configuration_doc() {
-        let b = blocks(&doc("configuration.md"));
-        let block = |name: &str| {
-            let found = b.iter().find(|(h, _)| h == name);
-            found
-                .unwrap_or_else(|| panic!("no {name} block"))
-                .1
-                .as_str()
-        };
         let md = doc("configuration.md");
         let (_, defaults) = md.split_once("\n## Defaults\n").expect("no Defaults");
-        let (defaults, _) = defaults
-            .split_once("\n## ")
-            .expect("no heading after Defaults");
+        let defaults = defaults.split_once("\n## ").map_or(defaults, |(d, _)| d);
         let sections: Vec<String> = defaults
             .split("\n### ")
             .skip(1)
@@ -1233,10 +1241,6 @@ open_cmd cat %s
             conf,
             "the Defaults blocks differ from defaults.conf"
         );
-        for name in ["vim", "emacs"] {
-            let c = parse(name, block(name)).unwrap_or_else(|e| panic!("{name} example: {e}"));
-            assert!(!c.keys.is_empty(), "{name} example binds nothing");
-        }
     }
 
     /// The Colors table names each element, with its default.
@@ -1257,75 +1261,6 @@ open_cmd cat %s
             named.push(e);
         }
         assert_eq!(named, Element::ALL);
-    }
-
-    /// Each theme shipped loads, and names every element.
-    #[test]
-    fn themes() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("themes");
-        let mut n = 0;
-        for entry in fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            load(&path).unwrap_or_else(|e| panic!("{e}"));
-            let src = fs::read_to_string(&path).unwrap();
-            for e in Element::ALL {
-                let line = format!("color {} ", e.name());
-                assert!(src.contains(&line), "{}: no {}", path.display(), e.name());
-            }
-            n += 1;
-        }
-        assert!(n > 0, "no themes in {}", dir.display());
-    }
-
-    /// Each shipped theme's scrollbar thumb stands out from its track,
-    /// held or not, and each glyph from all three: no glyph takes the
-    /// held thumb's color. Catppuccin Latte's yellow, a mid-tone, bounds
-    /// the glyphs' floor.
-    #[test]
-    fn themes_scrollbar_contrast() {
-        fn lum(c: Color) -> Option<f64> {
-            let Color::Rgb(r, g, b) = c else {
-                return None;
-            };
-            let lin = |v: u8| {
-                let v = f64::from(v) / 255.0;
-                if v <= 0.03928 {
-                    v / 12.92
-                } else {
-                    ((v + 0.055) / 1.055).powf(2.4)
-                }
-            };
-            Some(0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b))
-        }
-        let ratio = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("themes");
-        for entry in fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            let t = load(&path).unwrap().settings.theme;
-            let bg = |e: Element| lum(t[e].bg);
-            let (Some(track), Some(thumb), Some(held)) = (
-                bg(Element::ScrollbarTrack),
-                bg(Element::ScrollbarThumb),
-                bg(Element::ScrollbarThumbHeld),
-            ) else {
-                continue;
-            };
-            let name = path.display();
-            assert!(ratio(thumb, track) >= 1.4, "{name}: thumb on track");
-            assert!(ratio(held, thumb) >= 1.15, "{name}: held on thumb");
-            for glyph in [
-                Element::ScrollbarMatch,
-                Element::ScrollbarMark,
-                Element::ScrollbarCursor,
-                Element::ScrollbarSelection,
-            ] {
-                let fg = lum(t[glyph].fg).unwrap();
-                for under in [track, thumb, held] {
-                    let r = ratio(fg, under);
-                    assert!(r >= 1.2, "{name}: {}: {r:.2}", glyph.name());
-                }
-            }
-        }
     }
 
     fn rows(secs: &[Section]) -> Vec<&Row> {

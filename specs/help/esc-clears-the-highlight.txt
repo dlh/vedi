@@ -13,21 +13,21 @@ h / "half" Enter
   d  ⌃D                                   Down {{half}} a page.
   u  ⌃U                                   Up {half} a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-help  Esc clears the search, q returns
+help  Esc clears the search, q closes
 -- keys --
 Esc
 -- screen --
   d  ⌃D                                   Down half a page.
   u  ⌃U                                   Up half a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-help  motion scrolls, / searches, a about, other keys return
+help  / searches, a about, c configs, other keys return
 -- keys --
 / "word" Esc
 -- screen --
   d  ⌃D                                   Down half a page.
   u  ⌃U                                   Up half a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-help  motion scrolls, / searches, a about, other keys return
+help  / searches, a about, c configs, other keys return
 -- keys --
 Esc
 -- screen --

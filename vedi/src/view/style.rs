@@ -1,3 +1,4 @@
+use std::fmt;
 use std::ops::{BitOr, Index, IndexMut};
 use std::str::FromStr;
 
@@ -308,6 +309,41 @@ impl FromStr for Color {
     }
 }
 
+impl fmt::Display for Color {
+    /// As a color line spells it.
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match *self {
+            Color::Default => f.write_str("default"),
+            Color::Palette(n @ 0..8) => f.write_str(COLORS[usize::from(n)]),
+            Color::Palette(n @ 8..16) => write!(f, "bright_{}", COLORS[usize::from(n - 8)]),
+            Color::Palette(n) => write!(f, "{n}"),
+            Color::Rgb(r, g, b) => write!(f, "#{r:02x}{g:02x}{b:02x}"),
+        }
+    }
+}
+
+impl fmt::Display for Style {
+    /// As a color line spells it: `default` for none.
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let mut words = Vec::new();
+        if self.fg != Color::Default {
+            words.push(self.fg.to_string());
+        }
+        if self.bg != Color::Default {
+            words.push(format!("on {}", self.bg));
+        }
+        for (name, a) in ATTRS {
+            if self.attrs.contains(a) {
+                words.push(name.to_string());
+            }
+        }
+        if words.is_empty() {
+            return f.write_str("default");
+        }
+        f.write_str(&words.join(" "))
+    }
+}
+
 impl FromStr for Style {
     type Err = String;
 
@@ -340,6 +376,21 @@ impl FromStr for Style {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A style prints as the line that parses back to it.
+    #[test]
+    fn style_round_trips() {
+        let styles = [
+            PLAIN,
+            PLAIN.reverse(),
+            PLAIN.fg(Color::Palette(3)).bg(Color::Palette(12)).bold(),
+            PLAIN.fg(Color::Palette(200)).dim().with(Attrs::STRIKE),
+            PLAIN.bg(Color::Rgb(1, 0xab, 255)).with(Attrs::ITALIC),
+        ];
+        for st in styles.into_iter().chain(Theme::default().0) {
+            assert_eq!(st.to_string().parse::<Style>(), Ok(st), "{st}");
+        }
+    }
 
     #[test]
     fn attrs_set_and_clear() {

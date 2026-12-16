@@ -10,10 +10,10 @@
 - [solarized-dark](#solarized-dark)
 - [solarized-light](#solarized-light)
 
-The themes vedi ships, each in a terminal with the background its file names;
-`mono` in a plain dark one.
+Each theme is shown against the terminal background its config names; `mono`
+against a plain dark one.
 
-To use one, `include` its file in `vedi.conf`; see
+To use one, put its `theme` line in `vedi.conf`, or pass `--theme NAME`; see
 [Themes](configuration.md#themes).
 
 ## Default
@@ -27,48 +27,48 @@ terminal theme; see [Colors](configuration.md#colors).
 
 ## catppuccin-latte
 
-`catppuccin-latte.conf`
+    theme catppuccin-latte
 
 ![vedi with the Catppuccin Latte theme](media/themes/catppuccin-latte.png)
 
 ## catppuccin-mocha
 
-`catppuccin-mocha.conf`
+    theme catppuccin-mocha
 
 ![vedi with the Catppuccin Mocha theme](media/themes/catppuccin-mocha.png)
 
 ## dracula
 
-`dracula.conf`
+    theme dracula
 
 ![vedi with the Dracula theme](media/themes/dracula.png)
 
 ## gruvbox-dark
 
-`gruvbox-dark.conf`
+    theme gruvbox-dark
 
 ![vedi with the Gruvbox dark theme](media/themes/gruvbox-dark.png)
 
 ## mono
 
-`mono.conf`
+    theme mono
 
 ![vedi with the mono theme](media/themes/mono.png)
 
 ## nord
 
-`nord.conf`
+    theme nord
 
 ![vedi with the Nord theme](media/themes/nord.png)
 
 ## solarized-dark
 
-`solarized-dark.conf`
+    theme solarized-dark
 
 ![vedi with the Solarized dark theme](media/themes/solarized-dark.png)
 
 ## solarized-light
 
-`solarized-light.conf`
+    theme solarized-light
 
 ![vedi with the Solarized light theme](media/themes/solarized-light.png)

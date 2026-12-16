@@ -14,8 +14,6 @@
   - [Searching](#searching)
   - [Prompts](#prompts)
   - [Other](#other)
-- [vim](#vim)
-- [emacs](#emacs)
 
 ## The file
 
@@ -101,7 +99,9 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
-| `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or take the palette's. | `--default-colors` |
+| `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or use preset styles in the 16 ANSI colors. | `--default-colors` |
+| [`theme`](#themes) | `default` or a [theme's name](themes.md) | `default` | Draw in a built-in theme; `color` lines still win. | `--theme` |
+| `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
@@ -352,18 +352,14 @@ then attributes.
 
 ### Themes
 
-A theme is a file of `color` lines. [Themes](themes.md) shows each one vedi
-ships. To use one, include it:
+vedi has several themes built in, and [Themes](themes.md) shows each. To use
+one:
 
-    include themes/NAME.conf
+    theme NAME
 
-| Installed by | Themes are in |
-| --- | --- |
-| Homebrew | `$(brew --prefix)/share/vedi/themes/` |
-| The AUR, `.deb` and `.rpm` packages | `/usr/share/vedi/themes/` |
-| A release archive | `themes/` |
-
-Include a theme from there, or copy it to `~/.config/vedi/themes/` to change it.
+`color` lines win over the theme, wherever they are in the file. `:configs`
+lists the themes, and `:configs NAME` shows a theme's `color` lines, with vedi
+drawn in its colors.
 
 ## Keys
 
@@ -403,6 +399,9 @@ A key is a name or a single character, with any modifiers in front: `q`,
 
 `h` shows the bindings in effect. A key that cycles a setting through given
 values is on a row naming them.
+
+For vim or emacs keys, set `keys vim` or `keys emacs`; `:configs` shows what
+each binds.
 
 ## Actions
 
@@ -713,56 +712,8 @@ map h help
 
 # Show the version, license and changelog
 map --help a about
+
+# List the built-in configs
+map --help c configs
 ```
 
-## vim
-
-```
-# h and l move; help moves to Alt+h
-map h left
-map Alt+h help
-map l right
-# w and b move by word; wrap moves to Alt+w and wrap style to Alt+W, and
-# Ctrl+b still pages up
-map w word_right
-map Alt+w cycle wrap
-map Alt+W cycle wrap_style
-map b word_left
-# Shifted, the same keys extend the selection
-map H select_left
-map L select_right
-map W select_word_right
-map B select_word_left
-# { and } move by paragraph
-map { paragraph_up
-map } paragraph_down
-# v starts a selection that motions extend, and ends it; edit moves to E
-map v toggle_selection
-map E edit
-```
-
-## emacs
-
-```
-# Ctrl+n and Ctrl+p move by line
-map Ctrl+n down
-map Ctrl+p up
-# Ctrl+f and Ctrl+b move by character, at a prompt too; Ctrl+v and Alt+v
-# still page
-map Ctrl+f right
-map Ctrl+b left
-map --prompt Ctrl+f right
-map --prompt Ctrl+b left
-# Ctrl+a and Ctrl+e go to the line's ends; Ctrl+a no longer selects all
-map Ctrl+a home
-map Ctrl+e end
-# Ctrl+s and Ctrl+r search
-map Ctrl+s search
-map Ctrl+r search_back
-# Alt+w copies, leaving the wrap style unbound; Ctrl+g clears the selection,
-# like Esc
-map Alt+w copy
-map Ctrl+g clear_selection
-# Ctrl+Space starts a selection that motions extend until Ctrl+g
-map Ctrl+Space toggle_selection
-```

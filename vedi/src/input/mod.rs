@@ -1,4 +1,6 @@
 pub mod action;
+pub mod bindings;
+pub mod builtin;
 pub mod config;
 pub mod help;
 pub mod key;

@@ -9,7 +9,8 @@ use crate::VERSION;
 use crate::app::App;
 use crate::app::changelog::{CHANGELOG, changelog_text};
 use crate::app::help::{HELP_COLS, page_buffer, styled};
-use crate::app::views::Role;
+use crate::app::text_view::TextView;
+use crate::app::views::Aside;
 use crate::text::buffer::Pos;
 use crate::view::screen::{Grid, Terminal};
 use crate::view::style::{Attrs, Element, Style, Theme};
@@ -23,7 +24,6 @@ const PAUSE: usize = 40;
 
 /// The shine's clock, when the page opened and when the shine next
 /// moves, and the columns the page is laid out in.
-#[derive(Default)]
 pub(super) struct Shine {
     since: Option<Instant>,
     next: Option<Instant>,
@@ -47,8 +47,15 @@ const LOGO: &str = "\
 impl<T: Terminal> App<T> {
     /// Puts the about page in the text's place, as help is put.
     pub(super) fn show_about(&mut self) {
-        self.raise_about();
-        self.shine.since = Some((self.clock)());
+        let cols = self.about_cols();
+        let text = about_text(VERSION, &self.settings.theme, cols);
+        let shine = Shine {
+            since: Some((self.clock)()),
+            next: None,
+            cols,
+        };
+        let view = TextView::view_led(page_buffer(&text));
+        self.raise_aside(Aside::About(shine), view);
     }
 
     /// Lays the about page out again when the screen's columns for it
@@ -56,10 +63,10 @@ impl<T: Terminal> App<T> {
     /// runs on.
     pub(super) fn relayout_about(&mut self) {
         let cols = self.about_cols();
-        if self.views.role() != Role::About || cols == self.shine.cols {
+        let Some(shine) = self.views.shine_mut().filter(|s| s.cols != cols) else {
             return;
-        }
-        let old = mem::replace(&mut self.shine.cols, cols);
+        };
+        let old = mem::replace(&mut shine.cols, cols);
         let buf = page_buffer(&about_text(VERSION, &self.settings.theme, cols));
         let v = &mut self.views.shown;
         // The cursor moves with its line's text, so it stays on the
@@ -76,12 +83,6 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    fn raise_about(&mut self) {
-        self.shine.cols = self.about_cols();
-        let text = about_text(VERSION, &self.settings.theme, self.shine.cols);
-        self.show_page(Role::About, &text);
-    }
-
     /// The columns the about page centers in: the screen's, or help's
     /// when it is wider.
     fn about_cols(&self) -> usize {
@@ -96,12 +97,12 @@ impl<T: Terminal> App<T> {
     /// during the pause. A logo cell is one drawn from the logo's place
     /// in the page: a style alone could be the text's too.
     pub(super) fn draw_shine(&mut self, g: &mut Grid) {
-        self.shine.next = None;
-        let Some(since) = self
-            .shine
-            .since
-            .filter(|_| self.views.role() == Role::About)
-        else {
+        let now = (self.clock)();
+        let Some(shine) = self.views.shine_mut() else {
+            return;
+        };
+        shine.next = None;
+        let (Some(since), cols) = (shine.since, shine.cols) else {
             return;
         };
         let rows: Vec<usize> = LOGO.lines().map(|l| l.chars().count()).collect();
@@ -109,19 +110,19 @@ impl<T: Terminal> App<T> {
         // shine leans as / does.
         let last = rows.iter().enumerate().map(|(i, n)| i + n - 1).max();
         let sweep = last.unwrap_or(0) + 2 * BAND + 1;
-        let frame = (((self.clock)() - since).as_millis() / FRAME.as_millis()) as usize;
+        let frame = ((now - since).as_millis() / FRAME.as_millis()) as usize;
         let step = frame % (sweep + PAUSE);
         let wait = if step < sweep {
             1
         } else {
             sweep + PAUSE - step
         };
-        self.shine.next = Some(since + FRAME * (frame + wait) as u32);
+        shine.next = Some(since + FRAME * (frame + wait) as u32);
         if step >= sweep {
             return;
         }
         let logo = self.settings.theme[Element::Separator];
-        let at = logo_col(self.shine.cols);
+        let at = logo_col(cols);
         let v = &mut self.views.shown;
         let shown = v.rows();
         // The middle runs from BAND before the first diagonal to BAND

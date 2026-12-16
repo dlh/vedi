@@ -145,9 +145,9 @@ tapes, `social/shot.tape` and `bin/theme-previews` read. vedi runs with its
 defaults otherwise: the config home is `docs/media`, which holds no config.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
-`vedi/themes/`, and for no theme in a dark and a light terminal, and writes a
-screenshot beside it. A new theme needs its terminal colors added to the
-script.
+`vedi/src/input/builtin/themes/`, and for no theme in a dark and a light
+terminal, and writes a screenshot beside it. A new theme needs its terminal
+colors added to the script.
 
 `bin/social-preview` makes `preview.png`, the repository's social preview on
 GitHub, in `docs/media/social/`. It records `shot.tape`, vedi showing

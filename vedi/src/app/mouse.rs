@@ -289,7 +289,7 @@ impl<T: Terminal> App<T> {
         let rows = self.views.shown.rows();
         self.act();
         if self.views.role().is_page() {
-            self.hide_page();
+            self.go_back();
             return;
         }
         if y >= rows {

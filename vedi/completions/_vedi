@@ -42,7 +42,9 @@ _arguments -S \
     '(--status-line --no-status-line)--status-line[draw the status line]' \
     '(--status-line --no-status-line)--no-status-line[draw the status line only for a prompt or a message]' \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
-    '--default-colors=[mix default colors from the terminal, or take the palette]:colors:(mixed palette)' \
+    '--default-colors=[mix default colors from the terminal, or use preset ANSI styles]:colors:(mixed palette)' \
+    '--theme=[draw in a built-in theme; color lines still win]:theme:(default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light)' \
+    '--keys=[bind keys as vim or emacs does; map lines still win]:keys:(default vim emacs)' \
     '--hint-order=[number hints from the top or the bottom]:order:(top_down bottom_up)' \
     '--search-case=[match case if the pattern has a capital, always or never]:case:(smart sensitive insensitive)' \
     '(--search-regex --no-search-regex)--search-regex[read search patterns as regular expressions]' \

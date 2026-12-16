@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes docs/media/themes/NAME.png for each theme in vedi/themes, from
+# Writes docs/media/themes/NAME.png for each theme built in, from
 # docs/media/themes/theme.tape, with the terminal colors the theme is for;
 # and default-dark.png and default-light.png, with no theme.
 # Needs vedi and vhs on PATH; run from `make media`.
@@ -32,7 +32,7 @@ main() {
     : >"$dir/none.conf"
     shoot default-dark "$dir/none.conf"
     shoot default-light "$dir/none.conf"
-    for conf in vedi/themes/*.conf; do
+    for conf in vedi/src/input/builtin/themes/*.conf; do
         shoot "$(basename "$conf" .conf)" "$PWD/$conf"
     done
 }

@@ -1,0 +1,37 @@
+& and the mark keys, which act on the text, do nothing over the built-in
+files, nor do :mark and :mark_clear: the text's marks stay. Help opens
+over them and returns to them.
+
+-- size --
+40x4
+-- input --
+abc
+-- keys --
+: "mark a" Enter : "configs vim" Enter & m ' : "mark_clear" Enter
+: "mark b" Enter
+-- screen --
+keys vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys vim  line 1/26  wrap       q closes
+-- keys --
+h
+-- screen --
+                            SUMMARY OF V
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is
+help  / searches, a about, c configs, ot
+-- keys --
+Esc
+-- screen --
+keys vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys vim  line 1/26  wrap       q closes
+-- keys --
+q : "mark_clear" Enter
+-- screen --
+abc
+~
+~
+[cleared all marks]                 h help

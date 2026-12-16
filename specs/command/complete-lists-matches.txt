@@ -34,7 +34,7 @@ Esc : Tab
 line 1
 ~
 ~
-:about   [about]  auto_reload  color  color_on_quit  copy  cop
+:about   [about]  auto_reload  color  color_on_quit  configs
 -- keys --
 Esc : "map x select_h" Tab
 -- screen --

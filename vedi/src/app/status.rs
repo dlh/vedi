@@ -8,7 +8,7 @@ use crate::app::text_view::At;
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind, STDIN};
 use crate::input::action::{Action, Command};
-use crate::input::setting;
+use crate::input::{builtin, setting};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
 use crate::text::search::Case;
@@ -135,10 +135,9 @@ impl<T: Terminal> App<T> {
     /// a reverse row it is the row's own color. A message follows the
     /// summary, its words in its tone's colors, and a read error's are
     /// in an error's; the row keeps its video, so nothing else on it
-    /// changes. "h help",
-    /// naming whatever key shows help, is at the right edge unless help
-    /// is unbound or up, a prompt is open, or it would come within two
-    /// spaces of the text. The : prompt's completions follow it, the one
+    /// changes. The right edge has a hint, `status_hints`', unless a
+    /// page is up, a prompt is open, or it would come within two spaces
+    /// of the text. The : prompt's completions follow it, the one
     /// filled in in the status style and on screen; the & prompt has the
     /// lines listed of the text's at the right edge, as the hint is, and the
     /// / prompt which match of how many the line lands on, 0/0 with
@@ -155,9 +154,9 @@ impl<T: Terminal> App<T> {
             _ => None,
         };
         let (st, mark) = if prompt.is_some() {
-            (Style::default(), self.settings.theme[Element::Status])
+            (Style::default(), self.theme()[Element::Status])
         } else {
-            (self.settings.theme[Element::Status], Style::default())
+            (self.theme()[Element::Status], Style::default())
         };
         g.fill_row(h - 1, st);
         let line = Region::new(0, w);
@@ -178,8 +177,8 @@ impl<T: Terminal> App<T> {
         let cur = cur.map(|c| (c - off, h - 1));
         if let Some((tone, m)) = said {
             let st = match tone {
-                Tone::Note => self.settings.theme[Element::Note],
-                Tone::Error => self.settings.theme[Element::Error],
+                Tone::Note => self.theme()[Element::Note],
+                Tone::Error => self.theme()[Element::Error],
             };
             let m: Vec<char> = m.chars().collect();
             width += runes(g, line, width, h - 1, &m, st);
@@ -209,21 +208,71 @@ impl<T: Terminal> App<T> {
                 runes(g, line, w - right.len(), h - 1, &right, st);
             }
         }
-        let help = Command {
-            action: Action::Help,
-            extend: false,
-            cycle: None,
-        };
-        if let Some(k) = self.keys.find(&help, self.views.key_scope()) {
-            let hint: Vec<char> = format!("{k} help").chars().collect();
-            if self.focus == Focus::Viewing
-                && !self.views.role().is_page()
-                && width + 2 + hint.len() <= w
-            {
+        if self.focus == Focus::Viewing && !self.views.role().is_page() {
+            let hints = self.status_hints().into_iter();
+            let hint = hints
+                .map(|h| h.chars().collect::<Vec<char>>())
+                .find(|h| width + 2 + h.len() <= w);
+            if let Some(hint) = hint {
                 runes(g, line, w - hint.len(), h - 1, &hint, st);
             }
         }
         cur
+    }
+
+    /// The right-edge hints, longest first; the first that fits shows.
+    /// "h help" names the key bound to help. In the built-in configs
+    /// they name the keys there, since their notes scroll away, and on a
+    /// theme the line that applies it.
+    fn status_hints(&self) -> Vec<String> {
+        let key = |action| {
+            self.bindings.keymap().find(
+                &Command {
+                    action,
+                    extend: false,
+                    cycle: None,
+                },
+                self.views.key_scope(),
+            )
+        };
+        let v = &self.views.shown;
+        let back = key(Action::ClearSelection).map(|k| match v.highlight() && !v.has_selection() {
+            true => format!("{k} clears the search"),
+            false => format!("{k} back"),
+        });
+        let close = key(Action::Quit).map(|k| format!("{k} closes"));
+        let steps = match (key(Action::PrevFile), key(Action::NextFile)) {
+            (Some(p), Some(n)) => Some(format!("{p} {n} step")),
+            _ => None,
+        };
+        let join = |parts: &[&Option<String>]| -> String {
+            let parts: Vec<&str> = parts.iter().filter_map(|p| p.as_deref()).collect();
+            parts.join(", ")
+        };
+        if let Some(c) = self.views.config_file() {
+            let b = c.file;
+            let apply = (b.kind == builtin::Kind::Theme).then(|| format!(":{} applies", b.line()));
+            return vec![
+                join(&[&apply, &steps, &back, &close]),
+                join(&[&apply, &back, &close]),
+                join(&[&back, &close]),
+                join(&[&close]),
+            ];
+        }
+        match self.views.role() {
+            Role::ConfigIndex => {
+                let open = Some("Enter opens".to_string());
+                vec![
+                    join(&[&open, &back, &close]),
+                    join(&[&back, &close]),
+                    join(&[&close]),
+                ]
+            }
+            _ => key(Action::Help)
+                .map(|k| format!("{k} help"))
+                .into_iter()
+                .collect(),
+        }
     }
 
     /// What the / ? and & prompts show at the right: the search modes
@@ -284,11 +333,11 @@ impl<T: Terminal> App<T> {
 
     /// What the keys do over a page, after its name. With a search
     /// highlighted it names the key that clears it, which then does
-    /// not return, and one that does. Over help it names the key for
-    /// about.
+    /// not return, and one that does. Over help it names the keys for
+    /// about and the built-in configs.
     fn page_hint(&self) -> String {
         let key = |action| {
-            self.keys.find(
+            self.bindings.keymap().find(
                 &Command {
                     action,
                     extend: false,
@@ -297,19 +346,24 @@ impl<T: Terminal> App<T> {
                 self.views.key_scope(),
             )
         };
-        let (page, about) = match self.views.role() {
-            Role::About => ("about", None),
-            _ => ("help", key(Action::About)),
+        let help = self.views.role() == Role::Help;
+        let page = if help { "help" } else { "about" };
+        let pages: Vec<String> = [(Action::About, "about"), (Action::Configs, "configs")]
+            .into_iter()
+            .filter(|_| help)
+            .filter_map(|(a, name)| Some(format!("{} {name}, ", key(a)?)))
+            .collect();
+        // Without the motion, to fit 60 columns.
+        let rest = if pages.is_empty() {
+            "motion scrolls, / searches, any other key returns".to_string()
+        } else {
+            format!("/ searches, {}other keys return", pages.concat())
         };
-        // Shorter with the about key, to fit 60 columns.
-        let rest = about.map_or("any other key returns".to_string(), |k| {
-            format!("{k} about, other keys return")
-        });
         match (key(Action::ClearSelection), key(Action::Quit)) {
             (Some(clear), Some(quit)) if self.views.shown.highlight() => {
-                format!("{page}  {clear} clears the search, {quit} returns")
+                format!("{page}  {clear} clears the search, {quit} closes")
             }
-            _ => format!("{page}  motion scrolls, / searches, {rest}"),
+            _ => format!("{page}  {rest}"),
         }
     }
 
@@ -339,11 +393,11 @@ impl<T: Terminal> App<T> {
     fn summary(&self, width: usize, at: At) -> String {
         let tail = self.mode_and_reading();
         let search = self.search_part();
-        let buf = self.views.text().buf();
+        let buf = self.views.numbered();
         // The end row is one past the last line, and no line.
         let past = if at.past { "+1" } else { "" };
         let at = at.line;
-        if self.listing()
+        if self.views.role() == Role::List
             && let Some(f) = &self.filter
         {
             let Some(li) = f.line(at) else {
@@ -363,10 +417,14 @@ impl<T: Terminal> App<T> {
                 lines.len()
             );
         }
-        let (k, lines) = buf.part(at);
+        let (k, lines) = self.views.counted(at);
         let mut rest = String::new();
-        if self.names.len() > 1 {
-            rest = format!(" {}/{}", k + 1, self.names.len());
+        let inputs = match self.views.role().is_config() {
+            true => 1,
+            false => self.names.len(),
+        };
+        if inputs > 1 {
+            rest = format!(" {}/{inputs}", k + 1);
         }
         rest.push_str(&format!(
             "  line {}{past}/{}{search}  {tail}",
@@ -426,6 +484,12 @@ impl<T: Terminal> App<T> {
     /// name, or for stdin the window title in effect at that
     /// line, as a shell prompt sets to the directory.
     fn input_name(&self, at: usize) -> String {
+        if let Some(c) = self.views.config_file() {
+            return c.file.line();
+        }
+        if self.views.role() == Role::ConfigIndex {
+            return "configs".to_string();
+        }
         let buf = self.views.text().buf();
         let name = self
             .names

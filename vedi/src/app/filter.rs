@@ -6,7 +6,7 @@ use std::mem;
 
 use crate::app::prompt::Edit;
 use crate::app::text_view::{Motion, Paging, Selection, Start, TextView};
-use crate::app::views::Role;
+use crate::app::views::{Aside, Role};
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::key::Key;
 use crate::text::ansi::ViewStyle;
@@ -287,11 +287,6 @@ impl State {
 }
 
 impl<T: Terminal> App<T> {
-    /// Whether the list is up: shown, or under a page.
-    pub(super) fn listing(&self) -> bool {
-        self.views.holds(Role::List)
-    }
-
     /// The text's buffer, the list's view and the filter's state.
     fn filter_parts(&mut self) -> Option<(&Buffer, &mut TextView, &mut State)> {
         let f = self.filter.as_mut()?;
@@ -308,6 +303,9 @@ impl<T: Terminal> App<T> {
     /// query and its place, or a new one, over every line, on `start`
     /// if given.
     pub(super) fn open_filter(&mut self, start: Option<Query>) {
+        if self.views.role().is_config() {
+            return;
+        }
         self.end_drag();
         let query = match &mut self.filter {
             None => {
@@ -318,7 +316,7 @@ impl<T: Terminal> App<T> {
                 let literal = self.settings.view_style == ViewStyle::Raw;
                 let buf = Buffer::new(Storage::Memory(Vec::new()), literal);
                 let list = TextView::new(buf, Start::default(), self.geometry());
-                self.views.raise(Role::List, list);
+                self.views.raise(Aside::List, list);
                 self.filter = Some(Filter {
                     state: State {
                         matcher: Matcher::default(),
@@ -340,7 +338,7 @@ impl<T: Terminal> App<T> {
                 f.moved = false;
                 f.scrolled = false;
                 if let Some(list) = f.parked.take() {
-                    self.views.raise(Role::List, list);
+                    self.views.raise(Aside::List, list);
                 }
                 f.query().clone()
             }

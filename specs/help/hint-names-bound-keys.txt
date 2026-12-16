@@ -1,0 +1,16 @@
+The help status line names the keys that open about and the built-in
+files from help, as bound: a later binding for every view takes c from
+the built-in files, and x bound in help alone is named in its place.
+
+-- config --
+map c down
+map --help x configs
+-- size --
+80x2
+-- input --
+abc
+-- keys --
+h
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+help  / searches, a about, x configs, other keys return

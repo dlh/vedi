@@ -1,0 +1,50 @@
+:configs with a name opens that file over the text, with no index under
+it: q returns to the text. Tab completes the name, or after keys or
+theme its value, default too, and a name not built in is an error.
+
+-- size --
+40x4
+-- input --
+abc
+-- keys --
+: "configs e" Tab
+-- screen --
+abc
+~
+~
+:configs emacs
+-- keys --
+Enter
+-- screen --
+keys emacs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys emacs  line 1/26  wrap     q closes
+-- keys --
+q
+-- screen --
+abc
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+: "configs nope" Enter
+-- screen --
+abc
+~
+~
+[unknown config "nope"]             h help
+-- keys --
+: "configs def" Tab
+-- screen --
+abc
+~
+~
+:configs def
+-- keys --
+Backspace Backspace Backspace "keys d" Tab
+-- screen --
+abc
+~
+~
+:configs keys default

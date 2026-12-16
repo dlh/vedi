@@ -1,0 +1,39 @@
+Over the built-in configs the status line's right edge names their
+keys, which the index's note scrolls away from, and over a theme the
+line that applies it, as the preview does not; a narrower screen keeps
+what fits, q closes last. While a search is highlighted, Esc clears it.
+
+-- size --
+80x2
+-- input --
+abc
+-- keys --
+: "configs nord" Enter
+-- screen --
+theme nord
+theme nord  line 1/27  wrap    :theme nord applies, [ ] step, Esc back, q closes
+-- keys --
+/ "nord" Enter
+-- screen --
+theme nord
+theme nord  line 1/27  /nord  1/3  wrap          Esc clears the search, q closes
+-- keys --
+Esc
+-- screen --
+theme nord
+theme nord  line 1/27  wrap    :theme nord applies, [ ] step, Esc back, q closes
+-- resize --
+70x2
+-- screen --
+theme nord
+theme nord  line 1/27  wrap    :theme nord applies, Esc back, q closes
+-- resize --
+50x2
+-- screen --
+theme nord
+theme nord  line 1/27  wrap     Esc back, q closes
+-- resize --
+36x2
+-- screen --
+theme nord
+theme nord  line 1/27  wrap

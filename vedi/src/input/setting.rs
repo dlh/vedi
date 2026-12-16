@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::input::builtin::{self, KEYS, THEMES};
 use crate::text::ansi::ViewStyle;
 use crate::text::search::{self, Case};
 use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
@@ -53,7 +54,12 @@ pub struct Settings {
     pub pin_line: usize,
     /// What an element no color line set is drawn in.
     pub default_colors: DefaultColors,
-    /// color lines.
+    /// The built-in theme under the color lines; default for none.
+    pub theme_name: &'static str,
+    /// The built-in maps between the defaults and the map lines;
+    /// default for none.
+    pub keys: &'static str,
+    /// The colors drawn: the color lines over the theme or the defaults.
     pub theme: Theme,
     /// The elements a color line set, by `Element as usize`.
     pub colored: [bool; Element::ALL.len()],
@@ -89,6 +95,8 @@ impl Default for Settings {
             pin_lines: 0,
             pin_line: 0,
             default_colors: DefaultColors::Mixed,
+            theme_name: "default",
+            keys: "default",
             theme: Theme::default(),
             colored: [false; Element::ALL.len()],
             mixed: None,
@@ -112,16 +120,25 @@ impl Settings {
         self.recolor();
     }
 
-    /// Whether some element is left for the mixed colors.
+    /// Whether the color lines leave some element unset: under a theme
+    /// too, since :theme default brings back the mixed colors.
     pub fn uncolored(&self) -> bool {
         self.colored.contains(&false)
     }
 
-    /// Gives each element no color line set its mixed color, or its
-    /// default when those are off or unknown.
-    fn recolor(&mut self) {
+    /// What theme `name` draws under no color line: its file's colors,
+    /// else the mixed colors when default_colors is mixed and they are
+    /// known, else the defaults.
+    pub fn theme_of(&self, name: &str) -> Theme {
         let mixing = self.default_colors == DefaultColors::Mixed;
-        let from = self.mixed.filter(|_| mixing).unwrap_or_default();
+        builtin::theme(name)
+            .or(self.mixed.filter(|_| mixing))
+            .unwrap_or_default()
+    }
+
+    /// Gives each element no color line set its color in the theme.
+    fn recolor(&mut self) {
+        let from = self.theme_of(self.theme_name);
         for e in Element::ALL {
             if !self.colored[e as usize] {
                 self.theme[e] = from[e];
@@ -196,7 +213,7 @@ impl fmt::Display for ColorOnQuit {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum DefaultColors {
     /// Mixed from the terminal's, when it has 24-bit color and says
-    /// them; the palette's otherwise.
+    /// them; the preset styles otherwise.
     Mixed,
     Palette,
 }
@@ -249,6 +266,11 @@ impl fmt::Display for Side {
             Side::Right => "right",
         })
     }
+}
+
+/// `arg` as the static string in `values`; it was checked against them.
+fn value(values: &[&'static str], arg: &str) -> &'static str {
+    values.iter().find(|v| **v == arg).expect("checked")
 }
 
 fn yes_no(b: bool) -> String {
@@ -535,6 +557,35 @@ pub const VERBS: &[Verb] = &[
             set: |s, a| {
                 s.default_colors = a.parse().expect("checked");
                 s.recolor();
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "theme",
+        cycle: Cycle::Values(THEMES),
+        field: Some(Field {
+            get: |s| s.theme_name.to_string(),
+            set: |s, a| {
+                s.theme_name = value(THEMES, a);
+                s.recolor();
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "keys",
+        cycle: Cycle::Values(KEYS),
+        field: Some(Field {
+            get: |s| s.keys.to_string(),
+            set: |s, a| {
+                s.keys = value(KEYS, a);
                 Ok(())
             },
         }),

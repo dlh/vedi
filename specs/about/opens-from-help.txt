@@ -1,5 +1,5 @@
 a over help shows the about page, which the status line names; a key
-there returns to help rather than the text.
+there returns to help rather than the text, but q closes both.
 
 -- size --
 80x6
@@ -13,7 +13,7 @@ h
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
-help  motion scrolls, / searches, a about, other keys return
+help  / searches, a about, c configs, other keys return
 -- keys --
 a
 -- screen --
@@ -24,11 +24,20 @@ a
                           ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
 about  motion scrolls, / searches, any other key returns
 -- keys --
-q
+Esc
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
-help  motion scrolls, / searches, a about, other keys return
+help  / searches, a about, c configs, other keys return
+-- keys --
+a q
+-- screen --
+abc
+~
+~
+~
+~
+<stdin>  line 1/1  wrap                                                   h help

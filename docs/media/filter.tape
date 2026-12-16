@@ -17,7 +17,7 @@ Source docs/media/terminal/dracula.tape
 # select_paragraph_down to P, and includes the Dracula theme; bat
 # colors in Dracula too.
 Hide
-Type `clip=$(mktemp) && conf=$(mktemp) && echo "include $PWD/vedi/themes/dracula.conf" > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p --theme=Dracula %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
+Type `clip=$(mktemp) && conf=$(mktemp) && echo 'theme dracula' > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p --theme=Dracula %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 

@@ -67,7 +67,7 @@ impl<T: Terminal> App<T> {
         let geom = self.views.shown.geometry();
         let area = geom.text_area();
         let guide = geom.guide_col().map(|x| area.grid_col(x));
-        let guide_st = self.settings.theme[Element::Guide];
+        let guide_st = self.theme()[Element::Guide];
         let mut shown = self.views.shown.shown_rows();
         let mut cur = None;
         let mut end = None;
@@ -181,7 +181,7 @@ impl<T: Terminal> App<T> {
         let end = seg.end + usize::from(segi + 1 == ln.rows());
         // A page's colors show whatever the text's view style.
         let colored = self.settings.view_style == ViewStyle::Color || self.views.role().is_page();
-        let theme = &self.settings.theme;
+        let theme = self.theme();
         let mut ri = 0;
         let mut i = seg.start;
         while i < end {
@@ -274,10 +274,10 @@ impl<T: Terminal> App<T> {
         let Some(line) = line else {
             return;
         };
-        let (_, lines) = self.views.text().buf().part(line);
+        let (_, lines) = self.views.counted(line);
         let n = (line - lines.start + 1).to_string();
         let x = x + (geom.gutter - 1).saturating_sub(n.len());
-        let st = self.settings.theme[Element::LineNumber];
+        let st = self.theme()[Element::LineNumber];
         for (k, c) in n.chars().enumerate() {
             g.put(x + k, y, c.encode_utf8(&mut [0; 4]), st, None);
         }
@@ -285,8 +285,11 @@ impl<T: Terminal> App<T> {
 
     /// Draws the row naming line `i`'s input: two dashes, the name as
     /// given, and dashes to the right edge, or wrap_width's, which cuts a
-    /// wider name.
+    /// wider name. In a built-in config, a plain rule.
     fn draw_separator(&self, g: &mut Grid, y: usize, i: usize) {
+        if self.views.role() == Role::ConfigFile {
+            return self.draw_rule(g, y);
+        }
         let area = self.views.shown.geometry().text_area();
         let name: Vec<char> = self
             .names
@@ -295,8 +298,8 @@ impl<T: Terminal> App<T> {
             .chars()
             .collect();
         let (rule, name_st) = (
-            self.settings.theme[Element::Separator],
-            self.settings.theme[Element::SeparatorName],
+            self.theme()[Element::Separator],
+            self.theme()[Element::SeparatorName],
         );
         let mut x = runes(g, area, 0, y, &['━', '━', ' '], rule);
         x += runes(g, area, x, y, &name, name_st);
@@ -309,7 +312,7 @@ impl<T: Terminal> App<T> {
     /// Draws the rule under the pinned lines, as a separator's.
     fn draw_rule(&self, g: &mut Grid, y: usize) {
         let area = self.views.shown.geometry().text_area();
-        let rule = self.settings.theme[Element::Separator];
+        let rule = self.theme()[Element::Separator];
         for x in 0..area.width() {
             area.put(g, x as isize, y, "━", rule, None);
         }

@@ -1,0 +1,43 @@
+Esc over a built-in file or the index clears a selection first, then a
+search's highlight, and returns to the view under last, as it leaves
+the filter's list.
+
+-- size --
+40x4
+-- input --
+abc
+-- keys --
+: "configs" Enter Down Enter Shift+Down Esc
+-- screen --
+keys vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys vim  line 2/26  wrap       q closes
+-- keys --
+? "keys" Enter
+-- screen --
+{{keys}} vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys vim  line 1/26  ?keys  1/2  wrap
+-- keys --
+Esc
+-- screen --
+keys vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys vim  line 1/26  wrap       q closes
+-- keys --
+Esc
+-- screen --
+
+keys default
+keys vim
+configs  line 9/22  wrap        q closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+<stdin>  line 1/1  wrap           h help

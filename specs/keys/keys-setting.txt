@@ -1,0 +1,26 @@
+keys binds a built-in set over the defaults and under the map lines,
+whatever their order: keys vim binds l to move right, and a map line
+before it still wins. :keys default takes the set away and leaves the
+map lines.
+
+-- config --
+map w first
+keys vim
+-- input --
+abc def
+-- keys --
+l l
+-- cursor --
+0 2
+-- keys --
+w
+-- cursor --
+0 0
+-- keys --
+: "keys default" Enter l w
+-- cursor --
+0 0
+-- keys --
+: "keys vim" Enter l
+-- cursor --
+0 1

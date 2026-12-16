@@ -1,0 +1,35 @@
+:write over a built-in file saves it under its keys or theme line: a
+config that reads the built-in file and repeats it, to start one from.
+
+-- input --
+abc
+-- keys --
+: "configs emacs" Enter : "write e.conf" Enter
+-- written e.conf --
+keys emacs
+
+
+# emacs-style motion and search
+
+# Ctrl+n and Ctrl+p move by line
+map Ctrl+n down
+map Ctrl+p up
+# Ctrl+f and Ctrl+b move by character, at a prompt too; Ctrl+v and Alt+v
+# still page
+map Ctrl+f right
+map Ctrl+b left
+map --prompt Ctrl+f right
+map --prompt Ctrl+b left
+# Ctrl+a and Ctrl+e go to the line's ends; Ctrl+a no longer selects all
+map Ctrl+a home
+map Ctrl+e end
+# Ctrl+s and Ctrl+r search
+map Ctrl+s search
+map Ctrl+r search_back
+# Alt+w copies, leaving the wrap style unbound; Ctrl+g clears the selection,
+# like Esc
+map Alt+w copy
+map Ctrl+g clear_selection
+# Ctrl+Space starts a selection that motions extend until Ctrl+g
+map Ctrl+Space toggle_selection
+

@@ -8,6 +8,7 @@ use crate::app::text_view::Motion;
 use crate::app::views::Role;
 use crate::app::{App, Flow};
 use crate::input::key::{Key, KeyCode, Mods};
+use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
 
 /// Which way prev_mark and next_mark go.
@@ -27,9 +28,14 @@ pub(super) enum Marking {
     },
 }
 
+// Marks are the text's (Role::has_marks): in the built-in configs they
+// do nothing.
 impl<T: Terminal> App<T> {
     /// Waits for the letter `m` takes.
     pub(super) fn open_mark(&mut self, m: Marking) -> Flow {
+        if !self.views.role().has_marks() {
+            return Flow::Continue;
+        }
         self.marking = Some(m);
         Flow::Say(match m {
             Marking::Set => "mark: type a letter, or Enter".to_string(),
@@ -47,11 +53,7 @@ impl<T: Terminal> App<T> {
         let Some(m) = self.marking.take() else {
             return Flow::Continue;
         };
-        let listing = self.views.role() == Role::List;
-        let at = match listing {
-            true => self.listed_pos(),
-            false => Some(self.views.shown.cursor()),
-        };
+        let at = self.mark_pos();
         let k = k.normalized();
         if m == Marking::Set && k == Key::new(KeyCode::Backspace, Mods::NONE) {
             let Some(at) = at else {
@@ -96,11 +98,10 @@ impl<T: Terminal> App<T> {
     /// Marks the cursor's place, or in the list the pointed line's, with
     /// `c`, or with no letter the first free one.
     pub(super) fn set_mark(&mut self, c: Option<char>) -> Flow {
-        let at = match self.views.role() {
-            Role::List => self.listed_pos(),
-            _ => Some(self.views.shown.cursor()),
-        };
-        let Some(at) = at else {
+        if !self.views.role().has_marks() {
+            return Flow::Continue;
+        }
+        let Some(at) = self.mark_pos() else {
             return Flow::Fail("no line listed".to_string());
         };
         let Some(c) = c.or_else(|| self.views.text().free_mark(at.line)) else {
@@ -124,6 +125,9 @@ impl<T: Terminal> App<T> {
 
     /// :goto and a letter: to its mark.
     pub(super) fn goto_mark(&mut self, c: char) -> Result<Flow, String> {
+        if !self.views.role().has_marks() {
+            return Ok(Flow::Continue);
+        }
         if !self.views.text().has_mark(c) {
             return Err(format!("no mark {c}"));
         }
@@ -135,11 +139,10 @@ impl<T: Terminal> App<T> {
     /// cursor's line, or in the list the pointed line's in the text,
     /// wrapping past the ends.
     pub(super) fn step_mark(&mut self, s: Step, extend: bool) -> Flow {
-        let line = match self.views.role() {
-            Role::List => self.listed_pos().map(|p| p.line),
-            _ => Some(self.views.shown.cursor().line),
-        };
-        let Some(line) = line else {
+        if !self.views.role().has_marks() {
+            return Flow::Continue;
+        }
+        let Some(line) = self.mark_pos().map(|p| p.line) else {
             return Flow::Fail("no line listed".to_string());
         };
         let marks = self.views.text().mark_lines();
@@ -166,6 +169,15 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
+    /// The place a mark acts on: the cursor's, or in the list the
+    /// pointed line's in the text; `None` with no line listed.
+    fn mark_pos(&self) -> Option<Pos> {
+        match self.views.role() {
+            Role::List => self.listed_pos(),
+            _ => Some(self.views.shown.cursor()),
+        }
+    }
+
     /// Moves by `to` in the text; from the list, showing the text, as
     /// Enter does.
     fn go_text(&mut self, to: Motion, extend: bool) {
@@ -179,6 +191,9 @@ impl<T: Terminal> App<T> {
 
     /// :mark_clear: the marks `letters` name, or every one.
     pub(super) fn mark_clear(&mut self, letters: &[&str]) -> Result<Flow, String> {
+        if !self.views.role().has_marks() {
+            return Ok(Flow::Continue);
+        }
         let v = self.views.text_mut();
         if letters.is_empty() {
             return match v.clear_marks() {

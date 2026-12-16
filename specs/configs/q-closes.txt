@@ -1,0 +1,23 @@
+q over the built-in files closes them, and help or about under them,
+to the text, or to the filter's list where they opened over it.
+
+-- size --
+40x4
+-- input --
+a1
+b2
+a3
+-- keys --
+h c Enter q
+-- screen --
+a1
+b2
+a3
+<stdin>  line 1/3  wrap           h help
+-- keys --
+& "a" Enter : "configs vim" Enter q
+-- screen --
+{{a}}1
+{a}3
+~
+&a  1/2  line 1/3  wrap           h help

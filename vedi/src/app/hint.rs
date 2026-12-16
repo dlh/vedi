@@ -244,7 +244,7 @@ impl<T: Terminal> App<T> {
 
     /// Draws the labels over the start of what they go to.
     pub(super) fn draw_hints(&mut self, g: &mut Grid) {
-        let st = self.settings.theme[Element::Hint];
+        let st = self.theme()[Element::Hint];
         let area = self.views.shown.geometry().text_area();
         for (label, t) in self.hints() {
             for (i, c) in label.chars().enumerate() {

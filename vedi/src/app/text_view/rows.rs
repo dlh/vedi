@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::app::text_view::TextView;
+use crate::app::text_view::{Separators, TextView};
 use crate::text::buffer::Pos;
 use crate::view::layout::{Laid, Layout, Mode, Segment};
 
@@ -310,10 +310,14 @@ impl TextView {
     }
 
     /// Whether line `i` has a row above it naming its input: the first
-    /// line of an input, with separators on and several inputs given.
+    /// line of an input, as `separators` has it.
     /// An input with no lines starts where the next does and gets none.
     pub(super) fn sep_at(&self, i: usize) -> bool {
-        self.geom.separators && self.buf.starts_part(i)
+        match self.geom.separators {
+            Separators::Off => false,
+            Separators::Each => self.buf.starts_part(i),
+            Separators::Between => i > 0 && self.buf.starts_part(i),
+        }
     }
 
     /// Row `p` with its line's separator in its place when `p` is the

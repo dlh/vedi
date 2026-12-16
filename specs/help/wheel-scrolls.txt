@@ -12,11 +12,11 @@ wheel down
 
   h
   q
-help  motion scrolls, / searches, a abou
+help  / searches, a about, c configs, ot
 -- mouse --
 wheel up 2
 -- screen --
                             SUMMARY OF V
 
       ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is
-help  motion scrolls, / searches, a abou
+help  / searches, a about, c configs, ot

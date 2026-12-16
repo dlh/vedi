@@ -1,0 +1,43 @@
+c over help lists the built-in files; Esc there returns to help, and h
+there goes back to it too.
+
+-- size --
+80x6
+-- input --
+abc
+-- keys --
+h c
+-- screen --
+           To use one, put its line in vedi.conf, or type it after :.
+
+Keys
+
+keys default
+configs  line 8/22  wrap                         Enter opens, Esc back, q closes
+-- keys --
+Esc
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  h                                       Show the key bindings.
+help  / searches, a about, c configs, other keys return
+-- keys --
+c h
+-- screen --
+                            SUMMARY OF VEDI COMMANDS
+
+      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+
+  h                                       Show the key bindings.
+help  / searches, a about, c configs, other keys return
+-- keys --
+q
+-- screen --
+abc
+~
+~
+~
+~
+<stdin>  line 1/1  wrap                                                   h help

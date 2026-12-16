@@ -90,6 +90,7 @@ These work only there, in place of the keys above.
 | Key | Action |
 |---|---|
 | a | Show the version, license and changelog |
+| c | List the built-in configs |
 
 ## Prompts
 
@@ -128,8 +129,8 @@ These work at the `/`, `?`, `&` and `:` prompts.
 ## Rebinding
 
 Any key can be rebound in `vedi.conf`; see
-[Configuration](configuration.md#the-file). It ends with
-[vim](configuration.md#vim) and [emacs](configuration.md#emacs) maps.
+[Configuration](configuration.md#the-file). For vim or emacs keys, set
+[`keys vim` or `keys emacs`](configuration.md#keys).
 
 A key with no binding says so on the status line.
 

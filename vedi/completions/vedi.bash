@@ -40,6 +40,14 @@ _vedi() {
         COMPREPLY=($(compgen -W 'top_down bottom_up' -- "$cur"))
         return
         ;;
+    --theme)
+        COMPREPLY=($(compgen -W 'default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light' -- "$cur"))
+        return
+        ;;
+    --keys)
+        COMPREPLY=($(compgen -W 'default vim emacs' -- "$cur"))
+        return
+        ;;
     --color-on-quit)
         COMPREPLY=($(compgen -W 'auto always never' -- "$cur"))
         return
@@ -86,7 +94,7 @@ _vedi() {
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line
-            --view-style --default-colors --hint-order
+            --view-style --default-colors --theme --keys --hint-order
             --search-case --search-regex --no-search-regex
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header

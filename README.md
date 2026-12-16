@@ -44,7 +44,8 @@ mouse.
 - **[Commands](/docs/commands.md).** `:` changes any setting for the rest of the
   run, and `:write FILE` saves the text or the selection.
 - **[Themes](/docs/themes.md).** Each color vedi draws itself, from the
-  selection to the status line, can be set, and vedi ships several themes.
+  selection to the status line, can be set, and vedi has several themes built
+  in.
 
 ## Install
 
@@ -141,8 +142,12 @@ however it is started.
       --[no-]scrollbar                  show a scrollbar right of the text (default: on)
       --[no-]status-line                draw the status line; off, only for a prompt or a message
                                         (default: on)
-      --default-colors mixed|palette    mix vedi's colors from the terminal's, or use its own defaults
+      --default-colors mixed|palette    mix vedi's colors from the terminal's, or use preset ANSI styles
                                         (default: mixed)
+      --theme NAME                      draw in a built-in theme, which :configs lists; color lines
+                                        still win (default: default)
+      --keys default|vim|emacs          bind keys as vim or emacs does; map lines still win
+                                        (default: default)
       --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
                                         (default: top_down)
 

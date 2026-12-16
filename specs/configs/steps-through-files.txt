@@ -1,0 +1,27 @@
+] and [ over a built-in file open the one after or before it in the
+index, none past either end; q then leaves the file stepped to.
+
+-- size --
+80x2
+-- input --
+abc
+-- keys --
+: "configs keys default" Enter [
+-- screen --
+keys default
+keys default  line 1/290  wrap                      [ ] step, Esc back, q closes
+-- keys --
+]
+-- screen --
+keys vim
+keys vim  line 1/26  wrap                           [ ] step, Esc back, q closes
+-- keys --
+: "configs solarized-light" Enter ]
+-- screen --
+theme solarized-light
+theme solarized-light  line 1/27  wrap                        Esc back, q closes
+-- keys --
+[ q
+-- screen --
+abc
+<stdin>  line 1/1  wrap                                                   h help

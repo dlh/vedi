@@ -25,6 +25,16 @@ use search::Count;
 pub use search::{Origin, Outcome};
 pub use selection::Selection;
 
+/// Which inputs have a row above them that names them.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
+pub enum Separators {
+    #[default]
+    Off,
+    Each,
+    /// All but the first: a built-in config under the line that selects it.
+    Between,
+}
+
 /// The screen the view is laid out for.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
 pub struct Geometry {
@@ -44,8 +54,7 @@ pub struct Geometry {
     /// Cells per tab stop; zero is the default.
     pub tab: usize,
     pub wrap_style: WrapStyle,
-    /// A row names each input.
-    pub separators: bool,
+    pub separators: Separators,
     /// Text off the sides is marked with < and >, a wrapped row with \.
     pub edge_markers: bool,
     /// A row below the text starts with a ~.

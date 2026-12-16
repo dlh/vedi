@@ -3,10 +3,9 @@
 
 use std::mem;
 
+use crate::app::App;
 use crate::app::text_view::TextView;
-use crate::app::views::Role;
-use crate::app::{App, Flow};
-use crate::input::action::{Action, Command};
+use crate::app::views::{Aside, Role};
 use crate::input::help::Section;
 use crate::text::buffer::{Buffer, Progress, Storage};
 use crate::text::index::Indexer;
@@ -24,55 +23,22 @@ impl<T: Terminal> App<T> {
     /// of their own, so drawing, scrolling and searching are the text's.
     /// The search starts over: help's is its own.
     pub(super) fn show_help(&mut self) {
-        let text = help_text(&self.keys.help(), &self.settings.theme);
-        self.show_page(Role::Help, &text);
-    }
-
-    /// Shows `text` as a page of `role`, view-led, over the text.
-    pub(super) fn show_page(&mut self, role: Role, text: &str) {
-        self.end_drag();
-        self.views
-            .raise(role, TextView::view_led(page_buffer(text)));
-        self.sync_view();
-    }
-
-    /// Puts the text back as it was. Its view is laid out for the
-    /// screen as it is now at the next draw: a cursor that was on screen
-    /// stays on screen, one scrolled off stays off.
-    pub(super) fn hide_page(&mut self) {
-        let role = self.views.role();
-        if role.is_page() {
-            self.views.lower(role);
+        if self.return_to(Role::Help) {
+            return;
         }
+        let text = help_text(&self.bindings.keymap().help(), &self.settings.theme);
+        let view = TextView::view_led(page_buffer(&text));
+        self.raise_aside(Aside::Help, view);
     }
 
-    /// Scrolls a page by a motion and searches it by the search keys,
-    /// as the text's keys do on a view-led view; any other key
-    /// returns. The search is the text's: its pattern, direction and
-    /// highlight carry over, as less's do. Clearing a highlight stays,
-    /// so a search can be dropped without leaving. About opens over
-    /// help, which a key then returns to.
-    pub(super) fn page_key(&mut self, cmd: Option<Command>) -> Flow {
-        let highlit = self.views.shown.highlight();
-        let help = self.views.role() == Role::Help;
-        let stays = |c: &Command| {
-            matches!(
-                c.action,
-                Action::Search | Action::SearchBack | Action::SearchNext | Action::SearchPrev
-            ) || (c.action == Action::ClearSelection && highlit)
-                || (c.action == Action::About && help)
-                || (c.action.is_movement()
-                    && !c.extend
-                    && !matches!(
-                        c.action,
-                        Action::GotoMark | Action::PrevMark | Action::NextMark
-                    ))
-        };
-        match cmd {
-            Some(c) if stays(&c) => self.view_key(c),
-            _ => {
-                self.hide_page();
-                Flow::Continue
+    /// Lays out help again, if held, after the bindings or the colors
+    /// changed under it; it keeps its place and its search.
+    pub(super) fn refresh_help(&mut self) {
+        let text = help_text(&self.bindings.keymap().help(), &self.settings.theme);
+        if let Some(v) = self.views.held_mut(Role::Help) {
+            v.change_text(|b| *b = page_buffer(&text));
+            if v.count().is_some() {
+                v.recount();
             }
         }
     }
@@ -80,12 +46,24 @@ impl<T: Terminal> App<T> {
 
 /// `text` as a buffer, read in full.
 pub(super) fn page_buffer(text: &str) -> Buffer {
+    parts_buffer(&[text])
+}
+
+/// Each of `parts` as an input of one buffer, read in full.
+pub(super) fn parts_buffer(parts: &[&str]) -> Buffer {
     let mut ix = Indexer::new();
     let mut buf = Buffer::new(Storage::Memory(Vec::new()), false);
-    buf.apply(Progress::Data {
-        chunk: Some(text.as_bytes().into()),
-        indexed: ix.feed(text.as_bytes()),
-    });
+    for (k, text) in parts.iter().enumerate() {
+        if k > 0 {
+            buf.apply(Progress::Part {
+                offset: ix.offset(),
+            });
+        }
+        buf.apply(Progress::Data {
+            chunk: Some(text.as_bytes().into()),
+            indexed: ix.feed(text.as_bytes()),
+        });
+    }
     buf.apply(Progress::Data {
         chunk: None,
         indexed: ix.finish(),
@@ -175,7 +153,7 @@ pub(super) fn rule(theme: &Theme) -> String {
 }
 
 /// Centers `text` in `HELP_COLS`.
-fn help_center(text: &str) -> String {
+pub(super) fn help_center(text: &str) -> String {
     let pad = HELP_COLS.saturating_sub(text.chars().count()) / 2;
     format!("{}{text}", " ".repeat(pad))
 }

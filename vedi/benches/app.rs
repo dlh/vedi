@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use vedi::app::{App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, STDIN, StartSearch};
-use vedi::input::config;
+use vedi::input::bindings::Maps;
 use vedi::input::key::Key;
 use vedi::input::setting::Settings;
 use vedi::sys::history::History;
@@ -61,7 +61,7 @@ fn options() -> Options {
         screen: None,
         start_search: None,
         clock: Box::new(Instant::now),
-        keys: config::default_keymap(),
+        maps: Maps::default(),
         runtime: Runtime {
             copier: Box::new(NoClip),
             wake: Arc::new(|| {}),

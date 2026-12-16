@@ -5,9 +5,11 @@ pub mod onepage;
 pub mod options;
 
 mod about;
+mod aside;
 mod changelog;
 pub(crate) mod command;
 mod complete;
+mod configs;
 mod copy;
 mod draw;
 mod filter;
@@ -41,6 +43,7 @@ pub use options::{
 };
 
 use crate::input::action::{Action, Command};
+use crate::input::bindings::Bindings;
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::keymap::{self, Keymap, Scope};
 use crate::input::setting::Settings;
@@ -125,7 +128,7 @@ pub struct App<T: Terminal> {
     suspend: Option<Stop>,
     clock: Clock,
     names: Vec<String>,
-    keys: Keymap,
+    bindings: Bindings,
     settings: Settings,
     /// The first pinned line, held in its input since the pin was set:
     /// a reload that empties the input and one that fills it again
@@ -145,7 +148,6 @@ pub struct App<T: Terminal> {
     query: Prompt,
     mouse: mouse::State,
     bar: scrollbar::Bar,
-    shine: about::Shine,
     /// Opens the file :write saves to.
     write: Writer,
     /// Lists a directory, for completing its name.
@@ -203,7 +205,7 @@ impl<T: Terminal> App<T> {
             suspend: opts.runtime.suspend,
             clock: opts.clock,
             names: opts.names,
-            keys: opts.keys,
+            bindings: Bindings::new(opts.maps, opts.settings.keys),
             settings: opts.settings,
             pin_spot: None,
             status: None,
@@ -214,7 +216,6 @@ impl<T: Terminal> App<T> {
             query: Prompt::with_history(opts.history.filter),
             mouse: mouse::State::default(),
             bar: scrollbar::Bar::default(),
-            shine: about::Shine::default(),
             write: opts.write,
             list: opts.list,
             home: opts.home,
@@ -326,10 +327,7 @@ impl<T: Terminal> App<T> {
         } else {
             None
         };
-        let shine = self
-            .shine
-            .next()
-            .filter(|_| self.views.role() == Role::About);
+        let shine = self.views.shine().and_then(about::Shine::next);
         [hold, self.mouse.deadline(), shine]
             .into_iter()
             .flatten()
@@ -425,13 +423,14 @@ impl<T: Terminal> App<T> {
             wrap_width: self.settings.wrap_width,
             tab: self.settings.tab_width,
             wrap_style: self.settings.wrap_style,
-            separators: self.settings.file_separators && self.names.len() > 1,
+            separators: (self.views.role())
+                .separators(self.settings.file_separators && self.names.len() > 1),
             edge_markers: self.settings.edge_markers,
             end_markers: self.settings.end_markers,
             scroll_past_end: self.settings.scroll_past_end,
-            pin_lines: match self.views.role() {
-                Role::Text => self.settings.pin_lines,
-                _ => 0,
+            pin_lines: match self.views.role().pins() {
+                true => self.settings.pin_lines,
+                false => 0,
             },
             pin_line: self.settings.pin_line,
         }
@@ -442,7 +441,7 @@ impl<T: Terminal> App<T> {
     /// blank. None over a page, or where they would leave the text no
     /// column.
     fn gutter(&self, width: usize) -> usize {
-        let lines = self.views.text().buf().len();
+        let lines = self.views.numbered().len();
         let gutter = lines.max(1).ilog10() as usize + 2;
         if !self.settings.line_numbers || self.views.role().is_page() || gutter >= width {
             return 0;
@@ -511,17 +510,24 @@ impl<T: Terminal> App<T> {
         let view = self.views.key_scope();
         match self.focus {
             Focus::Viewing if self.views.role().is_page() => {
-                let cmd = lookup(&self.keys, view);
+                let cmd = lookup(self.bindings.keymap(), view);
                 self.page_key(cmd)
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
+            // Enter opens a file from the index, whatever it is bound to.
+            Focus::Viewing
+                if self.views.role() == Role::ConfigIndex
+                    && k.normalized() == Key::new(KeyCode::Enter, Mods::NONE) =>
+            {
+                self.open_config_file_at_cursor()
+            }
             Focus::Viewing if self.marking.is_some() => self.mark_key(k),
-            Focus::Viewing => match lookup(&self.keys, view) {
+            Focus::Viewing => match lookup(self.bindings.keymap(), view) {
                 Some(c) => self.view_key(c),
                 None => Flow::Fail(format!("not bound: {k}")),
             },
             Focus::Prompting(kind) => {
-                match lookup(&self.keys, Scope::Prompt(Some(kind.prompt()))) {
+                match lookup(self.bindings.keymap(), Scope::Prompt(Some(kind.prompt()))) {
                     Some(c) => self.prompt_command(kind, c),
                     None => self.prompt_key(kind, k, text),
                 }
@@ -540,6 +546,10 @@ impl<T: Terminal> App<T> {
 
     fn view_key(&mut self, c: Command) -> Flow {
         let list = self.views.role() == Role::List;
+        let config_file = self.views.role() == Role::ConfigFile;
+        if let Some(f) = self.leave_key(&c) {
+            return f;
+        }
         let (v, e) = (&mut self.views.shown, c.extend);
         match c.action {
             Action::Up => v.go(Motion::Up, e),
@@ -561,6 +571,9 @@ impl<T: Terminal> App<T> {
             Action::ScreenTop => v.go(Motion::ScreenTop, e),
             Action::ScreenMiddle => v.go(Motion::ScreenMiddle, e),
             Action::ScreenBottom => v.go(Motion::ScreenBottom, e),
+            Action::PrevFile | Action::NextFile if config_file => {
+                return self.step_config_file(c.action == Action::NextFile);
+            }
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
             Action::ScrollToCursor => v.reveal_cursor(),
@@ -608,6 +621,7 @@ impl<T: Terminal> App<T> {
             }
             Action::Help => self.show_help(),
             Action::About => self.show_about(),
+            Action::Configs => self.show_configs(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
             Action::Quit => return Flow::Quit,

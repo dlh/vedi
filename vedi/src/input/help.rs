@@ -122,11 +122,17 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("default_colors")],
                     "Cycle the default colors: mixed, palette",
                 ),
+                bound(&[Cyc("theme")], "Cycle the built-in themes"),
+                bound(
+                    &[Cyc("keys")],
+                    "Cycle the built-in keys: default, vim, emacs",
+                ),
                 bound(&[Act(Reload)], "Reload the file"),
                 bound(&[Act(Edit)], "Edit the file at the cursor's line"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),
                 bound(&[Act(About)], "Show the version, license and changelog"),
+                bound(&[Act(Configs)], "List the built-in configs"),
             ],
         },
         HelpSection {

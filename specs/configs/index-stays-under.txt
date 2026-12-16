@@ -1,0 +1,28 @@
+A file opened from the index while another is open under it replaces
+that one, and Esc returns to the index.
+
+-- size --
+40x4
+-- input --
+abc
+-- keys --
+: "configs vim" Enter : "configs" Enter Enter
+-- screen --
+keys default
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+keys default  line 1/290  wrap  q closes
+-- keys --
+Esc
+-- screen --
+Keys
+
+keys default
+configs  line 8/22  wrap        q closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+<stdin>  line 1/1  wrap           h help

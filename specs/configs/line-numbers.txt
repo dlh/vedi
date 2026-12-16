@@ -1,0 +1,39 @@
+Line numbers over a built-in file count its line and the file as one
+text, as the status line does, and :N goes to the line so numbered.
+
+-- size --
+50x6
+-- args --
+--line-numbers
+-- input --
+abc
+-- keys --
+: "configs vim" Enter Down Down Down
+-- screen --
+ 1 keys vim
+ 2
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 3
+ 4 # vim-style motion and selection
+keys vim  line 4/26  wrap       Esc back, q closes
+-- cursor --
+4 3
+-- resize --
+50x12
+-- keys --
+: "9" Enter
+-- screen --
+ 1 keys vim
+ 2
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ 3
+ 4 # vim-style motion and selection
+ 5
+ 6 # h and l move; help moves to Alt+h
+ 7 map h left
+ 8 map Alt+h help
+ 9 map l right
+10 # w and b move by word; wrap moves to Alt+w and
+keys vim  line 9/26  wrap       Esc back, q closes
+-- cursor --
+9 3

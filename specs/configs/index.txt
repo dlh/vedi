@@ -1,0 +1,100 @@
+The :configs index lists each config file built in, under Keys or
+Themes, as the keys or theme line that selects it and nothing else, so a
+row copies as config or runs after :. The cursor starts on the first
+file. Enter opens the file on the cursor's row, over the index, under
+its line and a rule; Esc returns to the index, and q from the index to
+the text.
+
+-- size --
+80x24
+-- input --
+abc
+-- keys --
+: "configs" Enter
+-- screen --
+                             BUILT-IN CONFIG FILES
+
+    Enter opens a file, [ and ] step through them, Esc goes back, q closes.
+           To use one, put its line in vedi.conf, or type it after :.
+
+Keys
+
+keys default
+keys vim
+keys emacs
+
+Themes
+
+theme default
+theme catppuccin-latte
+theme catppuccin-mocha
+theme dracula
+theme gruvbox-dark
+theme mono
+theme nord
+theme solarized-dark
+theme solarized-light
+
+configs  line 8/22  wrap                         Enter opens, Esc back, q closes
+-- cursor --
+7 0
+-- keys --
+Down Down Enter
+-- screen --
+keys emacs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# emacs-style motion and search
+
+# Ctrl+n and Ctrl+p move by line
+map Ctrl+n down
+map Ctrl+p up
+# Ctrl+f and Ctrl+b move by character, at a prompt too; Ctrl+v and Alt+v
+# still page
+map Ctrl+f right
+map Ctrl+b left
+map --prompt Ctrl+f right
+map --prompt Ctrl+b left
+# Ctrl+a and Ctrl+e go to the line's ends; Ctrl+a no longer selects all
+map Ctrl+a home
+map Ctrl+e end
+# Ctrl+s and Ctrl+r search
+map Ctrl+s search
+map Ctrl+r search_back
+# Alt+w copies, leaving the wrap style unbound; Ctrl+g clears the selection,
+# like Esc
+keys emacs  line 1/26  wrap                         [ ] step, Esc back, q closes
+-- cursor --
+0 0
+-- keys --
+Esc
+-- cursor --
+9 0
+-- keys --
+q
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap                                                   h help
