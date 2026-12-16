@@ -27,7 +27,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
 
 ## Checks
 
-    make test           clippy, then cargo test --workspace
+    make test           fmt-check, clippy, then cargo test --workspace
     make fmt            reformat the code with rustfmt
     make fmt-check      show what rustfmt would change (fails if any)
     make tidy           fail if Cargo.lock is out of date
@@ -46,8 +46,8 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make aur            write the AUR packages to dist/aur/ (needs goreleaser and gh)
     make media          record the README gifs and theme screenshots
 
-CI runs `fmt-check`, `test`, `tidy` and `licenses` on every push and PR; run them
-before committing.
+CI runs `test`, `tidy` and `licenses` on every push and PR; run them before
+committing. `make fmt` fixes what `fmt-check` finds.
 
 `licenses` runs [cargo-about](https://github.com/EmbarkStudios/cargo-about).
 `.config/about.toml` lists the licenses a dependency may carry, each compatible

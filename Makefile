@@ -6,7 +6,7 @@ build:
 install:
 	cargo install --path vedi --locked
 
-test:
+test: fmt-check
 	cargo clippy --workspace --all-targets -- -D warnings
 	cargo test --workspace
 
