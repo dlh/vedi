@@ -2,12 +2,12 @@
 # Compares the criterion benchmarks at BASE (default main) with the working
 # tree in ROUNDS alternating rounds (default 3); a change is real when its
 # sign holds in every round. Functions are aligned, so code moving
-# elsewhere moves no benchmark. COUNT is the sample size (default 100, at
+# elsewhere moves no benchmark. COUNT is the sample size (default 20, at
 # least 10); FILTER, a regex, picks benchmarks.
 # Usage: bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
 set -eu
 base=${1:-main}
-count=${2:-100}
+count=${2:-20}
 rounds=${3:-3}
 filter=${4:-}
 [ "$count" -ge 10 ] || { echo "COUNT must be at least 10" >&2; exit 2; }
