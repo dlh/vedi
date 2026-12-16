@@ -56,6 +56,6 @@ line 1
 ~
 ~
 ~
-/
+/              ⌥C case, ⌥R regex, ⌥N not
 -- cursor --
 5 1

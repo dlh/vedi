@@ -23,7 +23,7 @@ one
 [two ]
 [three ]
 [f]our
-/
+/              ⌥C case, ⌥R regex, ⌥N not
 -- keys --
 Esc
 -- mouse --

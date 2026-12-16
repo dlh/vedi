@@ -15,7 +15,7 @@ foo
 ~
 ~
 ~
-/
+/              ⌥C case, ⌥R regex, ⌥N not
 -- keys --
 Esc / "foo" Enter q
 -- quit --

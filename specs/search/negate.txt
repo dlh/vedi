@@ -1,7 +1,7 @@
 Alt+n at the / and ? prompts negates the search: it goes to the lines
 without a match, each at its start, highlighting nothing, and n and N
-step through them. The prompt says not, and the status line names the
-pattern after !/. The next prompt opens plain.
+step through them. The prompt says not, after the other modes, and the
+status line names the pattern after !/. The next prompt opens plain.
 
 -- input --
 error a
@@ -28,7 +28,16 @@ error d
 ok e
 /error                          not  1/2
 -- keys --
-Enter
+Alt+r
+-- screen --
+error a
+error b
+ok c
+error d
+ok e
+/error                   regex  not  1/2
+-- keys --
+Alt+r Enter
 -- screen --
 error a
 error b

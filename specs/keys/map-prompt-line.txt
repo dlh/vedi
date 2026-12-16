@@ -36,4 +36,4 @@ line 1
 ~
 ~
 ~
-/
+/              ⌥C case, ⌥R regex, ⌥N not

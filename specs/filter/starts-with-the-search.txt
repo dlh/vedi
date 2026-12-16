@@ -37,7 +37,7 @@ bar
 foo two
 baz
 foo three
-&                                    5/5
+&         ⌥C case, ⌥R regex, ⌥N not  5/5
 -- keys --
 Esc & "ba" Enter Enter / "foo" Enter &
 -- screen --

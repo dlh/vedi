@@ -33,7 +33,7 @@ Alt+c
 ~
 ~
 ~
-&c.t|dog                regex  case  1/3
+&c.t|dog                case  regex  1/3
 -- keys --
 "("
 -- screen --
@@ -42,4 +42,4 @@ Alt+c
 ~
 ~
 ~
-&c.t|dog(         regex  case  bad regex
+&c.t|dog(         case  regex  bad regex

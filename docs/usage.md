@@ -103,6 +103,8 @@ is read, and the search runs again:
 | Alt+n | Lines with a match | |
 | | Lines without one, at their start | `not` |
 
+While the pattern is empty, the prompt names these keys as bound.
+
 Case and regex stay for later searches.
 [`search_case`](configuration.md#settings) and
 [`search_regex`](configuration.md#settings) set the one vedi starts with. A

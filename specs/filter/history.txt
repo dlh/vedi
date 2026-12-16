@@ -31,7 +31,7 @@ bar
 ~
 ~
 ~
-&                                    2/2
+&         ⌥C case, ⌥R regex, ⌥N not  2/2
 -- keys --
 "ba"
 -- screen --

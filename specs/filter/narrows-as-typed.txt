@@ -16,7 +16,7 @@ foo bar
 bar
 ~
 ~
-&                                    3/3
+&         ⌥C case, ⌥R regex, ⌥N not  3/3
 -- keys --
 "f"
 -- screen --
@@ -52,7 +52,7 @@ foo bar
 bar
 ~
 ~
-&                                    3/3
+&         ⌥C case, ⌥R regex, ⌥N not  3/3
 -- keys --
 Ctrl+n
 -- screen --
@@ -61,7 +61,7 @@ Foo
 bar
 ~
 ~
-&                                    3/3
+&         ⌥C case, ⌥R regex, ⌥N not  3/3
 -- keys --
 "b" Backspace
 -- screen --
@@ -70,7 +70,7 @@ foo bar
 bar
 ~
 ~
-&                                    3/3
+&         ⌥C case, ⌥R regex, ⌥N not  3/3
 -- keys --
 Ctrl+n Enter &
 -- screen --
@@ -79,4 +79,4 @@ foo bar
 bar
 ~
 ~
-&                                    3/3
+&         ⌥C case, ⌥R regex, ⌥N not  3/3

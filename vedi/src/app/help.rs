@@ -160,7 +160,7 @@ pub(super) fn help_center(text: &str) -> String {
 
 /// A key's help name: Ctrl+, Alt+ and Cmd+ as ⌃ ⌥ ⌘, and a letter
 /// under them a capital, as ⌃F.
-fn help_glyphs(name: &str) -> String {
+pub(super) fn help_glyphs(name: &str) -> String {
     let mut glyphs = String::new();
     let mut name = name;
     let mut again = true;

@@ -3,11 +3,13 @@
 
 use crate::app::copy::By;
 use crate::app::draw::runes;
+use crate::app::help::help_glyphs;
 use crate::app::prompt::Prompt;
 use crate::app::text_view::At;
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind, STDIN};
 use crate::input::action::{Action, Command};
+use crate::input::keymap::Scope;
 use crate::input::{builtin, setting};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
@@ -202,11 +204,13 @@ impl<T: Terminal> App<T> {
                 width += runes(g, line, width, h - 1, m, ms);
             }
         }
-        if let Some(right) = prompt.and_then(|p| self.search_prompt_right(p)) {
+        let rights = prompt.map_or_else(Vec::new, |p| self.search_prompt_right(p));
+        // Bound keys may be wide, so the fit is in cells.
+        let right = rights.into_iter().find(|r| width + 2 + cells(r) <= w);
+        if let Some(right) = right {
+            let at = w - cells(&right);
             let right: Vec<char> = right.chars().collect();
-            if width + 2 + right.len() <= w {
-                runes(g, line, w - right.len(), h - 1, &right, st);
-            }
+            runes(g, line, at, h - 1, &right, st);
         }
         if self.focus == Focus::Viewing && !self.views.role().is_page() {
             let hints = self.status_hints().into_iter();
@@ -275,43 +279,82 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// What the / ? and & prompts show at the right: the search modes
-    /// not the default, then which match of how many, or how many lines
-    /// listed of the text's, or why the regex does not compile.
-    fn search_prompt_right(&self, p: &Prompt) -> Option<String> {
-        let found = match self.focus {
-            Focus::Prompting(Kind::Filter) => {
-                let f = self.filter.as_ref()?;
+    /// What the / ? and & prompts show at the right, longest first:
+    /// the search modes not the default, the keys that switch them while
+    /// the pattern is empty, then which match of how many, or how many
+    /// lines listed of the text's, or why the regex does not compile.
+    fn search_prompt_right(&self, p: &Prompt) -> Vec<String> {
+        let kind = match self.focus {
+            Focus::Prompting(k @ (Kind::Filter | Kind::Search { .. })) => k,
+            Focus::Prompting(Kind::Command) | Focus::Viewing => return Vec::new(),
+        };
+        let found = match kind {
+            Kind::Filter => {
+                let Some(f) = self.filter.as_ref() else {
+                    return Vec::new();
+                };
                 let total = self.views.text().buf().len();
                 match f.error() {
                     Some(_) => Some("bad regex".to_string()),
                     None => Some(format!("{}/{total}", f.listed())),
                 }
             }
-            Focus::Prompting(Kind::Search { .. }) if p.text().is_empty() => None,
-            Focus::Prompting(Kind::Search { .. }) => {
+            _ if p.text().is_empty() => None,
+            _ => {
                 let v = &self.views.shown;
                 match v.matcher().error() {
                     Some(_) => Some("bad regex".to_string()),
                     None => v.count().map(|(at, of)| format!("{at}/{of}")),
                 }
             }
-            Focus::Prompting(Kind::Command) | Focus::Viewing => return None,
         };
         let mut parts = Vec::new();
-        if p.negated() {
-            parts.push("not".to_string());
-        }
-        if self.settings.search_regex {
-            parts.push("regex".to_string());
-        }
+        // In the order mode_keys names them; not last, as "not regex"
+        // would read as a plain-text search.
         match self.settings.search_case {
             Case::Smart => {}
             Case::Sensitive => parts.push("case".to_string()),
             Case::Insensitive => parts.push("nocase".to_string()),
         }
+        if self.settings.search_regex {
+            parts.push("regex".to_string());
+        }
+        if p.negated() {
+            parts.push("not".to_string());
+        }
+        let keys = p.text().is_empty().then(|| self.mode_keys(kind)).flatten();
+        let mut with_keys = parts.clone();
+        with_keys.extend(keys);
+        with_keys.extend(found.clone());
         parts.extend(found);
-        (!parts.is_empty()).then(|| parts.join("  "))
+        [with_keys, parts]
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .map(|p| p.join("  "))
+            .collect()
+    }
+
+    /// The keys that switch the search modes at the prompt, as bound and
+    /// named as help names them;
+    /// none when no mode has one.
+    fn mode_keys(&self, kind: Kind) -> Option<String> {
+        let at = Scope::Prompt(Some(kind.prompt()));
+        let cycles = |name: &'static str| {
+            move |c: &Command| c.cycle.as_ref().is_some_and(|a| a.verb.name == name)
+        };
+        let keymap = self.bindings.keymap();
+        let keys: Vec<String> = [
+            (keymap.find_by(cycles("search_case"), at), "case"),
+            (keymap.find_by(cycles("search_regex"), at), "regex"),
+            (
+                keymap.find_by(|c| c.action == Action::SearchNegate, at),
+                "not",
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(k, name)| Some(format!("{} {name}", help_glyphs(&k?.to_string()))))
+        .collect();
+        (!keys.is_empty()).then(|| keys.join(", "))
     }
 
     /// The row's text, and the message after it.

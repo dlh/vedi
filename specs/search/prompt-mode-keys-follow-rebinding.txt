@@ -1,0 +1,24 @@
+The prompt names the mode keys as bound: a key bound in their place is
+named, and a mode with no key is left out. With no room for every key
+after the pattern, it names none.
+
+-- config --
+map --search-prompt Alt+c none
+map --search-prompt Alt+n none
+map --search-prompt Ctrl+t search_negate
+-- size --
+40x3
+-- input --
+foo
+-- keys --
+/
+-- screen --
+foo
+~
+/                       ⌥R regex, ⌃T not
+-- resize --
+18x3
+-- screen --
+foo
+~
+/

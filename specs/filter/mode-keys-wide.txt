@@ -1,0 +1,23 @@
+The mode keys at the prompt are measured in cells: a wide key bound in
+place of one moves them left, and they leave the row once they no longer
+fit in cells.
+
+-- config --
+map --filter-prompt Alt+n none
+map --filter-prompt 界 search_negate
+-- size --
+40x3
+-- input --
+foo
+-- keys --
+&
+-- screen --
+foo
+~
+&         ⌥C case, ⌥R regex, 界 not  1/1
+-- resize --
+32x3
+-- screen --
+foo
+~
+&                            1/1

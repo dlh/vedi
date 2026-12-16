@@ -424,11 +424,17 @@ impl Keymap {
 
     /// The first key bound to `cmd` `at` a view or prompt.
     pub fn find(&self, cmd: &Command, at: Scope) -> Option<Key> {
+        self.find_by(|c| c == cmd, at)
+    }
+
+    /// The first key bound to a command `is` holds for, `at` a view or
+    /// prompt.
+    pub fn find_by(&self, is: impl Fn(&Command) -> bool, at: Scope) -> Option<Key> {
         self.0
             .iter()
-            .filter(|b| b.cmd.as_ref() == Some(cmd))
+            .filter(|b| b.cmd.as_ref().is_some_and(&is))
             .map(|b| b.key)
-            .find(|&k| self.lookup(k, at).as_ref() == Some(cmd))
+            .find(|&k| self.lookup(k, at).as_ref().is_some_and(&is))
     }
 }
 

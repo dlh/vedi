@@ -1,0 +1,37 @@
+While the / ? or & pattern is empty, the prompt names the keys that
+switch its modes, as bound, after the modes not the default; a key
+typed takes the place back, and emptying the pattern brings them back.
+
+-- size --
+60x4
+-- input --
+foo
+bar
+-- keys --
+/
+-- screen --
+foo
+bar
+~
+/                                  ⌥C case, ⌥R regex, ⌥N not
+-- keys --
+"f"
+-- screen --
+{{f}}oo
+bar
+~
+/f                                                       1/1
+-- keys --
+Backspace Alt+r
+-- screen --
+foo
+bar
+~
+/                           regex  ⌥C case, ⌥R regex, ⌥N not
+-- keys --
+Esc &
+-- screen --
+foo
+bar
+~
+&                      regex  ⌥C case, ⌥R regex, ⌥N not  2/2
