@@ -142,12 +142,6 @@ however it is started.
       --[no-]scrollbar                  show a scrollbar right of the text (default: on)
       --[no-]status-line                draw the status line; off, only for a prompt or a message
                                         (default: on)
-      --default-colors mixed|palette    mix vedi's colors from the terminal's, or use preset ANSI styles
-                                        (default: mixed)
-      --theme NAME                      draw in a built-in theme, which :configs lists; color lines
-                                        still win (default: default)
-      --keys default|vim|emacs          bind keys as vim or emacs does; map lines still win
-                                        (default: default)
       --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
                                         (default: top_down)
 
@@ -163,9 +157,17 @@ however it is started.
       --edit-cmd CMD                    edit with CMD, %s the file and %l the line
       --no-edit-cmd                     edit with $VISUAL, else $EDITOR, else vi (default)
 
-    Other:
-      --history-size N                  lines of each prompt's history kept between runs (default: 100)
+    Config:
       --config FILE                     read the config from FILE, not ~/.config/vedi/vedi.conf
+      --theme NAME                      draw in a built-in theme, which :configs lists; color lines
+                                        still win (default: default)
+      --keys default|vim|emacs          bind keys as vim or emacs does; map lines still win
+                                        (default: default)
+      --default-colors mixed|palette    mix vedi's colors from the terminal's, or use preset ANSI styles
+                                        (default: mixed)
+      --history-size N                  lines of each prompt's history kept between runs (default: 100)
+
+    Other:
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help
       -v, --version                     print the version

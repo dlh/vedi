@@ -200,44 +200,6 @@ Default: on.
 Draw the status line.
 Off, it shows only for a prompt or a message.
 Default: on.
-.It Fl \-default\-colors Ar colors
-Mix the colors no
-.Cm color
-line sets from the terminal's
-.Pq Cm mixed ,
-or use preset styles in the 16 ANSI colors
-.Pq Cm palette ;
-see
-.Sx Colors .
-Default:
-.Cm mixed .
-.It Fl \-theme Ar name
-Draw the colors no
-.Cm color
-line sets in a built-in theme:
-.Cm catppuccin-latte , catppuccin-mocha , dracula , gruvbox-dark , mono , nord ,
-.Cm solarized-dark
-or
-.Cm solarized-light ;
-.Cm default
-for none.
-The
-.Cm configs
-command shows them.
-Default:
-.Cm default .
-.It Fl \-keys Ar keys
-Bind keys as vim
-.Pq Cm vim
-or emacs
-.Pq Cm emacs
-does;
-.Cm map
-lines still win.
-.Cm default
-binds neither.
-Default:
-.Cm default .
 .It Fl \-hint\-order Ar order
 Number the hints of
 .Ic s
@@ -293,8 +255,49 @@ else
 else
 .Xr vi 1 .
 .El
-.Ss Other
+.Ss Config
 .Bl -tag -width Ds
+.It Fl \-config Ar file
+Read the config from
+.Ar file .
+.It Fl \-theme Ar name
+Draw the colors no
+.Cm color
+line sets in a built-in theme:
+.Cm catppuccin-latte , catppuccin-mocha , dracula , gruvbox-dark , mono , nord ,
+.Cm solarized-dark
+or
+.Cm solarized-light ;
+.Cm default
+for none.
+The
+.Cm configs
+command shows them.
+Default:
+.Cm default .
+.It Fl \-keys Ar keys
+Bind keys as vim
+.Pq Cm vim
+or emacs
+.Pq Cm emacs
+does;
+.Cm map
+lines still win.
+.Cm default
+binds neither.
+Default:
+.Cm default .
+.It Fl \-default\-colors Ar colors
+Mix the colors no
+.Cm color
+line sets from the terminal's
+.Pq Cm mixed ,
+or use preset styles in the 16 ANSI colors
+.Pq Cm palette ;
+see
+.Sx Colors .
+Default:
+.Cm mixed .
 .It Fl \-history\-size Ar n
 Save each prompt's last
 .Ar n
@@ -302,9 +305,9 @@ lines in the history file, see
 .Sx FILES ;
 0 saves none and recalls none.
 Default: 100.
-.It Fl \-config Ar file
-Read the config from
-.Ar file .
+.El
+.Ss Other
+.Bl -tag -width Ds
 .It Fl \-completion Ar shell
 Print the completion script for
 .Cm bash ,
