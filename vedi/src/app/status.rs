@@ -205,7 +205,7 @@ impl<T: Terminal> App<T> {
             }
         }
         let rights = prompt.map_or_else(Vec::new, |p| self.search_prompt_right(p));
-        // Bound keys may be wide, so the fit is in cells.
+        // Bound keys may be wide, so the fit is in cells, here and below.
         let right = rights.into_iter().find(|r| width + 2 + cells(r) <= w);
         if let Some(right) = right {
             let at = w - cells(&right);
@@ -213,12 +213,11 @@ impl<T: Terminal> App<T> {
             runes(g, line, at, h - 1, &right, st);
         }
         if self.focus == Focus::Viewing && !self.views.role().is_page() {
-            let hints = self.status_hints().into_iter();
-            let hint = hints
-                .map(|h| h.chars().collect::<Vec<char>>())
-                .find(|h| width + 2 + h.len() <= w);
-            if let Some(hint) = hint {
-                runes(g, line, w - hint.len(), h - 1, &hint, st);
+            let hints = self.status_hints();
+            if let Some(hint) = hints.into_iter().find(|h| width + 2 + cells(h) <= w) {
+                let at = w - cells(&hint);
+                let hint: Vec<char> = hint.chars().collect();
+                runes(g, line, at, h - 1, &hint, st);
             }
         }
         cur

@@ -1,0 +1,26 @@
+The status line's hint is measured in cells: a wide key bound to help
+moves it left, and it leaves the row once it no longer fits in cells.
+
+-- config --
+map 界 help
+map h none
+-- input --
+abc
+-- keys --
+Right
+-- screen --
+abc
+~
+~
+~
+~
+<stdin>  line 1/1  wrap          界 help
+-- resize --
+31x6
+-- screen --
+abc
+~
+~
+~
+~
+<stdin>  line 1/1  wrap
