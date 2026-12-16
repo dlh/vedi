@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.17.0 - 2026-12-15
+
+### Breaking changes
+
+- packages no longer install theme files: replace `include …/share/vedi/themes/NAME.conf` with `theme NAME` ([53ff3a4](https://github.com/dlh/vedi/commit/53ff3a4))
+
+### Features
+
+- themes and vim and emacs keys are built in: `theme nord`, `keys vim`; `:configs` lists them and previews each theme ([53ff3a4](https://github.com/dlh/vedi/commit/53ff3a4))
+- the empty search prompt shows the keys that switch case, regex and negation ([d2290c6](https://github.com/dlh/vedi/commit/d2290c6))
+
+### Fixes
+
+- Left and Up leave a selection at its start, Right and Down at its end ([90ea51b](https://github.com/dlh/vedi/commit/90ea51b))
+- the help hint in the status line no longer clips a wide key ([8b6009d](https://github.com/dlh/vedi/commit/8b6009d))
+
+Full diff: [v2.16.3...v2.17.0](https://github.com/dlh/vedi/compare/v2.16.3...v2.17.0)
+
 ## v2.16.3 - 2026-12-13
 
 ### Fixes
