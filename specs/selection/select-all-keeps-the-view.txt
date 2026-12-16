@@ -1,0 +1,40 @@
+Ctrl+a selects everything and leaves the view where it was: the cursor
+goes to the end, off screen, and the status names the top row. Up then
+moves from the start of the text, Down from its end.
+
+-- size --
+40x4
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+-- keys --
+Ctrl+a
+-- screen --
+[line 1 ]
+[line 2 ]
+[line 3 ]
+<stdin>  line 1/6  wrap           h help
+-- cursor --
+hidden
+-- keys --
+Up
+-- screen --
+line 1
+line 2
+line 3
+<stdin>  line 1/6  wrap           h help
+-- cursor --
+0 0
+-- keys --
+Ctrl+a Down
+-- screen --
+line 4
+line 5
+line 6
+<stdin>  line 6/6  wrap           h help
+-- cursor --
+2 6

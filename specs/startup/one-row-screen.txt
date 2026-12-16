@@ -16,6 +16,6 @@ b
 -- keys --
 PgDn G g Up End Shift+Down Ctrl+a
 -- screen --
-[c]
+[b ]
 -- cursor --
-0 1
+hidden

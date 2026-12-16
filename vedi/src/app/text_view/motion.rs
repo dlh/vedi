@@ -150,6 +150,8 @@ impl TextView {
         let half = self.half_page_rows(Paging::Cursor) as isize;
         if extend {
             self.extend();
+        } else if !extending && self.collapse(m) {
+            return self.scroll_to_cursor();
         } else {
             self.drop();
         }
@@ -617,10 +619,31 @@ impl TextView {
         self.selecting = false;
     }
 
+    /// Selects the whole text. The view stays: the cursor goes to the end,
+    /// off screen if it must.
     pub fn select_all(&mut self) {
         self.anchor = Some(Pos::default());
         self.cur = self.end_pos();
-        self.scroll_to_cursor();
+    }
+
+    /// Clears a selection for a plain arrow key, the cursor put at the
+    /// selection's start for Left or Up and at its end for Right or Down;
+    /// whether that was the whole move, as for Left and Right.
+    fn collapse(&mut self, m: Motion) -> bool {
+        let Some(a) = self.anchor.filter(|_| self.has_selection()) else {
+            return false;
+        };
+        let (start, end) = (a.min(self.cur), a.max(self.cur));
+        let (to, done) = match m {
+            Motion::Left => (start, true),
+            Motion::Right => (end, true),
+            Motion::Up => (start, false),
+            Motion::Down => (end, false),
+            _ => return false,
+        };
+        self.anchor = None;
+        self.cur = to;
+        done
     }
 
     /// Clears the selection and ends toggle_selection; with no selection, the

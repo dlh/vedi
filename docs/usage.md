@@ -73,7 +73,9 @@ A double-click selects a word.
 ## Selecting and copying
 
 - Shift with a motion extends the selection. A motion without Shift clears it,
-  as does Esc.
+  as does Esc. Left and Up leave from the selection's start, Right and Down
+  from its end.
+- Select all keeps the view where it is.
 - The mouse selects by drag, a word by double-click and a line by triple-click.
   It copies when the button comes up, unless `copy_on_select no`.
 - Ctrl+c, Cmd+c and `y` copy the selection.

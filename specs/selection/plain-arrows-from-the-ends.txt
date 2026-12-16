@@ -1,0 +1,44 @@
+An arrow key without Shift clears the selection from its ends, whichever
+way it was made: Right puts the cursor at its end and Left at its start,
+Down moves from its end and Up from its start.
+
+-- size --
+40x6
+-- input --
+one
+two
+three
+four
+-- keys --
+Down Right Shift+Down Shift+Right Right
+-- screen --
+one
+two
+three
+four
+~
+<stdin>  line 3/4  wrap           h help
+-- cursor --
+2 2
+-- keys --
+Shift+Up Shift+Left Down
+-- screen --
+one
+two
+three
+four
+~
+<stdin>  line 4/4  wrap           h help
+-- cursor --
+3 2
+-- keys --
+Shift+Up Shift+Up Up
+-- screen --
+one
+two
+three
+four
+~
+<stdin>  line 1/4  wrap           h help
+-- cursor --
+0 2
