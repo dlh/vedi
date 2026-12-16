@@ -8,8 +8,11 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   behavior, run by `cargo test -p vedi --test specs`. Format in
   `specs/README.md`.
 - A behavior change edits its scenario in the same commit; a new behavior gets a
-  new scenario and a line in `README.md` or `docs/`. Expected output is written
-  by hand, never generated.
+  new scenario and a line in `docs/`, or in `README.md` for a headline feature.
+  Expected output is written by hand, never generated.
+- Each action has one scenario about it, not an assertion in passing in
+  another. A new key for an existing action is named in that action's scenario
+  and gets no scenario of its own.
 - A default key works in terminals as shipped. One that needs a terminal setting
   is not bound, except in Terminal.app, which lacks mappings for many modified
   keys: its Send Text fix goes in the table in `docs/terminals.md`.
@@ -27,6 +30,10 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - A commit that changes what the gifs or theme screenshots in `docs/media/`
   show re-records them with `make -B media`.
 - `make test` must pass before every commit.
+- Stage files by name, never `git add -A` or `git add .`: an untracked file may
+  be one the user wrote while trying vedi from the repo root.
+- Ask before a `feat:` commit: it bumps the minor version. Commit types and
+  messages are in `docs/development.md`.
 - A claim about speed comes from `make bench-compare`, not a single run.
 - `docs/development.md` says how to check, commit and release.
 - When updating the benchmarks in `docs/comparison.md`, its vedi version is the
@@ -35,5 +42,9 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - Docs, comments and commit messages are terse: say it once, in as few words as
   read clearly. No preamble, no restating the code. A commit message says what
   the commit does, not what it leaves out.
+- Terse is few words, not clipped syntax: write as a person would say it. Each
+  table cell, bullet and sentence names its own subject; no "The same, ...".
+- Terms are defined in rustdoc. No `GLOSSARY.md` or `docs/adr/`;
+  `docs/decisions.md` holds only decisions a user sees.
 - A comment says why, or what the code cannot show: a constraint, a case it
   guards against. Never what the code does; delete one that only repeats it.

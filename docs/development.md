@@ -77,8 +77,9 @@ ships mandoc, and the linux CI container installs it.
 ## Markdown
 
 Prose in `.md` files wraps at 80 columns; tables and code blocks do not.
-`.git-blame-ignore-revs` lists the commits that only rewrapped, for
-`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+`.git-blame-ignore-revs` lists the commits that only rewrapped or reindented,
+for `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Such a commit
+changes nothing else, or blame hides the change.
 
 `make test` checks two docs against the code:
 
@@ -171,14 +172,41 @@ is built from their subjects at release time:
 - `refactor:`, `test:`, `docs:`, `build:`, `ci:` and `chore:` are left out,
   since they change nothing a user sees.
 
+The type says what a user gets:
+
+| Type | For |
+|---|---|
+| `feat:` | A new action, flag, setting, command or capability |
+| `fix:` | An existing key, flag or action that misbehaves, or is missing where it belongs: a conventional key for an existing action, an action at a prompt it skipped |
+| `perf:` | Speed or memory |
+| `ci:` | Workflows, `.goreleaser.yaml`, and what the archives and packages hold |
+| `chore:` | Housekeeping, and build tooling a user never sees |
+
+A bug in a feature not yet released is fixed in that feature's commit, as a
+fixup. A `fix:` would tell users of a fix to something they never had.
+
 A subject is the changelog line, linked to its commit, so it says what vedi does
-now, for the user. Keys, flags, settings and commands go in backticks:
-"`&` starts with the search pattern".
+now, for the user:
+
+- It is short: it names the common behavior, and the cases go in the body.
+- It names the visible result, not the mechanism: "prompts keep their history",
+  not "save prompt history".
+- Keys, flags, settings and commands go in backticks, a command as `:edit`:
+  "`&` starts with the search pattern".
+
+The body is two or three lines: what vedi now does, and the edge that matters.
+The spec holds the rest. Subject and body speak in vedi's own keys, flags and
+settings; they name no other tool or editor that vedi echoes, and not how it is
+built.
 
 ## Default keys
 
 A default key works in terminals as shipped. A key that needs a terminal setting
 is not bound, and the setting goes in `docs/terminals.md`.
+
+Some terminals send a modified key as the plain one: most send ⇧Space as Space.
+Such a key may still be bound. In those terminals it does what the plain key
+does, and in the rest it does its own action.
 
 Terminal.app is the exception. It lacks mappings for many modified keys, such as
 ⇧↑ and ⌥↑, so those are bound and its Send Text fixes are listed in
