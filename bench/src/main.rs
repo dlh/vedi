@@ -1,6 +1,13 @@
 //! Compares vedi with less, moor, ov and vim on a large file: time to
 //! the first screen, to the end and back, for a failed search, to the
 //! first screen from stdin, and peak memory.
+//!
+//! - `input` writes the generated file.
+//! - `scenario` holds each pager's command and keys, and times each row
+//!   of the report.
+//! - `pager` runs a pager on a pty and waits for it.
+//! - `screen` reads the pty's output as a terminal would, and finds the
+//!   queries it must answer.
 
 mod input;
 mod pager;

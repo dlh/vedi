@@ -7,6 +7,8 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - `specs/` says exactly how, and enforces it: one plain-text scenario per
   behavior, run by `cargo test -p vedi --test specs`. Format in
   `specs/README.md`.
+- `vedi/src/lib.rs` maps the modules; each `mod.rs` says what it owns and
+  what it leaves to others.
 - A behavior change edits its scenario in the same commit; a new behavior gets a
   new scenario and a line in `docs/`, or in `README.md` for a headline feature.
   Expected output is written by hand, never generated.

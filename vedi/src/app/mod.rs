@@ -1,4 +1,14 @@
 //! The pager: its state, and the loop that drives it from events.
+//!
+//! - `App::handle` takes each event; `draw` paints the screen.
+//! - `text_view` holds a text with its cursor, selection and scroll
+//!   position. It knows nothing about keys.
+//! - Each feature has its own module: `search`, `filter`, `marks`,
+//!   `hint`, `mouse`, `write` and so on.
+//! - `views` keeps the stack of views: the text, and the filter list or
+//!   a page (help, about, configs) shown over it.
+//! - `prompt` and `status` take turns on the bottom row.
+//! - `options` holds the settings and the hooks to the system.
 
 pub mod event;
 pub mod onepage;
