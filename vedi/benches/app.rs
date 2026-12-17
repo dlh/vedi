@@ -16,6 +16,7 @@ use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
 use vedi::text::reader::Gen;
 use vedi::view::screen::TestTerminal;
+use vedi::view::style::Element;
 
 const LINES: usize = 100_000;
 /// The reader's buffer: a burst of progress per chunk, as live.
@@ -383,6 +384,27 @@ fn prompt(c: &mut Criterion) {
     });
 }
 
+/// A screen of selected text in 24-bit colors, a few cells a run, under
+/// a selection with a background: each run's color is measured against
+/// it, and the dark ones lightened.
+fn selection(c: &mut Criterion) {
+    let mut opts = options();
+    opts.settings.theme[Element::Selection] = "on #404040".parse().unwrap();
+    opts.settings.truecolor = true;
+    let mut a = empty_with(opts);
+    let mut text = Vec::new();
+    for i in 0..H {
+        for j in 0..W / 5 {
+            let (r, g, b) = (i * 4 % 256, j * 6 % 256, (i + j) * 3 % 256);
+            text.extend_from_slice(format!("\x1b[38;2;{r};{g};{b}mword ").as_bytes());
+        }
+        text.extend_from_slice(b"\x1b[m\n");
+    }
+    read(&mut a, &text);
+    press(&mut a, "Ctrl+a");
+    c.bench_function("app/draw/selection", |b| b.iter(|| draw(&mut a)));
+}
+
 criterion_group!(
     benches,
     progress,
@@ -395,6 +417,7 @@ criterion_group!(
     resize,
     help,
     filter,
-    prompt
+    prompt,
+    selection
 );
 criterion_main!(benches);
