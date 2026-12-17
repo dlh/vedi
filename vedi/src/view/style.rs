@@ -1,6 +1,7 @@
 use std::fmt;
 use std::ops::{BitOr, Index, IndexMut};
 use std::str::FromStr;
+use std::sync::OnceLock;
 
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug, Default)]
 pub enum Color {
@@ -9,6 +10,104 @@ pub enum Color {
     Default,
     Palette(u8),
     Rgb(u8, u8, u8),
+}
+
+impl Color {
+    /// The color's red, green and blue, where vedi knows them: the
+    /// terminal's theme sets the default, and the palette's first 16,
+    /// which are those `first16` holds.
+    fn rgb(self, first16: &[Option<[u8; 3]>; 16]) -> Option<[u8; 3]> {
+        // xterm's 6x6x6 cube and its 24 greys, as terminals keep them.
+        let cube = |v: u8| if v == 0 { 0 } else { 55 + 40 * v };
+        match self {
+            Color::Rgb(r, g, b) => Some([r, g, b]),
+            Color::Palette(n @ ..16) => first16[usize::from(n)],
+            Color::Palette(n @ 16..232) => {
+                let n = n - 16;
+                Some([cube(n / 36), cube(n / 6 % 6), cube(n % 6)])
+            }
+            Color::Palette(n @ 232..) => Some([8 + 10 * (n - 232); 3]),
+            Color::Default => None,
+        }
+    }
+
+    /// The WCAG contrast ratio with `other`, 1 for the same color to 21
+    /// for black on white, when both are known.
+    pub fn contrast(self, other: Color, first16: &[Option<[u8; 3]>; 16]) -> Option<f64> {
+        // The same palette color is the same on screen, known or not.
+        if self == other && self != Color::Default {
+            return Some(1.0);
+        }
+        Some(ratio(self.rgb(first16)?, other.rgb(first16)?))
+    }
+
+    /// This color moved toward white or black, whichever is the farther
+    /// from `bg`, as little as gives it a contrast of `floor` with `bg`:
+    /// its hue kept, where another color would lose what the text's says.
+    /// White or black itself when `floor` is more than `bg` allows either.
+    /// None when either color is unknown.
+    pub fn lifted(self, bg: Color, floor: f64, first16: &[Option<[u8; 3]>; 16]) -> Option<Color> {
+        const STEPS: u16 = 16;
+        let (from, bg) = (self.rgb(first16)?, luminance(bg.rgb(first16)?));
+        let reads = |c: [u8; 3]| over(luminance(c), bg) >= floor;
+        // Most text reads as it is.
+        if reads(from) {
+            return Some(self);
+        }
+        let to = if over(1.0, bg) > over(0.0, bg) {
+            [255; 3]
+        } else {
+            [0; 3]
+        };
+        let at = |step: u16| {
+            std::array::from_fn(|i| {
+                let (a, b) = (i32::from(from[i]), to[i]);
+                (a + (b - a) * i32::from(step) / i32::from(STEPS)) as u8
+            })
+        };
+        // The contrast grows with each step: the first that reaches the
+        // floor is found by halving.
+        let (mut lo, mut hi) = (1, STEPS);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if reads(at(mid)) {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        let [r, g, b] = at(lo);
+        Some(Color::Rgb(r, g, b))
+    }
+}
+
+/// A color's relative luminance, 0 for black to 1 for white.
+fn luminance([r, g, b]: [u8; 3]) -> f64 {
+    // Each channel's linear light, kept: a screen of selected text
+    // measures every run on it.
+    static LINEAR: OnceLock<[f64; 256]> = OnceLock::new();
+    let linear = LINEAR.get_or_init(|| {
+        std::array::from_fn(|v| {
+            let v = v as f64 / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        })
+    });
+    let at = |v: u8| linear[usize::from(v)];
+    0.2126 * at(r) + 0.7152 * at(g) + 0.0722 * at(b)
+}
+
+/// The WCAG contrast ratio of two luminances.
+fn over(a: f64, b: f64) -> f64 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// The WCAG contrast ratio of two colors.
+fn ratio(a: [u8; 3], b: [u8; 3]) -> f64 {
+    over(luminance(a), luminance(b))
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Hash, Debug, Default)]
@@ -421,6 +520,60 @@ mod tests {
         );
         assert_eq!(Style::default().fg, Color::Default);
         assert_eq!(Style::default().attrs, Attrs::default());
+    }
+
+    /// Contrast is known for #rrggbb, the palette past its first 16, and
+    /// those of the first 16 the terminal said, whichever color is the
+    /// lighter.
+    #[test]
+    fn contrast() {
+        let mut first16 = [None; 16];
+        let (black, white) = (Color::Rgb(0, 0, 0), Color::Rgb(255, 255, 255));
+        let ratio = |a: Color, b: Color| a.contrast(b, &first16);
+        assert_eq!(ratio(black, white), Some(21.0));
+        assert_eq!(ratio(white, black), Some(21.0));
+        assert_eq!(ratio(Color::Palette(16), Color::Palette(231)), Some(21.0));
+        assert_eq!(ratio(Color::Palette(196), Color::Rgb(255, 0, 0)), Some(1.0));
+        assert_eq!(
+            ratio(Color::Palette(244), Color::Rgb(128, 128, 128)),
+            Some(1.0)
+        );
+        assert_eq!(ratio(black, Color::Default), None);
+        assert_eq!(ratio(Color::Palette(8), white), None);
+        assert_eq!(ratio(Color::Palette(8), Color::Palette(8)), Some(1.0));
+        assert_eq!(ratio(Color::Default, Color::Default), None);
+        first16[8] = Some([255, 255, 255]);
+        assert_eq!(Color::Palette(8).contrast(black, &first16), Some(21.0));
+    }
+
+    /// A color too close to a background moves away from it, no farther
+    /// than the floor asks; one that reads stays.
+    #[test]
+    fn lifted() {
+        let first16 = [None; 16];
+        let dark = Color::Rgb(64, 64, 64);
+        let lift = |c: Color, bg: Color| c.lifted(bg, 2.5, &first16);
+        let clear = Color::Rgb(200, 200, 200);
+        assert_eq!(lift(clear, dark), Some(clear));
+        let got = lift(Color::Rgb(90, 60, 60), dark).unwrap();
+        let Color::Rgb(r, g, b) = got else {
+            panic!("{got:?}")
+        };
+        assert!(r > g && g == b && g > 60, "lighter, still red: {got:?}");
+        let c = got.contrast(dark, &first16).unwrap();
+        assert!((2.5..3.0).contains(&c), "{c}");
+        let light = Color::Rgb(230, 230, 230);
+        let got = lift(Color::Rgb(200, 200, 180), light).unwrap();
+        assert!(got.contrast(light, &first16).unwrap() >= 2.5);
+        assert!(
+            matches!(got, Color::Rgb(r, ..) if r < 200),
+            "darker: {got:?}"
+        );
+        let grey = Color::Rgb(119, 119, 119);
+        let black = Some(Color::Rgb(0, 0, 0));
+        assert_eq!(clear.lifted(grey, 7.0, &first16), black, "out of reach");
+        assert_eq!(lift(Color::Palette(8), dark), None);
+        assert_eq!(lift(clear, Color::Default), None);
     }
 
     #[test]

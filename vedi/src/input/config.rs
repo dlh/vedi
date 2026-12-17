@@ -786,7 +786,6 @@ keys emacs
         let t = c.settings.theme;
         assert_eq!(t[Element::Match], "underline".parse().unwrap());
         assert_eq!(t[Element::Hint], "red".parse().unwrap());
-        assert!(c.settings.uncolored(), "theme default can come later");
         let m = c.keymap();
         let view = Scope::View(Some(View::Text));
         let up: Command = "up".parse().unwrap();
@@ -840,11 +839,6 @@ keys emacs
             colored,
             Element::ALL.map(|e| matches!(e, Element::Match | Element::Hint))
         );
-        assert!(s.uncolored());
-        let all: String = Element::ALL
-            .map(|e| format!("color {} red\n", e.name()))
-            .concat();
-        assert!(!parse("vedi.conf", &all).unwrap().settings.uncolored());
     }
 
     #[test]

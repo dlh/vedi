@@ -9,8 +9,9 @@ use crate::app::{App, Focus, Kind, STDIN};
 use crate::text::ansi::{Link, Run, ViewStyle};
 use crate::text::buffer::Pos;
 use crate::view::layout::{self, Layout, Mode};
+use crate::view::mixed::Palette;
 use crate::view::screen::{Grid, Region, Terminal};
-use crate::view::style::{Color, Element, Style};
+use crate::view::style::{Attrs, Color, Element, Style};
 
 impl<T: Terminal> App<T> {
     /// Renders the text from `top`, the selection and search matches in
@@ -182,6 +183,21 @@ impl<T: Terminal> App<T> {
         // A page's colors show whatever the text's view style.
         let colored = self.settings.view_style == ViewStyle::Color || self.views.role().is_page();
         let theme = self.theme();
+        let term = Colors {
+            palette: &self.settings.palette,
+            truecolor: self.settings.truecolor,
+        };
+        // The last style highlighted and what it made: a run's cells
+        // share one, and its contrast is measured once.
+        let mut last: Option<(Style, Style)> = None;
+        let mut highlighted = |under: Style| match last {
+            Some((u, st)) if u == under => st,
+            _ => {
+                let st = highlight(theme[Element::Selection], under, term);
+                last = Some((under, st));
+                st
+            }
+        };
         let mut ri = 0;
         let mut i = seg.start;
         while i < end {
@@ -201,25 +217,27 @@ impl<T: Terminal> App<T> {
             while mi < matches.len() && matches[mi].end <= i {
                 mi += 1;
             }
+            let text = if colored {
+                style_at(&line.runs, ri, i)
+            } else {
+                Style::default()
+            };
+            let control = is_control(line.text[i]);
+            let under = if control {
+                theme[Element::Control].over(text)
+            } else {
+                text
+            };
             let st = if selected {
-                theme[Element::Selection]
+                highlighted(under)
             } else if i < cur_hi && cur_lo < j {
                 theme[Element::CurrentMatch]
             } else if mi < matches.len() && matches[mi].start < j {
                 theme[Element::Match]
+            } else if pointed && !control {
+                highlighted(under)
             } else {
-                let st = if colored {
-                    style_at(&line.runs, ri, i)
-                } else {
-                    Style::default()
-                };
-                if is_control(line.text[i]) {
-                    theme[Element::Control].over(st)
-                } else if pointed {
-                    pointer(theme[Element::Selection], st)
-                } else {
-                    st
-                }
+                under
             };
             let link = match line.runs.get(ri) {
                 Some(r) if r.start <= i => r.link.clone(),
@@ -328,18 +346,56 @@ fn style_at(runs: &[Run], ri: usize, i: usize) -> Style {
     }
 }
 
-/// The & list's pointed line over the text's style `st`: the text's
-/// colors on the selection's background. A selection without one, as
-/// `reverse`, is drawn as is: the text's colors reversed run by run
-/// would read as stripes.
-fn pointer(sel: Style, st: Style) -> Style {
-    if sel.bg == Color::Default {
+/// The least contrast at which text is told from the selection's
+/// background. A grey comment on a grey selection is under it, as
+/// Nord's at 1.2; a theme's colors are over, as Dracula's comment on
+/// its selection at 1.9.
+const VISIBLE: f64 = 1.5;
+/// The contrast text is brought to where its color can be changed:
+/// what the themes' comments have on their selections, or just over.
+const LEGIBLE: f64 = 2.5;
+
+/// What `highlight` knows of the terminal.
+#[derive(Clone, Copy)]
+struct Colors<'a> {
+    palette: &'a Palette,
+    truecolor: bool,
+}
+
+/// The selection, or the & list's pointed line, over the text's style
+/// `st`: the text's foreground and attributes on the selection's
+/// background, its colors where the selection sets none. A foreground
+/// hard to read on that background is moved away from it, in 24-bit
+/// color. The selection is drawn alone:
+/// - as `reverse` without a background: the text's colors reversed run
+///   by run would read as stripes;
+/// - with a background, over reversed text or text with a background,
+///   whose foreground was picked to read on its own;
+/// - where one color is its own and the other the text's, the two too
+///   close to tell apart, and the text's not one to move.
+fn highlight(sel: Style, st: Style, term: Colors) -> Style {
+    let reverse = Attrs::REVERSE;
+    let laid = sel.over(st);
+    let alone = if sel.bg == Color::Default {
+        sel.attrs.contains(reverse)
+    } else {
+        st.bg != Color::Default || st.attrs.contains(reverse)
+    };
+    if alone {
         return sel;
     }
-    Style {
-        bg: sel.bg,
-        attrs: st.attrs | sel.attrs,
-        ..st
+    if (sel.fg == Color::Default) == (sel.bg == Color::Default) {
+        return laid;
+    }
+    if term.truecolor
+        && sel.fg == Color::Default
+        && let Some(fg) = laid.fg.lifted(laid.bg, LEGIBLE, term.palette)
+    {
+        return laid.fg(fg);
+    }
+    match laid.bg.contrast(laid.fg, term.palette) {
+        Some(c) if c < VISIBLE => sel,
+        _ => laid,
     }
 }
 

@@ -47,9 +47,13 @@ const PASTE_OFF: &[u8] = b"\x1b[?2004l";
 const KEYS: u32 = 1 | 4 | 8 | 16;
 const KEYS_QUERY: &[u8] = b"\x1b[?u\x1b[c";
 const KEYS_POP: &[u8] = b"\x1b[<1u";
-/// The foreground, background, and palette red and green: asked with
+/// The foreground, background, and the palette's first 16: asked with
 /// the keyboard flags, their replies before DA1's.
-const COLORS_QUERY: &[u8] = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\x1b]4;1;?\x1b\\\x1b]4;2;?\x1b\\";
+const COLORS_QUERY: &[u8] = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\
+    \x1b]4;0;?\x1b\\\x1b]4;1;?\x1b\\\x1b]4;2;?\x1b\\\x1b]4;3;?\x1b\\\
+    \x1b]4;4;?\x1b\\\x1b]4;5;?\x1b\\\x1b]4;6;?\x1b\\\x1b]4;7;?\x1b\\\
+    \x1b]4;8;?\x1b\\\x1b]4;9;?\x1b\\\x1b]4;10;?\x1b\\\x1b]4;11;?\x1b\\\
+    \x1b]4;12;?\x1b\\\x1b]4;13;?\x1b\\\x1b]4;14;?\x1b\\\x1b]4;15;?\x1b\\";
 
 /// What `Term::enter` asks besides the keyboard flags.
 #[derive(Clone, Copy, PartialEq)]
@@ -347,9 +351,11 @@ impl Events {
                     Input::Color(slot, c) => match slot {
                         Slot::Foreground => self.colors.fg = Some(c),
                         Slot::Background => self.colors.bg = Some(c),
-                        Slot::Palette(1) => self.colors.red = Some(c),
-                        Slot::Palette(2) => self.colors.green = Some(c),
-                        Slot::Palette(_) => {}
+                        Slot::Palette(n) => {
+                            if let Some(slot) = self.colors.palette.get_mut(usize::from(n)) {
+                                *slot = Some(c);
+                            }
+                        }
                     },
                     Input::DeviceAttributes => done = true,
                     input => self.early.push(input),

@@ -167,9 +167,10 @@ fn run() -> Result<(), Fail> {
     // has in COLORTERM.
     let truecolor = matches!(env::var("COLORTERM").as_deref(), Ok("truecolor" | "24bit"));
     // Asked even with default_colors palette, for :default_colors mixed
-    // to have them. The Linux console prints an OSC it does not know.
+    // to have them, and with every element colored, for the selection to
+    // know the palette. The Linux console prints an OSC it does not know.
     let console = env::var("TERM").is_ok_and(|t| t == "linux");
-    let ask = if truecolor && settings.uncolored() && !console {
+    let ask = if truecolor && !console {
         Ask::Colors
     } else {
         Ask::KeyboardOnly
@@ -178,6 +179,8 @@ fn run() -> Result<(), Fail> {
         .and_then(|d| Term::enter(d, ask))
         .map_err(|e| e.to_string())?;
     cfg.settings.set_mixed(Theme::mixed(&events.colors));
+    cfg.settings.palette = events.colors.palette;
+    cfg.settings.truecolor = truecolor;
     // Once the terminal is up: until then a stop has nothing to undo.
     let stopping = [readers.0.clone(), copies.clone()];
     let continuing = stopping.clone();

@@ -243,8 +243,11 @@ fn draw_links() {
     assert_eq!(c.style, Style::default());
 }
 
+/// A `reverse` selection is drawn alone, whatever the text's color:
+/// reversed run by run, colored text would read as stripes. Another
+/// selection with no background is laid over the text.
 #[test]
-fn selection_style_is_constant() {
+fn selection_without_a_background() {
     // red, default, reverse-video and a control char, all selected.
     let mut a = app(20, 5, "\x1b[31mr\x1b[md\x1b[7mv\x1b[m\r", options());
     assert_eq!(style(&a, 0, 0).fg, Color::Palette(1), "unselected");
@@ -255,6 +258,106 @@ fn selection_style_is_constant() {
     {
         assert_eq!(style(&a, x, 0), SELECTION, "selected {name}");
     }
+    a.run_command("color selection underline");
+    a.draw();
+    let under = Style::default().with(Attrs::UNDERLINE);
+    for (x, name, want) in [
+        (0, "red", under.fg(Color::Palette(1))),
+        (1, "default", under),
+        (2, "reverse", under.reverse()),
+        (3, "^", under.reverse()),
+    ] {
+        assert_eq!(style(&a, x, 0), want, "underlined {name}");
+    }
+}
+
+/// A selection with a background keeps the text's foreground and
+/// attributes over it. Text that is reversed or has a background, a
+/// control's included, or is too close to the selection's to read,
+/// takes the selection's style alone, as all text does under a
+/// selection with a foreground.
+#[test]
+fn selection_keeps_the_text_colors() {
+    let text = "\x1b[1;31mr\x1b[md\x1b[7mv\x1b[m\x1b[30;42mb\x1b[m\
+                \x1b[38;2;70;70;70mf\x1b[38;2;200;200;200mc\x1b[m\r";
+    let mut a = app(20, 5, text, options());
+    a.run_command("color selection on #404040");
+    press(&mut a, "Ctrl+a");
+    let sel = Style::default().bg(Color::Rgb(64, 64, 64));
+    for (x, name, want) in [
+        (0, "bold red", sel.fg(Color::Palette(1)).bold()),
+        (1, "default", sel),
+        (2, "reverse", sel),
+        (3, "black on green", sel),
+        (4, "faint", sel),
+        (5, "clear", sel.fg(Color::Rgb(200, 200, 200))),
+        (6, "^", sel),
+        (7, "M", sel),
+    ] {
+        assert_eq!(style(&a, x, 0), want, "selected {name}");
+    }
+    a.run_command("color selection white on #404040");
+    a.draw();
+    let sel = sel.fg(Color::Palette(7));
+    assert_eq!(style(&a, 0, 0), sel.bold(), "its own foreground");
+    assert_eq!(style(&a, 4, 0), sel);
+}
+
+/// One of the palette's first 16 is measured against the selection's
+/// background once the terminal has said what it is.
+#[test]
+fn selection_measures_the_terminal_palette() {
+    let text = "\x1b[90mgrey\x1b[m";
+    let mut a = app(20, 5, text, options());
+    a.run_command("color selection on #404040");
+    press(&mut a, "Ctrl+a");
+    let sel = Style::default().bg(Color::Rgb(64, 64, 64));
+    assert_eq!(style(&a, 0, 0), sel.fg(Color::Palette(8)), "unknown");
+
+    let mut opts = options();
+    opts.settings.palette[8] = Some([70, 70, 70]);
+    let mut a = app(20, 5, text, opts);
+    a.run_command("color selection on #404040");
+    press(&mut a, "Ctrl+a");
+    assert_eq!(style(&a, 0, 0), sel, "too close");
+}
+
+/// In 24-bit color, text hard to read on the selection's background is
+/// lightened until it reads, its hue kept; text that reads is as it was.
+#[test]
+fn selection_lifts_faint_text() {
+    let mut opts = options();
+    opts.settings.truecolor = true;
+    let text = "\x1b[38;2;90;60;60mf\x1b[38;2;200;200;200mc\x1b[31mr\x1b[m";
+    let mut a = app(20, 5, text, opts);
+    a.run_command("color selection on #404040");
+    press(&mut a, "Ctrl+a");
+    let bg = Color::Rgb(64, 64, 64);
+    let got = style(&a, 0, 0);
+    let Color::Rgb(r, g, b) = got.fg else {
+        panic!("{got:?}")
+    };
+    assert!(r > g && g == b && g > 60, "lighter, still red: {got:?}");
+    assert_eq!(got.bg, bg);
+    let sel = Style::default().bg(bg);
+    assert_eq!(style(&a, 1, 0), sel.fg(Color::Rgb(200, 200, 200)), "clear");
+    assert_eq!(style(&a, 2, 0), sel.fg(Color::Palette(1)), "unknown");
+}
+
+/// Text in the selection's own palette color, or on a background close
+/// to a selection's foreground, takes the selection's style alone.
+#[test]
+fn selection_never_matches_the_text() {
+    let mut a = app(20, 5, "\x1b[31mr\x1b[37;48;2;250;0;0mw\x1b[m", options());
+    a.run_command("color selection on red");
+    press(&mut a, "Ctrl+a");
+    let red = Color::Palette(1);
+    assert_eq!(style(&a, 0, 0), Style::default().bg(red), "red on red");
+    a.run_command("color selection #ff0000");
+    a.draw();
+    let sel = Style::default().fg(Color::Rgb(255, 0, 0));
+    assert_eq!(style(&a, 0, 0), sel, "its foreground");
+    assert_eq!(style(&a, 1, 0), sel, "on a red background");
 }
 
 // SIGTSTP stops vedi alone, and Ctrl+z or :suspend its job, each once
@@ -1005,8 +1108,8 @@ fn builtins_swatch() {
     let mut a = app(80, 24, "abc", options());
     a.run_command("configs dracula");
     a.draw();
-    assert_eq!(row(&a, 6), "color selection       #f8f8f2 on #44475a");
-    let selection: Style = "#f8f8f2 on #44475a".parse().unwrap();
+    assert_eq!(row(&a, 6), "color selection       on #44475a");
+    let selection: Style = "on #44475a".parse().unwrap();
     for x in 0..40 {
         let st = if (6..15).contains(&x) {
             selection

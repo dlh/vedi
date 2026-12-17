@@ -19,7 +19,7 @@ keys vim  line 1/26  wrap                           [ ] step, Esc back, q closes
 : "configs solarized-light" Enter ]
 -- screen --
 theme solarized-light
-theme solarized-light  line 1/27  wrap                        Esc back, q closes
+theme solarized-light  line 1/29  wrap                        Esc back, q closes
 -- keys --
 [ q
 -- screen --

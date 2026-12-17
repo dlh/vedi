@@ -307,7 +307,7 @@ or with `default_colors palette`, it takes the default below.
 
 | Element | Default | Draws |
 | --- | --- | --- |
-| `selection` | `reverse` | The selection. Also the `&` list's pointed line: the style's background under the line's own colors, or the whole style when it sets no background. |
+| `selection` | `reverse` | The selection, and the `&` list's pointed line. |
 | `match` | `black on bright_yellow` | Search matches. |
 | `current_match` | `bright_white on magenta` | The match the cursor is in. |
 | `hint` | `black on bright_cyan bold` | `s`'s labels. |
@@ -349,6 +349,11 @@ then attributes.
   default foreground on blue, not bold.
 - The `control` style is laid over the text's own: where it sets no color, the
   text's shows.
+- The `selection` style is laid over the text's own too: a background alone, as
+  `on #3a3d4a` above, keeps the text's colors, and `underline` underlines them.
+  Where the text would be hard to read or the selection hard to see, vedi
+  adjusts the text's color or draws the `selection` style alone, as it always
+  draws `reverse`.
 
 ### Themes
 

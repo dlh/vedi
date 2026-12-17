@@ -5,6 +5,7 @@ use crate::input::builtin::{self, KEYS, THEMES};
 use crate::text::ansi::ViewStyle;
 use crate::text::search::{self, Case};
 use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
+use crate::view::mixed::Palette;
 use crate::view::style::{Element, Theme};
 
 /// What a config line, a flag or the : prompt sets, as the pager holds
@@ -65,6 +66,10 @@ pub struct Settings {
     pub colored: [bool; Element::ALL.len()],
     /// The theme mixed from the terminal's colors, when it said them.
     pub mixed: Option<Theme>,
+    /// The terminal's first 16 palette colors, where it said them.
+    pub palette: Palette,
+    /// Whether the terminal draws 24-bit color.
+    pub truecolor: bool,
 }
 
 impl Default for Settings {
@@ -100,6 +105,8 @@ impl Default for Settings {
             theme: Theme::default(),
             colored: [false; Element::ALL.len()],
             mixed: None,
+            palette: Palette::default(),
+            truecolor: false,
         }
     }
 }
@@ -118,12 +125,6 @@ impl Settings {
     pub fn set_mixed(&mut self, mixed: Option<Theme>) {
         self.mixed = mixed;
         self.recolor();
-    }
-
-    /// Whether the color lines leave some element unset: under a theme
-    /// too, since :theme default brings back the mixed colors.
-    pub fn uncolored(&self) -> bool {
-        self.colored.contains(&false)
     }
 
     /// What theme `name` draws under no color line: its file's colors,

@@ -11,10 +11,13 @@ pub type Rgb = [u8; 3];
 pub struct TermColors {
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
-    /// Palette red and green, which the note and error are tinted with.
-    pub red: Option<Rgb>,
-    pub green: Option<Rgb>,
+    /// The palette's first 16, which the terminal's theme sets. The note
+    /// and error are tinted with its green and red.
+    pub palette: Palette,
 }
+
+/// The first 16 palette colors, each where the terminal said it.
+pub type Palette = [Option<Rgb>; 16];
 
 /// Whether a background is light, by luma.
 fn is_light([r, g, b]: Rgb) -> bool {
@@ -61,8 +64,8 @@ impl Theme {
                 Element::Match => plain.fg(ink).bg(accent(3)),
                 Element::CurrentMatch => plain.fg(ink).bg(accent(5)).bold(),
                 Element::Hint => plain.fg(ink).bg(accent(6)).bold(),
-                Element::Note => tint(c.green, 2, if light { 0.35 } else { 0.4 }),
-                Element::Error => tint(c.red, 1, if light { 0.45 } else { 0.5 }),
+                Element::Note => tint(c.palette[2], 2, if light { 0.35 } else { 0.4 }),
+                Element::Error => tint(c.palette[1], 1, if light { 0.45 } else { 0.5 }),
                 Element::Status => plain.fg(rgb(fg)).bg(status),
                 Element::EdgeMarker => plain.fg(grey(0.55)).bg(status),
                 Element::Control => plain.fg(accent(5)).bg(status),
@@ -116,8 +119,7 @@ mod tests {
         let dark = TermColors {
             fg: Some([200, 200, 200]),
             bg: Some(black),
-            red: Some([200, 0, 0]),
-            green: None,
+            palette: std::array::from_fn(|n| (n == 1).then_some([200, 0, 0])),
         };
         let t = Theme::mixed(&dark).unwrap();
         let plain = Style::default();
