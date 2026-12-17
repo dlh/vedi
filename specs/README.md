@@ -101,7 +101,7 @@ what the file holds, which `O` reads past the file's last command.
 A clipboard command runs while the keys after it are handled; its result lands
 before the next assertion.
 
-Colors are not covered; those tests stay in `vedi/src/app/tests.rs`.
+Colors are not covered; those tests stay in `vedi/src/app/tests/`.
 
 ### keys
 

@@ -19,7 +19,7 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   is not bound, except in Terminal.app, which lacks mappings for many modified
   keys: its Send Text fix goes in the table in `docs/terminals.md`.
 - Colors, read errors and the event loop are tested in Rust
-  (`vedi/src/app/tests.rs`), as is `open_cmd`, which runs in the binary where no
+  (`vedi/src/app/tests/`), as is `open_cmd`, which runs in the binary where no
   spec reaches (`vedi/tests/main.rs`); everything else belongs in `specs/`.
 - A new action is also a `:` command of the same name, unless it moves, selects,
   opens a prompt or works at prompts alone; `KEY_ONLY` in

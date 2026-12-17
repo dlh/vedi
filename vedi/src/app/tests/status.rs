@@ -1,0 +1,204 @@
+use super::*;
+
+#[test]
+fn read_error_in_status() {
+    let (mut a, mut ix) = reading(30, 4, options());
+    feed(&mut a, &mut ix, "partial");
+    done(&mut a, &mut ix, Some("disk on fire"));
+    assert_eq!(row(&a, 3), "read error: disk on fire");
+    assert_eq!(style(&a, 0, 3), ERROR);
+    assert_eq!(row(&a, 0), "partial", "text kept after error");
+}
+
+/// A message follows the summary, its words alone in its tone's
+/// colors: the row around them stays in reverse video, and the next
+/// key takes them off it.
+#[test]
+fn message_follows_the_summary() {
+    let mut a = app(60, 4, "foo\nbar\nfoo", options());
+    let bar = Style::default().reverse();
+    press(&mut a, "/ f o o Enter n n");
+    assert_eq!(
+        row(&a, 3),
+        "<stdin>  line 1/3  /foo  1/2  wrap  search wrapped    h help"
+    );
+    for (x, want) in [
+        (0, bar),
+        (35, bar),
+        (36, NOTE),
+        (49, NOTE),
+        (50, bar),
+        (59, bar),
+    ] {
+        assert_eq!(style(&a, x, 3), want, "cell {x}");
+    }
+    press(&mut a, "x");
+    assert_eq!(
+        row(&a, 3),
+        "<stdin>  line 1/3  /foo  1/2  wrap  not bound: x      h help"
+    );
+    for (x, want) in [(35, bar), (36, ERROR), (47, ERROR), (48, bar)] {
+        assert_eq!(style(&a, x, 3), want, "cell {x}");
+    }
+    press(&mut a, "j");
+    assert_eq!(style(&a, 36, 3), bar);
+}
+
+/// On a row too narrow for both, the message is alone, at the left
+/// edge.
+#[test]
+fn message_alone_on_a_narrow_row() {
+    let mut a = app(30, 4, "foo\nbar\nfoo", options());
+    let bar = Style::default().reverse();
+    press(&mut a, "/ f o o Enter n n");
+    assert_eq!(row(&a, 3), "search wrapped          h help");
+    for (x, want) in [(0, NOTE), (13, NOTE), (14, bar), (29, bar)] {
+        assert_eq!(style(&a, x, 3), want, "cell {x}");
+    }
+}
+
+/// Each message's tone: a note for what was done, an error for what
+/// could not be.
+#[test]
+fn message_tones() {
+    let mut a = app(30, 4, "foo\nbar\nfoo", options());
+    press(&mut a, "n");
+    assert_eq!(a.status, error("no search pattern"));
+    press(&mut a, "/ x Enter");
+    assert_eq!(a.status, error("not found: x"));
+    press(&mut a, "/ f o o Enter n n");
+    assert_eq!(a.status, note("search wrapped"));
+    press(&mut a, "x");
+    assert_eq!(a.status, error("not bound: x"));
+    for (line, want) in [
+        ("frob", error("unknown command \"frob\"")),
+        ("cycle edge_markers", note("edge_markers yes")),
+        ("write out", error("write failed: no file")),
+    ] {
+        let flow = a.run_command(line);
+        a.say(flow);
+        assert_eq!(a.status, want);
+    }
+    press(&mut a, "Shift+Right y");
+    assert_eq!(a.status, note("copied 1 char"));
+}
+
+/// A hidden status line's row comes in reverse video for a message,
+/// alone on it.
+#[test]
+fn message_alone_on_a_hidden_status_row() {
+    let opts = Options {
+        settings: Settings {
+            status_line: false,
+            ..Settings::default()
+        },
+        ..options()
+    };
+    let mut a = app(30, 2, "foo\nfoo", opts);
+    press(&mut a, "/ f o o Enter n n");
+    assert_eq!(row(&a, 1), "search wrapped          h help");
+    assert_eq!(style(&a, 0, 1), NOTE);
+    assert_eq!(style(&a, 14, 1), Style::default().reverse());
+    press(&mut a, "j");
+    assert_eq!(row(&a, 1), "foo");
+}
+
+/// A read error brings a hidden status line back, and keeps it through
+/// a key.
+#[test]
+fn read_error_shows_hidden_status() {
+    let opts = Options {
+        settings: Settings {
+            status_line: false,
+            ..Settings::default()
+        },
+        ..options()
+    };
+    let (mut a, mut ix) = reading(30, 2, opts);
+    feed(&mut a, &mut ix, "one\ntwo");
+    done(&mut a, &mut ix, None);
+    assert_eq!(row(&a, 1), "two", "the text has the bottom row");
+    a.handle(Event::Progress(GEN, finished(Some("disk on fire"))));
+    press(&mut a, "j");
+    assert_eq!(row(&a, 1), "read error: disk on fire");
+    assert_eq!(row(&a, 0), "two", "the cursor's row");
+}
+
+#[test]
+fn truncated_file_draws() {
+    let text: String = (0..2000).map(|i| format!("line {i}\n")).collect();
+    let path = temp(text.as_bytes());
+    let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+    f.part();
+    f.write(text.as_bytes());
+    f.finish(None);
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
+    press(&mut a, "Right Right");
+    // Evict the decoded block, not the layouts.
+    for k in 1..=CACHED_BLOCKS {
+        a.views.shown.buf().line(k * BLOCK_LINES);
+    }
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(0)
+        .unwrap();
+    a.draw();
+    assert_eq!(row(&a, 0), "");
+    assert_eq!(row(&a, 3), "read error: input truncated");
+    // From past the line's new end.
+    press(&mut a, "Left");
+    assert_eq!(a.cursor(), Pos::default());
+}
+
+/// A sink that records whether it was finished.
+struct Sunk(Rc<Cell<bool>>);
+
+impl io::Write for Sunk {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Sink for Sunk {
+    fn done(self: Box<Self>) -> io::Result<()> {
+        self.0.set(true);
+        Ok(())
+    }
+}
+
+/// A line that cannot be read is empty on screen; :write fails on it
+/// instead, and the sink is never finished, so no file is left short.
+#[test]
+fn write_fails_on_read_error() {
+    let text: String = (0..2000).map(|i| format!("line {i}\n")).collect();
+    let path = temp(text.as_bytes());
+    let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+    f.part();
+    f.write(text.as_bytes());
+    f.finish(None);
+    let done = Rc::new(Cell::new(false));
+    let d = Rc::clone(&done);
+    let opts = Options {
+        write: Box::new(move |_, _| Ok(Box::new(Sunk(Rc::clone(&d))) as Box<dyn Sink>)),
+        ..options()
+    };
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, opts);
+    a.draw();
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(0)
+        .unwrap();
+    let flow = a.run_command("write out.txt");
+    a.say(flow);
+    a.draw();
+    assert_eq!(row(&a, 3), "write failed: input truncated");
+    assert!(!done.get(), "the sink was finished");
+}
