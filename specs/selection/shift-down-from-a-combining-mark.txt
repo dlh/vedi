@@ -10,7 +10,7 @@ ábc
 / "́b" Enter Shift+Down y
 -- screen --
 first
-{á}[bc]
+{á}[{b}c]
 ~
 ~
 [copied 3 chars]                    h help

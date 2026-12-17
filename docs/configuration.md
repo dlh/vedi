@@ -308,7 +308,7 @@ or with `default_colors palette`, it takes the default below.
 | Element | Default | Draws |
 | --- | --- | --- |
 | `selection` | `reverse` | The selection, and the `&` list's pointed line. |
-| `match` | `black on bright_yellow` | Search matches. |
+| `match` | `black on bright_yellow` | Search matches. In the selection, a match's background is mixed with the `selection` style's, or the match changes an attribute, so it still shows. |
 | `current_match` | `bright_white on magenta` | The match the cursor is in. |
 | `hint` | `black on bright_cyan bold` | `s`'s labels. |
 | `note` | `black on yellow` | A message saying what was done. |

@@ -3,7 +3,8 @@ use vedi::view::style::{Attrs, CUR_MATCH, ERROR, HINT, MATCH, NOTE};
 
 /// Renders the screen as a "-- screen --" section expects it:
 /// reverse-video runs in brackets, search matches in braces, doubled
-/// for the matches the cursor is in, hints' labels in angle brackets,
+/// for the matches the cursor is in, a selected match in both, hints'
+/// labels in angle brackets,
 /// the status row, when it is shown
 /// in reverse video, plain with its runs out of reverse video, a
 /// message among them, in brackets, a prompt's row as the text rows,
@@ -25,17 +26,24 @@ pub fn render(term: &TestTerminal, status_shown: bool) -> String {
             let c = term.cell(x, y);
             // A wide cell's second half holds nothing of its own.
             x += usize::from(c.width.max(1));
-            let r = c.style.attrs.contains(Attrs::REVERSE) != status;
+            // A selected match is its style underlined, out of reverse
+            // video: it is written as selected, [{foo}].
+            let mut st = c.style;
+            st.attrs.remove(Attrs::UNDERLINE);
             let m = match (status, c.link.is_some()) {
                 (true, _) | (_, true) => "",
-                _ if c.style == MATCH => "{",
-                _ if c.style == CUR_MATCH => "{{",
+                _ if st == MATCH => "{",
+                _ if st == CUR_MATCH => "{{",
                 _ if c.style == HINT => "<",
                 _ => "",
             };
+            let selected = matches!(m, "{" | "{{") && st != c.style;
+            let r = selected || c.style.attrs.contains(Attrs::REVERSE) != status;
             // A match closes before a bracket and opens after one, so
             // the runs nest: [bar ]{{foo}} and {{foo}}[ bar].
-            if m != matched {
+            // A match half selected is two runs: [{fo}]{o}.
+            let turn = m != matched || r != rev;
+            if turn {
                 row.push_str(close(matched));
             }
             if r && !rev {
@@ -43,17 +51,20 @@ pub fn render(term: &TestTerminal, status_shown: bool) -> String {
             } else if !r && rev {
                 row.push(']');
             }
-            if m != matched {
+            if turn {
                 row.push_str(m);
             }
             rev = r;
             matched = m;
             row.push_str(&c.text);
         }
+        // A selected match at the row's end closes inside its bracket.
         if rev {
+            row.push_str(close(matched));
             row.push(']');
+        } else {
+            row.push_str(close(matched));
         }
-        row.push_str(close(matched));
         // The about page's version changes with every build.
         let row = row.replace(&format!("vedi {}", vedi::VERSION), "vedi VERSION");
         out.push_str(row.trim_end_matches(' '));

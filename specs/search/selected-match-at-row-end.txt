@@ -1,0 +1,17 @@
+A selected match keeps its style, marked as selected, to the row's last
+column.
+
+-- size --
+6x4
+-- config --
+scrollbar no
+-- input --
+ab foo
+x
+-- keys --
+/ "foo" Enter Shift+Down
+-- screen --
+ab [{foo}]
+[x]
+~
+<stdin

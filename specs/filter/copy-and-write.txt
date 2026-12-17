@@ -10,7 +10,7 @@ ok
 -- keys --
 & "err" Enter Shift+Down y
 -- screen --
-[err one ]
+[{err} one ]
 {{err}} two
 
 ~

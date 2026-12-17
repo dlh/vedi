@@ -29,7 +29,7 @@ a3
 -- keys --
 & "a" Enter Shift+Right
 -- screen --
-[a]1
+[{a}]1
 {a}3
 ~
 ~

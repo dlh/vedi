@@ -25,11 +25,13 @@ Enter
 Type "mag"
 # Matches, the current one, and a selection to it from a toggled
 # anchor, which a search extends where it would clear a selection;
-# copying it puts a note on the status line. The anchor ends line 3,
-# so the selection's scrollbar rows show above the cursor's.
+# n takes the selection over a match. Copying it puts a note on the
+# status line. The anchor ends line 3, so the selection's scrollbar
+# rows show above the cursor's.
 Type "jj$v"
 Type "/dolor"
 Enter
+Type "n"
 Sleep 300ms
 Type "y"
 Sleep 500ms

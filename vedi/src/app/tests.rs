@@ -759,8 +759,10 @@ fn highlight_keeps_link() {
     assert_eq!((style(&a, 0, 0), link(&a, 0)), (CUR_MATCH, linked.clone()));
     assert_eq!((style(&a, 1, 0), link(&a, 1)), (MATCH, None));
     press(&mut a, "Ctrl+a");
-    assert_eq!((style(&a, 0, 0), link(&a, 0)), (SELECTION, linked));
-    assert_eq!((style(&a, 1, 0), link(&a, 1)), (SELECTION, None));
+    // Each a selected match, underlined.
+    let sel = MATCH.with(Attrs::UNDERLINE);
+    assert_eq!((style(&a, 0, 0), link(&a, 0)), (sel, linked));
+    assert_eq!((style(&a, 1, 0), link(&a, 1)), (sel, None));
 }
 
 /// A listed line is drawn in the colors the text shows it in, those it
@@ -910,9 +912,67 @@ fn match_style_is_constant() {
             press(&mut a, "n");
         }
     }
-    // A selected match is drawn as selected.
-    press(&mut a, "Shift+Right");
-    assert_eq!(style(&a, 0, 0), SELECTION);
+}
+
+/// A selected match keeps its style, underlined. In 24-bit color its
+/// background is mixed two parts to one of the selection's instead,
+/// where both are known.
+#[test]
+fn selected_match_shows() {
+    let mut opts = options();
+    opts.settings.truecolor = true;
+    let mut a = app(20, 5, "\x1b[31mo\x1b[mo x", opts);
+    press(&mut a, "/ o Enter g Shift+Right Shift+Right");
+    let under = Attrs::UNDERLINE;
+    for x in 0..2 {
+        assert_eq!(style(&a, x, 0), MATCH.with(under), "o {x}");
+    }
+    // Back from the second o over the first, the cursor on it.
+    press(&mut a, "Esc Left Shift+Left");
+    assert_eq!(style(&a, 0, 0), CUR_MATCH.with(under));
+    assert_eq!(style(&a, 1, 0), MATCH, "not selected");
+
+    a.run_command("color selection on #404040");
+    a.run_command("color match black on #e0c000");
+    a.run_command("color current_match white on #c040c0 bold");
+    a.draw();
+    let cur = Style::default().fg(Color::Palette(7)).bold();
+    assert_eq!(style(&a, 0, 0), cur.bg(Color::Rgb(149, 64, 149)));
+    // The second o alone, the cursor past it.
+    press(&mut a, "Shift+Right Shift+Right");
+    let m = Style::default().fg(Color::Palette(0));
+    assert_eq!(style(&a, 1, 0), m.bg(Color::Rgb(170, 149, 21)));
+
+    a.run_command("color selection on blue");
+    a.draw();
+    let m = m.bg(Color::Rgb(224, 192, 0));
+    assert_eq!(style(&a, 1, 0), m.with(under), "a palette blue, unknown");
+
+    // A mix that would hide the match's text, or change nothing.
+    a.run_command("color selection on #ffffff");
+    a.run_command("color match #555555 on #000000");
+    a.draw();
+    let m: Style = "#555555 on #000000".parse().unwrap();
+    assert_eq!(style(&a, 1, 0), m.with(under), "its text hidden");
+    a.run_command("color selection on #000000");
+    a.draw();
+    assert_eq!(style(&a, 1, 0), m.with(under), "the same background");
+    // A match already underlined is reversed.
+    a.run_command("color selection reverse");
+    a.run_command("color match underline");
+    a.draw();
+    let m = Style::default().with(under);
+    assert_eq!(style(&a, 1, 0), m.reverse(), "underlined already");
+    a.run_command("color match reverse underline bold");
+    a.draw();
+    let m = Style::default().reverse().bold();
+    assert_eq!(style(&a, 1, 0), m, "each attribute already");
+    // One color under two names.
+    a.run_command("color selection on 196");
+    a.run_command("color match black on 196");
+    a.draw();
+    let m: Style = "black on 196".parse().unwrap();
+    assert_eq!(style(&a, 1, 0), m.with(under), "the same background");
 }
 
 /// A theme with element `i` of `Element::ALL` in palette color 100 + i.
@@ -946,7 +1006,8 @@ fn theme_styles_each_element() {
     press(&mut a, "x");
     assert_eq!(style(&a, 0, 4), t[Element::Error], "not bound");
     press(&mut a, "Shift+Right");
-    assert_eq!(style(&a, 0, 0), t[Element::Selection]);
+    let selected_match = t[Element::Match].with(Attrs::UNDERLINE);
+    assert_eq!(style(&a, 0, 0), selected_match);
     press(&mut a, "Esc s");
     let hint = (0..20).any(|x| (0..2).any(|y| style(&a, x, y) == t[Element::Hint]));
     assert!(hint, "a hint label");

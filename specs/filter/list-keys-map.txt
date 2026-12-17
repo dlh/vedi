@@ -17,7 +17,7 @@ a4
 & "a" Alt+j Enter Shift+Right
 -- screen --
 {a}1
-[a]3
+[{a}]3
 {a}4
 ~
 ~

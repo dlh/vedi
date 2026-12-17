@@ -31,6 +31,13 @@ impl Color {
         }
     }
 
+    /// Whether the terminal draws this and `other` as one color: 196 and
+    /// #ff0000 are.
+    pub fn same_as(self, other: Color, first16: &[Option<[u8; 3]>; 16]) -> bool {
+        let known = self.rgb(first16).zip(other.rgb(first16));
+        self == other || known.is_some_and(|(a, b)| a == b)
+    }
+
     /// The WCAG contrast ratio with `other`, 1 for the same color to 21
     /// for black on white, when both are known.
     pub fn contrast(self, other: Color, first16: &[Option<[u8; 3]>; 16]) -> Option<f64> {
@@ -39,6 +46,14 @@ impl Color {
             return Some(1.0);
         }
         Some(ratio(self.rgb(first16)?, other.rgb(first16)?))
+    }
+
+    /// Two parts this color to one of `other`, when both are known.
+    pub fn mixed(self, other: Color, first16: &[Option<[u8; 3]>; 16]) -> Option<Color> {
+        let (a, b) = (self.rgb(first16)?, other.rgb(first16)?);
+        let [r, g, b] =
+            std::array::from_fn(|i| ((2 * u16::from(a[i]) + u16::from(b[i])) / 3) as u8);
+        Some(Color::Rgb(r, g, b))
     }
 
     /// This color moved toward white or black, whichever is the farther
@@ -544,6 +559,29 @@ mod tests {
         assert_eq!(ratio(Color::Default, Color::Default), None);
         first16[8] = Some([255, 255, 255]);
         assert_eq!(Color::Palette(8).contrast(black, &first16), Some(21.0));
+    }
+
+    #[test]
+    fn same_as() {
+        let first16 = [None; 16];
+        let red = Color::Rgb(255, 0, 0);
+        assert!(Color::Palette(196).same_as(red, &first16));
+        assert!(Color::Palette(1).same_as(Color::Palette(1), &first16));
+        assert!(Color::Default.same_as(Color::Default, &first16));
+        assert!(!Color::Palette(1).same_as(red, &first16), "unknown");
+        assert!(!Color::Palette(197).same_as(red, &first16));
+    }
+
+    #[test]
+    fn mixed() {
+        let mut first16 = [None; 16];
+        let (a, b) = (Color::Rgb(240, 250, 140), Color::Rgb(68, 70, 90));
+        assert_eq!(a.mixed(b, &first16), Some(Color::Rgb(182, 190, 123)));
+        assert_eq!(a.mixed(Color::Palette(11), &first16), None);
+        assert_eq!(a.mixed(Color::Default, &first16), None);
+        first16[11] = Some([68, 70, 90]);
+        let known = Color::Palette(11).mixed(a, &first16);
+        assert_eq!(known, Some(Color::Rgb(125, 130, 106)));
     }
 
     /// A color too close to a background moves away from it, no farther

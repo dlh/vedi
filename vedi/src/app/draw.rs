@@ -228,16 +228,19 @@ impl<T: Terminal> App<T> {
             } else {
                 text
             };
-            let st = if selected {
-                highlighted(under)
-            } else if i < cur_hi && cur_lo < j {
-                theme[Element::CurrentMatch]
+            let hit = if i < cur_hi && cur_lo < j {
+                Some(theme[Element::CurrentMatch])
             } else if mi < matches.len() && matches[mi].start < j {
-                theme[Element::Match]
-            } else if pointed && !control {
-                highlighted(under)
+                Some(theme[Element::Match])
             } else {
-                under
+                None
+            };
+            let st = match (selected, hit) {
+                (true, Some(m)) => selected_match(theme[Element::Selection], m, term),
+                (true, None) => highlighted(under),
+                (false, Some(m)) => m,
+                (false, None) if pointed && !control => highlighted(under),
+                (false, None) => under,
             };
             let link = match line.runs.get(ri) {
                 Some(r) if r.start <= i => r.link.clone(),
@@ -397,6 +400,36 @@ fn highlight(sel: Style, st: Style, term: Colors) -> Style {
         Some(c) if c < VISIBLE => sel,
         _ => laid,
     }
+}
+
+/// A selected match: the match's style `m`, its background a third the
+/// selection's, in 24-bit color. Where the two cannot be mixed, or the
+/// mix hides the match's text or changes nothing, the match is marked
+/// with the first attribute it lacks: underlined, else reversed, else
+/// bold. With all three, it loses the underline.
+fn selected_match(sel: Style, m: Style, term: Colors) -> Style {
+    let mixed =
+        m.bg.mixed(sel.bg, term.palette)
+            .filter(|_| term.truecolor)
+            .map(|bg| m.bg(bg))
+            .filter(|st| {
+                let hidden = st.bg.contrast(st.fg, term.palette);
+                !st.bg.same_as(m.bg, term.palette) && hidden.is_none_or(|c| c >= VISIBLE)
+            });
+    let marked = || {
+        let lacks = [Attrs::UNDERLINE, Attrs::REVERSE, Attrs::BOLD]
+            .into_iter()
+            .find(|&a| !m.attrs.contains(a));
+        match lacks {
+            Some(a) => m.with(a),
+            None => {
+                let mut st = m;
+                st.attrs.remove(Attrs::UNDERLINE);
+                st
+            }
+        }
+    };
+    mixed.unwrap_or_else(marked)
 }
 
 /// Whether `c` is drawn as ^X: a C0 control other than tab, or DEL.

@@ -141,6 +141,7 @@ Keys are separated by spaces. Each is one of:
 | `[` `]` | A run in reverse video: the selection, a control character. |
 | `{` `}` | A search match. |
 | `{{` `}}` | A match the cursor is in. |
+| `[{` `}]` | A selected match: underlined, out of reverse video. |
 | `<` `>` | A hint's label. |
 
 - The status row, when shown in reverse video, is written plain. Its runs out
