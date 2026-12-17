@@ -1,0 +1,151 @@
+use super::*;
+
+#[test]
+fn version() {
+    let d = TempDir::new();
+    let out = run(vedi(&d.0, &["-v"]), None);
+    assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
+}
+
+#[test]
+fn help() {
+    let d = TempDir::new();
+    let out = run(vedi(&d.0, &["--help"]), None);
+    assert_eq!(printed(&out), USAGE);
+}
+
+#[test]
+fn completion_bash() {
+    let d = TempDir::new();
+    let out = run(vedi(&d.0, &["--completion", "bash"]), None);
+    assert_eq!(printed(&out), completion("bash").unwrap());
+}
+
+#[test]
+fn bad_flag_errors_with_usage() {
+    let d = TempDir::new();
+    let out = run(vedi(&d.0, &["--no-such-flag"]), None);
+    assert_eq!(out.code, 1);
+    assert!(out.stderr.starts_with("vedi: "), "{}", out.stderr);
+    assert!(
+        out.stderr.ends_with(&format!("\n{USAGE}")),
+        "{}",
+        out.stderr
+    );
+}
+
+// No usage: the flags were fine, the name was not.
+#[test]
+fn missing_file_errors() {
+    let d = TempDir::new();
+    let p = d.path("missing");
+    let out = run(vedi(&d.0, &[&p]), None);
+    assert_eq!(out.code, 1);
+    assert_eq!(
+        out.stderr,
+        format!("vedi: open {p}: No such file or directory (os error 2)\n")
+    );
+}
+
+// A name from anywhere is echoed; no escape in it reaches the terminal.
+#[test]
+fn missing_file_name_controls_spelled_out() {
+    let d = TempDir::new();
+    let p = d.path("x\x1b[2J\x1b]0;pwn\x07z");
+    let out = run(vedi(&d.0, &[&p]), None);
+    assert_eq!(out.code, 1);
+    let shown = d.path("x\\x1b[2J\\x1b]0;pwn\\x07z");
+    assert_eq!(
+        out.stderr,
+        format!("vedi: open {shown}: No such file or directory (os error 2)\n")
+    );
+}
+
+#[test]
+fn no_input_on_a_terminal_errors_with_usage() {
+    let d = TempDir::new();
+    let (mut parent, mut child) = (0, 0);
+    // SAFETY: openpty writes two descriptors; the name and settings
+    // pointers may be null.
+    let ok = unsafe {
+        libc::openpty(
+            &mut parent,
+            &mut child,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(ok, 0);
+    // SAFETY: both descriptors were just opened and are owned here.
+    let (parent, child) = unsafe {
+        use std::os::fd::FromRawFd;
+        (fs::File::from_raw_fd(parent), fs::File::from_raw_fd(child))
+    };
+    // "-" names the terminal too, which is no input either.
+    for args in [&[][..], &["-"]] {
+        let mut c = vedi(&d.0, args);
+        c.stdin(child.try_clone().unwrap());
+        let out = wait(c.spawn().unwrap(), None);
+        assert_eq!(out.code, 1, "{args:?}");
+        assert_eq!(
+            out.stderr,
+            format!("vedi: no input: give a file or pipe something in\n{USAGE}"),
+            "{args:?}"
+        );
+    }
+    drop(parent);
+}
+
+#[test]
+fn no_input_from_dev_null_errors_with_usage() {
+    let d = TempDir::new();
+    for args in [&[][..], &["-"]] {
+        let out = run(vedi(&d.0, args), None);
+        assert_eq!(out.code, 1, "{args:?}");
+        assert_eq!(
+            out.stderr,
+            format!("vedi: no input: give a file or pipe something in\n{USAGE}"),
+            "{args:?}"
+        );
+    }
+}
+
+// Among files, "-" on a terminal is refused all the same; the usage is
+// left out, as a file was given.
+#[test]
+fn dash_among_files_from_dev_null_errors() {
+    let d = TempDir::new();
+    let p = d.path("a.txt");
+    fs::write(&p, "a\n").unwrap();
+    let out = run(vedi(&d.0, &[&p, "-"]), None);
+    assert_eq!(out.code, 1);
+    assert_eq!(
+        out.stderr,
+        "vedi: no input: give a file or pipe something in\n"
+    );
+}
+
+// A directory alone leaves nothing to page.
+#[test]
+fn directory_alone_errors() {
+    let d = TempDir::new();
+    let p = d.path("sub");
+    fs::create_dir(&p).unwrap();
+    let out = run(vedi(&d.0, &[&p]), None);
+    assert_eq!(out.code, 1);
+    assert_eq!(out.stderr, format!("vedi: {p}: is a directory\n"));
+}
+
+#[test]
+fn missing_config_errors() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let p = d.path("missing.conf");
+    let out = run(vedi(&d.0, &["--config", &p, &f]), None);
+    assert_eq!(out.code, 1);
+    assert_eq!(
+        out.stderr,
+        format!("vedi: open {p}: No such file or directory (os error 2)\n")
+    );
+}
