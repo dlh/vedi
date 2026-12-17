@@ -68,7 +68,8 @@ pub struct Settings {
     pub mixed: Option<Theme>,
     /// The terminal's first 16 palette colors, where it said them.
     pub palette: Palette,
-    /// Whether the terminal draws 24-bit color.
+    /// Whether the terminal draws 24-bit color. Without it, vedi's own
+    /// colors are drawn in the palette's.
     pub truecolor: bool,
 }
 
@@ -106,7 +107,7 @@ impl Default for Settings {
             colored: [false; Element::ALL.len()],
             mixed: None,
             palette: Palette::default(),
-            truecolor: false,
+            truecolor: true,
         }
     }
 }

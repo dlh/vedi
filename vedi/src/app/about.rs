@@ -48,7 +48,7 @@ impl<T: Terminal> App<T> {
     /// Puts the about page in the text's place, as help is put.
     pub(super) fn show_about(&mut self) {
         let cols = self.about_cols();
-        let text = about_text(VERSION, &self.settings.theme, cols);
+        let text = about_text(VERSION, &self.drawable(self.settings.theme), cols);
         let shine = Shine {
             since: Some((self.clock)()),
             next: None,
@@ -67,7 +67,11 @@ impl<T: Terminal> App<T> {
             return;
         };
         let old = mem::replace(&mut shine.cols, cols);
-        let buf = page_buffer(&about_text(VERSION, &self.settings.theme, cols));
+        let buf = page_buffer(&about_text(
+            VERSION,
+            &self.drawable(self.settings.theme),
+            cols,
+        ));
         let v = &mut self.views.shown;
         // The cursor moves with its line's text, so it stays on the
         // match it landed on. Column 0 is in both layouts: change_text
@@ -121,7 +125,7 @@ impl<T: Terminal> App<T> {
         if step >= sweep {
             return;
         }
-        let logo = self.settings.theme[Element::Separator];
+        let logo = self.drawable(self.settings.theme)[Element::Separator];
         let at = logo_col(cols);
         let v = &mut self.views.shown;
         let shown = v.rows();

@@ -14,6 +14,7 @@ use crate::app::event::{Mouse, MouseKind};
 use crate::app::status::Tone;
 use crate::app::text_view::{Geometry, Motion, Row, Separators, Start, TextView};
 use crate::input::bindings::Maps;
+use crate::input::builtin::{self, THEMES};
 use crate::input::config;
 use crate::input::key::Key;
 use crate::input::setting::ColorOnQuit;
@@ -279,11 +280,14 @@ fn selection_without_a_background() {
 #[test]
 fn selection_keeps_the_text_colors() {
     let text = "\x1b[1;31mr\x1b[md\x1b[7mv\x1b[m\x1b[30;42mb\x1b[m\
-                \x1b[38;2;70;70;70mf\x1b[38;2;200;200;200mc\x1b[m\r";
-    let mut a = app(20, 5, text, options());
-    a.run_command("color selection on #404040");
+                \x1b[38;2;70;70;70mf\x1b[38;2;200;200;200mc\x1b[m\
+                \x1b[44mg\x1b[34mh\x1b[m\r";
+    let mut opts = options();
+    opts.settings.truecolor = false;
+    let mut a = app(20, 5, text, opts);
+    a.run_command("color selection on 238");
     press(&mut a, "Ctrl+a");
-    let sel = Style::default().bg(Color::Rgb(64, 64, 64));
+    let sel = Style::default().bg(Color::Palette(238));
     for (x, name, want) in [
         (0, "bold red", sel.fg(Color::Palette(1)).bold()),
         (1, "default", sel),
@@ -291,12 +295,14 @@ fn selection_keeps_the_text_colors() {
         (3, "black on green", sel),
         (4, "faint", sel),
         (5, "clear", sel.fg(Color::Rgb(200, 200, 200))),
-        (6, "^", sel),
-        (7, "M", sel),
+        (6, "a background alone", sel),
+        (7, "blue on blue", sel),
+        (8, "^", sel),
+        (9, "M", sel),
     ] {
         assert_eq!(style(&a, x, 0), want, "selected {name}");
     }
-    a.run_command("color selection white on #404040");
+    a.run_command("color selection white on 238");
     a.draw();
     let sel = sel.fg(Color::Palette(7));
     assert_eq!(style(&a, 0, 0), sel.bold(), "its own foreground");
@@ -308,16 +314,19 @@ fn selection_keeps_the_text_colors() {
 #[test]
 fn selection_measures_the_terminal_palette() {
     let text = "\x1b[90mgrey\x1b[m";
-    let mut a = app(20, 5, text, options());
-    a.run_command("color selection on #404040");
+    let mut opts = options();
+    opts.settings.truecolor = false;
+    let mut a = app(20, 5, text, opts);
+    a.run_command("color selection on 238");
     press(&mut a, "Ctrl+a");
-    let sel = Style::default().bg(Color::Rgb(64, 64, 64));
+    let sel = Style::default().bg(Color::Palette(238));
     assert_eq!(style(&a, 0, 0), sel.fg(Color::Palette(8)), "unknown");
 
     let mut opts = options();
+    opts.settings.truecolor = false;
     opts.settings.palette[8] = Some([70, 70, 70]);
     let mut a = app(20, 5, text, opts);
-    a.run_command("color selection on #404040");
+    a.run_command("color selection on 238");
     press(&mut a, "Ctrl+a");
     assert_eq!(style(&a, 0, 0), sel, "too close");
 }
@@ -328,7 +337,8 @@ fn selection_measures_the_terminal_palette() {
 fn selection_lifts_faint_text() {
     let mut opts = options();
     opts.settings.truecolor = true;
-    let text = "\x1b[38;2;90;60;60mf\x1b[38;2;200;200;200mc\x1b[31mr\x1b[m";
+    let text = "\x1b[38;2;90;60;60mf\x1b[38;2;200;200;200mc\x1b[31mr\
+                \x1b[38;5;238mg\x1b[38;5;250mh\x1b[m";
     let mut a = app(20, 5, text, opts);
     a.run_command("color selection on #404040");
     press(&mut a, "Ctrl+a");
@@ -342,6 +352,50 @@ fn selection_lifts_faint_text() {
     let sel = Style::default().bg(bg);
     assert_eq!(style(&a, 1, 0), sel.fg(Color::Rgb(200, 200, 200)), "clear");
     assert_eq!(style(&a, 2, 0), sel.fg(Color::Palette(1)), "unknown");
+    let grey = style(&a, 3, 0);
+    assert!(
+        matches!(grey.fg, Color::Rgb(r, g, b) if r == g && g == b && r > 68),
+        "a 256-color grey, lighter: {grey:?}"
+    );
+    assert_eq!(style(&a, 4, 0), sel.fg(Color::Palette(250)), "clear");
+}
+
+/// Text in a theme's own selection color reads when selected.
+#[test]
+fn themes_show_text_in_the_selection_color() {
+    let mut colored = 0;
+    for name in THEMES {
+        let Some(theme) = builtin::theme(name) else {
+            continue;
+        };
+        let bg = theme[Element::Selection].bg;
+        let Color::Rgb(r, g, b) = bg else { continue };
+        colored += 1;
+        let mut opts = options();
+        opts.settings.truecolor = true;
+        opts.settings.theme = theme;
+        let mut a = app(20, 5, &format!("\x1b[38;2;{r};{g};{b}mx"), opts);
+        press(&mut a, "Ctrl+a");
+        let st = style(&a, 0, 0);
+        assert_eq!(st.bg, bg, "{name}");
+        let c = st.fg.contrast(bg, &[None; 16]);
+        assert!(c >= Some(2.5), "{name}: {c:?}");
+    }
+    assert_eq!(colored, 7);
+}
+
+/// Without 24-bit color, a theme's 24-bit colors are drawn in the
+/// nearest of the palette's; the text's own are sent as they came.
+#[test]
+fn theme_in_the_palette_without_24_bit_color() {
+    let mut opts = options();
+    opts.settings.truecolor = false;
+    let mut a = app(20, 5, "\x1b[38;2;1;2;3mab", opts);
+    a.run_command("color selection on #a7cbdc");
+    press(&mut a, "Shift+Right");
+    let text = Style::default().fg(Color::Rgb(1, 2, 3));
+    assert_eq!(style(&a, 0, 0), text.bg(Color::Palette(152)));
+    assert_eq!(style(&a, 1, 0), text);
 }
 
 /// Text in the selection's own palette color, or on a background close

@@ -54,7 +54,7 @@ impl<T: Terminal> App<T> {
         // A separate input, so the rule between line and file is drawn,
         // not text: it is never copied or written.
         let line = format!("{}\n\n", b.line());
-        let file = format!("\n{}", file_text(&src));
+        let file = format!("\n{}", file_text(&src, self.settings.truecolor));
         // raise would also drop the index if it is over a held file.
         self.views.take_under(Role::ConfigFile);
         self.raise_config_view(
@@ -87,12 +87,23 @@ impl<T: Terminal> App<T> {
     }
 
     /// The colors to draw in: a previewed theme's, else the settings'.
-    pub(super) fn theme(&self) -> &Theme {
+    pub(super) fn theme(&self) -> Theme {
         match self.views.config_file() {
             Some(ConfigFile {
                 preview: Some(t), ..
-            }) => t,
-            _ => &self.settings.theme,
+            }) => self.drawable(*t),
+            _ => self.drawable(self.settings.theme),
+        }
+    }
+
+    /// `t` as the terminal can draw it: without 24-bit color, a 24-bit
+    /// color of vedi's own is the nearest of the palette's. The text's
+    /// colors are sent as they came.
+    pub(super) fn drawable(&self, t: Theme) -> Theme {
+        if self.settings.truecolor {
+            t
+        } else {
+            t.in_256()
         }
     }
 
@@ -173,10 +184,10 @@ fn color_lines(t: &Theme) -> String {
 }
 
 /// `src` with each color line's element drawn in its style.
-fn file_text(src: &str) -> String {
+fn file_text(src: &str, truecolor: bool) -> String {
     let mut out = String::new();
     for line in src.lines() {
-        out.push_str(&swatch(line).unwrap_or_else(|| line.to_string()));
+        out.push_str(&swatch(line, truecolor).unwrap_or_else(|| line.to_string()));
         out.push('\n');
     }
     out
@@ -184,7 +195,7 @@ fn file_text(src: &str) -> String {
 
 /// `line` with its element in the style it sets; `None` unless it is a
 /// color line.
-fn swatch(line: &str) -> Option<String> {
+fn swatch(line: &str, truecolor: bool) -> Option<String> {
     let rest = line.strip_prefix("color")?;
     let at = rest
         .find(|c: char| !c.is_whitespace())
@@ -192,6 +203,7 @@ fn swatch(line: &str) -> Option<String> {
     let (pad, rest) = rest.split_at(at);
     let (element, style) = rest.split_once(char::is_whitespace)?;
     let st: Style = style.trim().parse().ok()?;
+    let st = if truecolor { st } else { st.in_256() };
     Some(format!(
         "color{pad}{}{}",
         styled(st, element),

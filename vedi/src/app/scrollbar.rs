@@ -165,7 +165,7 @@ impl<T: Terminal> App<T> {
             _ => Vec::new(),
         };
         // Copied: `self.views` is borrowed mutably below.
-        let theme = *self.theme();
+        let theme = self.theme();
         let v = &mut self.views.shown;
         let cur = role.bar_cursor().then(|| v.cursor().line);
         let cur_mark = (marked.iter())

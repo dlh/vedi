@@ -48,6 +48,30 @@ impl Color {
         Some(ratio(self.rgb(first16)?, other.rgb(first16)?))
     }
 
+    /// A 24-bit color as the nearest of the palette's cube and greys, for
+    /// a terminal that draws no 24-bit color; another color as it is.
+    pub fn in_256(self) -> Color {
+        let Color::Rgb(r, g, b) = self else {
+            return self;
+        };
+        const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
+        let far = |a: [u8; 3]| -> i32 {
+            let d = |x: u8, y: u8| (i32::from(x) - i32::from(y)).pow(2);
+            d(a[0], r) + d(a[1], g) + d(a[2], b)
+        };
+        let level = |v: u8| (0..6u8).min_by_key(|&i| LEVELS[usize::from(i)].abs_diff(v));
+        let [ri, gi, bi] = [r, g, b].map(|v| level(v).unwrap_or(0));
+        let cube = [ri, gi, bi].map(|i| LEVELS[usize::from(i)]);
+        let mean = (u16::from(r) + u16::from(g) + u16::from(b)) / 3;
+        let step = ((mean.saturating_sub(3)) / 10).min(23) as u8;
+        let grey = [8 + 10 * step; 3];
+        if far(grey) < far(cube) {
+            Color::Palette(232 + step)
+        } else {
+            Color::Palette(16 + 36 * ri + 6 * gi + bi)
+        }
+    }
+
     /// Two parts this color to one of `other`, when both are known.
     pub fn mixed(self, other: Color, first16: &[Option<[u8; 3]>; 16]) -> Option<Color> {
         let (a, b) = (self.rgb(first16)?, other.rgb(first16)?);
@@ -202,6 +226,15 @@ impl Style {
         }
     }
 
+    /// The style with its 24-bit colors as `Color::in_256` has them.
+    pub fn in_256(self) -> Style {
+        Style {
+            fg: self.fg.in_256(),
+            bg: self.bg.in_256(),
+            ..self
+        }
+    }
+
     /// Adds `attrs` to those already set.
     pub const fn with(self, attrs: Attrs) -> Style {
         Style {
@@ -348,6 +381,13 @@ impl FromStr for Element {
 /// Each element's style.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub struct Theme([Style; Element::ALL.len()]);
+
+impl Theme {
+    /// The theme with its 24-bit colors as `Color::in_256` has them.
+    pub fn in_256(&self) -> Theme {
+        Theme(self.0.map(Style::in_256))
+    }
+}
 
 impl Default for Theme {
     fn default() -> Theme {
@@ -559,6 +599,29 @@ mod tests {
         assert_eq!(ratio(Color::Default, Color::Default), None);
         first16[8] = Some([255, 255, 255]);
         assert_eq!(Color::Palette(8).contrast(black, &first16), Some(21.0));
+    }
+
+    /// A 24-bit color is the nearest of the cube or the greys, a grey
+    /// where it is nearer; the palette and the default are kept.
+    #[test]
+    fn in_256() {
+        for (rgb, n) in [
+            ([0, 0, 0], 16),
+            ([255, 255, 255], 231),
+            ([255, 0, 0], 196),
+            ([167, 203, 220], 152),
+            ([68, 68, 68], 238),
+            ([128, 128, 128], 244),
+            ([238, 238, 238], 255),
+            ([6, 6, 6], 232),
+        ] {
+            let [r, g, b] = rgb;
+            assert_eq!(Color::Rgb(r, g, b).in_256(), Color::Palette(n), "{rgb:?}");
+        }
+        assert_eq!(Color::Palette(3).in_256(), Color::Palette(3));
+        assert_eq!(Color::Default.in_256(), Color::Default);
+        let st: Style = "#ff0000 on #444444 bold".parse().unwrap();
+        assert_eq!(st.in_256(), "196 on 238 bold".parse().unwrap());
     }
 
     #[test]

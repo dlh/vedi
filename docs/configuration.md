@@ -345,6 +345,8 @@ then attributes.
 
 - The named colors and numbers are the terminal's palette, so they follow its
   theme. `#rrggbb` does not.
+- Without 24-bit color (`COLORTERM=truecolor`), vedi draws a `#rrggbb` color of
+  its own, a theme's included, as the nearest of the 256 colors.
 - A line replaces the element's whole style: `color match on blue` is the
   default foreground on blue, not bold.
 - The `control` style is laid over the text's own: where it sets no color, the

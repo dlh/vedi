@@ -26,7 +26,10 @@ impl<T: Terminal> App<T> {
         if self.return_to(Role::Help) {
             return;
         }
-        let text = help_text(&self.bindings.keymap().help(), &self.settings.theme);
+        let text = help_text(
+            &self.bindings.keymap().help(),
+            &self.drawable(self.settings.theme),
+        );
         let view = TextView::view_led(page_buffer(&text));
         self.raise_aside(Aside::Help, view);
     }
@@ -34,7 +37,10 @@ impl<T: Terminal> App<T> {
     /// Lays out help again, if held, after the bindings or the colors
     /// changed under it; it keeps its place and its search.
     pub(super) fn refresh_help(&mut self) {
-        let text = help_text(&self.bindings.keymap().help(), &self.settings.theme);
+        let text = help_text(
+            &self.bindings.keymap().help(),
+            &self.drawable(self.settings.theme),
+        );
         if let Some(v) = self.views.held_mut(Role::Help) {
             v.change_text(|b| *b = page_buffer(&text));
             if v.count().is_some() {
