@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.17.1 - 2026-12-16
+
+### Fixes
+
+- the selection keeps the text's colors ([ec469c3](https://github.com/dlh/vedi/commit/ec469c3))
+- a search match shows in the selection ([ed2cd33](https://github.com/dlh/vedi/commit/ed2cd33))
+- without `COLORTERM=truecolor`, themes and `#rrggbb` colors draw as the nearest of the 256 colors ([48e5a94](https://github.com/dlh/vedi/commit/48e5a94))
+
+Full diff: [v2.17.0...v2.17.1](https://github.com/dlh/vedi/compare/v2.17.0...v2.17.1)
+
 ## v2.17.0 - 2026-12-15
 
 ### Breaking changes
