@@ -14,7 +14,7 @@ filter=${4:-}
 [ "$rounds" -ge 1 ] || { echo "ROUNDS must be at least 1" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel)
 export CARGO_TARGET_DIR="$root/target/bench"
-export RUSTFLAGS="${RUSTFLAGS:-} -C llvm-args=-align-all-functions=6"
+export RUSTFLAGS="${RUSTFLAGS:-} -C llvm-args=-align-all-functions=7"
 tmp=$(mktemp -d)
 trap 'git -C "$root" worktree remove --force "$tmp/base" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 export CRITERION_HOME="$tmp/criterion"
