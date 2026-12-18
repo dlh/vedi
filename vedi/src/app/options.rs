@@ -86,6 +86,9 @@ pub type Lister = Rc<dyn Fn(&Path) -> io::Result<Vec<Entry>>>;
 pub struct Options {
     /// What the status line calls each input, by its part in the buffer.
     pub names: Vec<String>,
+    /// Which of `names` is stdin, by place: a file may be named the
+    /// same as the label.
+    pub stdin: Vec<bool>,
     pub settings: Settings,
     pub start_line: Option<StartLine>,
     /// Keep the cursor on the last line until EOF (+G).

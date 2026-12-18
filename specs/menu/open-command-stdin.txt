@@ -1,0 +1,21 @@
+An Open command button has no ✓ on stdin, which no command reads: the
+configured command is not shown for it, as O would not run it.
+
+-- size --
+40x8
+-- config --
+open_cmd bat %s
+menu_buttons search filter select_all copy wrap open_cmd first last command
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes

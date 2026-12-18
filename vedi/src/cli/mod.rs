@@ -161,8 +161,14 @@ impl Options {
                 })
                 .collect()
         };
+        let stdin = if files.is_empty() {
+            vec![true]
+        } else {
+            files.iter().map(|f| f == "-").collect()
+        };
         app::Options {
             names,
+            stdin,
             settings: self.settings(cfg),
             start_line: self.start_line,
             follow: self.follow,

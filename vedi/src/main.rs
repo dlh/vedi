@@ -119,7 +119,8 @@ fn run() -> Result<(), Fail> {
     // Before the files, for a low descriptor; missed only if paging.
     let device = term::open();
     let names: Vec<String> = files.iter().map(|f| f.to_string_lossy().into()).collect();
-    let first = pick_open_cmds(open_cmd.as_ref(), &names, Some(0));
+    let stdin: Vec<bool> = files.iter().map(|f| f == "-").collect();
+    let first = pick_open_cmds(open_cmd.as_ref(), &names, &stdin, Some(0));
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);

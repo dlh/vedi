@@ -218,6 +218,7 @@ impl<T: Terminal> App<T> {
                 opts.runtime.open,
                 opts.runtime.open_cmd,
                 opts.names.clone(),
+                opts.stdin.clone(),
                 generation,
             ),
             copier: opts.runtime.copier,

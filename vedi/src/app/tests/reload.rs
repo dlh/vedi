@@ -7,6 +7,7 @@ fn argv(cmd: &str) -> Option<Vec<String>> {
 fn open_cmd_options(open: Opener) -> Options {
     let mut opts = with_opener(open);
     opts.names = vec!["a.md".into()];
+    opts.stdin = vec![false];
     opts.runtime.open_cmd = Some(Box::new(|name: &str| {
         let cmds: &[&str] = match name.rsplit('.').next() {
             Some("md") => &["mdcat", "bat"],
@@ -27,6 +28,7 @@ fn open_cmd_cycle_outruns_shorter_file() {
     let (open, gens) = opener(0);
     let opts = Options {
         names: vec!["a.md".into(), "b.txt".into()],
+        stdin: vec![false, false],
         ..open_cmd_options(open)
     };
     let mut a = App::new(TestTerminal::new(40, 4), two_parts(), GEN, opts);
@@ -52,6 +54,7 @@ fn open_cmd_status_follows_cursor() {
     let (open, gens) = opener(0);
     let opts = Options {
         names: vec!["a.md".into(), "b.txt".into()],
+        stdin: vec![false, false],
         ..open_cmd_options(open)
     };
     let mut a = App::new(TestTerminal::new(40, 4), two_parts(), GEN, opts);

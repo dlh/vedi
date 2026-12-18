@@ -58,6 +58,7 @@ impl Copier for Clip {
 fn options() -> Options {
     Options {
         names: vec![STDIN.to_string()],
+        stdin: vec![true],
         settings: Settings {
             scrollbar: false,
             ..Settings::default()

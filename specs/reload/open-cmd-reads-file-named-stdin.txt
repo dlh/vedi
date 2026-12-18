@@ -1,0 +1,20 @@
+O reads a file named <stdin> through its open_cmd: the name is a file's
+here, not the label stdin shows.
+
+-- config --
+open_cmd sed y/abc/ABC/ %s
+-- args --
+<stdin>
+-- input --
+ABC
+-- file --
+abc
+-- keys --
+O O
+-- screen --
+ABC
+~
+~
+~
+~
+[open_cmd sed y/abc/ABC/ %s]        h help

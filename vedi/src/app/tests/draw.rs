@@ -171,6 +171,7 @@ fn separator_style() {
     f.finish(None);
     let opts = Options {
         names: vec!["a.txt".into(), "b.txt".into()],
+        stdin: vec![false, false],
         ..options()
     };
     let mut a = App::new(TestTerminal::new(20, 4), f.buf, GEN, opts);

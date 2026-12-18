@@ -56,6 +56,7 @@ fn input(n: usize) -> Vec<u8> {
 fn options() -> Options {
     Options {
         names: vec![STDIN.to_string()],
+        stdin: vec![true],
         settings: Settings::default(),
         start_line: None,
         follow: false,

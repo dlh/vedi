@@ -20,6 +20,8 @@ pub(super) struct Input {
     open_cmd: Option<OpenCmdFor>,
     /// The files, in order, by the names their open_cmds match.
     names: Vec<String>,
+    /// Which of `names` is stdin: its name is only a label.
+    stdin: Vec<bool>,
     /// Which of its open_cmds a reload reads each file through; `None`
     /// as it is.
     cmd_index: Option<usize>,
@@ -79,13 +81,15 @@ impl Input {
         open: Option<Opener>,
         open_cmd: Option<OpenCmdFor>,
         names: Vec<String>,
+        stdin: Vec<bool>,
         generation: Gen,
     ) -> Input {
-        let landed = pick_open_cmds(open_cmd.as_ref(), &names, Some(0));
+        let landed = pick_open_cmds(open_cmd.as_ref(), &names, &stdin, Some(0));
         Input {
             open,
             open_cmd,
             names,
+            stdin,
             cmd_index: Some(0),
             landed,
             generation,
@@ -112,7 +116,12 @@ impl Input {
         }
         let generation = self.last_gen.wrapping_add(1);
         self.last_gen = generation;
-        let argvs = pick_open_cmds(self.open_cmd.as_ref(), &self.names, self.cmd_index);
+        let argvs = pick_open_cmds(
+            self.open_cmd.as_ref(),
+            &self.names,
+            &self.stdin,
+            self.cmd_index,
+        );
         let buf = open(generation, &argvs).map_err(Refused::Open)?;
         self.next = Some(Pending {
             generation,
@@ -196,18 +205,26 @@ impl Input {
 
 /// The command each file is read through: the one at `index` of its
 /// open_cmds, or `None` to read it as it is, when `index` is or the
-/// file has fewer.
+/// file has fewer. Stdin, by `stdin`, is read as it is: no command
+/// can open it again.
 pub fn pick_open_cmds(
     open_cmd: Option<&OpenCmdFor>,
     names: &[String],
+    stdin: &[bool],
     index: Option<usize>,
 ) -> Vec<Option<Vec<String>>> {
-    let at = |n: &String| {
-        open_cmd
-            .zip(index)
-            .and_then(|(f, i)| f(n).into_iter().nth(i))
-    };
-    names.iter().map(at).collect()
+    names
+        .iter()
+        .enumerate()
+        .map(|(i, n)| {
+            if stdin.get(i).copied().unwrap_or(false) {
+                return None;
+            }
+            open_cmd
+                .zip(index)
+                .and_then(|(f, i)| f(n).into_iter().nth(i))
+        })
+        .collect()
 }
 
 impl<T: Terminal> App<T> {
