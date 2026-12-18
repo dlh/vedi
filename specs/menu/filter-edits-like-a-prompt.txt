@@ -1,0 +1,112 @@
+What is typed in the menu is a line edited as a prompt's is, by the keys
+bound there: they move the cursor in it and delete from it, and a
+character or a paste goes in at the cursor. The keys that recall a line
+at a prompt move the pointer here, a remapped one too. With nothing typed the home screen is
+back.
+
+-- size --
+40x12
+-- config --
+map --prompt Ctrl+n history_next
+-- input --
+abc
+-- keys --
+Alt+m "wrp" Left "a"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: wrap ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+5 19
+-- keys --
+Home "x"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: xwrap ━━━━━━━━━━━━ ✕ ━━━
+ No matches
+
+
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+5 17
+-- keys --
+Backspace Ctrl+n
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: wrap ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+ Wrap ✓                               w
+[ Wrap style: char                 Alt+w ]
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+5 16
+-- keys --
+End Ctrl+w
+-- screen --
+abc
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- cursor --
+hidden
+-- paste --
+line num
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: line num ━━━━━━━━━ ✕ ━━━
+View and files
+[ Line numbers                         # ]
+ Line numbers side: left
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+5 24
+-- keys --
+Ctrl+u
+-- screen --
+abc
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes

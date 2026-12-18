@@ -1,0 +1,22 @@
+While the pointer holds a button down, Enter and Space pick nothing: the
+button held is the one shown pointed, and only its release picks.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+press 4 5
+-- keys --
+Space Enter
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+      [ Start ]               End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes

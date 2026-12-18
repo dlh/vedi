@@ -45,6 +45,7 @@ h
                          edge, scroll.
   Double-, triple-click  Select the word, the line.
   Wheel                  Scroll; with Shift, sideways.
+  Click the status line  Show the menu.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching
@@ -71,7 +72,6 @@ h
   Tab                    Complete; again, the next match.
   Esc  ⌃G  ⌃C            Cancel.
 
-~
 ~
 ~
 help  motion scrolls, / searches, any other key returns

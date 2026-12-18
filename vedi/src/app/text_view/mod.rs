@@ -280,7 +280,35 @@ impl TextView {
             }
             _ => 0,
         };
-        (self.geom.rows - pinned).max(1)
+        self.geom.rows.saturating_sub(pinned).max(1)
+    }
+
+    /// Scrolls as `scroll` does on a screen of the `seen` rows a sheet
+    /// over the bottom leaves in sight: down until the last row shows
+    /// there, by what `by` makes of a page of them, and by no more
+    /// than that page, so no row passes unseen. It stops a row short
+    /// of where the pinned lines and their rule fill those rows.
+    pub(super) fn scroll_seen(&mut self, seen: usize, by: impl FnOnce(isize) -> isize) {
+        if seen == 0 {
+            return;
+        }
+        let rows = self.geom.rows;
+        self.geom.rows = seen.min(rows);
+        let page = self.page_rows(Paging::View) as isize;
+        let n = by(page).clamp(-page, page);
+        for _ in 0..n.unsigned_abs() {
+            let was = self.top();
+            self.scroll(n.signum());
+            // The pinned lines are drawn as the whole screen has them.
+            self.geom.rows = rows;
+            let filled = self.shown_pins().is_some_and(|h| seen < h.rows + 2);
+            self.geom.rows = seen.min(rows);
+            if filled {
+                self.top = was;
+                break;
+            }
+        }
+        self.geom.rows = rows;
     }
 
     pub(super) fn half_page_rows(&mut self, paging: Paging) -> usize {

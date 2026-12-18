@@ -1,0 +1,53 @@
+In the list the arrows wrap as Tab does: Up before the first row that runs
+points at the last, and Down past the last points at the first. The
+filter here leaves two rows, so each wrap shows.
+
+-- size --
+40x12
+-- input --
+abc
+-- keys --
+: "menu" Enter "WRAP"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Up
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+ Wrap ✓                               w
+[ Wrap style: char                 Alt+w ]
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Down
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  wrap       Esc clears

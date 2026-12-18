@@ -1,6 +1,7 @@
 use std::fmt;
 use std::str::FromStr;
 
+use crate::input::action::Action;
 use crate::input::builtin::{self, KEYS, THEMES};
 use crate::text::ansi::ViewStyle;
 use crate::text::search::{self, Case};
@@ -55,6 +56,8 @@ pub struct Settings {
     pub pin_line: usize,
     /// What an element no color line set is drawn in.
     pub default_colors: DefaultColors,
+    /// The menu's home buttons, before More…; none for no home screen.
+    pub menu_buttons: Vec<Button>,
     /// The built-in theme under the color lines; default for none.
     pub theme_name: &'static str,
     /// The built-in maps between the defaults and the map lines;
@@ -101,6 +104,17 @@ impl Default for Settings {
             pin_lines: 0,
             pin_line: 0,
             default_colors: DefaultColors::Mixed,
+            menu_buttons: vec![
+                Button::Act(Action::Search),
+                Button::Act(Action::Filter),
+                Button::Act(Action::SelectAll),
+                Button::Act(Action::Copy),
+                Button::Set("wrap"),
+                Button::Set("open_cmd"),
+                Button::Act(Action::First),
+                Button::Act(Action::Last),
+                Button::Act(Action::CommandPrompt),
+            ],
             theme_name: "default",
             keys: "default",
             theme: Theme::default(),
@@ -270,6 +284,56 @@ impl fmt::Display for Side {
     }
 }
 
+/// A button of the menu's home screen.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum Button {
+    Act(Action),
+    /// Steps this setting, as cycle does.
+    Set(&'static str),
+}
+
+/// The most buttons a menu_buttons line names: with More…, more
+/// would not fit a short screen.
+pub const MENU_BUTTONS: usize = 9;
+
+/// The buttons a menu_buttons line names, in order: each an action
+/// that works over the text, or a setting cycle steps. None, and the
+/// menu has no home screen.
+pub fn buttons(names: &str) -> Result<Vec<Button>, String> {
+    let names: Vec<&str> = names.split_whitespace().collect();
+    if names.len() > MENU_BUTTONS {
+        return Err(format!(
+            "menu_buttons takes up to {MENU_BUTTONS} actions or settings"
+        ));
+    }
+    let button = |name: &str| {
+        let set = VERBS
+            .iter()
+            .find(|v| v.name == name && v.cycle != Cycle::No);
+        let act = name.parse::<Action>().ok().filter(|&a| is_button(a));
+        match (set, act) {
+            (Some(v), _) => Ok(Button::Set(v.name)),
+            (None, Some(a)) => Ok(Button::Act(a)),
+            (None, None) => Err(format!("menu_buttons: unknown button {name:?}")),
+        }
+    };
+    names.into_iter().map(button).collect()
+}
+
+/// Whether a button may run `a`: not at prompts alone, nor cycle, which
+/// needs a setting, nor menu, which is open.
+fn is_button(a: Action) -> bool {
+    a.only().is_none() && !matches!(a, Action::Cycle | Action::Menu)
+}
+
+/// Every name a menu_buttons line takes.
+pub fn button_names() -> Vec<String> {
+    let acts = Action::ALL.into_iter().filter(|&a| is_button(a));
+    acts.map(|a| a.to_string())
+        .chain(names().map(String::from))
+        .collect()
+}
+
 /// `arg` as the static string in `values`; it was checked against them.
 fn value(values: &[&'static str], arg: &str) -> &'static str {
     values.iter().find(|v| **v == arg).expect("checked")
@@ -351,7 +415,7 @@ pub struct Verb {
     /// one_page_rows_below, which only -F reads.
     pub prompt: bool,
     /// A flag spells it, --name with - for _, and --no-name for a
-    /// yes/no: not map or clear_all_shortcuts, nor clipboard_cmd,
+    /// yes/no: not map, clear_all_shortcuts or menu_buttons, nor clipboard_cmd,
     /// edit_cmd and open_cmd, whose --no- forms and --open-cmd say what
     /// no config line can.
     pub flag: bool,
@@ -774,6 +838,14 @@ pub const VERBS: &[Verb] = &[
         flag: false,
     },
     Verb {
+        name: "menu_buttons",
+        cycle: Cycle::No,
+        field: None,
+        summarized: false,
+        prompt: true,
+        flag: false,
+    },
+    Verb {
         name: "one_page_rows_below",
         cycle: Cycle::No,
         field: Some(Field {
@@ -993,6 +1065,34 @@ mod tests {
         assert_eq!(s.theme[Element::Hint], blue);
         s.set_mixed(None);
         assert_eq!(s.theme[Element::Hint], default[Element::Hint]);
+    }
+
+    /// A button is an action over the text or a setting cycle steps,
+    /// and no name is both.
+    #[test]
+    fn menu_buttons() {
+        assert_eq!(
+            buttons("copy wrap page_down open_cmd"),
+            Ok(vec![
+                Button::Act(Action::Copy),
+                Button::Set("wrap"),
+                Button::Act(Action::PageDown),
+                Button::Set("open_cmd"),
+            ])
+        );
+        assert_eq!(buttons(""), Ok(Vec::new()));
+        let takes = "menu_buttons takes up to 9 actions or settings";
+        assert_eq!(buttons("a b c d e f g h i j"), Err(takes.to_string()));
+        for bad in ["tab_width", "cycle", "menu", "delete_left", "select_down"] {
+            let want = format!("menu_buttons: unknown button {bad:?}");
+            assert_eq!(buttons(&format!("copy {bad}")), Err(want));
+        }
+        for name in names() {
+            assert!(name.parse::<Action>().is_err(), "{name}");
+        }
+        for name in button_names() {
+            assert!(buttons(&name).is_ok(), "{name}");
+        }
     }
 
     /// cycle takes a list for every setting the prompt takes, those

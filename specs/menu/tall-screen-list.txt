@@ -1,0 +1,41 @@
+The list shows at most twelve rows, however tall the screen.
+
+-- size --
+40x30
+-- input --
+abc
+-- keys --
+Alt+m
+-- mouse --
+click 26 25
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+ Next match                           n
+ Previous match                       N
+ Filter                               &
+ Search case: smart
+ Regex search
+Moving
+ Scroll past the end
+ Start                                g
+ End                                  G
+<stdin>  line 1/1  wrap       Esc closes

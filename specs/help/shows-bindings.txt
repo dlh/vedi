@@ -35,6 +35,7 @@ Down h
   v                                       Edit the file at the cursor's line.
   O                                       Read through the next open_cmd.
   ⌃Z                                      Suspend to the shell.
+  ⌥M  Tab                                 Show the menu.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                      Moving
@@ -82,6 +83,7 @@ Down h
                                           extend; held at an edge, scroll.
   Double-, triple-click                   Select the word, the line.
   Wheel                                   Scroll; with Shift, sideways.
+  Click the status line                   Show the menu.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                     Copying
@@ -98,8 +100,6 @@ Down h
   &                                       Filter: list the lines that match;
                                           Enter goes to one.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-                                 In the filter
 help  / searches, a about, c configs, other keys return
 -- cursor --
 hidden

@@ -39,6 +39,7 @@ F1
                          edge, scroll.
   Double-, triple-click  Select the word, the line.
   Wheel                  Scroll; with Shift, sideways.
+  Click the status line  Show the menu.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching
@@ -67,5 +68,4 @@ F1
   ⌃N                     At &: move the pointer a line.
   Tab                    Complete; again, the next match.
   Esc  ⌃G  ⌃C            Cancel.
-
 help  motion scrolls, / searches, any other key returns

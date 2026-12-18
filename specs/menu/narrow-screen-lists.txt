@@ -1,0 +1,22 @@
+A screen too narrow for the widest button in half of it gets the list
+at once, with no way back to a home screen.
+
+-- size --
+24x12
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search               / ]
+ Search backward      ?
+ Next match           n
+ Previous match       N
+<stdin>  line 1/1  wrap

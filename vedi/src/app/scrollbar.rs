@@ -47,7 +47,7 @@ impl Span {
     /// screen. A first or last line wrapping past the screen leaves the
     /// top or bottom row free until its start or end shows, for a press
     /// there to bring.
-    fn thumb(&self, rows: usize) -> (usize, usize) {
+    pub(super) fn thumb(&self, rows: usize) -> (usize, usize) {
         let at = |l: f64| l * rows as f64 / self.total;
         let most = rows.saturating_sub(1).max(1);
         let least = MIN_THUMB.min(most);
@@ -81,6 +81,45 @@ impl Span {
             Place::End
         } else {
             self.place((y as f64 + 0.5) * self.per_row(rows) - (self.end - self.start) / 2.0)
+        }
+    }
+
+    /// Where motion to track row `y` of `rows` puts a view grabbed on
+    /// row `from` with its start at `start`: as many rows of the track
+    /// on as the pointer moved, so back on `from` it is where it was.
+    /// Otherwise the track's first and last rows are the start and end.
+    fn dragged(&self, start: f64, from: usize, y: usize, rows: usize) -> Place {
+        if y == from {
+            self.place(start)
+        } else if y == 0 {
+            Place::Lines(0.0)
+        } else if y + 1 == rows {
+            Place::End
+        } else {
+            let by = y as f64 - from as f64;
+            self.place(start + by * self.per_row(rows))
+        }
+    }
+
+    /// The start, in lines, a press on track row `y` of `rows` gives:
+    /// as it is on the thumb, and off it where `start_at` puts it.
+    pub(super) fn press_start(&self, y: usize, rows: usize) -> f64 {
+        let (a, b) = self.thumb(rows);
+        match (a..b).contains(&y) {
+            true => self.start,
+            false => self.lines(self.start_at(y, rows)),
+        }
+    }
+
+    /// The start, in lines, `dragged` gives.
+    pub(super) fn drag_start(&self, start: f64, from: usize, y: usize, rows: usize) -> f64 {
+        self.lines(self.dragged(start, from, y.min(rows - 1), rows))
+    }
+
+    fn lines(&self, place: Place) -> f64 {
+        match place {
+            Place::End => self.room(),
+            Place::Lines(s) => s,
         }
     }
 
@@ -127,7 +166,7 @@ pub(super) struct Bar {
 
 /// `m`'s color as the glyph's on a cell styled `under`: its background
 /// where `under` reverses the colors, so the thumb's mark still shows it.
-fn mark(m: Style, under: Style) -> Style {
+pub(super) fn mark(m: Style, under: Style) -> Style {
     let st = m.over(under);
     if under.attrs.contains(Attrs::REVERSE) && m.fg != Color::Default {
         Style {
@@ -347,17 +386,7 @@ impl<T: Terminal> App<T> {
         }
         g.at = y;
         let g = *g;
-        let place = if y == g.y {
-            g.span.place(g.start)
-        } else if y == 0 {
-            Place::Lines(0.0)
-        } else if y + 1 == g.rows {
-            Place::End
-        } else {
-            let rows = y as f64 - g.y as f64;
-            g.span.place(g.start + rows * g.span.per_row(g.rows))
-        };
-        self.scroll_to(place);
+        self.scroll_to(g.span.dragged(g.start, g.y, y, g.rows));
     }
 
     /// Button 1 let go of the bar.

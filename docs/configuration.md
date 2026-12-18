@@ -105,6 +105,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
+| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter select_all copy wrap open_cmd first last command` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
@@ -713,6 +714,10 @@ map q quit
 
 # Suspend to the shell
 map Ctrl+z suspend
+
+# Show the menu
+map Alt+m menu
+map Tab menu
 
 # Show the key bindings
 map h help

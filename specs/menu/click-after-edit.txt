@@ -1,0 +1,32 @@
+A click on Edit runs the editor once the button is up. Back from it, the
+next click is a click.
+
+-- size --
+40x8
+-- args --
+a.txt
+-- input --
+a1
+a2
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+wheel down 16 at 6 3
+-- screen --
+a1
+a2
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Edit                                 v
+ Open command: ''                     O
+ Suspend                         Ctrl+z
+a.txt  line 1/2  wrap         Esc closes
+-- mouse --
+click 4 3
+-- edited --
++1 a.txt
+-- mouse --
+click 1 1
+-- cursor --
+1 1

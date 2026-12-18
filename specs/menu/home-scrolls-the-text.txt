@@ -1,0 +1,68 @@
+While the home screen is up the wheel scrolls the text, and the keys
+that page it do, by the rows the menu leaves in sight. The menu stays
+open. In the list the keys move through its rows (scrolls.txt).
+
+-- size --
+40x10
+-- input --
+l1
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+l17
+l18
+l19
+l20
+-- keys --
+: "menu" Enter
+-- mouse --
+wheel down
+-- screen --
+l4
+l5
+l6
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 4/20  wrap      Esc closes
+-- keys --
+PgDn
+-- screen --
+l7
+l8
+l9
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 7/20  wrap      Esc closes
+-- keys --
+PgUp PgUp
+-- screen --
+l1
+l2
+l3
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes

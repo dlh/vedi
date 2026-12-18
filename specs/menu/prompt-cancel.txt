@@ -1,0 +1,75 @@
+A prompt the menu opened by a tap has a ✕ at the end of its row: a tap
+on it cancels the line as Esc does. What the row shows at its right edge
+stops short of it. A press elsewhere dragged onto it picks nothing.
+Enter, on the keyboard the line is typed on, has no such control.
+
+-- size --
+40x8
+-- input --
+one b
+two b
+-- mouse --
+click 7 0
+click 2 5
+-- screen --
+one b
+two b
+~
+~
+~
+~
+~
+/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+-- cursor --
+7 1
+-- mouse --
+click 7 38
+-- screen --
+one b
+two b
+~
+~
+~
+~
+~
+<stdin>  line 1/2  wrap           h help
+-- mouse --
+click 7 0
+click 2 5
+-- keys --
+"b"
+-- screen --
+one {{b}}
+two {b}
+~
+~
+~
+~
+~
+/b                               1/2 [ ✕ ]
+-- mouse --
+press 0 0
+move 7 38
+release 7 38
+-- screen --
+one {{b}}
+two {b}
+~
+~
+~
+~
+~
+/b                               1/2 [ ✕ ]
+-- keys --
+Enter
+-- screen --
+one {{b}}
+two {b}
+~
+~
+~
+~
+~
+<stdin>  line 1/2  /b  1/2  wrap  h help
+-- cursor --
+0 4

@@ -1,0 +1,75 @@
+menu_buttons names the home screen's buttons, in order, before More…:
+an action, labeled by its name where the list leaves it out, or a
+setting, with its value. A name too long for its half is cut with an
+…, short of the value. After an even number of buttons More… is alone at the right of its
+row: a press on the empty cell does nothing, and the arrows and Tab pass
+it by. The : prompt takes the line too. With no names the menu has no
+home screen, and opens on its list.
+
+-- size --
+52x7
+-- config --
+menu_buttons half_page_down search_case
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+   Half page down    Search case: smart
+                           More…
+<stdin>  line 1/1  wrap   type to filter, Esc closes
+-- mouse --
+click 5 5
+click 4 30
+-- screen --
+abc
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap  [search_case sensitive]
+-- keys --
+Tab Down Down Left
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+   Half page down    Search…: sensitive
+                          [ More… ]
+<stdin>  line 1/1  wrap      Enter picks, Esc closes
+-- keys --
+Tab
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+  [ Half page down ]   Search…: sensitive
+                           More…
+<stdin>  line 1/1  wrap      Enter picks, Esc closes
+-- keys --
+Esc : "menu_buttons copy hint command" Enter Tab
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+        Copy                Hint
+      Command…             More…
+<stdin>  line 1/1  wrap   type to filter, Esc closes
+-- keys --
+Esc : "menu_buttons" Enter Tab
+-- screen --
+abc
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                                           / ]
+ Search backward                                  ?
+<stdin>  line 1/1  wrap      Enter picks, Esc closes

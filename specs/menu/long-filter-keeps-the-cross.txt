@@ -1,0 +1,91 @@
+What was typed comes first in the rule: the menu's name before it goes
+where there is no room for both, then the start of what was typed,
+measured in cells. The ✕ stays, and the cursor is after the
+end. With the cursor moved, the row scrolls to keep it on, an … at each
+end that is cut where there is room for one, and the cursor's glyph
+whole.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter "abcdefghijklmnopqrstuvwxyz"
+-- screen --
+abc
+~
+~
+‹ Back ━━ …ghijklmnopqrstuvwxyz ━━ ✕ ━━━
+ No matches
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 31
+-- mouse --
+click 3 35
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+: "menu" Enter "abcdefghijklmnopqrstuvwxyz" Home
+-- screen --
+abc
+~
+~
+‹ Back ━━ abcdefghijklmnopqrst… ━━ ✕ ━━━
+ No matches
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 10
+-- keys --
+Esc Esc
+-- keys --
+: "menu" Enter "abcdefghijklmnopqrs👩‍💻x" Left Left
+-- screen --
+abc
+~
+~
+‹ Back ━━ abcdefghijklmnopqrs👩‍💻 ━━ ✕ ━━━
+ No matches
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 29
+-- keys --
+Esc Esc
+-- keys --
+: "menu" Enter "日本語のテキストを入力する"
+-- screen --
+abc
+~
+~
+‹ Back ━━ …のテキストを入力する ━━ ✕ ━━━
+ No matches
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 31
+-- resize --
+32x8
+-- keys --
+Esc "s"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: s ━━━━━━━━ ✕ ━━━
+Searching
+[ Search                       / ]
+ Search backward              ?
+<stdin>  line 1/1  wrap

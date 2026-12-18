@@ -11,7 +11,7 @@ abc
 keys default
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys default  line 1/290  wrap  q closes
+keys default  line 1/294  wrap  q closes
 -- keys --
 Esc
 -- screen --

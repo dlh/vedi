@@ -1,6 +1,6 @@
 A click puts the cursor on that cell and clears the selection, like an
-unshifted arrow key. A click on the status line does nothing, nor does
-a drag that starts there.
+unshifted arrow key. A drag that starts on the status line does
+nothing; a click there opens the menu (menu/status-line-click.txt).
 
 -- size --
 40x4
@@ -24,6 +24,6 @@ three four
 -- cursor --
 1 6
 -- mouse --
-click 3 2 drag 3 2 0 0
+drag 3 2 0 0
 -- cursor --
 1 6

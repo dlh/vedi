@@ -1,0 +1,77 @@
+Over the empty line of a / ? or : prompt a tap opened are the lines
+entered there before, under a rule, the newest nearest the prompt. A tap
+on a search enters it. A tap on a command puts it on the line, for Enter
+to enter: the one tapped, wherever the history keys had got to.
+
+-- size --
+40x8
+-- input --
+one b
+two b
+-- keys --
+/ "b" Enter / "two" Enter : "wrap no" Enter : "wrap yes" Enter
+-- mouse --
+click 7 0
+click 2 5
+-- screen --
+one b
+{{two}} b
+~
+~
+━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ /b
+ /two
+/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+-- mouse --
+click 5 3
+-- screen --
+one {b}
+two {{b}}
+~
+~
+~
+~
+~
+<stdin>  line 2/2  /b  2/2  wrap  h help
+-- mouse --
+click 7 0
+click 6 5
+-- screen --
+one {b}
+two {{b}}
+~
+~
+━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ :wrap no
+ :wrap yes
+:                                    [ ✕ ]
+-- keys --
+Up Ctrl+u
+-- mouse --
+click 6 3
+-- screen --
+one {b}
+two {{b}}
+~
+~
+~
+~
+~
+:wrap yes                            [ ✕ ]
+-- cursor --
+7 9
+-- keys --
+Ctrl+u
+-- mouse --
+click 5 3
+-- keys --
+Enter
+-- screen --
+one {b}
+two {{b}}
+~
+~
+~
+~
+~
+<stdin>  line 2/2  /b  2/2  nowrap

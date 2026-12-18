@@ -1,0 +1,35 @@
+On a narrow screen what was typed has the rule's few cells to itself,
+short of the ✕: the menu's name goes first.
+
+-- size --
+20x8
+-- config --
+status_line no
+-- input --
+abc
+-- keys --
+: "menu" Enter "日本語のテキストを入力する"
+-- screen --
+abc
+~
+~
+━━ …力する ━━━ ✕ ━━━
+ No matches
+
+
+
+-- cursor --
+3 10
+-- resize --
+16x8
+-- screen --
+abc
+~
+~
+━━ …る ━━━ ✕ ━━━
+ No matches
+
+
+
+-- cursor --
+3 6

@@ -125,7 +125,7 @@ Keys are separated by spaces. Each is one of:
 | `press R C`, `release R C` | The halves of a click, so keys can come between. |
 | `dblpress R C` | A double-click whose second press is held, so motion drags from the word. |
 | `move R C` | Motion with the button held. |
-| `wheel up`, `wheel down`, `wheel left`, `wheel right` | Turns the wheel, a count of ticks when one follows. |
+| `wheel up`, `wheel down`, `wheel left`, `wheel right` | Turns the wheel, a count of ticks when one follows. `at R C` names the cell it is over, `wheel down 2 at 6 3`; without it, the first cell. |
 | `tick` | The auto-scroll timer armed by the last motion fires, a count of times when one follows. |
 
 - `R C` is a screen cell, 0-based like `-- cursor --`.

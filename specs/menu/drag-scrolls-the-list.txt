@@ -1,0 +1,59 @@
+A press on the list points at its row, and the release there picks it.
+The button moved to another row first drags the list with it, row for
+row, and the release then picks nothing; nor does a release on another
+row than the press.
+
+-- size --
+40x12
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+press 8 3
+move 7 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Search                               /
+[ Search backward                      ? ]
+ Next match                           n
+ Previous match                       N
+ Filter                               &
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+release 7 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Search                               /
+[ Search backward                      ? ]
+ Next match                           n
+ Previous match                       N
+ Filter                               &
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+press 9 3
+release 10 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Search                               /
+ Search backward                      ?
+ Next match                           n
+[ Previous match                       N ]
+ Filter                               &
+<stdin>  line 1/1  wrap       Esc closes

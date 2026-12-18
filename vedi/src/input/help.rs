@@ -136,6 +136,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(Edit)], "Edit the file at the cursor's line"),
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),
+                bound(&[Act(Menu)], "Show the menu"),
                 bound(&[Act(About)], "Show the version, license and changelog"),
                 bound(&[Act(Configs)], "List the built-in configs"),
             ],
@@ -245,6 +246,7 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 fixed(&["Double-, triple-click"], "Select the word, the line"),
                 fixed(&["Wheel"], "Scroll; with Shift, sideways"),
+                fixed(&["Click the status line"], "Show the menu"),
             ],
         },
         HelpSection {
@@ -600,11 +602,7 @@ mod tests {
             if a == Action::Cycle {
                 continue;
             }
-            let c = Command {
-                action: a,
-                extend: false,
-                cycle: None,
-            };
+            let c = Command::of(a);
             assert!(has(c.clone()), "{a} has no help row");
             if a.is_movement() {
                 assert!(

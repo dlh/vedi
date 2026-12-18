@@ -18,17 +18,10 @@ impl<T: Terminal> App<T> {
     /// Alt+n: the / ? or & prompt goes to, or lists, the lines without
     /// a match, or with one again.
     pub(super) fn toggle_negate(&mut self, kind: Kind) {
-        match kind {
-            Kind::Search { back } => {
-                self.search.toggle_negate();
-                self.search_typed(back);
-            }
-            Kind::Filter => {
-                self.query.toggle_negate();
-                self.query_changed();
-            }
-            // map binds search_negate at / ? and & alone.
-            Kind::Command => {}
+        // map binds search_negate at / ? and & alone.
+        if kind != Kind::Command {
+            self.line_mut(kind).toggle_negate();
+            self.prompt_edited(kind);
         }
     }
 
@@ -94,10 +87,8 @@ impl<T: Terminal> App<T> {
     /// Reads the filter's query and every view's search as the settings
     /// now say; at a prompt, the line as typed.
     pub(super) fn search_mode_changed(&mut self) {
-        match self.focus {
-            Focus::Prompting(Kind::Search { back }) => self.search_typed(back),
-            Focus::Prompting(Kind::Filter) => self.query_changed(),
-            Focus::Viewing | Focus::Prompting(Kind::Command) => {}
+        if let Focus::Prompting(kind) = self.focus {
+            self.prompt_edited(kind);
         }
         self.follow_mode();
     }

@@ -1,0 +1,27 @@
+The menu needs a row for its rule and one for a row. Where the text has
+one row it does not open, and a screen shrunk to that closes it: the keys
+are the text's again.
+
+-- size --
+40x3
+-- input --
+abc
+def
+-- keys --
+: "menu" Enter
+-- screen --
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+[ Search                               / ]
+<stdin>  line 1/2  wrap       Esc closes
+-- resize --
+40x2
+-- keys --
+Down
+-- screen --
+def
+<stdin>  line 2/2  wrap           h help
+-- keys --
+: "menu" Enter Up
+-- screen --
+abc
+<stdin>  line 1/2  wrap           h help

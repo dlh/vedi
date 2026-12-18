@@ -74,6 +74,43 @@ pub(super) enum Press {
     Click(usize),
 }
 
+/// What button 1 went down on, of controls its release there picks:
+/// off what it pressed, it lets go for good.
+#[derive(Copy, Clone, Debug)]
+pub(super) struct Hold<T>(Option<T>);
+
+impl<T> Default for Hold<T> {
+    fn default() -> Self {
+        Hold(None)
+    }
+}
+
+impl<T: Copy + PartialEq> Hold<T> {
+    pub fn press(&mut self, on: Option<T>) {
+        self.0 = on;
+    }
+
+    /// The button moved to `on`.
+    pub fn moved(&mut self, on: Option<T>) {
+        if self.0 != on {
+            self.0 = None;
+        }
+    }
+
+    /// The button is up over `on`: what it pressed, if it never left.
+    pub fn release(&mut self, on: Option<T>) -> Option<T> {
+        self.0.take().filter(|&held| Some(held) == on)
+    }
+
+    pub fn on(&self) -> Option<T> {
+        self.0
+    }
+
+    pub fn let_go(&mut self) {
+        self.0 = None;
+    }
+}
+
 /// Button 1's bookkeeping: which click of a multiple click a press is,
 /// whether motion drags, and when a drag held at an edge next scrolls.
 /// It is told the time and the screen; it reads neither.
@@ -86,6 +123,8 @@ pub(super) struct State {
     drag_y: usize,
     /// When the auto-scroll tick a drag at an edge armed is due.
     ticking: Option<Instant>,
+    /// The press on the status line.
+    status: Hold<()>,
 }
 
 impl State {
@@ -128,6 +167,31 @@ impl State {
     pub fn release(&mut self) {
         self.button = Button::Up;
         self.ticking = None;
+        self.status.let_go();
+    }
+
+    /// Button 1 pressed the status line.
+    pub fn press_status(&mut self) {
+        self.status.press(Some(()));
+    }
+
+    /// Button 1 moved, onto the status line when `on`.
+    pub fn moved_status(&mut self, on: bool) {
+        self.status.moved(on.then_some(()));
+    }
+
+    /// Whether button 1 is down from a press on the status line that
+    /// it has not left.
+    pub fn on_status(&self) -> bool {
+        self.status.on().is_some()
+    }
+
+    /// Button 1 is up, as `release`, on the status line when `on`;
+    /// whether that picks it.
+    pub fn release_status(&mut self, on: bool) -> bool {
+        let picked = self.status.release(on.then_some(())).is_some();
+        self.release();
+        picked
     }
 
     /// Button 1 went down on the scrollbar, which it holds until the
@@ -220,6 +284,24 @@ impl State {
 }
 
 impl<T: Terminal> App<T> {
+    /// Scrolls the shown view by the wheel's ticks; under the menu, as
+    /// a screen of the `seen` rows above it.
+    pub(super) fn wheel_view(&mut self, rows: i32, cols: i32, shift: bool, seen: Option<usize>) {
+        let (rows, cols) = wheel(rows, cols, shift);
+        if rows == 0 && cols == 0 {
+            return;
+        }
+        self.act();
+        self.scroll_view(|a| {
+            let v = &mut a.views.shown;
+            match (rows, seen) {
+                (0, _) => v.scroll_sideways(cols),
+                (_, None) => v.scroll(rows),
+                (_, Some(seen)) => v.scroll_seen(seen, |_| rows),
+            }
+        });
+    }
+
     /// A press returns from help like any key. At a prompt only the
     /// wheel counts, scrolling the text or, at &, the list; a press from
     /// before one is forgotten. Releasing a drag copies what it
@@ -227,6 +309,12 @@ impl<T: Terminal> App<T> {
     /// that went to help or the status line leaves an older selection
     /// be.
     pub(super) fn handle_mouse(&mut self, m: Mouse) -> Flow {
+        if self.menu.is_some() {
+            return self.menu_mouse(m);
+        }
+        if self.tap_takes(m) {
+            return self.tap_mouse(m);
+        }
         // The scrollbar takes button 1 whatever has the keys.
         let taken = match m.kind {
             MouseKind::Press | MouseKind::Drag => {
@@ -245,19 +333,14 @@ impl<T: Terminal> App<T> {
             }
         }
         match m.kind {
-            MouseKind::Wheel { rows, cols } => {
-                let (rows, cols) = wheel(rows, cols, m.shift);
-                if rows == 0 && cols == 0 {
-                    return Flow::Continue;
+            MouseKind::Wheel { rows, cols } => self.wheel_view(rows, cols, m.shift, None),
+            MouseKind::Release if self.mouse.on_status() => {
+                // A press on the status line, let go there: a drag off
+                // it opens nothing.
+                let on = m.y >= self.views.shown.rows() && self.settings.status_line;
+                if self.mouse.release_status(on) {
+                    self.open_menu();
                 }
-                self.act();
-                self.scroll_view(|a| {
-                    if rows != 0 {
-                        a.views.shown.scroll(rows);
-                    } else {
-                        a.views.shown.scroll_sideways(cols);
-                    }
-                });
             }
             MouseKind::Release => {
                 let selected = self.mouse.dragging() && self.views.shown.has_selection();
@@ -271,14 +354,18 @@ impl<T: Terminal> App<T> {
             MouseKind::Press | MouseKind::Drag => match self.mouse.down() {
                 Down::Press => self.press(m.x, m.y, m.shift),
                 Down::Drag => self.drag(m.x, m.y),
-                Down::Held => {}
+                Down::Held => {
+                    let on = m.y >= self.views.shown.rows();
+                    self.mouse.moved_status(on);
+                }
             },
         }
         Flow::Continue
     }
 
-    /// Returns from help, ignores the status line, and otherwise puts
-    /// the cursor on the cell and hides it until the release; a second
+    /// Returns from help, notes a press on the status line, whose
+    /// release there opens the menu, and otherwise puts the cursor on
+    /// the cell and hides it until the release; a second
     /// press there within `DOUBLE_CLICK` selects the word, a third the
     /// line, and a drag then extends that. With shift the selection
     /// extends through the cell instead, from the cursor when there is
@@ -293,6 +380,7 @@ impl<T: Terminal> App<T> {
             return;
         }
         if y >= rows {
+            self.mouse.press_status();
             return;
         }
         let now = (self.clock)();

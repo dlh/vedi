@@ -1,0 +1,121 @@
+With scrollbar on, a list longer than its rows has a thumb in its last
+column for the share of it shown, and the keys keep a cell from it. A ▌
+there marks where the pointed row is in the list, on the thumb or off
+it. The column is the bar's: dragging the thumb moves the list as far,
+a press on the track brings that part of it, and neither picks a row.
+Typed down to what fits, the list has none.
+
+-- size --
+40x12
+-- config --
+scrollbar yes
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching                              [▌]
+[ Search                              /  ]
+ Search backward                     ?
+ Next match                          n
+ Previous match                      N
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+wheel down 10 at 8 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                      Q ▌
+ Color on quit: auto
+ Wrap ✓                              w [ ]
+ Wrap style: char                Alt+w [ ]
+ Edge markers                        \
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Ctrl+End
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Edit                                v
+ Open command: ''                    O
+ Suspend                        Ctrl+z
+ About                                 [ ]
+[ Configs                               ▌]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+press 10 39
+move 8 39
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Help                                h
+ Quit                                q
+ Keep view on quit                     [ ]
+ Print and quit                      Q [ ]
+ Color on quit: auto                   ▌
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+release 8 39
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Help                                h
+ Quit                                q
+ Keep view on quit                     [ ]
+ Print and quit                      Q [ ]
+ Color on quit: auto                   ▌
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+click 6 39
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching                              [ ]
+ Search                              / [ ]
+ Search backward                     ?
+ Next match                          n
+ Previous match                      N ▌
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+"quit"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: quit ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Quit                                 q ]
+ Keep view on quit
+ Print and quit                       Q
+ Color on quit: auto
+<stdin>  line 1/1  wrap       Esc clears

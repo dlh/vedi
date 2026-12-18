@@ -1,0 +1,22 @@
+With the : prompt unbound, a colon typed into the menu's empty filter is
+text, as any other character is.
+
+-- size --
+40x8
+-- config --
+map : none
+-- input --
+abc
+-- keys --
+Alt+m :
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: : ━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search case: smart                     ]
+Moving
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 17

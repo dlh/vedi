@@ -1,0 +1,54 @@
+Behind the menu the text scrolls until its last line is on the last row
+above it. Closed, the menu leaves the text where it was.
+
+-- size --
+40x10
+-- input --
+l1
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+l17
+l18
+l19
+l20
+-- keys --
+: "menu" Enter
+-- mouse --
+wheel down 10
+-- screen --
+l18
+l19
+l20
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 18/20  wrap     Esc closes
+-- keys --
+Esc
+-- screen --
+l18
+l19
+l20
+~
+~
+~
+~
+~
+~
+<stdin>  line 18/20  wrap         h help

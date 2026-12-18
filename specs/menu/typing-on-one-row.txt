@@ -1,0 +1,12 @@
+A list of one row shows the first row listed, not its heading.
+
+-- size --
+60x3
+-- input --
+abc
+-- keys --
+: "menu" Enter "quit"
+-- screen --
+━━ menu: quit ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+[ Quit                                                     q ]
+<stdin>  line 1/1  wrap              Enter picks, Esc clears

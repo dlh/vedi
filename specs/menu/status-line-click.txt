@@ -1,0 +1,76 @@
+A click on the status line opens the menu, and one there again closes
+it, as does one on the rule's ✕. A click on the text above closes it too
+and does nothing else: the cursor stays. A press on the status line that
+leaves it opens nothing, though it comes back.
+
+-- size --
+40x8
+-- input --
+abc
+def
+-- keys --
+Down
+-- mouse --
+click 7 10
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 2/2  wrap       Esc closes
+-- mouse --
+click 7 10
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 0
+-- mouse --
+click 7 10
+click 1 35
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help
+-- mouse --
+click 7 10
+click 0 2
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 0
+-- mouse --
+press 7 10
+move 3 10
+move 7 10
+release 7 10
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help

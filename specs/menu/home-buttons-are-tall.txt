@@ -1,0 +1,76 @@
+A click on a button's label, on the blank row above it, or beside it in
+its half of the screen picks it: a setting steps, or an action runs, and
+the menu closes.
+
+-- size --
+40x18
+-- input --
+abc
+def
+-- keys --
+Down : "menu" Enter
+-- screen --
+abc
+def
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+
+       Search              Filter
+
+     Select all             Copy
+
+       Wrap ✓           Open command
+
+       Start                End
+
+      Command…             More…
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<stdin>  line 2/2  wrap       Esc closes
+-- mouse --
+click 9 19
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 2/2  nowrap         h help
+-- keys --
+: "menu" Enter
+-- mouse --
+click 11 0
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/2  nowrap         h help
+-- cursor --
+0 0

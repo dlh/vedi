@@ -1,0 +1,22 @@
+A letter bound to the : prompt still types into an empty menu filter, so the
+filter finds the rows named with it.
+
+-- size --
+40x8
+-- config --
+map c command
+-- input --
+abc
+-- keys --
+Alt+m c
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: c ━━━━━━━━━━━━━━━━ ✕ ━━━
+Moving
+ Scroll past the end
+[ Clear marks                            ]
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 17

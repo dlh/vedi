@@ -1,0 +1,120 @@
+On the home screen no button is pointed at until an arrow key points at
+the first; the arrows then move the pointer, and wrap past an edge of the
+buttons to the other side. Enter and Space pick the button it is on, and
+Enter with none pointed opens the list, as More… does. More… lists
+everything, and Esc there closes the menu.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter Down
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+      [ Search ]             Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Right Down Down Down Down
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…            [ More… ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Down
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search             [ Filter ]
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Left Left
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search             [ Filter ]
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Up
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit              [ More… ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Enter
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+: "menu" Enter Enter
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+: "menu" Enter Down Right Down Down Down Down Space
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes

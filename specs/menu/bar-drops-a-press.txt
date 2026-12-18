@@ -1,0 +1,30 @@
+A press on a row that moves onto the list's scrollbar is off the row:
+back on it, the release picks nothing.
+
+-- size --
+40x12
+-- config --
+scrollbar yes
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+press 7 3
+move 7 39
+move 7 3
+release 7 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching                              [▌]
+[ Search                              /  ]
+ Search backward                     ?
+ Next match                          n
+ Previous match                      N
+<stdin>  line 1/1  wrap       Esc closes

@@ -1,0 +1,42 @@
+Typing finds a row by its action's or setting's name as well as its
+label, and a setting by its value. The pointer goes to the row labeled
+just what was typed, else the first whose label starts with it, else the
+first listed.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter "search_n"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: search_n ━━━━━━━━━ ✕ ━━━
+Searching
+[ Next match                           n ]
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Esc "smart"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: smart ━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search case: smart                     ]
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Esc "end"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: end ━━━━━━━━━━━━━━ ✕ ━━━
+Moving
+ Scroll past the end
+[ End                                  G ]
+<stdin>  line 1/1  wrap       Esc clears

@@ -465,11 +465,7 @@ mod tests {
         Binding {
             key: key(k),
             scope: Scope::default(),
-            cmd: action.map(|action| Command {
-                action,
-                extend: false,
-                cycle: None,
-            }),
+            cmd: action.map(Command::of),
         }
     }
 

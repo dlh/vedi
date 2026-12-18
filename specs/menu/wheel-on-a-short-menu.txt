@@ -1,0 +1,24 @@
+A screen too short for the home screen gets the list at once. With fewer
+than three rows it scrolls by the rows it shows, so a wheel tick skips
+none.
+
+-- size --
+40x5
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+wheel down at 3 3
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Search backward                      ?
+ Next match                           n
+<stdin>  line 1/1  wrap       Esc closes

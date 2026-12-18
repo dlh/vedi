@@ -161,14 +161,16 @@ impl<T: Terminal> App<T> {
             (self.theme()[Element::Status], Style::default())
         };
         g.fill_row(h - 1, st);
+        // A prompt a tap opened keeps its last cells for its ✕.
+        let controls = self.tap_cells();
+        let w = w - controls;
+        self.draw_tap_controls(g, h - 1, mark);
         let line = Region::new(0, w);
         let (text, said) = self.status_text(&row, w, at);
         let text: Vec<char> = text.chars().collect();
         let xs = Layout::default().cells(&text);
         let cur = prompt.map(|p| xs[p.cursor()]);
-        // At no width the cursor is off screen anyway; the offset must
-        // still land on the line.
-        let off = cur.map_or(0, |c| (c + 1).saturating_sub(w.max(1)));
+        let off = cur.map_or(0, |c| scrolled(c, w));
         // The first glyph starting on screen: a wide one cut by the
         // edge leaves its cell blank.
         let first = (0..=text.len())
@@ -226,17 +228,16 @@ impl<T: Terminal> App<T> {
     /// The right-edge hints, longest first; the first that fits shows.
     /// "h help" names the key bound to help. In the built-in configs
     /// they name the keys there, since their notes scroll away, and on a
-    /// theme the line that applies it.
+    /// theme the line that applies it. Over the menu they name its own
+    /// keys: the others type there.
     fn status_hints(&self) -> Vec<String> {
+        if let Some(hints) = self.menu_hints() {
+            return hints;
+        }
         let key = |action| {
-            self.bindings.keymap().find(
-                &Command {
-                    action,
-                    extend: false,
-                    cycle: None,
-                },
-                self.views.key_scope(),
-            )
+            self.bindings
+                .keymap()
+                .find(&Command::of(action), self.views.key_scope())
         };
         let v = &self.views.shown;
         let back = key(Action::ClearSelection).map(|k| match v.highlight() && !v.has_selection() {
@@ -379,14 +380,9 @@ impl<T: Terminal> App<T> {
     /// about and the built-in configs.
     fn page_hint(&self) -> String {
         let key = |action| {
-            self.bindings.keymap().find(
-                &Command {
-                    action,
-                    extend: false,
-                    cycle: None,
-                },
-                self.views.key_scope(),
-            )
+            self.bindings
+                .keymap()
+                .find(&Command::of(action), self.views.key_scope())
         };
         let help = self.views.role() == Role::Help;
         let page = if help { "help" } else { "about" };
@@ -547,7 +543,14 @@ impl<T: Terminal> App<T> {
     }
 }
 
-fn cells(s: &str) -> usize {
+/// The cells a line is scrolled by on a row of `w`, to keep on it the
+/// cursor at cell `cur`. At no width the cursor is off screen anyway;
+/// the offset must still land on the line.
+fn scrolled(cur: usize, w: usize) -> usize {
+    (cur + 1).saturating_sub(w.max(1))
+}
+
+pub(super) fn cells(s: &str) -> usize {
     let chars: Vec<char> = s.chars().collect();
     Layout::default().cells(&chars)[chars.len()]
 }

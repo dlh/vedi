@@ -1,0 +1,28 @@
+A button's value too long to show whole beside its name keeps its ends,
+so two themes of one family read apart.
+
+-- size --
+40x6
+-- config --
+menu_buttons theme
+theme catppuccin-mocha
+-- input --
+abc
+-- keys --
+Tab
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Theme: catpp…mocha        More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Esc : "theme solarized-light" Enter Tab
+-- screen --
+abc
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Theme: solar…light        More…
+<stdin>  line 1/1  wrap       Esc closes

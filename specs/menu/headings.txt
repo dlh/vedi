@@ -1,0 +1,57 @@
+A heading names each group of the list's rows. The pointer steps over
+it, and a click on it does nothing: the menu stays and the pointer with
+it.
+
+-- size --
+40x12
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+-- keys --
+Down Down Down Down Down Down Down
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Filter                               &
+ Search case: smart
+ Regex search
+Moving
+[ Scroll past the end                    ]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+click 9 3
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Filter                               &
+ Search case: smart
+ Regex search
+Moving
+[ Scroll past the end                    ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Up
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Filter                               &
+ Search case: smart
+[ Regex search                           ]
+Moving
+ Scroll past the end
+<stdin>  line 1/1  wrap       Esc closes

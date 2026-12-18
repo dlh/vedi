@@ -1,0 +1,57 @@
+A setting's row is its label with its value: a ✓ when on, nothing when
+off, any other value after a colon. Picking it steps the setting, as
+cycle does, and the menu stays open with the row's new value, over the
+text as the setting now draws it.
+
+-- size --
+40x12
+-- input --
+abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+wheel down 10 at 10 3
+-- screen --
+abcdefghijklmnopqrstuvwxyz0123456789ABCD
+EFGHIJ
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+ Color on quit: auto
+ Wrap ✓                               w
+ Wrap style: char                 Alt+w
+ Edge markers                         \
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+click 8 3
+-- screen --
+abcdefghijklmnopqrstuvwxyz0123456789ABCD
+~
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+ Color on quit: auto
+[ Wrap                                 w ]
+ Wrap style: char                 Alt+w
+ Edge markers                         \
+<stdin>  line 1/1  nowrap     Esc closes
+-- keys --
+Enter
+-- screen --
+abcdefghijklmnopqrstuvwxyz0123456789ABCD
+EFGHIJ
+~
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+ Color on quit: auto
+[ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
+ Edge markers                         \
+<stdin>  line 1/1  wrap       Esc closes

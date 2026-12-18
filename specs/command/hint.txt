@@ -1,0 +1,21 @@
+hint puts hints on the lines, as s does, and the prompt closes first. Typing
+a label goes to its line.
+
+-- input --
+top
+foo bar foo
+baz
+a foo
+-- keys --
+: "hint" Enter
+-- screen --
+<1>op
+<2>oo bar foo
+<3>az
+<4> foo
+~
+<stdin>  line 1/4  wrap           h help
+-- keys --
+3
+-- cursor --
+2 0

@@ -1,0 +1,32 @@
+Under 24 columns the prompt's ✕ is two cells, with no blank before it.
+
+-- size --
+20x8
+-- config --
+status_line no
+-- input --
+abc
+-- keys --
+Alt+m
+-- mouse --
+click 5 3
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+/                 [✕]
+-- mouse --
+click 7 18
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~

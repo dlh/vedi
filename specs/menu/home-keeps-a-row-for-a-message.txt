@@ -1,0 +1,31 @@
+With the status line hidden the menu keeps the bottom row, where a
+message goes: a screen without that row to spare for the home screen
+gets the list from the start.
+
+-- size --
+40x7
+-- config --
+status_line no
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+
+-- resize --
+40x6
+-- screen --
+abc
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+
+-- cursor --
+hidden

@@ -18,6 +18,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | v | Edit the file at the cursor's line |
 | O | Read through the next open_cmd |
 | Ctrl+z | Suspend to the shell |
+| Alt+m, Tab | Show the menu |
 
 ## Moving
 
@@ -58,6 +59,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Click, drag | Move the cursor, select; with Shift, extend; held at an edge, scroll |
 | Double-, triple-click | Select the word, the line |
 | Wheel | Scroll; with Shift, sideways |
+| Click the status line | Show the menu |
 
 ## Copying
 

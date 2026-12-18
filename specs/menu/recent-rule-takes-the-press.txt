@@ -1,0 +1,33 @@
+The rule over the lines to recall takes a press on it, which picks
+nothing: not the scrollbar it covers.
+
+-- size --
+30x6
+-- input --
+a1
+a2
+a3
+a4
+a5
+a6
+a7
+-- args --
+--scrollbar
+-- history --
+# vedi history 1
+.search
+"x
+-- keys --
+Alt+m "search"
+-- mouse --
+click 4 3
+click 3 29
+-- keys --
+Esc : "scrollbar no" Enter
+-- screen --
+a1
+a2
+a3
+a4
+a5
+<stdin>  line 1/7  wrap

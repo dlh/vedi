@@ -55,6 +55,7 @@ pub enum Action {
     Help,
     About,
     Configs,
+    Menu,
     Reload,
     Edit,
     FilterJump,
@@ -70,7 +71,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 60] = [
+const NAMES: [(Action, &str); 61] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -119,6 +120,7 @@ const NAMES: [(Action, &str); 60] = [
     (Action::Help, "help"),
     (Action::About, "about"),
     (Action::Configs, "configs"),
+    (Action::Menu, "menu"),
     (Action::Reload, "reload"),
     (Action::Edit, "edit"),
     (Action::FilterJump, "filter_jump"),
@@ -244,6 +246,28 @@ pub struct CycleArg {
     pub values: Vec<String>,
 }
 
+impl Command {
+    /// `action`, as its key runs it.
+    pub fn of(action: Action) -> Command {
+        Command {
+            action,
+            extend: false,
+            cycle: None,
+        }
+    }
+
+    /// Steps `verb` through its own values.
+    pub fn cycle(verb: &'static Verb) -> Command {
+        Command {
+            cycle: Some(CycleArg {
+                verb,
+                values: Vec::new(),
+            }),
+            ..Command::of(Action::Cycle)
+        }
+    }
+}
+
 impl PartialEq for CycleArg {
     fn eq(&self, o: &CycleArg) -> bool {
         std::ptr::eq(self.verb, o.verb) && self.values == o.values
@@ -360,11 +384,7 @@ impl FromStr for Command {
             name = "command".to_string();
         }
         if let Ok(action) = name.parse::<Action>() {
-            return Ok(Command {
-                action,
-                extend: false,
-                cycle: None,
-            });
+            return Ok(Command::of(action));
         }
         match name.strip_prefix("select_").map(str::parse::<Action>) {
             Some(Ok(action)) if action.is_movement() => Ok(Command {
@@ -419,11 +439,7 @@ mod tests {
     use crate::input::setting;
 
     fn cmd(action: Action) -> Command {
-        Command {
-            action,
-            extend: false,
-            cycle: None,
-        }
+        Command::of(action)
     }
 
     #[test]
@@ -545,16 +561,7 @@ mod tests {
         }
         for name in setting::names() {
             let c: Command = format!("cycle  {name}").parse().unwrap();
-            assert_eq!(
-                c,
-                Command {
-                    cycle: Some(CycleArg {
-                        verb: setting::verb(name).unwrap(),
-                        values: Vec::new(),
-                    }),
-                    ..cmd(Action::Cycle)
-                }
-            );
+            assert_eq!(c, Command::cycle(setting::verb(name).unwrap()));
             assert_eq!(c.to_string(), format!("cycle {name}"));
         }
         for text in ["cycle", "cycle foo", "cycle foo 1 2"] {

@@ -1,0 +1,23 @@
+A key bound to the : prompt opens it from an empty menu filter, as : does
+too. A letter bound to it still types, so the filter finds the rows named
+with it.
+
+-- size --
+40x8
+-- config --
+map ; command
+-- input --
+abc
+-- keys --
+: "menu" Enter ;
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+:                                    [ ✕ ]
+-- cursor --
+7 1

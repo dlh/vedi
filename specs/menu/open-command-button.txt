@@ -1,0 +1,58 @@
+The home screen's Open command button has a ✓ while a command reads the
+file the cursor is in. Picking it steps open_cmd as O does, and the menu
+closes on the text as it now reads.
+
+-- size --
+40x8
+-- config --
+open_cmd sed s/b/B/ %s
+-- args --
+f.txt
+-- input --
+aBc
+-- file --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+aBc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓          Open command ✓
+       Start                End
+      Command…             More…
+f.txt  line 1/1  wrap         Esc closes
+-- mouse --
+click 4 30
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+f.txt  line 1/1  wrap  [open_cmd '']
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+f.txt  line 1/1  wrap         Esc closes
+-- mouse --
+click 4 30
+-- screen --
+aBc
+~
+~
+~
+~
+~
+~
+[open_cmd sed s/b/B/ %s]            h help

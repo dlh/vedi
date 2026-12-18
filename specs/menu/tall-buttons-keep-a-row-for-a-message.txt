@@ -1,0 +1,53 @@
+With the status line hidden, the buttons are tall where they leave four
+text rows beside the row kept for a message, so one moves and shortens
+nothing.
+
+-- size --
+40x18
+-- config --
+status_line no
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+
+       Search              Filter
+
+     Select all             Copy
+
+       Wrap ✓           Open command
+
+       Start                End
+
+      Command…             More…
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+-- resize --
+40x17
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+
+-- cursor --
+hidden

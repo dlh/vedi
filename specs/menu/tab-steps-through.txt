@@ -1,0 +1,65 @@
+Tab points at the next button or row, and Shift+Tab at the one before,
+each going round from one end to the other. On the home
+screen the first Tab points at the first button.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+Alt+m Tab Tab
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search             [ Filter ]
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Shift+Tab Shift+Tab
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…            [ More… ]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+click 6 25
+-- keys --
+Shift+Tab
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Suspend                         Ctrl+z
+ About
+[ Configs                                ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Tab Tab
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+ Search                               /
+[ Search backward                      ? ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Shift+Tab
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes

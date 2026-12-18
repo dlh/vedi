@@ -1,0 +1,70 @@
+Mark… closes the menu and opens the : prompt with "mark " typed. Enter
+there marks the line as the first free letter; a letter first marks it
+as that one, and Backspace edits the line as at any prompt.
+
+-- size --
+40x8
+-- input --
+abc
+def
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+-- keys --
+PgDn PgDn PgDn PgDn PgDn
+-- screen --
+abc
+def
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Previous file                        [
+ Next file                            ]
+[ Mark…                                m ]
+<stdin>  line 1/2  wrap       Esc closes
+-- keys --
+Enter
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+:mark
+-- cursor --
+7 6
+-- keys --
+Enter
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 1/2  wrap  [marked a]
+-- keys --
+Down : "menu" Enter "mark" Enter q Enter
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap  [marked q]
+-- keys --
+: "menu" Enter "mark" Enter Backspace "_clear" Enter
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+[cleared all marks]                 h help

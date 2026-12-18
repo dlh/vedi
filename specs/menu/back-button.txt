@@ -1,0 +1,53 @@
+Where the home screen fits, the list's rule starts with Back, and a
+click there shows the home screen, with nothing typed.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+click 3 2
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+"copy"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: copy ━━━━━━━━━━━━━ ✕ ━━━
+Selecting and copying
+[ Copy                            Ctrl+c ]
+ Copy on select ✓
+<stdin>  line 1/1  wrap       Esc clears
+-- mouse --
+click 3 6
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes

@@ -1,0 +1,49 @@
+With the status line hidden the menu keeps the bottom row for a message,
+blank until one comes, so a message moves nothing under a finger: a
+second click on the same cell picks the same row.
+
+-- size --
+40x9
+-- config --
+status_line no
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 7 25
+wheel down 10 at 7 3
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+ Color on quit: auto
+ Wrap ✓                               w
+ Wrap style: char                 Alt+w
+
+-- mouse --
+click 5 3
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+[ Color on quit: always                  ]
+ Wrap ✓                               w
+ Wrap style: char                 Alt+w
+[color_on_quit always]          Esc closes
+-- mouse --
+click 5 3
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Print and quit                       Q
+[ Color on quit: never                   ]
+ Wrap ✓                               w
+ Wrap style: char                 Alt+w
+[color_on_quit never]           Esc closes

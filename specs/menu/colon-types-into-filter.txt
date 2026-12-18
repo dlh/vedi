@@ -1,0 +1,21 @@
+A colon typed into a menu's filter is text, and lists only the rows with it
+in them, as any character does. With nothing typed the same key opens the :
+prompt instead.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter "wrap" :
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: wrap: ━━━━━━━━━━━━ ✕ ━━━
+ No matches
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+3 21

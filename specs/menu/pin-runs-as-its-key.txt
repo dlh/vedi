@@ -1,0 +1,33 @@
+Pin, whose action's name is also a setting's, runs as its key does: it
+pins the cursor's line.
+
+-- size --
+40x8
+-- input --
+abc
+def
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+wheel down 13 at 6 3
+-- screen --
+abc
+def
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Line numbers side: left
+ Pin                                  P
+ Auto reload ✓
+<stdin>  line 1/2  wrap       Esc closes
+-- mouse --
+click 5 3
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 1/2  wrap  [pinned 1 line]

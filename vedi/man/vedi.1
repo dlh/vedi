@@ -1,4 +1,4 @@
-.Dd December 15, 2026
+.Dd December 18, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -415,6 +415,10 @@ is one word.
 Releasing the button copies the selection, unless
 .Cm copy_on_select
 is off.
+A click on the status line opens the menu; see
+.Cm menu
+under
+.Sx COMMANDS .
 .Ss Copying
 .Bl -tag -width "Ctrl+c, Cmd+c, y" -compact
 .It Ic Ctrl+c , Ic Cmd+c , Ic y
@@ -575,6 +579,11 @@ Pinned lines stay pinned only if their text is unchanged.
 .It Ic Ctrl+z
 Suspend to the shell, which resumes vedi with
 .Ic fg .
+.It Ic Alt+m , Ic Tab
+Show the menu, as a click on the status line does; see
+.Cm menu
+under
+.Sx COMMANDS .
 .It Ic q
 Quit.
 .It Ic Q
@@ -660,6 +669,10 @@ What
 and
 .Ic \&]
 do.
+.It Cm hint
+What
+.Ic s
+does.
 .It Cm print_and_quit
 Quit and print the selection, or with none the lines in view, to standard
 output, as
@@ -669,6 +682,20 @@ does, in color as
 says.
 .It Cm about
 Show the version, license and changelog; any key returns.
+.It Cm menu
+Open the menu over the bottom of the text, as
+.Ic Alt+m
+and a click on the status line do.
+Its home screen has buttons for the commonest actions; More lists every
+action and setting, each with its key, and typing filters them.
+A click picks, as Enter picks what the arrows or Tab point at: an action
+runs and the menu closes, and a setting steps.
+Enter with nothing pointed at opens the list, as More… does.
+Space picks a home button the arrows point at, as Enter does; in the list it
+types.
+Esc, a click on the rule's cross or one off the menu closes it.
+A prompt opened by a click in the menu has a cross to cancel it, and over an
+empty line the lines last entered there.
 .It Cm configs Op Ar name
 List the built-in configs by the
 .Cm theme
@@ -725,10 +752,15 @@ for
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
 .Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm history_size ,
+.Cm history_size , Cm menu_buttons ,
 .Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .
+.Cm menu_buttons
+takes up to 9 actions, or settings
+.Cm cycle
+steps: the menu's buttons, in order, before More….
+With none, the menu opens on its list.
 A glob before an
 .Cm open_cmd
 command limits it to the files it matches;

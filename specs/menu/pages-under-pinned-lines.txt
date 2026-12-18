@@ -1,0 +1,74 @@
+Behind the home screen a page is the rows in sight less the pinned
+lines' and their rule's, so each page starts on the row after the last
+one shown.
+
+-- size --
+40x12
+-- args --
+--header 1
+-- input --
+H
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+l17
+l18
+l19
+l20
+-- keys --
+: "menu" Enter
+-- screen --
+H
+l2
+l3
+l4
+l5
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes
+-- keys --
+PgDn
+-- screen --
+H
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+l6
+l7
+l8
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes
+-- keys --
+PgDn
+-- screen --
+H
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+l9
+l10
+l11
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes

@@ -500,7 +500,7 @@ impl Scenario<'_, '_> {
                     Some(Dir::Right) | None => (0, 1),
                 };
                 for _ in 0..a.n {
-                    self.send(MouseKind::Wheel { rows, cols }, 0, 0, a.shift);
+                    self.send(MouseKind::Wheel { rows, cols }, a.x, a.y, a.shift);
                 }
             }
             Act::Tick => {

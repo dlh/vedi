@@ -1,0 +1,67 @@
+Esc, Ctrl+g and Ctrl+c close the menu, as they cancel a prompt, whatever
+they are bound to, or to nothing, from the list as from the home screen.
+
+-- size --
+40x8
+-- config --
+clear_all_shortcuts
+map m menu
+-- input --
+abc
+-- keys --
+m
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap
+-- keys --
+m
+-- mouse --
+click 6 25
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                                 ]
+ Search backward
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Ctrl+g
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap
+-- keys --
+m Ctrl+c
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap

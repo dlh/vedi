@@ -155,7 +155,8 @@ impl Completion {
     /// the one being completed: a command first, then its argument;
     /// after write, a flag when `word` begins with -, else a file name.
     /// Names come sorted; a setting's values from the one after its
-    /// current, so the first is a change; cycle's setting's values in
+    /// current, so the first is a change; menu_buttons' buttons at each
+    /// word; cycle's setting's values in
     /// their order; map's flags when `word` begins with --, those the
     /// flags before it allow, and what map binds the key to there.
     fn candidates(&self, before: &[&str], word: &str) -> Vec<String> {
@@ -222,6 +223,13 @@ impl Completion {
                 .map(|b| b.name.to_string())
                 .collect(),
             (Some(Args::Color), [_, ..]) => sorted(style::style_words()),
+            // No more than the line takes.
+            (Some(Args::Setting(s)), named) if s.name == "menu_buttons" => {
+                match named.len() < setting::MENU_BUTTONS {
+                    true => sorted(setting::button_names()),
+                    false => Vec::new(),
+                }
+            }
             (Some(Args::Setting(s)), []) if !s.values().is_empty() => {
                 let values = s.values();
                 let next = s.next(&s.value(&self.settings));
@@ -340,7 +348,7 @@ fn write_name(text: &str) -> Option<(&str, Vec<&str>)> {
 
 /// Whether the word after `before` is a setting's value.
 fn is_values(before: &[&str]) -> bool {
-    matches!(before, [v] if matches!(args(v), Some(Args::Setting(_))))
+    matches!(before, [v] if matches!(args(v), Some(Args::Setting(s)) if !s.values().is_empty()))
 }
 
 fn common_prefix<'a>(a: &'a str, b: &str) -> &'a str {

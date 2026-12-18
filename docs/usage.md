@@ -299,3 +299,47 @@ terminal nor prints it under `-F`. Instead:
 
 `status_line no` gives the text the bottom row; see
 [Configuration](configuration.md#status_line).
+
+## The menu
+
+The menu puts vedi's actions on screen, for a terminal with no keys at hand. A
+click on the status line opens it, as do Alt+m, Tab and `:menu`:
+
+    ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+
+           Search              Filter
+
+         Select all             Copy
+
+           Wrap ✓           Open command
+
+           Start                End
+
+          Command…             More…
+
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- A click on a button runs its action, or steps its setting, and the menu
+  closes. A setting that is on has a ✓.
+- Open command steps `open_cmd`, as `O` does.
+- More… lists every action and setting, each with its key. A setting stepped
+  there leaves the menu open.
+- Typing filters the list: by label, by the name of an action or setting, or
+  by a setting's value. With nothing typed, the key bound to the : prompt opens it; a letter or
+  digit types.
+- The arrows and Tab move a pointer, wrapping at the ends. Enter picks it,
+  or with none pointed opens the list. Space picks a home button, and in the
+  list types.
+- The wheel scrolls the list, or the text behind the menu.
+- The ✕, a click off the menu, or Esc closes it.
+- [`menu_buttons`](configuration.md#settings) names the buttons:
+  `menu_buttons search copy page_down wrap`. With none, the menu opens on its
+  list.
+
+A prompt opened from the menu has a ✕ to cancel it, and over an empty line the
+lines last entered there, to click:
+
+    ━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     /error
+     /TODO
+    /          ⌥C case, ⌥R regex, ⌥N not  ✕

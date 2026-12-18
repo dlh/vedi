@@ -11,7 +11,7 @@ use crate::text::buffer::Pos;
 use crate::view::layout::{self, Layout, Mode};
 use crate::view::mixed::Palette;
 use crate::view::screen::{Grid, Region, Terminal};
-use crate::view::style::{Attrs, Color, Element, Style};
+use crate::view::style::{Attrs, Color, Element, Style, Theme};
 
 impl<T: Terminal> App<T> {
     /// Renders the text from `top`, the selection and search matches in
@@ -39,8 +39,11 @@ impl<T: Terminal> App<T> {
             self.draw_shine(&mut g);
             self.draw_scrollbar(&mut g, end);
         }
-        // A prompt has the cursor.
-        if !self.views.shown.cursor_shown() || self.focus != Focus::Viewing {
+        let typing = self.draw_menu(&mut g);
+        self.draw_recalls(&mut g);
+        // A prompt has the cursor, and the menu its pointer, or its own
+        // cursor after what was typed.
+        if !self.views.shown.cursor_shown() || self.focus != Focus::Viewing || self.menu.is_some() {
             cur = None;
         }
         // A message over the text's bottom row covers a cursor there.
@@ -48,7 +51,7 @@ impl<T: Terminal> App<T> {
             cur = cur.filter(|&(_, y)| y + 1 < h);
         }
         let at = self.views.shown.at();
-        let cur = self.draw_status(&mut g, at).or(cur);
+        let cur = self.draw_status(&mut g, at).or(cur).or(typing);
         let cur = cur.filter(|&(x, _)| x < w);
         self.screen.present(&g, cur);
         self.frame = g;
@@ -318,16 +321,9 @@ impl<T: Terminal> App<T> {
             .map_or(STDIN, String::as_str)
             .chars()
             .collect();
-        let (rule, name_st) = (
-            self.theme()[Element::Separator],
-            self.theme()[Element::SeparatorName],
-        );
-        let mut x = runes(g, area, 0, y, &['━', '━', ' '], rule);
-        x += runes(g, area, x, y, &name, name_st);
-        area.put(g, x as isize, y, " ", rule, None);
-        for x in x + 1..area.width() {
-            area.put(g, x as isize, y, "━", rule, None);
-        }
+        let theme = self.theme();
+        let x = named_rule(g, area, 0, y, &name, &theme);
+        area.put(g, x as isize, y, " ", theme[Element::Separator], None);
     }
 
     /// Draws the rule under the pinned lines, as a separator's.
@@ -484,6 +480,26 @@ fn glyph(
             area.put(g, x, y, text, st, link);
         }
     }
+}
+
+/// Draws a rule on `area`'s row `y` from column `x`: two dashes,
+/// `name`, and dashes to the edge after a cell left as it was. Returns
+/// that cell's column.
+pub(super) fn named_rule(
+    g: &mut Grid,
+    area: Region,
+    x: usize,
+    y: usize,
+    name: &[char],
+    theme: &Theme,
+) -> usize {
+    let rule = theme[Element::Separator];
+    let mut x = x + runes(g, area, x, y, &['━', '━', ' '], rule);
+    x += runes(g, area, x, y, name, theme[Element::SeparatorName]);
+    for x in x + 1..area.width() {
+        area.put(g, x as isize, y, "━", rule, None);
+    }
+    x
 }
 
 /// Draws `text` from (`x`, `y`) of `area` glyph by glyph and returns its

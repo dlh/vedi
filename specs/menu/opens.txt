@@ -1,0 +1,136 @@
+:menu, as Alt+m and Tab do, opens the menu over the bottom text rows on its
+home screen: a rule naming it, with a ✕, and ten buttons in two columns,
+each label centered in its half, a setting that is on with a ✓. No
+cursor is drawn while it is open, and the status line names the menu's
+keys where it named help's, as many as fit. On a screen with room each
+row of buttons is two rows tall, over a blank row and a rule; the
+buttons keep to the left 40 columns of a wider one, and a click beside
+them does nothing. Esc closes it, as Alt+m does again.
+
+-- size --
+40x12
+-- input --
+abc
+def
+ghi
+-- keys --
+: "menu" Enter
+-- screen --
+abc
+def
+ghi
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/3  wrap       Esc closes
+-- cursor --
+hidden
+-- resize --
+70x30
+-- screen --
+abc
+def
+ghi
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+
+       Search              Filter
+
+     Select all             Copy
+
+       Wrap ✓           Open command
+
+       Start                End
+
+      Command…             More…
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<stdin>  line 1/3  wrap                     type to filter, Esc closes
+-- mouse --
+click 22 60
+-- screen --
+abc
+def
+ghi
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+
+       Search              Filter
+
+     Select all             Copy
+
+       Wrap ✓           Open command
+
+       Start                End
+
+      Command…             More…
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<stdin>  line 1/3  wrap                     type to filter, Esc closes
+-- resize --
+40x12
+-- keys --
+Esc
+-- screen --
+abc
+def
+ghi
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/3  wrap           h help
+-- cursor --
+0 0
+-- keys --
+Tab
+-- screen --
+abc
+def
+ghi
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/3  wrap       Esc closes
+-- keys --
+Alt+m
+-- cursor --
+0 0

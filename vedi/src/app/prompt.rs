@@ -9,7 +9,7 @@ use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::keymap::Reserved;
 use crate::input::setting::Settings;
 use crate::text::search::Query;
-use crate::view::layout::Layout;
+use crate::view::layout::{self, Layout};
 use crate::view::screen::Terminal;
 
 #[derive(Default)]
@@ -53,6 +53,34 @@ impl Prompt {
             history,
             ..Prompt::default()
         }
+    }
+
+    /// The lines entered before, newest first, as the row would show
+    /// each: after the prefix, a negated one marked as the row marks
+    /// it.
+    pub fn recalled(&self) -> impl Iterator<Item = String> + '_ {
+        self.history.iter().rev().map(|q| {
+            let not = if q.negate { "  not" } else { "" };
+            format!("{}{}{not}", self.prefix, q.pattern)
+        })
+    }
+
+    /// Shows the line entered `back` before the newest, wherever the
+    /// history keys had got to, what was typed kept as they keep it.
+    /// False with no such line.
+    pub fn recall_back(&mut self, back: usize) -> bool {
+        let Some(at) = self.history.len().checked_sub(back + 1) else {
+            return false;
+        };
+        if self.pos == self.history.len() {
+            self.draft = self.query();
+        }
+        self.pos = at;
+        self.recall(&self.history[at].clone());
+        if let Some(c) = &mut self.completion {
+            c.clear();
+        }
+        true
     }
 
     /// The lines entered this run.
@@ -249,20 +277,18 @@ impl Prompt {
         true
     }
 
-    /// Where each glyph starts, as the row draws them: a character
-    /// that takes a cell, with the zero-width marks after it.
-    fn glyph_starts(&self) -> Vec<bool> {
-        let xs = Layout::default().cells(&self.text);
-        (0..=self.text.len())
-            .map(|i| i == self.text.len() || xs[i + 1] != xs[i])
-            .collect()
+    /// The line's cells, which say where each glyph starts as the row
+    /// draws them: a character that takes a cell, with the zero-width
+    /// marks after it.
+    fn cells(&self) -> Vec<usize> {
+        Layout::default().cells(&self.text)
     }
 
     /// The start of the glyph before `i`, or `i` at the start.
     fn glyph_before(&self, i: usize) -> usize {
-        let starts = self.glyph_starts();
+        let xs = self.cells();
         let mut k = i.saturating_sub(1);
-        while k > 0 && !starts[k] {
+        while k > 0 && !layout::glyph_start(&xs, k) {
             k -= 1;
         }
         k
@@ -270,9 +296,9 @@ impl Prompt {
 
     /// The start of the glyph after the one at `i`, or the end.
     fn glyph_after(&self, i: usize) -> usize {
-        let starts = self.glyph_starts();
+        let xs = self.cells();
         let mut k = (i + 1).min(self.text.len());
-        while k < self.text.len() && !starts[k] {
+        while k < self.text.len() && !layout::glyph_start(&xs, k) {
             k += 1;
         }
         k
@@ -289,8 +315,8 @@ impl Prompt {
         while i > 0 && is_word(self.text[i - 1]) {
             i -= 1;
         }
-        let starts = self.glyph_starts();
-        while i > 0 && !starts[i] {
+        let xs = self.cells();
+        while i > 0 && !layout::glyph_start(&xs, i) {
             i -= 1;
         }
         i
@@ -309,8 +335,8 @@ impl Prompt {
         while i < self.text.len() && is_word(self.text[i]) {
             i += 1;
         }
-        let starts = self.glyph_starts();
-        while i < self.text.len() && !starts[i] {
+        let xs = self.cells();
+        while i < self.text.len() && !layout::glyph_start(&xs, i) {
             i += 1;
         }
         self.cursor = i;
@@ -362,22 +388,28 @@ impl Prompt {
 }
 
 impl<T: Terminal> App<T> {
+    /// `kind`'s prompt, open or not.
+    pub(super) fn line(&self, kind: Kind) -> &Prompt {
+        match kind {
+            Kind::Search { .. } => &self.search,
+            Kind::Command => &self.command,
+            Kind::Filter => &self.query,
+        }
+    }
+
+    pub(super) fn line_mut(&mut self, kind: Kind) -> &mut Prompt {
+        match kind {
+            Kind::Search { .. } => &mut self.search,
+            Kind::Command => &mut self.command,
+            Kind::Filter => &mut self.query,
+        }
+    }
+
     /// The prompt open, if one is.
     pub(super) fn prompt(&self) -> Option<&Prompt> {
         match self.focus {
             Focus::Viewing => None,
-            Focus::Prompting(Kind::Search { .. }) => Some(&self.search),
-            Focus::Prompting(Kind::Command) => Some(&self.command),
-            Focus::Prompting(Kind::Filter) => Some(&self.query),
-        }
-    }
-
-    pub(super) fn prompt_mut(&mut self) -> Option<&mut Prompt> {
-        match self.focus {
-            Focus::Viewing => None,
-            Focus::Prompting(Kind::Search { .. }) => Some(&mut self.search),
-            Focus::Prompting(Kind::Command) => Some(&mut self.command),
-            Focus::Prompting(Kind::Filter) => Some(&mut self.query),
+            Focus::Prompting(kind) => Some(self.line(kind)),
         }
     }
 
@@ -425,12 +457,7 @@ impl<T: Terminal> App<T> {
             }
             AtPrompt::Negate => self.toggle_negate(kind),
             AtPrompt::Line => {
-                let line = match kind {
-                    Kind::Search { .. } => &mut self.search,
-                    Kind::Command => &mut self.command,
-                    Kind::Filter => &mut self.query,
-                };
-                if line.act(c.action) {
+                if self.line_mut(kind).act(c.action) {
                     self.prompt_edited(kind);
                 }
             }
@@ -460,9 +487,17 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
+    /// Puts the line entered `back` before the newest on the open
+    /// prompt's line.
+    pub(super) fn recall_line(&mut self, kind: Kind, back: usize) {
+        if self.line_mut(kind).recall_back(back) {
+            self.prompt_edited(kind);
+        }
+    }
+
     /// Follows the line as it changed: the / prompt's is searched for,
     /// the & prompt's listed.
-    fn prompt_edited(&mut self, kind: Kind) {
+    pub(super) fn prompt_edited(&mut self, kind: Kind) {
         match kind {
             Kind::Search { back } => self.search_typed(back),
             Kind::Filter => self.query_changed(),
@@ -475,12 +510,10 @@ impl<T: Terminal> App<T> {
     /// row is the text's again by then. The & prompt's Enter and Esc
     /// are its own.
     pub(super) fn prompt_key(&mut self, kind: Kind, key: Key, text: Option<&str>) -> Flow {
-        let edit = match kind {
-            Kind::Search { .. } => self.search.key(key, text),
-            Kind::Command => self.command.key(key, text),
-            Kind::Filter => return self.filter_key(key, text),
-        };
-        match edit {
+        if kind == Kind::Filter {
+            return self.filter_key(key, text);
+        }
+        match self.line_mut(kind).key(key, text) {
             Edit::Editing => {
                 self.prompt_edited(kind);
                 Flow::Continue

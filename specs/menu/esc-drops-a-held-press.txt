@@ -1,0 +1,37 @@
+A ✕ still pressed when its prompt closes is let go of: the next
+prompt's first press is not taken for it.
+
+-- size --
+20x4
+-- input --
+a1
+a2
+a3
+a4
+a5
+a6
+a7
+-- args --
+--scrollbar
+-- keys --
+Alt+m "filter"
+-- mouse --
+click 2 3
+press 3 18
+-- keys --
+Esc
+-- mouse --
+release 3 18
+-- keys --
+Alt+m "filter"
+-- mouse --
+click 2 3
+-- keys --
+"a" PgDn
+-- mouse --
+click 2 19
+-- screen --
+{a}5
+{a}6                 [▌]
+{a}7                 [ ]
+&a             7/7[✕]

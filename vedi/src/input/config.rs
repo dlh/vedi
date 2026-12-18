@@ -266,6 +266,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             c.edit_cmd = Some(argv);
         }
         "open_cmd" => c.open_cmds.push(parse_open_cmd(rest)?),
+        "menu_buttons" => c.settings.menu_buttons = setting::buttons(rest)?,
         _ => return Err(format!("unknown verb {verb:?}")),
     }
     Ok(Some(verb))
@@ -1266,7 +1267,7 @@ open_cmd cat %s
         let secs = default_keymap().help();
         let top = &secs[0];
         assert_eq!(top.name, "");
-        assert_eq!(top.rows.len(), 13);
+        assert_eq!(top.rows.len(), 14);
         assert_eq!(top.rows[0].doc, "Show the key bindings");
         assert_eq!(top.rows[0].keys, ["h"]);
         let moving = &secs[1];

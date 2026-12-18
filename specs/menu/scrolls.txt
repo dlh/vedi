@@ -1,0 +1,57 @@
+The list scrolls to keep the pointer on it: a page key moves the pointer
+by the rows shown, and the keys for the text's ends go to the first and
+last rows, the first under its heading. The wheel scrolls it three rows
+a tick and leaves the pointer, which may then be off it.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+-- keys --
+PgDn
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Search backward                      ?
+ Next match                           n
+[ Previous match                       N ]
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Ctrl+End
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Suspend                         Ctrl+z
+ About
+[ Configs                                ]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+wheel up at 6 3
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Reload                               R
+ Edit                                 v
+ Open command: ''                     O
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Ctrl+Home
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes

@@ -1,0 +1,120 @@
+A character typed in the menu, whatever it is bound to, lists only the
+rows with what was typed in them, in either case, under their headings,
+from the home screen too, and points at the first; the rule shows it,
+and a list of none says so. A key with Alt held and no
+binding types its text. A setting stepped keeps its row. Backspace
+deletes a character. Esc clears what was typed, and then closes the
+menu, and the status line says which; it names Enter only with a row to
+pick. The cursor is after what was typed.
+
+-- size --
+40x12
+-- input --
+abc
+-- keys --
+: "menu" Enter "WRAP"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  wrap       Esc clears
+-- cursor --
+5 20
+-- keys --
+Enter
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap                                 w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  nowrap     Esc clears
+-- keys --
+Alt+-:"_"
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP_ ━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap style: char                 Alt+w ]
+
+
+
+<stdin>  line 1/1  nowrap     Esc clears
+-- keys --
+"q" Down Enter
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP_q ━━━━━━━━━━━ ✕ ━━━
+ No matches
+
+
+
+
+<stdin>  line 1/1  nowrap     Esc clears
+-- keys --
+Backspace Backspace
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Wrap                                 w ]
+ Wrap style: char                 Alt+w
+
+
+<stdin>  line 1/1  nowrap     Esc clears
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+        Wrap            Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  nowrap     Esc closes
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  nowrap         h help

@@ -1,0 +1,82 @@
+Lines pinned further down leave the text behind the menu to scroll
+until they would be held at the top, where they and their rule would
+fill the rows above the menu. A scroll that would pass that row stops
+on it.
+
+-- size --
+40x10
+-- args --
+--pin 16-17
+-- input --
+l1
+l2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+l17
+l18
+l19
+l20
+-- keys --
+: "menu" Enter PgDn
+-- screen --
+l4
+l5
+l6
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 4/20  wrap      Esc closes
+-- keys --
+PgDn PgDn PgDn
+-- screen --
+l13
+l14
+l15
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 13/20  wrap     Esc closes
+-- keys --
+PgDn
+-- screen --
+l15
+l16
+l17
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 15/20  wrap     Esc closes
+-- keys --
+PgDn
+-- screen --
+l15
+l16
+l17
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 15/20  wrap     Esc closes

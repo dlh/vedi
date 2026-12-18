@@ -1,0 +1,33 @@
+A press at a prompt a tap opened that is on neither its ✕ nor a line
+to recall is the scrollbar's, as at any prompt.
+
+-- size --
+20x4
+-- input --
+a1
+a2
+a3
+a4
+a5
+a6
+a7
+-- args --
+--scrollbar
+-- keys --
+Alt+m "filter"
+-- mouse --
+click 2 3
+-- keys --
+"a" PgDn
+-- screen --
+{a}2                 [ ]
+{a}3                 [▌]
+{{a}}[4]
+&a             7/7[✕]
+-- mouse --
+click 2 19
+-- screen --
+{a}5
+{a}6                 [▌]
+{a}7                 [ ]
+&a             7/7[✕]

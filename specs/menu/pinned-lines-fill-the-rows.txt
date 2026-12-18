@@ -1,0 +1,54 @@
+Where the pinned lines and their rule would fill the rows above the
+menu, the text behind it does not scroll: no row of it would show.
+
+-- size --
+40x10
+-- args --
+--header 2
+-- input --
+H1
+H2
+l3
+l4
+l5
+l6
+l7
+l8
+l9
+l10
+l11
+l12
+l13
+l14
+l15
+l16
+l17
+l18
+l19
+l20
+-- keys --
+: "menu" Enter PgDn
+-- screen --
+H1
+H2
+l3
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes
+-- mouse --
+wheel down
+-- screen --
+H1
+H2
+l3
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/20  wrap      Esc closes

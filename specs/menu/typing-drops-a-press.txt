@@ -1,0 +1,25 @@
+Typing while a row is pressed lists other rows, and the release then
+picks none of them.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 6 25
+press 5 3
+-- keys --
+"quit"
+-- mouse --
+release 5 3
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: quit ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Quit                                 q ]
+ Keep view on quit
+<stdin>  line 1/1  wrap       Esc clears

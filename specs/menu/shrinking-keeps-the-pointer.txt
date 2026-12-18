@@ -1,0 +1,49 @@
+A list that loses rows scrolls no further than keeps the pointer on it:
+not at all with the pointer near the top, and up to it from the last
+row. A pointer the wheel scrolled off stays off.
+
+-- size --
+40x12
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+click 10 25
+-- resize --
+40x8
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Search                               / ]
+ Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes
+-- resize --
+40x12
+-- keys --
+PgDn
+-- resize --
+40x8
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Previous match                       N
+ Filter                               &
+[ Search case: smart                     ]
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+wheel down 2 at 6 3
+-- resize --
+40x6
+-- screen --
+abc
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Start                                g
+ End                                  G
+<stdin>  line 1/1  wrap       Esc closes

@@ -1,0 +1,54 @@
+A button shows as pointed at while it is pressed, and the release on it
+picks it. The button moved off it first, the release picks nothing.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter
+-- mouse --
+press 4 30
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓          [ Open command ]
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+move 4 5
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+release 4 5
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+     Select all             Copy
+       Wrap ✓           Open command
+       Start                End
+      Command…             More…
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+press 4 5
+release 4 5
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  nowrap         h help

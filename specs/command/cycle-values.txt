@@ -123,7 +123,7 @@ T
 ~
 <stdin>  line 1/1  wrap  [cycle open_cmd takes no values]
 -- resize --
-80x19
+80x20
 -- keys --
 h
 -- screen --
@@ -144,5 +144,6 @@ h
   v                                       Edit the file at the cursor's line.
   O                                       Read through the next open_cmd.
   ⌃Z                                      Suspend to the shell.
+  ⌥M  Tab                                 Show the menu.
   T                                       Cycle tab_width: 2, 4.
 help  / searches, a about, c configs, other keys return

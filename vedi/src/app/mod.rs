@@ -7,7 +7,9 @@
 //!   `hint`, `mouse`, `write` and so on.
 //! - `views` keeps the stack of views: the text, and the filter list or
 //!   a page (help, about, configs) shown over it.
-//! - `prompt` and `status` take turns on the bottom row.
+//! - `prompt` and `status` take turns on the bottom row; `menu` opens
+//!   over the rows above it, and `tap` gives a prompt it opened
+//!   controls to tap.
 //! - `options` holds the settings and the hooks to the system.
 
 pub mod event;
@@ -28,11 +30,13 @@ mod hint;
 mod input;
 mod keep;
 mod marks;
+mod menu;
 mod mouse;
 mod prompt;
 mod scrollbar;
 mod search;
 mod status;
+mod tap;
 #[cfg(test)]
 mod tests;
 mod text_view;
@@ -127,6 +131,12 @@ pub struct App<T: Terminal> {
     hint: Option<String>,
     /// What the next key does to a mark, after m or '.
     marking: Option<Marking>,
+    /// The menu, while it is open.
+    menu: Option<menu::Menu>,
+    /// The open prompt was opened by a tap: it has controls to tap.
+    tapped: bool,
+    /// What the button is down on at a prompt.
+    tap: mouse::Hold<tap::Tap>,
     /// The readers: the text's, and a reload's.
     input: Input,
     copier: Box<dyn Copier>,
@@ -201,6 +211,9 @@ impl<T: Terminal> App<T> {
             filter: None,
             hint: None,
             marking: None,
+            menu: None,
+            tapped: false,
+            tap: mouse::Hold::default(),
             input: Input::new(
                 opts.runtime.open,
                 opts.runtime.open_cmd,
@@ -396,6 +409,11 @@ impl<T: Terminal> App<T> {
     /// Gives the keys to `f`; the status line comes or goes with it.
     fn focus(&mut self, f: Focus) {
         self.focus = f;
+        if f == Focus::Viewing {
+            // A control still pressed goes with its prompt.
+            self.tapped = false;
+            self.tap.let_go();
+        }
         self.sync_view();
     }
 
@@ -413,6 +431,8 @@ impl<T: Terminal> App<T> {
     /// After a stop: what ran meanwhile drew over the screen, perhaps at
     /// another size.
     fn resumed(&mut self) {
+        // A button released meanwhile was released to what ran.
+        self.mouse.release();
         self.screen.sync();
         self.sync_view();
     }
@@ -474,13 +494,10 @@ impl<T: Terminal> App<T> {
             Event::KeyText(k, text) => return self.key(k, Some(&text)),
             Event::Paste(text) => {
                 self.views.release();
-                if let Some(p) = self.prompt_mut() {
-                    p.paste(&text);
-                }
-                match self.focus {
-                    Focus::Prompting(Kind::Filter) => self.query_changed(),
-                    Focus::Prompting(Kind::Search { back }) => self.search_typed(back),
-                    _ => {}
+                self.menu_paste(&text);
+                if let Focus::Prompting(kind) = self.focus {
+                    self.line_mut(kind).paste(&text);
+                    self.prompt_edited(kind);
                 }
             }
             Event::Mouse(m) => {
@@ -518,6 +535,13 @@ impl<T: Terminal> App<T> {
         });
         let lookup = |keys: &Keymap, at| keys.lookup(k, at).or_else(|| keys.lookup(typed?, at));
         let view = self.views.key_scope();
+        if self.menu.is_some() {
+            // The key's own bindings, over the view and at a prompt: its
+            // text is typed, not looked up.
+            let keys = self.bindings.keymap();
+            let (cmd, edit) = (keys.lookup(k, view), keys.lookup(k, Scope::Prompt(None)));
+            return self.menu_key(k, text, cmd, edit);
+        }
         match self.focus {
             Focus::Viewing if self.views.role().is_page() => {
                 let cmd = lookup(self.bindings.keymap(), view);
@@ -632,6 +656,7 @@ impl<T: Terminal> App<T> {
             Action::Help => self.show_help(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
+            Action::Menu => return self.open_menu(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
             Action::Quit => return Flow::Quit,

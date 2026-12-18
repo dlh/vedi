@@ -1,0 +1,41 @@
+At most the five newest lines are shown to recall, however many were
+entered and however tall the screen.
+
+-- size --
+40x20
+-- input --
+abc
+-- history --
+# vedi history 1
+.search
+"s1
+"s2
+"s3
+"s4
+"s5
+"s6
+"s7
+-- mouse --
+click 19 0
+click 8 5
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ /s3
+ /s4
+ /s5
+ /s6
+ /s7
+/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]

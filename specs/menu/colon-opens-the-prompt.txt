@@ -1,0 +1,34 @@
+With nothing typed in the menu, a colon closes it and opens the : prompt,
+as the key does over the text. That holds on the home screen and in More…
+too. Esc closes the prompt and leaves the text.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+: "menu" Enter :
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+:                                    [ ✕ ]
+-- cursor --
+7 1
+-- keys --
+Esc : "menu" Enter Enter :
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+:                                    [ ✕ ]
+-- cursor --
+7 1

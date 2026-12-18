@@ -1,0 +1,37 @@
+Tab after menu_buttons completes a button's name at each word: an
+action a button may run, or a setting cycle steps. A whole name just
+takes its space. After nine names, the most the line takes, it
+completes nothing.
+
+-- size --
+60x4
+-- input --
+line 1
+-- keys --
+: "menu_b" Tab "se" Tab
+-- screen --
+line 1
+~
+~
+:menu_buttons search   [search]  search_back  search_case  sea
+-- keys --
+Esc : "menu_buttons copy wr" Tab
+-- screen --
+line 1
+~
+~
+:menu_buttons copy wrap  wrap  wrap_style
+-- keys --
+Esc : "menu_buttons hint" Tab "x"
+-- screen --
+line 1
+~
+~
+:menu_buttons hint x
+-- keys --
+Esc : "menu_buttons a b c d e f g h i se" Tab
+-- screen --
+line 1
+~
+~
+:menu_buttons a b c d e f g h i se
