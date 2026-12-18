@@ -38,4 +38,4 @@ abc
  /s5
  /s6
  /s7
-/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+/                smart   regex  not  [ ✕ ]

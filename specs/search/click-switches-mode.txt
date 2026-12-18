@@ -1,0 +1,41 @@
+On a screen under 40 columns, which has no buttons for the search modes,
+a click on a mode's word at the right of the / ? or & prompt's row
+switches that mode, as its key does: on its key's name while the line is
+empty, and on the word for a mode that is on. A click on the count does
+nothing.
+
+-- size --
+39x6
+-- input --
+One a
+one b
+-- keys --
+/
+-- mouse --
+click 5 25
+-- screen --
+One a
+one b
+~
+~
+~
+/  regex  ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+-- keys --
+"one"
+-- screen --
+{{One}} a
+{one} b
+~
+~
+~
+/one                     regex  1/2 [ ✕ ]
+-- mouse --
+click 5 33
+click 5 27
+-- screen --
+{{One}} a
+{one} b
+~
+~
+~
+/one                            1/2 [ ✕ ]

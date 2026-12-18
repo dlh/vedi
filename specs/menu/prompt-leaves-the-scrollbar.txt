@@ -1,5 +1,5 @@
-A press at a prompt a tap opened that is on neither its ✕ nor a line
-to recall is the scrollbar's, as at any prompt.
+A press at a prompt that is on neither its ✕ nor a line to recall is
+the scrollbar's.
 
 -- size --
 20x4

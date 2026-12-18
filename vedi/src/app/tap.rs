@@ -1,17 +1,30 @@
-//! What a prompt opened by a tap carries, for a screen with no keys at
-//! hand: a ✕ at the end of its row, to cancel the line, and over an
-//! empty / ? or : line the lines entered there before, the newest
-//! nearest. A tap picks, on its release: a search is entered, and a
-//! command put on the line for Enter, as one may quit or write a file.
-//! Enter has no control: the keyboard a line is typed on has the key,
-//! and need not have Esc.
+//! What a click does at a prompt.
+//!
+//! - A prompt's row ends in a ✕, to cancel the line: the keyboard a
+//!   phone types on may have no Esc.
+//! - The / ? and & prompts' rows have a button for each search mode
+//!   before it, on a screen with room. A click on one, or on a mode's
+//!   word on a narrower row, switches the mode.
+//! - A prompt a tap opened has more, for a screen with no keys at hand:
+//!   over an empty / ? or : line, the lines entered there before, the
+//!   newest nearest.
+//!
+//! A tap picks on its release. A search is entered; a command is put on
+//! the line for Enter, as it may quit or write a file. Enter has no
+//! control: the keyboard a line is typed on has that key, and need not
+//! have Esc.
 
 use std::ops::Range;
 
 use crate::app::draw::{named_rule, runes};
 use crate::app::event::{Mouse, MouseKind};
+use crate::app::search::SearchMode;
+use crate::app::status::{cells, line_cells};
 use crate::app::{App, Flow, Focus, Kind};
+use crate::input::action::Command;
 use crate::input::key::{Key, KeyCode, Mods};
+use crate::input::keymap::Scope;
+use crate::input::setting;
 use crate::view::screen::{Grid, Region, Terminal};
 use crate::view::style::{Element, Style};
 
@@ -29,6 +42,14 @@ const WIDE_COLS: usize = 24;
 /// The narrowest with room for either.
 const MIN_COLS: usize = 8;
 
+/// The narrowest screen with room for the / ? and & prompts' mode
+/// buttons, the ✕ and a line.
+const MODE_COLS: usize = 40;
+
+/// The cells of the row left to the line for the buttons to name
+/// their keys.
+const LINE_COLS: usize = 24;
+
 /// The most lines to recall shown: the few a tap is quicker for than
 /// typing.
 const RECALLS: usize = 5;
@@ -37,6 +58,8 @@ const RECALLS: usize = 5;
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub(super) enum Tap {
     Cancel,
+    /// A search mode's button, or its word.
+    Mode(SearchMode),
     /// The line entered this many before the newest.
     Recall(usize),
     /// The rule over those lines, which picks nothing and keeps the
@@ -44,25 +67,115 @@ pub(super) enum Tap {
     Rule,
 }
 
+/// A search mode's button.
+struct Button {
+    mode: SearchMode,
+    label: String,
+    /// The mode is other than the default.
+    on: bool,
+    /// The cells it takes: a blank either side of its widest label.
+    cells: usize,
+}
+
 impl<T: Terminal> App<T> {
-    /// The cells at the end of the prompt's row the ✕ takes: none at a
-    /// prompt a key opened.
+    /// The cells at the end of the prompt's row its controls take.
     pub(super) fn tap_cells(&self) -> usize {
+        self.cancel_cells() + self.mode_cells()
+    }
+
+    /// The cells at the end of the row, before any ✕, the search modes'
+    /// buttons take.
+    pub(super) fn mode_cells(&self) -> usize {
+        self.mode_buttons().iter().map(|b| b.cells).sum()
+    }
+
+    /// The search modes' buttons at a / ? or & prompt, on a screen with
+    /// room, one for each. The case's names which of its three it is
+    /// in, and is off for the default, smart case. Each names the key
+    /// that switches it where that leaves the line `LINE_COLS`, but at
+    /// a prompt a tap opened, with no keys at hand. None where what the
+    /// prompt found would not fit beside them.
+    fn mode_buttons(&self) -> Vec<Button> {
+        let (w, _) = self.screen.size();
+        let Focus::Prompting(kind @ (Kind::Search { .. } | Kind::Filter)) = self.focus else {
+            return Vec::new();
+        };
+        if w < MODE_COLS {
+            return Vec::new();
+        }
+        let not = self.prompt().is_some_and(|p| p.negated());
+        let buttons = |keys: [Option<String>; 3]| -> Vec<Button> {
+            let named = |word: &str, key: &Option<String>| match key {
+                Some(key) => format!("{key} {word}"),
+                None => word.to_string(),
+            };
+            (SearchMode::ALL.iter().zip(&keys))
+                .map(|(&mode, key)| {
+                    let (word, on) = mode.state(&self.settings, not);
+                    Button {
+                        mode,
+                        label: named(word, key),
+                        on,
+                        cells: cells(&named(mode.widest(), key)) + 2,
+                    }
+                })
+                .collect()
+        };
+        let keyed = match self.tapped {
+            true => Vec::new(),
+            false => buttons(self.mode_key_names(kind)),
+        };
+        // What was found outranks the buttons: they name no keys, then
+        // go, where it would not fit beside the line with them. Gone,
+        // the row names the modes in words, which a click switches too.
+        let p = self.prompt();
+        let found = p.and_then(|p| self.prompt_found(p));
+        let line = p.map_or(0, |p| cells(&p.line()));
+        let need = line + found.as_ref().map_or(0, |f| 2 + cells(f));
+        let room = w - self.cancel_cells();
+        let fits = |b: &[Button]| need + b.iter().map(|b| b.cells).sum::<usize>() <= room;
+        let taken: usize = keyed.iter().map(|b| b.cells).sum();
+        let plain = buttons([None, None, None]);
+        if !keyed.is_empty() && room >= taken + LINE_COLS && fits(&keyed) {
+            keyed
+        } else if fits(&plain) || found.is_none() || need > room {
+            // No found to make room for, or none there is room for.
+            plain
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// The command the key bound to `mode`'s setting at the prompt
+    /// runs, with the values it steps through; unbound, the setting's
+    /// own. None for not, which has no setting.
+    fn mode_command(&self, kind: Kind, mode: SearchMode) -> Option<Command> {
+        let name = mode.setting()?;
+        let cycles = |c: &Command| mode.switched_by(c);
+        let at = Scope::Prompt(Some(kind.prompt()));
+        let keys = self.bindings.keymap();
+        let bound = keys.find_by(cycles, at).and_then(|k| keys.lookup(k, at));
+        bound.or_else(|| Some(Command::cycle(setting::verb(name)?)))
+    }
+
+    /// The cells at the end of the prompt's row the ✕ takes.
+    fn cancel_cells(&self) -> usize {
         let (w, _) = self.screen.size();
         match w {
-            _ if !self.tapped || self.prompt().is_none() || w < MIN_COLS => 0,
+            _ if self.prompt().is_none() || w < MIN_COLS => 0,
             _ if w < WIDE_COLS => NARROW_CELLS,
             _ => CONTROL_CELLS,
         }
     }
 
-    /// Whether button 1's event is a tap's: one on the ✕ or a line to
-    /// recall, or after a press on one. Any other is the
-    /// scrollbar's, or no one's, as at a prompt a key opened.
+    /// Whether button 1's event at a prompt is a tap's: one on a
+    /// control, a search mode's word or a line to recall, or after a
+    /// press on one. Any other is the
+    /// scrollbar's, or no one's.
     pub(super) fn tap_takes(&self, m: Mouse) -> bool {
         let button = !matches!(m.kind, MouseKind::Wheel { .. });
         // The wheel over the text comes here: it looks for no control.
-        if self.focus == Focus::Viewing || !self.tapped || !button || self.mouse.on_bar() {
+        if self.focus == Focus::Viewing || !button || self.mouse.on_bar() {
             return false;
         }
         self.tap.on().is_some() || self.tap_target(m.x, m.y).is_some()
@@ -91,9 +204,31 @@ impl<T: Terminal> App<T> {
     /// What a tap on cell (`x`, `y`) picks.
     fn tap_target(&self, x: usize, y: usize) -> Option<Tap> {
         let (w, h) = self.screen.size();
-        let cells = self.tap_cells();
-        if y + 1 == h && cells > 0 && x + cells >= w {
+        // One row is the text's: the prompt's is not drawn.
+        if h < 2 {
+            return None;
+        }
+        let (cancel, modes) = (self.cancel_cells(), self.mode_cells());
+        if y + 1 == h && cancel > 0 && x + cancel >= w {
             return Some(Tap::Cancel);
+        }
+        if y + 1 == h && x + cancel + modes >= w {
+            let mut end = w - cancel - modes;
+            return (self.mode_buttons().iter())
+                .find(|b| {
+                    end += b.cells;
+                    x < end
+                })
+                .map(|b| Tap::Mode(b.mode));
+        }
+        // A mode's word at the right of the row's cells before those.
+        if let Some(p) = self.prompt().filter(|_| y + 1 == h) {
+            let w = w - cancel - modes;
+            let right = self.prompt_right(p, w, line_cells(p, w));
+            let mode = right.and_then(|(at, right)| right.mode_at(x.checked_sub(at)?));
+            if let Some(mode) = mode {
+                return Some(Tap::Mode(mode));
+            }
         }
         let (rule, rows, _) = self.recalls()?;
         match rows.contains(&y) {
@@ -102,8 +237,8 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Button 1 at a prompt a tap opened: a press on the ✕ or a line,
-    /// let go there, picks it. Motion off it lets go of it, and
+    /// Button 1 at a prompt: a press on a control or a line, let go
+    /// there, picks it. Motion off it lets go of it, and
     /// motion onto one from a press elsewhere takes hold of nothing.
     pub(super) fn tap_mouse(&mut self, m: Mouse) -> Flow {
         let on = self.tap_target(m.x, m.y);
@@ -124,12 +259,21 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
-    /// Cancels the line as Esc does, or puts a line entered before on
-    /// it, and enters that at / and ? as Enter does.
+    /// Cancels the line as Esc does, switches a search mode as its key
+    /// does, or puts a line entered before on the line, and enters that
+    /// at / and ? as Enter does.
     fn pick_tap(&mut self, tap: Tap) -> Flow {
         let key = |code| Key::new(code, Mods::NONE);
         match (tap, self.focus) {
             (Tap::Cancel, _) => self.key(key(KeyCode::Esc), None),
+            (Tap::Mode(SearchMode::Not), Focus::Prompting(kind)) => {
+                self.toggle_negate(kind);
+                Flow::Continue
+            }
+            (Tap::Mode(mode), Focus::Prompting(kind)) => match self.mode_command(kind, mode) {
+                Some(cmd) => self.prompt_command(kind, cmd),
+                None => Flow::Continue,
+            },
             (Tap::Recall(back), Focus::Prompting(kind)) => {
                 self.recall_line(kind, back);
                 match kind {
@@ -137,19 +281,29 @@ impl<T: Terminal> App<T> {
                     Kind::Command | Kind::Filter => Flow::Continue,
                 }
             }
-            (Tap::Rule, _) | (Tap::Recall(_), Focus::Viewing) => Flow::Continue,
+            (Tap::Rule, _) | (Tap::Recall(_) | Tap::Mode(_), Focus::Viewing) => Flow::Continue,
         }
     }
 
-    /// Draws the ✕ at the end of row `y` in `st`, between blanks where
-    /// there is room for them.
+    /// Draws the controls at the end of row `y`: each search mode's
+    /// label, in `st` while its mode is on, and the ✕ in `st`, between
+    /// blanks where there is room for them.
     pub(super) fn draw_tap_controls(&self, g: &mut Grid, y: usize, st: Style) {
-        let (w, cells) = (g.width(), self.tap_cells());
+        let (w, cancel) = (g.width(), self.cancel_cells());
         let line = Region::new(0, w);
-        match cells {
+        match cancel {
             0 => {}
-            NARROW_CELLS => drop(runes(g, line, w - cells, y, &['✕'], st)),
-            _ => drop(runes(g, line, w - cells + 1, y, &[' ', '✕', ' '], st)),
+            NARROW_CELLS => drop(runes(g, line, w - cancel, y, &['✕'], st)),
+            _ => drop(runes(g, line, w - cancel + 1, y, &[' ', '✕', ' '], st)),
+        }
+        let mut x = w - cancel - self.mode_cells();
+        for b in self.mode_buttons() {
+            // The label alone, so two that are on stay two.
+            let st = if b.on { st } else { Style::default() };
+            let at = x + (b.cells - cells(&b.label)) / 2;
+            let label: Vec<char> = b.label.chars().collect();
+            runes(g, line, at, y, &label, st);
+            x += b.cells;
         }
     }
 

@@ -21,7 +21,7 @@ foo three
 {foo} three
 ~
 ~
-&foo                                 3/5
+&foo         3/5 smart   regex  not  [ ✕ ]
 -- cursor --
 5 4
 -- keys --
@@ -32,7 +32,7 @@ Ctrl+n
 {foo} three
 ~
 ~
-&foo                                 3/5
+&foo         3/5 smart   regex  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

@@ -16,7 +16,7 @@ foo
 ~
 ~
 ~
-/              ⌥C case, ⌥R regex, ⌥N not
+/                smart   regex  not  [ ✕ ]
 -- keys --
 "foo" Enter q
 -- quit --

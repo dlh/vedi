@@ -54,7 +54,7 @@ fn theme_styles_each_element() {
     // The prompt row is plain; the value Tab fills in is in the status
     // style.
     press(&mut a, ": w r a p Space Tab");
-    assert_eq!(row(&a, 4), ":wrap no   no  yes");
+    assert_eq!(row(&a, 4), ":wrap no   no  yes✕");
     assert_eq!(style(&a, 0, 4), Style::default(), "the prompt row");
     assert_eq!(style(&a, 11, 4), t[Element::Status], "the filled value");
     assert_eq!(style(&a, 15, 4), Style::default(), "the others");

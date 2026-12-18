@@ -1,0 +1,20 @@
+On a screen of one row the prompt's row is not drawn, and a click where
+a mode's button would be switches nothing.
+
+-- input --
+abc
+-- keys --
+/
+-- resize --
+40x1
+-- mouse --
+click 0 23
+-- resize --
+40x6
+-- screen --
+abc
+~
+~
+~
+~
+/                smart   regex  not  [ ✕ ]

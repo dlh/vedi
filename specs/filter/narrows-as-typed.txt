@@ -16,7 +16,7 @@ foo bar
 bar
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]
 -- keys --
 "f"
 -- screen --
@@ -25,7 +25,7 @@ bar
 
 ~
 ~
-&f                                   2/3
+&f           2/3 smart   regex  not  [ ✕ ]
 -- keys --
 "oo b"
 -- screen --
@@ -34,7 +34,7 @@ bar
 ~
 ~
 ~
-&foo b                               1/3
+&foo b       1/3 smart   regex  not  [ ✕ ]
 -- keys --
 Backspace Backspace "B"
 -- screen --
@@ -43,7 +43,7 @@ Backspace Backspace "B"
 ~
 ~
 ~
-&fooB                                0/3
+&fooB        0/3 smart   regex  not  [ ✕ ]
 -- keys --
 Backspace Backspace Backspace Backspace
 -- screen --
@@ -52,7 +52,7 @@ foo bar
 bar
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]
 -- keys --
 Ctrl+n
 -- screen --
@@ -61,7 +61,7 @@ Foo
 bar
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]
 -- keys --
 "b" Backspace
 -- screen --
@@ -70,7 +70,7 @@ foo bar
 bar
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]
 -- keys --
 Ctrl+n Enter &
 -- screen --
@@ -79,4 +79,4 @@ foo bar
 bar
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]

@@ -1,0 +1,52 @@
+What the prompt found outranks its mode buttons: where the count, or
+that the regex is bad, would not fit beside the line with them, they go,
+and the row names the modes not the default in words, as a narrow one
+does, or with no room for those either, what was found alone. They are
+back once it fits.
+
+-- size --
+40x8
+-- input --
+one
+two
+-- mouse --
+click 7 0
+click 2 25
+click 7 27
+-- keys --
+"field["
+-- screen --
+~
+~
+~
+~
+~
+~
+~
+&field[             regex  bad regex [ ✕ ]
+-- keys --
+Backspace
+-- screen --
+~
+~
+~
+~
+~
+~
+~
+&field       0/2 smart   [regex]  not  [ ✕ ]
+-- mouse --
+click 7 18
+click 7 18
+click 7 33
+-- keys --
+"["
+-- screen --
+~
+~
+~
+~
+~
+~
+~
+&field[                    bad regex [ ✕ ]

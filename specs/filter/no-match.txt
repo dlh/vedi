@@ -11,7 +11,7 @@ abc
 ~
 ~
 ~
-&zzz                                 0/1
+&zzz         0/1 smart   regex  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

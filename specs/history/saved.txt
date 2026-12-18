@@ -21,7 +21,7 @@ bar
 ~
 ~
 ~
-/foo                                 1/1
+/foo         1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Up
 -- screen --
@@ -30,7 +30,7 @@ bar
 ~
 ~
 ~
-/bar                            not  1/1
+/bar         1/1 smart   regex  [not]  [ ✕ ]
 -- keys --
 Esc : Up
 -- screen --
@@ -39,7 +39,7 @@ bar
 ~
 ~
 ~
-:wrap no
+:wrap no                             [ ✕ ]
 -- keys --
 Esc & Up
 -- screen --
@@ -48,7 +48,7 @@ Esc & Up
 ~
 ~
 ~
-&ba                                  1/2
+&ba          1/2 smart   regex  not  [ ✕ ]
 -- keys --
 Esc ? "bar" Enter & Ctrl+u "fo" Enter Esc : "wrap" Enter q
 -- quit --

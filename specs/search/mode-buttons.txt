@@ -1,0 +1,73 @@
+A / ? or & prompt has the search modes as buttons at the end of its row,
+before its ✕, on a screen 40 columns wide or more:
+case, regex and not. A tap
+on one switches its mode as its key does, and the search runs again. A
+mode off its default is in the ✕'s style. The case's button names the
+mode it is in: smart, case or nocase. The count is before the buttons, which so keep their place.
+
+-- size --
+40x8
+-- input --
+One a
+one b
+ok c
+-- mouse --
+click 7 0
+click 2 5
+-- keys --
+"one"
+-- screen --
+{{One}} a
+{one} b
+ok c
+~
+~
+~
+~
+/one         1/2 smart   regex  not  [ ✕ ]
+-- mouse --
+click 7 18
+-- screen --
+One a
+{{one}} b
+ok c
+~
+~
+~
+~
+/one         1/1  [case]   regex  not  [ ✕ ]
+-- mouse --
+click 7 18
+-- screen --
+{{One}} a
+{one} b
+ok c
+~
+~
+~
+~
+/one         1/2 [nocase]  regex  not  [ ✕ ]
+-- mouse --
+click 7 27
+-- screen --
+{{One}} a
+{one} b
+ok c
+~
+~
+~
+~
+/one         1/2 [nocase]  [regex]  not  [ ✕ ]
+-- mouse --
+click 7 33
+-- screen --
+One a
+one b
+ok c
+~
+~
+~
+~
+/one         1/1 [nocase]  [regex]  [not]  [ ✕ ]
+-- cursor --
+7 4

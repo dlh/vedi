@@ -16,7 +16,7 @@ line 1
 ~
 ~
 ~
-:tXab
+:tXab                                [ ✕ ]
 -- cursor --
 5 3
 -- keys --
@@ -27,7 +27,7 @@ line 1
 ~
 ~
 ~
-:1
+:1                                   [ ✕ ]
 -- keys --
 Esc / Ctrl+r
 -- screen --
@@ -36,4 +36,4 @@ line 1
 ~
 ~
 ~
-/              ⌥C case, ⌥R regex, ⌥N not
+/                smart   regex  not  [ ✕ ]

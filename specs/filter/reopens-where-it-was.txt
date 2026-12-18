@@ -23,7 +23,7 @@ y
 {x}3
 
 ~
-&x                                   3/4
+&x           3/4 smart   regex  not  [ ✕ ]
 -- keys --
 Ctrl+n Enter Enter
 -- screen --

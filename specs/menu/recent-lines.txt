@@ -21,7 +21,7 @@ one b
 ━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  /b
  /two
-/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+/                smart   regex  not  [ ✕ ]
 -- mouse --
 click 5 3
 -- screen --

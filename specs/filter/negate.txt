@@ -18,7 +18,7 @@ ok e
 ~
 ~
 ~
-&error                          not  2/5
+&error       2/5 smart   regex  [not]  [ ✕ ]
 -- keys --
 Enter
 -- screen --
@@ -51,7 +51,7 @@ ok e
 ~
 ~
 ~
-&error                          not  2/5
+&error       2/5 smart   regex  [not]  [ ✕ ]
 -- keys --
 Esc &
 -- screen --
@@ -60,4 +60,4 @@ ok e
 ~
 ~
 ~
-&error                          not  2/5
+&error       2/5 smart   regex  [not]  [ ✕ ]

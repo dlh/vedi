@@ -51,7 +51,7 @@ hidden
 line {{2}}
 line 3
 line 4
-/2                                   1/1
+/2           1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Esc
 -- screen --

@@ -23,7 +23,7 @@ line 3
 -- screen --
 line 2
 line 3
-/      ⌥C case, ⌥R regex, ⌥N not
+/  ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
 -- keys --
 Esc
 -- screen --

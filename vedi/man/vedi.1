@@ -526,11 +526,9 @@ Cancel.
 .Pp
 At the search and
 .Ic &
-prompts the right of the row names the modes not the default:
-.Ql regex ,
-.Ql case
-or
-.Ql nocase .
+prompts, on a screen at least 40 columns wide, the row ends in a button for
+each mode, which a click switches; one off its default is highlighted.
+A narrower screen names the modes that are on instead.
 .Ss Other
 .Bl -tag -width "Ctrl+z" -compact
 .It Ic \&:
@@ -694,8 +692,8 @@ Enter with nothing pointed at opens the list, as More… does.
 Space picks a home button the arrows point at, as Enter does; in the list it
 types.
 Esc, a click on the rule's cross or one off the menu closes it.
-A prompt opened by a click in the menu has a cross to cancel it, and over an
-empty line the lines last entered there.
+A prompt opened by a click in the menu has, over an empty line, the lines last
+entered there.
 .It Cm configs Op Ar name
 List the built-in configs by the
 .Cm theme

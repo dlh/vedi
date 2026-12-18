@@ -15,95 +15,95 @@ line 1
 line 1
 ~
 ~
-:map --command-prompt   [--command-prompt]  --filter  --filter-prompt  --help  --prompt  --search-prompt  --text
+:map --command-prompt   [--command-prompt]  --filter  --filter-prompt  --help  --prompt  --search-prompt  -- [ ✕ ]
 -- keys --
 Esc : "map --text --" Tab
 -- screen --
 line 1
 ~
 ~
-:map --text --filter   [--filter]  --help
+:map --text --filter   [--filter]  --help                                                                    [ ✕ ]
 -- keys --
 Esc : "map --search-prompt --" Tab
 -- screen --
 line 1
 ~
 ~
-:map --search-prompt --command-prompt   [--command-prompt]  --filter-prompt  --prompt
+:map --search-prompt --command-prompt   [--command-prompt]  --filter-prompt  --prompt                        [ ✕ ]
 -- keys --
 Esc : "map --filter --search-prompt --" Tab
 -- screen --
 line 1
 ~
 ~
-:map --filter --search-prompt --
+:map --filter --search-prompt --                                                                           [ ✕ ]
 -- keys --
 Esc : "map --prompt F2 delete_r" Tab
 -- screen --
 line 1
 ~
 ~
-:map --prompt F2 delete_right
+:map --prompt F2 delete_right                                                                              [ ✕ ]
 -- keys --
 Esc : "map --prompt F2 select_" Tab
 -- screen --
 line 1
 ~
 ~
-:map --prompt F2 select_
+:map --prompt F2 select_                                                                                   [ ✕ ]
 -- keys --
 Esc : "map --filter-prompt F2 c" Tab
 -- screen --
 line 1
 ~
 ~
-:map --filter-prompt F2 cycle
+:map --filter-prompt F2 cycle                                                                              [ ✕ ]
 -- keys --
 Esc : "map --command-prompt F2 search_" Tab
 -- screen --
 line 1
 ~
 ~
-:map --command-prompt F2 search_
+:map --command-prompt F2 search_                                                                           [ ✕ ]
 -- keys --
 Esc : "map --prompt F2 cycle open" Tab
 -- screen --
 line 1
 ~
 ~
-:map --prompt F2 cycle open
+:map --prompt F2 cycle open                                                                                [ ✕ ]
 -- keys --
 Esc : "map --filter x filter_" Tab
 -- screen --
 line 1
 ~
 ~
-:map --filter x filter_close   [filter_close]  filter_jump
+:map --filter x filter_close   [filter_close]  filter_jump                                                   [ ✕ ]
 -- keys --
 Esc : "map x filter_" Tab
 -- screen --
 line 1
 ~
 ~
-:map x filter_
+:map x filter_                                                                                             [ ✕ ]
 -- keys --
 Esc : "map x delete_" Tab
 -- screen --
 line 1
 ~
 ~
-:map x delete_
+:map x delete_                                                                                             [ ✕ ]
 -- keys --
 Esc : "map --filter + cycle tab" Tab
 -- screen --
 line 1
 ~
 ~
-:map --filter + cycle tab_width
+:map --filter + cycle tab_width                                                                            [ ✕ ]
 -- keys --
 Esc : "map + cycle open" Tab
 -- screen --
 line 1
 ~
 ~
-:map + cycle open_cmd
+:map + cycle open_cmd                                                                                      [ ✕ ]

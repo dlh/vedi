@@ -27,7 +27,7 @@ l9
 l4
 l5
 l6
-/
+/                 [✕]
 -- cursor --
 3 1
 -- keys --
@@ -36,46 +36,46 @@ F3
 l5
 l6
 l7
-/
+/                 [✕]
 -- keys --
 PgUp F2 Ctrl+n
 -- screen --
 l6
 l7
 l8
-/
+/                 [✕]
 -- keys --
 Esc : Ctrl+b "12" Ctrl+u
 -- screen --
 l3
 l4
 l5
-:
+:                 [✕]
 -- keys --
 Ctrl+p Alt+v Alt+x Cmd+v
 -- screen --
 l2
 l3
 l4
-:
+:                 [✕]
 -- keys --
 Ctrl+f
 -- screen --
 l5
 l6
 l7
-:
+:                 [✕]
 -- keys --
 Esc & "l" F3
 -- screen --
 {l}1
 {{l}}[2]
 {l}3
-&l               9/9
+&l             9/9[✕]
 -- keys --
 PgDn Ctrl+n
 -- screen --
 {l}4
 {l}5
 {{l}}[6]
-&l               9/9
+&l             9/9[✕]

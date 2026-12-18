@@ -59,7 +59,7 @@ line 2
 ~
 ~
 ~
-:color selection   [selection]  separator
+:color selection   [selection]  separa [ ✕ ]
 -- keys --
 Esc : "color guide bright_y" Tab "o" Tab "blu" Tab
 -- screen --
@@ -68,4 +68,4 @@ line 2
 ~
 ~
 ~
-:color guide bright_yellow on blue
+:color guide bright_yellow on blue   [ ✕ ]

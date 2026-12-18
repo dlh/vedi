@@ -44,7 +44,7 @@ b6
 {a}1                                     [ ]
 {a}3                                     x
 {{a}}[5]
-&a                                  5/10
+&a          5/10 smart   regex  not  [ ✕ ]
 -- keys --
 Enter m Backspace
 -- screen --

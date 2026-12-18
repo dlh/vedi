@@ -12,7 +12,7 @@ abc
 abc
 ~
 ~
-:configs emacs
+:configs emacs                       [ ✕ ]
 -- keys --
 Enter
 -- screen --
@@ -40,11 +40,11 @@ abc
 abc
 ~
 ~
-:configs def
+:configs def                         [ ✕ ]
 -- keys --
 Backspace Backspace Backspace "keys d" Tab
 -- screen --
 abc
 ~
 ~
-:configs keys default
+:configs keys default                [ ✕ ]

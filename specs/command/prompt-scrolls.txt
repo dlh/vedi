@@ -1,6 +1,6 @@
-A prompt wider than the screen scrolls to keep the cursor on it: the
-cursor sits at the right edge until the line fits again, and the
-prefix goes off the left with the rest.
+A prompt wider than its row's cells before the ✕ scrolls to keep the
+cursor on it: the cursor sits at their right edge until the line fits
+again, and the prefix goes off the left with the rest.
 
 -- size --
 10x3
@@ -11,15 +11,15 @@ line 1
 -- screen --
 line 1
 ~
-cdefghijk
+efghijk [✕]
 -- cursor --
-2 9
+2 7
 -- keys --
 Home
 -- screen --
 line 1
 ~
-/abcdefghi
+/abcdefg[✕]
 -- cursor --
 2 1
 -- keys --
@@ -27,14 +27,14 @@ End Left Left
 -- screen --
 line 1
 ~
-abcdefghij
+cdefghij[✕]
 -- cursor --
-2 9
+2 7
 -- keys --
 Backspace
 -- screen --
 line 1
 ~
-/abcdefghj
+bcdefghj[✕]
 -- cursor --
-2 9
+2 7

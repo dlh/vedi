@@ -18,7 +18,7 @@ bar foo
 foo
 ~
 ~
-/fox                                 0/0
+/fox         0/0 smart   regex  not  [ ✕ ]
 -- keys --
 Backspace "o" Enter
 -- screen --

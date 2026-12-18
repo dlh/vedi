@@ -1,7 +1,9 @@
-A prompt the menu opened by a tap has a ✕ at the end of its row: a tap
+A prompt has a ✕ at the end of its row, however it was opened: a tap
 on it cancels the line as Esc does. What the row shows at its right edge
-stops short of it. A press elsewhere dragged onto it picks nothing.
-Enter, on the keyboard the line is typed on, has no such control.
+stops short of it and of the search modes' buttons
+(search/mode-buttons.txt). A press elsewhere dragged onto it picks
+nothing. Enter, on the keyboard the line is typed on, has no such
+control.
 
 -- size --
 40x8
@@ -19,7 +21,7 @@ two b
 ~
 ~
 ~
-/          ⌥C case, ⌥R regex, ⌥N not [ ✕ ]
+/                smart   regex  not  [ ✕ ]
 -- cursor --
 7 1
 -- mouse --
@@ -46,7 +48,7 @@ two {b}
 ~
 ~
 ~
-/b                               1/2 [ ✕ ]
+/b           1/2 smart   regex  not  [ ✕ ]
 -- mouse --
 press 0 0
 move 7 38
@@ -59,7 +61,7 @@ two {b}
 ~
 ~
 ~
-/b                               1/2 [ ✕ ]
+/b           1/2 smart   regex  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

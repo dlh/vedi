@@ -13,7 +13,7 @@ bar
 ~
 ~
 ~
-&bar                                 1/2
+&bar         1/2 smart   regex  not  [ ✕ ]
 -- keys --
 Up
 -- screen --
@@ -22,7 +22,7 @@ Up
 ~
 ~
 ~
-&foo                                 1/2
+&foo         1/2 smart   regex  not  [ ✕ ]
 -- keys --
 Down Down
 -- screen --
@@ -31,7 +31,7 @@ bar
 ~
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  2/2
+&            2/2 smart   regex  not  [ ✕ ]
 -- keys --
 "ba"
 -- screen --
@@ -40,4 +40,4 @@ bar
 ~
 ~
 ~
-&ba                                  1/2
+&ba          1/2 smart   regex  not  [ ✕ ]

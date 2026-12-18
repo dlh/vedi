@@ -15,7 +15,7 @@ cat 1
 ~
 ~
 ~
-&c.t|dog                             0/3
+&c.t|dog     0/3 smart   regex  not  [ ✕ ]
 -- keys --
 Alt+r
 -- screen --
@@ -24,7 +24,7 @@ Alt+r
 ~
 ~
 ~
-&c.t|dog                      regex  2/3
+&c.t|dog     2/3 smart   [regex]  not  [ ✕ ]
 -- keys --
 Alt+c
 -- screen --
@@ -33,7 +33,7 @@ Alt+c
 ~
 ~
 ~
-&c.t|dog                case  regex  1/3
+&c.t|dog     1/3  [case]   [regex]  not  [ ✕ ]
 -- keys --
 "("
 -- screen --
@@ -42,4 +42,4 @@ Alt+c
 ~
 ~
 ~
-&c.t|dog(         case  regex  bad regex
+&c.t|dog(     case  regex  bad regex [ ✕ ]

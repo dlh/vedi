@@ -63,4 +63,4 @@ b2
 a3
 ~
 ~
-&         ⌥C case, ⌥R regex, ⌥N not  3/3
+&            3/3 smart   regex  not  [ ✕ ]

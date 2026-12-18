@@ -20,7 +20,7 @@ b3
 2 {{foo}}2
 3 b3
   ~
-/foo                                 1/1
+/foo         1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Esc : Alt+l
 -- screen --
@@ -28,7 +28,7 @@ Esc : Alt+l
 2 foo2
 3 b3
   ~
-:
+:                                    [ ✕ ]
 -- keys --
 Esc : Alt+n "line_numbers " Tab
 -- screen --
@@ -36,7 +36,7 @@ a1
 foo2
 b3
 ~
-:line_numbers yes   [yes]  no
+:line_numbers yes   [yes]  no          [ ✕ ]
 -- keys --
 Esc : "map --prompt x quit" Enter
 -- screen --

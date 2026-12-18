@@ -14,7 +14,7 @@ fn list_keeps_carried_colors() {
     // Past the match, which has its own style.
     let red = Style::default().fg(Color::Palette(1));
     assert_eq!(style(&a, 6, 0), red.bg(blue), "pointed");
-    assert_eq!(row(&a, 3), "&still           1/3");
+    assert_eq!(row(&a, 3), "&still         1/3✕");
     press(
         &mut a,
         "Backspace Backspace Backspace Backspace Backspace p",
@@ -88,7 +88,7 @@ fn list_keeps_a_final_carriage_return() {
     press(&mut a, "& f o o");
     done(&mut a, &mut ix, None);
     assert_eq!(row(&a, 0), "foo^M");
-    assert_eq!(row(&a, 3), "&foo             1/2");
+    assert_eq!(row(&a, 3), "&foo           1/2✕");
 }
 
 /// A block the file no longer holds lists as empty lines, not as the

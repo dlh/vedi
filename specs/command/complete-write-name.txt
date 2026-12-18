@@ -21,56 +21,56 @@ line 1
 line 1
 ~
 ~
-:write f.txt   [f.txt]  my file.txt  sub/
+:write f.txt   [f.txt]  my file.txt  sub/                  [ ✕ ]
 -- keys --
 Tab Tab
 -- screen --
 line 1
 ~
 ~
-:write sub/  f.txt  my file.txt  [sub/]
+:write sub/  f.txt  my file.txt  [sub/]                    [ ✕ ]
 -- keys --
 Esc : "write s" Tab
 -- screen --
 line 1
 ~
 ~
-:write sub/
+:write sub/                                              [ ✕ ]
 -- keys --
 Tab
 -- screen --
 line 1
 ~
 ~
-:write sub/a.txt   [sub/a.txt]  sub/b.txt
+:write sub/a.txt   [sub/a.txt]  sub/b.txt                  [ ✕ ]
 -- keys --
 Esc : "write my " Tab
 -- screen --
 line 1
 ~
 ~
-:write my file.txt
+:write my file.txt                                       [ ✕ ]
 -- keys --
 Esc : "write ." Tab
 -- screen --
 line 1
 ~
 ~
-:write .hid
+:write .hid                                              [ ✕ ]
 -- keys --
 Esc : "write ~" Tab
 -- screen --
 line 1
 ~
 ~
-:write ~/
+:write ~/                                                [ ✕ ]
 -- keys --
 Tab
 -- screen --
 line 1
 ~
 ~
-:write ~/h.txt
+:write ~/h.txt                                           [ ✕ ]
 -- keys --
 Esc : "write --raw sub/b" Tab Enter
 -- screen --
@@ -84,14 +84,14 @@ f.txt  line 1/1  wrap  [sub/b.txt exists; write! overwrites]
 line 1
 ~
 ~
-:write nowhere/
+:write nowhere/                                          [ ✕ ]
 -- keys --
 Esc : "write --raw --raw x" Enter : "write " Tab
 -- screen --
 line 1
 ~
 ~
-:write ./--raw x   [./--raw x]  f.txt  my file.txt  sub/
+:write ./--raw x   [./--raw x]  f.txt  my file.txt  sub/   [ ✕ ]
 -- keys --
 Enter
 -- screen --
@@ -105,4 +105,4 @@ f.txt  line 1/1  wrap  [wrote 1 line to ./--raw x]      h help
 line 1
 ~
 ~
-:write --raw --raw x
+:write --raw --raw x                                     [ ✕ ]

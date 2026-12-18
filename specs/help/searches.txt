@@ -24,7 +24,7 @@ page 2
   d  ⌃D                                   Down {{half}} a page.
   u  ⌃U                                   Up {half} a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
-/half                                                    1/2
+/half                   1/2 ⌥C smart   ⌥R regex  ⌥N not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

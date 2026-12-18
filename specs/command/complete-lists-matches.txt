@@ -13,32 +13,32 @@ line 1
 line 1
 ~
 ~
-:wr  wrap  wrap_style  wrap_width  write
+:wr  wrap  wrap_style  wrap_width  write                 [ ✕ ]
 -- keys --
 "_"
 -- screen --
 line 1
 ~
 ~
-:wr_
+:wr_                                                     [ ✕ ]
 -- keys --
 Esc : "wrap_style " Tab
 -- screen --
 line 1
 ~
 ~
-:wrap_style word   [word]  char
+:wrap_style word   [word]  char                            [ ✕ ]
 -- keys --
 Esc : Tab
 -- screen --
 line 1
 ~
 ~
-:about   [about]  auto_reload  color  color_on_quit  configs
+:about   [about]  auto_reload  color  color_on_quit  confi [ ✕ ]
 -- keys --
 Esc : "map x select_h" Tab
 -- screen --
 line 1
 ~
 ~
-:map x select_half_page_down   [select_half_page_down]  select
+:map x select_half_page_down   [select_half_page_down]  se [ ✕ ]

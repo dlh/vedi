@@ -21,7 +21,7 @@ line 2
 ~
 ~
 ~
-:wrap_style word
+:wrap_style word                     [ ✕ ]
 -- cursor --
 5 14
 -- keys --
@@ -32,7 +32,7 @@ line 2
 ~
 ~
 ~
-:wrap_style noword
+:wrap_style noword                   [ ✕ ]
 -- cursor --
 5 14
 -- keys --
@@ -43,7 +43,7 @@ line 2
 ~
 ~
 ~
-:wrap_style word
+:wrap_style word                     [ ✕ ]
 -- cursor --
 5 16
 -- keys --
@@ -82,7 +82,7 @@ line 2
 ~
 ~
 ~
-:wrap_style noword
+:wrap_style noword                   [ ✕ ]
 -- cursor --
 5 14
 -- keys --
@@ -104,7 +104,7 @@ line 2
 ~
 ~
 ~
-:wrap_style word
+:wrap_style word                     [ ✕ ]
 -- cursor --
 5 16
 -- keys --

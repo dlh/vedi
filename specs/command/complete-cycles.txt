@@ -15,42 +15,42 @@ the quick brown fox jumps over the lazy dog and runs away home
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:wrap   [wrap]  wrap_style  wrap_width  write
+:wrap   [wrap]  wrap_style  wrap_width  write              [ ✕ ]
 -- keys --
 Tab
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:wrap_style   wrap  [wrap_style]  wrap_width  write
+:wrap_style   wrap  [wrap_style]  wrap_width  write        [ ✕ ]
 -- keys --
 Tab
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:wrap_width   wrap  wrap_style  [wrap_width]  write
+:wrap_width   wrap  wrap_style  [wrap_width]  write        [ ✕ ]
 -- keys --
 Tab
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:write   wrap  wrap_style  wrap_width  [write]
+:write   wrap  wrap_style  wrap_width  [write]             [ ✕ ]
 -- keys --
 Tab
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:w  wrap  wrap_style  wrap_width  write
+:w  wrap  wrap_style  wrap_width  write                  [ ✕ ]
 -- keys --
 Tab Tab Enter
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:wrap_style
+:wrap_style                                              [ ✕ ]
 -- keys --
 "w" Tab Enter
 -- screen --
@@ -64,7 +64,7 @@ home
 the quick brown fox jumps over the lazy dog and runs away
 home
 ~
-:edge_markers
+:edge_markers                                            [ ✕ ]
 -- keys --
 Tab Enter
 -- screen --

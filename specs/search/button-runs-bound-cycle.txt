@@ -1,0 +1,29 @@
+A click on a mode's button runs what the key it names runs: bound to
+step through some of the mode's values, it steps through those.
+
+-- config --
+map --search-prompt Alt+c cycle search_case insensitive smart
+-- size --
+60x6
+-- input --
+abc
+-- keys --
+/
+-- mouse --
+click 5 35
+-- screen --
+abc
+~
+~
+~
+~
+/                           [⌥C nocase]  ⌥R regex  ⌥N not  [ ✕ ]
+-- mouse --
+click 5 35
+-- screen --
+abc
+~
+~
+~
+~
+/                           ⌥C smart   ⌥R regex  ⌥N not  [ ✕ ]

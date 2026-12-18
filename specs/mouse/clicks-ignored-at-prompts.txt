@@ -20,7 +20,7 @@ click 1 2 wheel down
 seven eight
 nine ten
 eleven twelve
-:
+:                                    [ ✕ ]
 -- cursor --
 3 1
 -- mouse --
@@ -39,7 +39,7 @@ release 0 0 click 1 2 wheel down
 seven eight
 nine ten
 eleven twelve
-/              ⌥C case, ⌥R regex, ⌥N not
+/                smart   regex  not  [ ✕ ]
 -- cursor --
 3 1
 -- keys --

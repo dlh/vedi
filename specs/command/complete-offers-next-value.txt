@@ -13,28 +13,28 @@ line 1
 line 1
 ~
 ~
-:view_style plain   [plain]  raw  color
+:view_style plain   [plain]  raw  color                    [ ✕ ]
 -- keys --
 Esc : "view_style raw" Tab
 -- screen --
 line 1
 ~
 ~
-:view_style color   plain  raw  [color]
+:view_style color   plain  raw  [color]                    [ ✕ ]
 -- keys --
 Esc : "view_style plain" Tab
 -- screen --
 line 1
 ~
 ~
-:view_style raw   plain  [raw]  color
+:view_style raw   plain  [raw]  color                      [ ✕ ]
 -- keys --
 Esc : "map x cycle" Tab
 -- screen --
 line 1
 ~
 ~
-:map x cycle
+:map x cycle                                             [ ✕ ]
 -- keys --
 "wrap_style" Enter x
 -- screen --
@@ -48,7 +48,7 @@ line 1
 line 1
 ~
 ~
-:quit
+:quit                                                    [ ✕ ]
 -- keys --
 Enter
 -- quit --

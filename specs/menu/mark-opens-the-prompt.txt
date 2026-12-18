@@ -32,7 +32,7 @@ def
 ~
 ~
 ~
-:mark
+:mark                                [ ✕ ]
 -- cursor --
 7 6
 -- keys --

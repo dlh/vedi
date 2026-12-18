@@ -13,25 +13,25 @@ line 1
 line 1
 ~
 ~
-:menu_buttons search   [search]  search_back  search_case  sea
+:menu_buttons search   [search]  search_back  search_case  [ ✕ ]
 -- keys --
 Esc : "menu_buttons copy wr" Tab
 -- screen --
 line 1
 ~
 ~
-:menu_buttons copy wrap  wrap  wrap_style
+:menu_buttons copy wrap  wrap  wrap_style                [ ✕ ]
 -- keys --
 Esc : "menu_buttons hint" Tab "x"
 -- screen --
 line 1
 ~
 ~
-:menu_buttons hint x
+:menu_buttons hint x                                     [ ✕ ]
 -- keys --
 Esc : "menu_buttons a b c d e f g h i se" Tab
 -- screen --
 line 1
 ~
 ~
-:menu_buttons a b c d e f g h i se
+:menu_buttons a b c d e f g h i se                       [ ✕ ]

@@ -21,28 +21,28 @@ end
 foo
 bar
 {{food}}
-/food                                1/1
+/food        1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Backspace
 -- screen --
 {{foo}}
 bar
 {foo}d
-/foo                                 1/2
+/foo         1/2 smart   regex  not  [ ✕ ]
 -- keys --
 "x"
 -- screen --
 foo
 bar
 food
-/foox                                0/0
+/foox        0/0 smart   regex  not  [ ✕ ]
 -- keys --
 Ctrl+u "end"
 -- screen --
 l4
 l5
 {{end}}
-/end                                 1/1
+/end         1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Esc
 -- screen --
@@ -65,7 +65,7 @@ Shift+Right Shift+Right / "bar"
 foo
 {{bar}}
 food
-/bar                                 1/1
+/bar         1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Esc
 -- screen --
@@ -90,7 +90,7 @@ foo{{d}}
 foo
 {{bar}}
 food
-?bar                                 1/1
+?bar         1/1 smart   regex  not  [ ✕ ]
 -- keys --
 Esc n
 -- screen --

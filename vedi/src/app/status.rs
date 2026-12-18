@@ -5,6 +5,7 @@ use crate::app::copy::By;
 use crate::app::draw::runes;
 use crate::app::help::help_glyphs;
 use crate::app::prompt::Prompt;
+use crate::app::search::SearchMode;
 use crate::app::text_view::At;
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind, STDIN};
@@ -13,7 +14,6 @@ use crate::input::keymap::Scope;
 use crate::input::{builtin, setting};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
-use crate::text::search::Case;
 use crate::view::layout::{self, Layout, Mode as WrapMode, WrapStyle};
 use crate::view::screen::{Grid, Region, Terminal};
 use crate::view::style::{Element, Style};
@@ -46,6 +46,42 @@ enum Row<'a> {
     Summary,
     /// Nothing, and no row: `status_line no` with nothing to say.
     Hidden,
+}
+
+/// What a / ? or & prompt shows at its right edge: its text in parts,
+/// each with the search mode it names, which a click on it switches.
+pub(super) struct Right(Vec<(String, Option<SearchMode>)>);
+
+impl Right {
+    /// The groups of parts, two blanks between them.
+    fn of(groups: impl IntoIterator<Item = Vec<(String, Option<SearchMode>)>>) -> Right {
+        let mut parts = Vec::new();
+        for group in groups {
+            if !parts.is_empty() {
+                parts.push(("  ".to_string(), None));
+            }
+            parts.extend(group);
+        }
+        Right(parts)
+    }
+
+    fn text(&self) -> String {
+        self.0.iter().map(|(text, _)| text.as_str()).collect()
+    }
+
+    fn cells(&self) -> usize {
+        self.0.iter().map(|(text, _)| cells(text)).sum()
+    }
+
+    /// The mode named `x` cells in.
+    pub(super) fn mode_at(&self, x: usize) -> Option<SearchMode> {
+        let mut end = 0;
+        let (_, mode) = self.0.iter().find(|(text, _)| {
+            end += cells(text);
+            x < end
+        })?;
+        *mode
+    }
 }
 
 /// Whether the summary row shows `verb`'s value, so cycle needn't say
@@ -161,7 +197,8 @@ impl<T: Terminal> App<T> {
             (self.theme()[Element::Status], Style::default())
         };
         g.fill_row(h - 1, st);
-        // A prompt a tap opened keeps its last cells for its ✕.
+        // The row's last cells are its controls': a prompt's mode
+        // buttons and its ✕.
         let controls = self.tap_cells();
         let w = w - controls;
         self.draw_tap_controls(g, h - 1, mark);
@@ -206,16 +243,15 @@ impl<T: Terminal> App<T> {
                 width += runes(g, line, width, h - 1, m, ms);
             }
         }
-        let rights = prompt.map_or_else(Vec::new, |p| self.search_prompt_right(p));
-        // Bound keys may be wide, so the fit is in cells, here and below.
-        let right = rights.into_iter().find(|r| width + 2 + cells(r) <= w);
-        if let Some(right) = right {
-            let at = w - cells(&right);
-            let right: Vec<char> = right.chars().collect();
-            runes(g, line, at, h - 1, &right, st);
+        if let Some((at, right)) = prompt.and_then(|p| self.prompt_right(p, w, width)) {
+            // A click finds the words by the line's cells alone.
+            debug_assert_eq!(prompt.map(|p| line_cells(p, w)), Some(width));
+            let text: Vec<char> = right.text().chars().collect();
+            runes(g, line, at, h - 1, &text, st);
         }
         if self.focus == Focus::Viewing && !self.views.role().is_page() {
             let hints = self.status_hints();
+            // Bound keys may be wide, so the fit is in cells.
             if let Some(hint) = hints.into_iter().find(|h| width + 2 + cells(h) <= w) {
                 let at = w - cells(&hint);
                 let hint: Vec<char> = hint.chars().collect();
@@ -279,82 +315,109 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// What the / ? and & prompts show at the right, longest first:
-    /// the search modes not the default, the keys that switch them while
-    /// the pattern is empty, then which match of how many, or how many
-    /// lines listed of the text's, or why the regex does not compile.
-    fn search_prompt_right(&self, p: &Prompt) -> Vec<String> {
-        let kind = match self.focus {
-            Focus::Prompting(k @ (Kind::Filter | Kind::Search { .. })) => k,
-            Focus::Prompting(Kind::Command) | Focus::Viewing => return Vec::new(),
-        };
-        let found = match kind {
-            Kind::Filter => {
-                let Some(f) = self.filter.as_ref() else {
-                    return Vec::new();
-                };
+    /// What the open / ? or & prompt found: which match of how many,
+    /// how many lines listed of the text's, or that the regex does not
+    /// compile. Nothing for an empty / or ? line.
+    pub(super) fn prompt_found(&self, p: &Prompt) -> Option<String> {
+        match self.focus {
+            Focus::Prompting(Kind::Filter) => {
+                let f = self.filter.as_ref()?;
                 let total = self.views.text().buf().len();
                 match f.error() {
                     Some(_) => Some("bad regex".to_string()),
                     None => Some(format!("{}/{total}", f.listed())),
                 }
             }
-            _ if p.text().is_empty() => None,
-            _ => {
+            Focus::Prompting(Kind::Search { .. }) if !p.text().is_empty() => {
                 let v = &self.views.shown;
                 match v.matcher().error() {
                     Some(_) => Some("bad regex".to_string()),
                     None => v.count().map(|(at, of)| format!("{at}/{of}")),
                 }
             }
+            _ => None,
+        }
+    }
+
+    /// What the open prompt shows at the right of its row's `w` cells,
+    /// `width` of them its line's, and the cell that starts at: the
+    /// longest of `search_prompt_right`'s to fit.
+    pub(super) fn prompt_right(
+        &self,
+        p: &Prompt,
+        w: usize,
+        width: usize,
+    ) -> Option<(usize, Right)> {
+        let rights = self.search_prompt_right(p);
+        // Bound keys may be wide, so the fit is in cells.
+        let right = rights.into_iter().find(|r| width + 2 + r.cells() <= w)?;
+        Some((w - right.cells(), right))
+    }
+
+    /// What the / ? and & prompts show at the right, longest first:
+    /// the search modes not the default, the keys that switch them while
+    /// the pattern is empty, then which match of how many, or how many
+    /// lines listed of the text's, or why the regex does not compile;
+    /// then without the keys, then that last alone.
+    fn search_prompt_right(&self, p: &Prompt) -> Vec<Right> {
+        let kind = match self.focus {
+            Focus::Prompting(k @ (Kind::Filter | Kind::Search { .. })) => k,
+            Focus::Prompting(Kind::Command) | Focus::Viewing => return Vec::new(),
         };
-        let mut parts = Vec::new();
-        // In the order mode_keys names them; not last, as "not regex"
-        // would read as a plain-text search.
-        match self.settings.search_case {
-            Case::Smart => {}
-            Case::Sensitive => parts.push("case".to_string()),
-            Case::Insensitive => parts.push("nocase".to_string()),
+        let found = self.prompt_found(p);
+        let found = found.map(|f| vec![(f, None)]);
+        let modes: Vec<Vec<(String, Option<SearchMode>)>> = (SearchMode::ALL.into_iter())
+            .filter_map(|mode| {
+                let (word, on) = mode.state(&self.settings, p.negated());
+                on.then(|| vec![(word.to_string(), Some(mode))])
+            })
+            .collect();
+        // Their buttons say them and their keys, on a screen with room
+        // for those.
+        if self.mode_cells() > 0 {
+            return found.map(|f| Right::of([f])).into_iter().collect();
         }
-        if self.settings.search_regex {
-            parts.push("regex".to_string());
-        }
-        if p.negated() {
-            parts.push("not".to_string());
-        }
-        let keys = p.text().is_empty().then(|| self.mode_keys(kind)).flatten();
-        let mut with_keys = parts.clone();
-        with_keys.extend(keys);
-        with_keys.extend(found.clone());
-        parts.extend(found);
-        [with_keys, parts]
+        let keys = match p.text().is_empty() {
+            true => self.mode_keys(kind),
+            false => Vec::new(),
+        };
+        let right = |keys: &[(String, SearchMode)]| {
+            // The keys, a comma between them.
+            let mut named = Vec::new();
+            for (key, mode) in keys {
+                if !named.is_empty() {
+                    named.push((", ".to_string(), None));
+                }
+                named.push((key.clone(), Some(*mode)));
+            }
+            let keys = (!named.is_empty()).then_some(named);
+            Right::of(modes.iter().cloned().chain(keys).chain(found.clone()))
+        };
+        // Last, what was found alone: it outranks the modes' names.
+        let bare = Right::of(found.clone());
+        [right(&keys), right(&[]), bare]
             .into_iter()
-            .filter(|p| !p.is_empty())
-            .map(|p| p.join("  "))
+            .filter(|r| !r.0.is_empty())
             .collect()
     }
 
-    /// The keys that switch the search modes at the prompt, as bound and
-    /// named as help names them;
-    /// none when no mode has one.
-    fn mode_keys(&self, kind: Kind) -> Option<String> {
+    /// The key that switches each search mode at the prompt, as bound
+    /// and named as help names it, in `SearchMode::ALL`'s order.
+    pub(super) fn mode_key_names(&self, kind: Kind) -> [Option<String>; 3] {
         let at = Scope::Prompt(Some(kind.prompt()));
-        let cycles = |name: &'static str| {
-            move |c: &Command| c.cycle.as_ref().is_some_and(|a| a.verb.name == name)
-        };
         let keymap = self.bindings.keymap();
-        let keys: Vec<String> = [
-            (keymap.find_by(cycles("search_case"), at), "case"),
-            (keymap.find_by(cycles("search_regex"), at), "regex"),
-            (
-                keymap.find_by(|c| c.action == Action::SearchNegate, at),
-                "not",
-            ),
-        ]
-        .into_iter()
-        .filter_map(|(k, name)| Some(format!("{} {name}", help_glyphs(&k?.to_string()))))
-        .collect();
-        (!keys.is_empty()).then(|| keys.join(", "))
+        SearchMode::ALL.map(|mode| {
+            let key = keymap.find_by(|c| mode.switched_by(c), at)?;
+            Some(help_glyphs(&key.to_string()))
+        })
+    }
+
+    /// Those keys, each before its mode's name, with its mode; none
+    /// when no mode has one.
+    fn mode_keys(&self, kind: Kind) -> Vec<(String, SearchMode)> {
+        (self.mode_key_names(kind).into_iter().zip(SearchMode::ALL))
+            .filter_map(|(key, mode)| Some((format!("{} {}", key?, mode.name()), mode)))
+            .collect()
     }
 
     /// The row's text, and the message after it.
@@ -541,6 +604,14 @@ impl<T: Terminal> App<T> {
         }
         name.to_string()
     }
+}
+
+/// The cells `p`'s line takes of a row of `w`, scrolled to keep its
+/// cursor on the row.
+pub(super) fn line_cells(p: &Prompt, w: usize) -> usize {
+    let line: Vec<char> = p.line().chars().collect();
+    let xs = Layout::default().cells(&line);
+    xs[line.len()] - scrolled(xs[p.cursor()], w)
 }
 
 /// The cells a line is scrolled by on a row of `w`, to keep on it the

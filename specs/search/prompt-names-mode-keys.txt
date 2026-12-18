@@ -1,6 +1,8 @@
-While the / ? or & pattern is empty, the prompt names the keys that
-switch its modes, as bound, after the modes not the default; a key
-typed takes the place back, and emptying the pattern brings them back.
+The / ? and & prompts' mode buttons each name the key that switches
+their mode, as bound, on a screen with room for that and the line. Under
+40 columns, with no buttons, the prompt names the keys while the pattern
+is empty, after the modes not the default; a key typed takes the place
+back, and emptying the pattern brings them back.
 
 -- size --
 60x4
@@ -13,25 +15,53 @@ bar
 foo
 bar
 ~
-/                                  ⌥C case, ⌥R regex, ⌥N not
+/                           ⌥C smart   ⌥R regex  ⌥N not  [ ✕ ]
 -- keys --
 "f"
 -- screen --
 {{f}}oo
 bar
 ~
-/f                                                       1/1
+/f                      1/1 ⌥C smart   ⌥R regex  ⌥N not  [ ✕ ]
 -- keys --
 Backspace Alt+r
 -- screen --
 foo
 bar
 ~
-/                           regex  ⌥C case, ⌥R regex, ⌥N not
+/                           ⌥C smart   [⌥R regex]  ⌥N not  [ ✕ ]
 -- keys --
 Esc &
 -- screen --
 foo
 bar
 ~
-&                      regex  ⌥C case, ⌥R regex, ⌥N not  2/2
+&                       2/2 ⌥C smart   [⌥R regex]  ⌥N not  [ ✕ ]
+-- resize --
+39x4
+-- screen --
+foo
+bar
+~
+&                        regex  2/2 [ ✕ ]
+-- keys --
+Alt+r
+-- screen --
+foo
+bar
+~
+&    ⌥C case, ⌥R regex, ⌥N not  2/2 [ ✕ ]
+-- keys --
+"f"
+-- screen --
+{{f}}[oo]
+
+~
+&f                              1/2 [ ✕ ]
+-- keys --
+Backspace
+-- screen --
+foo
+bar
+~
+&    ⌥C case, ⌥R regex, ⌥N not  2/2 [ ✕ ]

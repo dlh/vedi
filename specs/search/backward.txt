@@ -14,7 +14,7 @@ Down Down ? "foo"
 {foo} 3
 ~
 ~
-?foo                                 2/3
+?foo         2/3 smart   regex  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

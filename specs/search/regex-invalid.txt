@@ -13,7 +13,7 @@ a(b
 ~
 ~
 ~
-/a(                     regex  bad regex
+/a(    bad regex smart   [regex]  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

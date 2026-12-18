@@ -12,7 +12,7 @@ foo bar
 ~
 ~
 ~
-/foo bar                             1/1
+/foo bar     1/1 smart   regex  not  [ ✕ ]
 -- cursor --
 5 5
 -- keys --
@@ -23,6 +23,6 @@ foo bar
 ~
 ~
 ~
-/foo ≈bar                            0/0
+/foo ≈bar    0/0 smart   regex  not  [ ✕ ]
 -- cursor --
 5 6

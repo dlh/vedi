@@ -1,10 +1,76 @@
-//! The / and ? prompts, searching as the line is typed, and n and N.
+//! The / and ? prompts, searching as the line is typed, and n and N;
+//! and the search modes those prompts and & switch.
 
 use crate::app::text_view::{Origin, Outcome};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind};
+use crate::input::action::{Action, Command};
+use crate::input::setting::Settings;
+use crate::text::search::Case;
 use crate::text::search::{Matcher, Query};
 use crate::view::screen::Terminal;
+
+/// A search mode a / ? or & prompt switches.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub(super) enum SearchMode {
+    Case,
+    Regex,
+    Not,
+}
+
+impl SearchMode {
+    /// In the order a prompt names them; not last, as "not regex"
+    /// would read as a plain-text search.
+    pub(super) const ALL: [SearchMode; 3] = [SearchMode::Case, SearchMode::Regex, SearchMode::Not];
+
+    /// What a prompt calls it beside its key.
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            SearchMode::Case => "case",
+            SearchMode::Regex => "regex",
+            SearchMode::Not => "not",
+        }
+    }
+
+    /// The word for what it is set to, at a prompt `negated` or not,
+    /// and whether that is other than the default.
+    pub(super) fn state(self, s: &Settings, negated: bool) -> (&'static str, bool) {
+        match self {
+            SearchMode::Case => match s.search_case {
+                Case::Smart => ("smart", false),
+                Case::Sensitive => ("case", true),
+                Case::Insensitive => ("nocase", true),
+            },
+            SearchMode::Regex => ("regex", s.search_regex),
+            SearchMode::Not => ("not", negated),
+        }
+    }
+
+    /// The widest word `state` has for it.
+    pub(super) fn widest(self) -> &'static str {
+        match self {
+            SearchMode::Case => "nocase",
+            SearchMode::Regex | SearchMode::Not => self.name(),
+        }
+    }
+
+    /// The setting it steps; none for not, which is the line's own.
+    pub(super) fn setting(self) -> Option<&'static str> {
+        match self {
+            SearchMode::Case => Some("search_case"),
+            SearchMode::Regex => Some("search_regex"),
+            SearchMode::Not => None,
+        }
+    }
+
+    /// Whether `c` switches it.
+    pub(super) fn switched_by(self, c: &Command) -> bool {
+        match self.setting() {
+            Some(name) => c.cycle.as_ref().is_some_and(|a| a.verb.name == name),
+            None => c.action == Action::SearchNegate,
+        }
+    }
+}
 
 impl<T: Terminal> App<T> {
     /// Opens the / prompt, or the ? prompt if `back`.

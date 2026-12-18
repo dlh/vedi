@@ -18,7 +18,7 @@ baz
 ~
 ~
 ~
-/bar                                 1/1
+/bar         1/1 smart   regex  not  [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -29,7 +29,7 @@ baz
 ~
 ~
 ~
-/bzar                                0/0
+/bzar        0/0 smart   regex  not  [ ✕ ]
 -- cursor --
 5 3
 -- keys --
@@ -40,7 +40,7 @@ baz
 ~
 ~
 ~
-/ar                                  1/1
+/ar          1/1 smart   regex  not  [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -62,6 +62,6 @@ baz
 ~
 ~
 ~
-?bar                                 1/1
+?bar         1/1 smart   regex  not  [ ✕ ]
 -- cursor --
 5 4

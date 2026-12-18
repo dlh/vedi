@@ -13,7 +13,7 @@ line 1
 ~
 ~
 ~
-:cycle
+:cycle                               [ ✕ ]
 -- cursor --
 5 7
 -- keys --
@@ -24,7 +24,7 @@ line 1
 ~
 ~
 ~
-:cycle a-
+:cycle a-                            [ ✕ ]
 -- cursor --
 5 9
 -- keys --
@@ -35,7 +35,7 @@ line 1
 ~
 ~
 ~
-:cycle
+:cycle                               [ ✕ ]
 -- cursor --
 5 7
 -- keys --
@@ -46,7 +46,7 @@ line 1
 ~
 ~
 ~
-:
+:                                    [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -61,7 +61,7 @@ line 1
 ~
 ~
 ~
-: word
+: word                               [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -72,6 +72,6 @@ Esc / "line 1" Ctrl+w
 ~
 ~
 ~
-/line                                1/1
+/line        1/1 smart   regex  not  [ ✕ ]
 -- cursor --
 5 6

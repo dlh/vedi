@@ -181,7 +181,7 @@ two
 
 ~
 ~
-:write --color   [--color]  --raw
+:write --color   [--color]  --raw      [ ✕ ]
 -- keys --
 Esc : "view_style plain" Enter : "write p.txt" Enter
 -- screen --

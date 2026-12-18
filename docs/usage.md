@@ -93,7 +93,7 @@ pattern ignores case.
 At the `/`, `?` and `&` prompts, Alt+c, Alt+r and Alt+n switch how the pattern
 is read, and the search runs again:
 
-| Key | Mode | Prompt shows |
+| Key | Mode | A narrow prompt shows |
 |---|---|---|
 | Alt+c | Smart case: ignore case unless the pattern has a capital | |
 | | Match case | `case` |
@@ -103,7 +103,14 @@ is read, and the search runs again:
 | Alt+n | Lines with a match | |
 | | Lines without one, at their start | `not` |
 
-While the pattern is empty, the prompt names these keys as bound.
+On a screen at least 40 columns wide the modes are buttons at the end of the
+prompt's row, and a click switches one as its key does:
+
+    /error                3/17 ⌥C smart   ⌥R regex  ⌥N not   ✕
+
+A mode off its default is highlighted. A narrower prompt shows the table's
+words instead, and a click on one switches it too. A click on any prompt's ✕
+cancels it, as Esc does.
 
 Case and regex stay for later searches.
 [`search_case`](configuration.md#settings) and
@@ -336,10 +343,10 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
   `menu_buttons search copy page_down wrap`. With none, the menu opens on its
   list.
 
-A prompt opened from the menu has a ✕ to cancel it, and over an empty line the
-lines last entered there, to click:
+A prompt opened from the menu has, over an empty line, the lines last entered
+there, to click:
 
     ━━ recent ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
      /error
      /TODO
-    /          ⌥C case, ⌥R regex, ⌥N not  ✕
+    /                smart   regex  not   ✕

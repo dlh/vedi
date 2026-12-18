@@ -23,7 +23,7 @@ one
 [two ]
 [three ]
 [f]our
-/              ⌥C case, ⌥R regex, ⌥N not
+/                smart   regex  not  [ ✕ ]
 -- keys --
 Esc
 -- mouse --
@@ -49,7 +49,7 @@ one
 [two ]
 [three ]
 [f]our
-:
+:                                    [ ✕ ]
 -- keys --
 Esc
 -- mouse --

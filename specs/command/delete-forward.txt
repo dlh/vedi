@@ -12,7 +12,7 @@ line 1
 ~
 ~
 ~
-:ycle wrap_style
+:ycle wrap_style                     [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -23,7 +23,7 @@ line 1
 ~
 ~
 ~
-:cle wrap_style
+:cle wrap_style                      [ ✕ ]
 -- cursor --
 5 1
 -- keys --
@@ -34,7 +34,7 @@ line 1
 ~
 ~
 ~
-:cle
+:cle                                 [ ✕ ]
 -- cursor --
 5 4
 -- keys --
@@ -45,7 +45,7 @@ line 1
 ~
 ~
 ~
-:cle
+:cle                                 [ ✕ ]
 -- cursor --
 5 4
 -- keys --
@@ -56,6 +56,6 @@ line 1
 ~
 ~
 ~
-/              ⌥C case, ⌥R regex, ⌥N not
+/                smart   regex  not  [ ✕ ]
 -- cursor --
 5 1

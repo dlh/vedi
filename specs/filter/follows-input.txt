@@ -12,7 +12,7 @@ b
 ~
 ~
 ~
-&a                                   1/2
+&a           1/2 smart   regex  not  [ ✕ ]
 -- input --
 a2
 -- screen --
@@ -21,7 +21,7 @@ a2
 
 ~
 ~
-&a                                   2/3
+&a           2/3 smart   regex  not  [ ✕ ]
 -- keys --
 Enter
 -- screen --

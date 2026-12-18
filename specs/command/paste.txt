@@ -15,7 +15,7 @@ line 2
 ~
 ~
 ~
-:goto 2quit
+:goto 2quit                          [ ✕ ]
 -- keys --
 Enter
 -- screen --
