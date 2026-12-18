@@ -24,7 +24,7 @@ wheel down
 l2
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…
@@ -35,7 +35,7 @@ wheel down 2
 l4
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…

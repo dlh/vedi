@@ -16,7 +16,7 @@ click 7 10
 abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…

@@ -210,7 +210,7 @@ or the bottom
 Default:
 .Cm top_down .
 .El
-.Ss Copy
+.Ss Selecting and copying
 .Bl -tag -width Ds
 .It Fl \-clipboard\-cmd Ar cmd
 Pipe copied text to
@@ -223,6 +223,9 @@ in Terminal.app.
 .It Fl \-copy\-on\-select , Fl \-no\-copy\-on\-select
 Copy what the mouse selects when the button comes up.
 Default: on.
+.It Fl \-extend\-selection , Fl \-no\-extend\-selection
+Extend a selection with a motion without Shift, instead of clearing it.
+Default: off.
 .El
 .Ss Files
 .Bl -tag -width Ds
@@ -406,6 +409,10 @@ Select all.
 .It Ic Esc
 Clear the selection, then the search highlight.
 .El
+.Pp
+With
+.Cm extend_selection
+on, a motion without Shift extends a selection instead of clearing it.
 .Ss Mouse
 Click and drag to select; a double-click selects the word, a triple-click the
 line.
@@ -631,8 +638,8 @@ Step a setting to its next value, wrapping to the first.
 Takes
 .Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
 .Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
-.Cm status_line , Cm view_style , Cm copy_on_select , Cm default_colors ,
-.Cm theme , Cm keys ,
+.Cm status_line , Cm view_style , Cm copy_on_select , Cm extend_selection ,
+.Cm default_colors , Cm theme , Cm keys ,
 .Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
 .Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit
 or
@@ -757,6 +764,7 @@ for
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
+.Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
 .Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,

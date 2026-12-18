@@ -3,6 +3,8 @@ at once, with no way back to a home screen.
 
 -- size --
 23x12
+-- config --
+menu_buttons select_all
 -- input --
 abc
 -- keys --

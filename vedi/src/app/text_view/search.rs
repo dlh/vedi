@@ -23,6 +23,8 @@ pub struct Origin {
     at: Jump,
     /// The anchor's line, kept in its input, and its column.
     anchor: Option<(Spot, usize)>,
+    /// The selection was a word or line selected whole.
+    whole: bool,
     matcher: Matcher,
     backward: bool,
     highlight: bool,
@@ -111,6 +113,9 @@ impl TextView {
         Origin {
             at: self.here(),
             anchor: self.anchor.map(|a| (self.spot(a.line), a.col)),
+            whole: self
+                .anchor
+                .is_some_and(|a| self.whole_unit == Some((a, self.cur))),
             matcher: self.matcher.clone(),
             backward: self.backward,
             highlight: self.highlight,
@@ -159,6 +164,7 @@ impl TextView {
                 let line = spot.kept(&self.buf);
                 self.clamped(Pos { line, col })
             });
+            self.whole_unit = (self.anchor.filter(|_| o.whole)).map(|a| (a, self.cur));
         }
         if self.edition != o.edition {
             if self.count.is_some() {

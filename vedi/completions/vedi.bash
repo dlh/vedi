@@ -86,6 +86,7 @@ _vedi() {
             --clipboard-cmd --no-clipboard-cmd
             --edit-cmd --no-edit-cmd
             --copy-on-select --no-copy-on-select
+            --extend-selection --no-extend-selection
             --open-cmd --no-open-cmd
             --tab-width
             --edge-markers --no-edge-markers

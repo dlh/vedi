@@ -25,6 +25,8 @@ complete -c vedi -l edit-cmd -x -a '(__fish_complete_command)' -d 'Edit with a c
 complete -c vedi -l no-edit-cmd -d 'Edit with $VISUAL, else $EDITOR, else vi'
 complete -c vedi -l copy-on-select -d 'Copy what the mouse selects when the button comes up'
 complete -c vedi -l no-copy-on-select -d 'Leave what the mouse selects to the copy keys'
+complete -c vedi -l extend-selection -d 'Extend a selection with a motion without Shift'
+complete -c vedi -l no-extend-selection -d 'Clear a selection with a motion without Shift'
 complete -c vedi -l open-cmd -x -a '(__fish_complete_command)' -d 'Read each file by running a command, %s the file'
 complete -c vedi -l no-open-cmd -d 'Read each file as it is'
 complete -c vedi -l tab-width -x -d 'Draw a tab as N cells'

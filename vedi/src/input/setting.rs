@@ -36,6 +36,8 @@ pub struct Settings {
     pub view_style: ViewStyle,
     /// Releasing the mouse button copies the selection it made.
     pub copy_on_select: bool,
+    /// A motion without Shift extends a selection.
+    pub extend_selection: bool,
     pub hint_order: HintOrder,
     pub search_case: Case,
     /// A search pattern is a regex.
@@ -92,6 +94,7 @@ impl Default for Settings {
             status_line: true,
             view_style: ViewStyle::Color,
             copy_on_select: true,
+            extend_selection: false,
             hint_order: HintOrder::TopDown,
             search_case: Case::Smart,
             search_regex: false,
@@ -107,7 +110,7 @@ impl Default for Settings {
             menu_buttons: vec![
                 Button::Act(Action::Search),
                 Button::Act(Action::Filter),
-                Button::Act(Action::SelectAll),
+                Button::Set("extend_selection"),
                 Button::Act(Action::Copy),
                 Button::Act(Action::First),
                 Button::Act(Action::Last),
@@ -608,6 +611,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.copy_on_select),
             set: |s, a| {
                 s.copy_on_select = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "extend_selection",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.extend_selection),
+            set: |s, a| {
+                s.extend_selection = a == "yes";
                 Ok(())
             },
         }),

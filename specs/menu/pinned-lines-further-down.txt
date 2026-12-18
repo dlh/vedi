@@ -36,7 +36,7 @@ l5
 l6
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…
@@ -49,7 +49,7 @@ l14
 l15
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…
@@ -62,7 +62,7 @@ l16
 l17
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…
@@ -75,7 +75,7 @@ l16
 l17
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…

@@ -1,0 +1,30 @@
+With extend_selection yes, a motion takes the selection's end across
+its anchor and on: a word extended to the left, then shrunk from there
+to nothing, grows to the right.
+
+-- config --
+extend_selection yes
+-- size --
+40x4
+-- input --
+foo bar baz
+-- mouse --
+dblclick 0 5
+-- keys --
+Left
+-- screen --
+foo[ bar] baz
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- cursor --
+0 3
+-- keys --
+Right Right Right Right Right Right
+-- screen --
+foo bar[ b]az
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- cursor --
+0 9

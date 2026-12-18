@@ -131,7 +131,7 @@ impl<T: Terminal> App<T> {
         if !self.views.text().has_mark(c) {
             return Err(format!("no mark {c}"));
         }
-        self.go_text(Motion::Mark(c), false);
+        self.go_text(Motion::Mark(c), self.extends(false));
         Ok(Flow::Continue)
     }
 

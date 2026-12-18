@@ -1,0 +1,20 @@
+A search clears a selection extend_selection would have a motion extend.
+
+-- config --
+extend_selection yes
+-- size --
+40x5
+-- input --
+abc
+def
+abc
+-- keys --
+Shift+Right Right / "def" Enter
+-- screen --
+abc
+{{def}}
+abc
+~
+<stdin>  line 2/3  /def  1/1  wrap
+-- cursor --
+1 0

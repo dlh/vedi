@@ -34,7 +34,7 @@ H2
 l3
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…
@@ -47,7 +47,7 @@ H2
 l3
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
-     Select all             Copy
+       Extend               Copy
        Start                End
        Wrap ✓             Command…
         Exit               More…

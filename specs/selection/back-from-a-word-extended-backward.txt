@@ -1,0 +1,19 @@
+'' after a jump that extended a word selected whole backward returns
+to where the cursor was, at the word's end.
+
+-- size --
+40x4
+-- input --
+alpha
+beta gamma
+-- mouse --
+dblclick 1 6
+-- keys --
+Ctrl+Shift+Home Esc ' '
+-- screen --
+alpha
+beta gamma
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 10

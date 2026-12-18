@@ -1,0 +1,22 @@
+A drag has a direction, over a word a double-click selected and Esc
+cleared too: Shift+Left shrinks it from its end.
+
+-- size --
+40x4
+-- input --
+foo bar baz
+-- mouse --
+dblclick 0 5
+-- keys --
+Esc
+-- mouse --
+drag 0 4 0 6
+-- keys --
+Shift+Left
+-- screen --
+foo [ba]r baz
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- cursor --
+0 6

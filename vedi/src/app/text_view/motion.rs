@@ -117,6 +117,23 @@ pub enum Motion {
 }
 
 impl Motion {
+    /// Whether it heads toward the start of the text from wherever the
+    /// cursor is. A motion to a place, as a mark's, heads either way.
+    fn is_backward(self) -> bool {
+        matches!(
+            self,
+            Motion::Up
+                | Motion::Left
+                | Motion::LineStart
+                | Motion::PageUp
+                | Motion::HalfPageUp
+                | Motion::WordLeft
+                | Motion::ParagraphUp
+                | Motion::First
+                | Motion::PrevInput
+        )
+    }
+
     /// Whether `''` comes back from it.
     fn is_jump(self) -> bool {
         matches!(
@@ -148,6 +165,13 @@ impl TextView {
         }
         let page = self.page_rows(Paging::Cursor) as isize;
         let half = self.half_page_rows(Paging::Cursor) as isize;
+        // Taken before a whole word or line turns to face `m`.
+        let from = m.is_jump().then(|| self.here());
+        let whole = (self.whole_unit.take())
+            .filter(|&(start, end)| extending && self.anchor == Some(start) && self.cur == end);
+        if let Some(w) = whole {
+            self.face(w, m.is_backward());
+        }
         if extend {
             self.extend();
         } else if !extending && self.collapse(m) {
@@ -155,7 +179,6 @@ impl TextView {
         } else {
             self.drop();
         }
-        let from = m.is_jump().then(|| self.here());
         // Rows a row motion had nowhere to take.
         let mut left = 0;
         // A place gone back to with the cursor scrolled off keeps it off.
@@ -204,6 +227,11 @@ impl TextView {
         }
         if let Some(from) = from {
             self.jumped_from(from);
+        }
+        // A motion to a place at or before the word or line's start
+        // extends from its end.
+        if let Some(w) = whole {
+            self.face(w, self.cur <= w.0);
         }
         // Extending past the last row, by Shift or toggle_selection, takes the
         // rest of the last line; past the first, the start of the first.
@@ -571,6 +599,12 @@ impl TextView {
         })
     }
 
+    /// Whether there is an anchor: a selection, or one a motion shrank
+    /// to nothing, which the next may take past the anchor.
+    pub fn anchored(&self) -> bool {
+        self.anchor.is_some()
+    }
+
     /// Anchors the selection at the cursor if there is none, so a
     /// motion extends it.
     pub fn extend(&mut self) {
@@ -584,6 +618,7 @@ impl TextView {
     /// not scroll: the pointer is on screen, and the text must not move
     /// under it.
     pub fn extend_through(&mut self, to: Pos) {
+        self.whole_unit = None;
         self.extend();
         self.cur = to;
         if self.anchor.is_some_and(|a| to >= a) {
@@ -596,6 +631,7 @@ impl TextView {
     /// `to`'s far side, after it when it is the later. The view does not
     /// scroll, as in `extend_through`.
     pub fn select_through(&mut self, from: Pos, to: Pos) {
+        self.whole_unit = None;
         self.cur = from.max(to);
         self.move_col(1);
         let past = self.cur;
@@ -606,10 +642,26 @@ impl TextView {
         };
     }
 
+    /// Anchors the selection at the end of `whole`, a word or line just
+    /// selected from its start to its end, when a motion heads `backward`
+    /// of it: the motion then extends it rather than shrinking it from
+    /// its end. Such a selection has no direction until a motion gives it
+    /// one. The cursor goes to its start if it is still at its end.
+    fn face(&mut self, whole: (Pos, Pos), backward: bool) {
+        let (start, end) = whole;
+        if backward && self.anchor == Some(start) {
+            self.anchor = Some(end);
+            if self.cur == end {
+                self.cur = start;
+            }
+        }
+    }
+
     /// Clears the selection, unless toggle_selection is on.
     pub(super) fn drop(&mut self) {
         if !self.selecting {
             self.anchor = None;
+            self.whole_unit = None;
         }
     }
 
@@ -617,6 +669,7 @@ impl TextView {
     pub fn deselect(&mut self) {
         self.anchor = None;
         self.selecting = false;
+        self.whole_unit = None;
     }
 
     /// Selects the whole text. The view stays: the cursor goes to the end,
@@ -624,6 +677,7 @@ impl TextView {
     pub fn select_all(&mut self) {
         self.anchor = Some(Pos::default());
         self.cur = self.end_pos();
+        self.whole_unit = None;
     }
 
     /// Clears a selection for a plain arrow key, the cursor put at the
@@ -642,6 +696,7 @@ impl TextView {
             _ => return false,
         };
         self.anchor = None;
+        self.whole_unit = None;
         self.cur = to;
         done
     }
@@ -677,6 +732,7 @@ impl TextView {
             col: i,
         });
         self.cur.col = j;
+        self.whole_unit = self.anchor.map(|a| (a, self.cur));
     }
 
     /// Selects the cursor's line with its newline, as Shift+Down from
@@ -694,6 +750,7 @@ impl TextView {
         } else {
             self.end_pos()
         };
+        self.whole_unit = self.anchor.map(|a| (a, self.cur));
     }
 
     /// Where the cursor and the view are, for `''` or a mark to come

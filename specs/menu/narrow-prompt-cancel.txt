@@ -4,6 +4,7 @@ Under 24 columns the prompt's ✕ is two cells, with no blank before it.
 20x8
 -- config --
 status_line no
+menu_buttons select_all
 -- input --
 abc
 -- keys --

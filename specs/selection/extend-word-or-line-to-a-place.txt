@@ -1,0 +1,39 @@
+A motion to a place before a word or line selected whole, as T or a
+mark's, extends it from its end: the word or line stays selected, as it
+does when the place is its start.
+
+-- config --
+extend_selection yes
+-- size --
+40x6
+-- input --
+one
+two
+three four
+five
+-- mouse --
+dblclick 2 1
+-- keys --
+T
+-- screen --
+[one ]
+[two ]
+[three] four
+five
+~
+<stdin>  line 1/4  wrap           h help
+-- cursor --
+0 0
+-- mouse --
+dblclick 0 1
+-- keys --
+T
+-- screen --
+[one]
+two
+three four
+five
+~
+<stdin>  line 1/4  wrap           h help
+-- cursor --
+0 0

@@ -10,18 +10,18 @@ def
 : "menu" Enter
 -- mouse --
 click 6 25
-wheel down 13 at 6 3
+wheel down 14 at 6 3
 -- screen --
 abc
 def
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Line numbers                         #
- Line numbers side: left
  Pin                                  P
+ Auto reload ✓
+ Status line ✓
 <stdin>  line 1/2  wrap       Esc closes
 -- mouse --
-click 6 3
+click 4 3
 -- screen --
 abc
 def

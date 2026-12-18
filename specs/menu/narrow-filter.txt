@@ -5,6 +5,7 @@ short of the ✕: the menu's name goes first.
 20x8
 -- config --
 status_line no
+menu_buttons select_all
 -- input --
 abc
 -- keys --

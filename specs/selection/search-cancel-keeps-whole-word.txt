@@ -1,0 +1,18 @@
+A search canceled leaves a word selected whole as it was, with no
+direction: Shift+Left extends it from its start.
+
+-- size --
+40x4
+-- input --
+foo bar baz
+-- mouse --
+dblclick 0 5
+-- keys --
+/ "baz" Esc Shift+Left
+-- screen --
+foo[ bar] baz
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- cursor --
+0 3

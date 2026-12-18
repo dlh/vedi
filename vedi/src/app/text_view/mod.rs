@@ -154,6 +154,9 @@ pub struct TextView {
     anchor: Option<Pos>,
     /// toggle_selection is on: motions extend the selection.
     selecting: bool,
+    /// The start and end of a word or line selected whole, until a motion
+    /// extends it or the selection is cleared or replaced.
+    whole_unit: Option<(Pos, Pos)>,
     /// The cursor is not drawn: button 1 is down, and the pointer marks
     /// the selection's end.
     hidden: bool,
@@ -195,6 +198,7 @@ impl TextView {
             cur: Pos::default(),
             anchor: None,
             selecting: false,
+            whole_unit: None,
             hidden: false,
             // The first row: line 0's separator, if it has one.
             top: Row::sep(0),

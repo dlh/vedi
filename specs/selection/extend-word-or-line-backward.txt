@@ -1,0 +1,50 @@
+A word or line selected whole has no direction until a motion extends
+it: one heading backward moves its start, one heading forward its end.
+The next motions move that end, growing or shrinking the selection.
+
+-- config --
+extend_selection yes
+-- size --
+40x6
+-- input --
+one
+two
+three
+four
+-- mouse --
+tripleclick 2 1
+-- keys --
+Up
+-- screen --
+one
+[two ]
+[three ]
+four
+~
+<stdin>  line 2/4  wrap           h help
+-- cursor --
+1 0
+-- keys --
+Up Down
+-- screen --
+one
+[two ]
+[three ]
+four
+~
+<stdin>  line 2/4  wrap           h help
+-- cursor --
+1 0
+-- mouse --
+dblclick 1 1
+-- keys --
+Shift+Left
+-- screen --
+one[ ]
+[two]
+three
+four
+~
+<stdin>  line 1/4  wrap           h help
+-- cursor --
+0 3

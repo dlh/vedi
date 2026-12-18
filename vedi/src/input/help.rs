@@ -238,6 +238,10 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(ToggleSelection)],
                     "Start a selection that motions extend; again, end it",
                 ),
+                bound(
+                    &[Cyc("extend_selection")],
+                    "Toggle extending a selection without Shift",
+                ),
                 bound(&[Act(SelectAll)], "Select all"),
                 bound(
                     &[Act(ClearSelection)],

@@ -1,0 +1,19 @@
+Esc clears a selection extend_selection kept, and motions move the
+cursor alone again.
+
+-- config --
+extend_selection yes
+-- size --
+40x4
+-- input --
+abc
+def
+-- keys --
+Shift+Right Right Esc Down
+-- screen --
+abc
+def
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 2

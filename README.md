@@ -145,10 +145,11 @@ however it is started.
       --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
                                         (default: top_down)
 
-    Copy:
+    Selecting and copying:
       --clipboard-cmd CMD               pipe copied text to CMD
       --no-clipboard-cmd                copy with OSC 52, or pbcopy in Terminal.app (default)
       --[no-]copy-on-select             copy what the mouse selects on release (default: on)
+      --[no-]extend-selection           extend a selection with a motion without Shift (default: off)
 
     Files:
       --open-cmd CMD                    read each file by running CMD, %s the file

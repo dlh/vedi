@@ -75,6 +75,10 @@ A double-click selects a word.
 - Shift with a motion extends the selection. A motion without Shift clears it,
   as does Esc. Left and Up leave from the selection's start, Right and Down
   from its end.
+- With [`extend_selection yes`](configuration.md#extend_selection), a motion
+  without Shift extends a selection too.
+- A word or line the mouse selected extends from its start for a motion heading
+  backward, such as Up or Left, and from its end for one heading forward.
 - Select all keeps the view where it is.
 - The mouse selects by drag, a word by double-click and a line by triple-click.
   It copies when the button comes up, unless `copy_on_select no`.
@@ -316,7 +320,7 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
 
            Search              Filter
 
-         Select all             Copy
+           Extend               Copy
 
            Start                End
 

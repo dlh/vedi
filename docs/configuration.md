@@ -107,7 +107,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
-| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter select_all copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
+| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
@@ -116,6 +116,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`color_on_quit`](pager.md#keeping-the-view) | `auto`, `always`, `never` | `auto` | Keep colors in what `Q` and `keep_view_on_quit` print: only to a terminal, always or never. | `--color-on-quit` |
 | [`history_size`](usage.md#history) | A number | `100` | Lines of each prompt's history saved between runs; `0` saves none. | `--history-size` |
 | [`copy_on_select`](#copy_on_select) | `no`, `yes` | `yes` | Copy what the mouse selects when the button comes up. | `--[no-]copy-on-select` |
+| [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
 | [`open_cmd`](#open_cmd) | A command |  | Read each file through a command. | `--[no-]open-cmd` |
 
@@ -201,6 +202,13 @@ or in what `-F` prints.
 By default releasing the mouse button copies what it selected, as a terminal
 does when no program has taken the mouse. With `copy_on_select no`, only the
 copy keys copy.
+
+### extend_selection
+
+With `extend_selection yes`, a motion without Shift extends a selection, however
+it was made, instead of clearing it, and may take its end across its start.
+Esc or a click clears the selection. On a phone, a double tap selects a word and the
+arrows take it from there.
 
 ## clipboard_cmd
 

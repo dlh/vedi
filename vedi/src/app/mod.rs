@@ -609,13 +609,21 @@ impl<T: Terminal> App<T> {
         self.sync_view();
     }
 
+    /// Whether a motion extends the selection: with Shift, or, under
+    /// `extend_selection`, with a selection to extend, one a motion
+    /// brought back to its anchor included.
+    fn extends(&self, shift: bool) -> bool {
+        shift || self.settings.extend_selection && self.views.shown.anchored()
+    }
+
     fn view_key(&mut self, c: Command) -> Flow {
         let list = self.views.role() == Role::List;
         let config_file = self.views.role() == Role::ConfigFile;
         if let Some(f) = self.leave_key(&c) {
             return f;
         }
-        let (v, e) = (&mut self.views.shown, c.extend);
+        let e = self.extends(c.extend);
+        let v = &mut self.views.shown;
         match c.action {
             Action::Up => v.go(Motion::Up, e),
             Action::Down => v.go(Motion::Down, e),

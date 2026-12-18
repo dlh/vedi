@@ -1,0 +1,19 @@
+With extend_selection yes, a motion extends a selection the mouse made.
+
+-- config --
+extend_selection yes
+-- size --
+40x4
+-- input --
+foo bar_1 baz
+-- mouse --
+dblclick 0 6
+-- keys --
+Right Right
+-- screen --
+foo [bar_1 b]az
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- cursor --
+0 11

@@ -26,6 +26,8 @@ _arguments -S \
     '(--edit-cmd --no-edit-cmd)--no-edit-cmd[edit with $VISUAL, else $EDITOR, else vi]' \
     '(--copy-on-select --no-copy-on-select)--copy-on-select[copy what the mouse selects when the button comes up]' \
     '(--copy-on-select --no-copy-on-select)--no-copy-on-select[leave what the mouse selects to the copy keys]' \
+    '(--extend-selection --no-extend-selection)--extend-selection[extend a selection with a motion without Shift]' \
+    '(--extend-selection --no-extend-selection)--no-extend-selection[clear a selection with a motion without Shift]' \
     '(--open-cmd --no-open-cmd)--open-cmd=[read each file by running a command, %s the file]:command:_command_names -e' \
     '(--open-cmd --no-open-cmd)--no-open-cmd[read each file as it is]' \
     '--tab-width=[draw a tab as this many cells]:cells:' \

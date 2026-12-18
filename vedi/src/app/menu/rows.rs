@@ -169,6 +169,7 @@ const ROWS: &[Row] = {
         Act(ClearSelection, "Clear selection"),
         Act(Copy, "Copy"),
         Set("copy_on_select", "Copy on select"),
+        Set("extend_selection", "Extend"),
         Head("View and files"),
         Act(Help, "Help"),
         Act(Quit, "Quit"),
