@@ -114,6 +114,7 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Alt+n | At / ? &: toggle negated search |
 | Ctrl+n, Ctrl+p | At &: move the pointer a line |
 | Tab | Complete; again, the next match |
+| Shift+Tab | At the : prompt, complete; again, the match before |
 | Esc, Ctrl+g, Ctrl+c | Cancel |
 
 ## Keys your terminal may keep

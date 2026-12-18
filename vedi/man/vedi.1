@@ -520,6 +520,10 @@ At
 move the pointer a line.
 .It Ic Tab
 Complete; again, the next match.
+.It Ic Shift+Tab
+At the
+.Ic \&:
+prompt, complete; again, the match before.
 .It Ic Esc , Ic Ctrl+g , Ic Ctrl+c
 Cancel.
 .El
@@ -737,7 +741,7 @@ A symlink the user owns is written through; another user's is refused.
 .Pp
 Tab completes the word, or after
 .Cm write
-a file name.
+a file name; Shift+Tab goes back through the matches.
 Up and Down recall earlier commands.
 .Sh CONFIGURATION
 The config file holds one directive per line; blank lines and

@@ -1,0 +1,45 @@
+Shift+Tab completes as Tab does and goes through the matches the other
+way: with a list showing, it fills in the match before, from the first
+what was typed, and from that the last. With no list yet and matches
+that share nothing more, it fills in the last. After a setting's whole
+value it fills in the value before.
+
+-- size --
+60x4
+-- input --
+line 1
+-- keys --
+: "w" Tab Shift+Tab
+-- screen --
+line 1
+~
+~
+:write   wrap  wrap_style  wrap_width  [write]             [ ✕ ]
+-- keys --
+Shift+Tab
+-- screen --
+line 1
+~
+~
+:wrap_width   wrap  wrap_style  [wrap_width]  write        [ ✕ ]
+-- keys --
+Tab Tab Tab Shift+Tab
+-- screen --
+line 1
+~
+~
+:w  wrap  wrap_style  wrap_width  write                  [ ✕ ]
+-- keys --
+Esc : "wrap_style " Shift+Tab
+-- screen --
+line 1
+~
+~
+:wrap_style char   word  [char]                            [ ✕ ]
+-- keys --
+Esc : "view_style plain" Shift+Tab
+-- screen --
+line 1
+~
+~
+:view_style color   plain  raw  [color]                    [ ✕ ]

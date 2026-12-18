@@ -95,12 +95,19 @@ impl Completion {
     /// nothing, listing them; with none, nothing. A setting's whole
     /// value becomes the one after it, marked in the list of them all.
     /// Tab again, the line as the last left it, fills in each match in
-    /// turn and then what was typed. Returns the line as filled in.
-    pub fn tab(&mut self, line: &str) -> Option<String> {
+    /// turn and then what was typed. `back` goes the other way: the
+    /// last match first, the value before. Returns the line as filled
+    /// in.
+    pub fn tab(&mut self, line: &str, back: bool) -> Option<String> {
         if let Some((ms, at)) = self.listing(line) {
-            let pos = at.map_or(0, |p| p + 1);
-            let (text, at) = match ms.get(pos) {
-                Some(m) => (format!("{}{}", self.base(), done(m)), Some(pos)),
+            let pos = match (at, back) {
+                (None, false) => Some(0),
+                (Some(p), false) => Some(p + 1),
+                (None, true) => ms.len().checked_sub(1),
+                (Some(p), true) => p.checked_sub(1),
+            };
+            let (text, at) = match pos.and_then(|p| Some((p, ms.get(p)?))) {
+                Some((p, m)) => (format!("{}{}", self.base(), done(m)), Some(p)),
                 None => (self.stem.clone(), None),
             };
             self.match_pos = at;
@@ -121,7 +128,8 @@ impl Completion {
                 let at = all.iter().position(|c| c == one);
                 let text = match at {
                     Some(p) if one == word && is_values(&before) => {
-                        let p = (p + 1) % all.len();
+                        let step = if back { all.len() - 1 } else { 1 };
+                        let p = (p + step) % all.len();
                         let text = format!("{base}{} ", all[p]);
                         self.match_pos = Some(p);
                         self.matches = Some(all);
@@ -135,6 +143,9 @@ impl Completion {
                 let shared = rest.iter().fold(first.as_str(), |s, c| common_prefix(s, c));
                 let (text, at) = if shared.len() > word.len() {
                     (format!("{base}{shared}"), None)
+                } else if back {
+                    let last = rest.len();
+                    (format!("{base}{}", done(&found[last])), Some(last))
                 } else {
                     (format!("{base}{}", done(first)), Some(0))
                 };

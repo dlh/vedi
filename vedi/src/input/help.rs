@@ -1,5 +1,5 @@
 use crate::input::action::{Action, Command, CycleArg};
-use crate::input::key::Mods;
+use crate::input::key::{Key, Mods};
 use crate::input::keymap::{Binding, Keymap, Prompt, Reserved, Scope, View};
 
 /// One line of the help screen: the keys bound to its actions, in map
@@ -76,6 +76,13 @@ const fn fixed(keys: &'static [&'static str], doc: &'static str) -> HelpRow {
         doc,
     }
 }
+
+/// Shift+Tab's row. Unlike Tab, `map` can take the key at the : prompt:
+/// the row goes when it has, and stands for the key unbound there.
+const BACK: (&str, &str) = (
+    "Shift+Tab",
+    "At the : prompt, complete; again, the match before",
+);
 
 /// The help screen in order: the first, unnamed, is shown at the top
 /// as less shows h and q. The table in docs/keys.md is the same rows
@@ -296,6 +303,7 @@ const SECTIONS: &[HelpSection] = {
             name: "Prompts",
             rows: &[
                 fixed(Reserved::Complete.keys(), "Complete; again, the next match"),
+                fixed(&[BACK.0], BACK.1),
                 fixed(Reserved::Cancel.keys(), "Cancel"),
             ],
         },
@@ -374,7 +382,12 @@ impl Keymap {
             .any(|b| b.key.mods.contains(Mods::CMD));
         let scoped = |scope: Scope| self.listed().filter(move |b| b.scope == scope);
         let mut prompt = scoped_rows(scoped(Scope::Prompt(None)));
-        prompt.extend(prompt_rows(self.listed()));
+        // Unbound at :, the key completes: its row there says so.
+        let command = Scope::Prompt(Some(Prompt::Command));
+        let back = BACK.0.parse::<Key>().ok();
+        let completes =
+            |b: &&Binding| !(Some(b.key) == back && b.scope == command && b.cmd.is_none());
+        prompt.extend(prompt_rows(self.listed().filter(completes)));
         let mut secs =
             Keymap::new(scoped(Scope::View(None)).cloned().collect()).sections(cmd, prompt);
         let views = View::ALL.into_iter().filter_map(|view| {
@@ -396,6 +409,13 @@ impl Keymap {
             .position(|s| s.name == "Searching")
             .map_or(secs.len(), |i| i + 1);
         secs.splice(at..at, views.collect::<Vec<_>>());
+        if back.is_some_and(|k| self.lookup(k, command).is_some()) {
+            for s in &mut secs {
+                s.rows.retain(|r| {
+                    (r.keys.as_slice(), r.doc.as_str()) != ([BACK.0.to_string()].as_slice(), BACK.1)
+                });
+            }
+        }
         secs
     }
 
@@ -524,12 +544,12 @@ fn prompt_rows<'a>(bs: impl Iterator<Item = &'a Binding>) -> Vec<Row> {
         };
         let mut what = what.chars();
         let first = what.next().map(|c| c.to_lowercase().to_string());
-        let doc = format!(
-            "At {}: {}{}",
-            names.join(" "),
-            first.unwrap_or_default(),
-            what.as_str()
-        );
+        // "At ::" would read as a typo.
+        let at = match names[..] {
+            [":"] => "At the : prompt, ".to_string(),
+            _ => format!("At {}: ", names.join(" ")),
+        };
+        let doc = format!("{at}{}{}", first.unwrap_or_default(), what.as_str());
         let key = b.key.to_string();
         match rows.iter_mut().find(|r| r.doc == doc) {
             Some(row) => row.keys.push(key),
@@ -751,6 +771,10 @@ mod tests {
                 row(&["Left", "Ctrl+a"], "Move in the line"),
                 row(&["Ctrl+u"], "Delete to the start, end of the line"),
                 row(&["Tab"], "Complete; again, the next match"),
+                row(
+                    &["Shift+Tab"],
+                    "At the : prompt, complete; again, the match before"
+                ),
                 row(&["Esc", "Ctrl+g", "Ctrl+c"], "Cancel"),
             ]
         );

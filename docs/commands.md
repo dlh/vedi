@@ -92,6 +92,7 @@ The file name is the rest of the line. A leading `~` is the home directory.
 | Key | Does |
 | --- | --- |
 | Tab | Complete the word: a command, a setting's value or `write`'s file name |
+| Shift+Tab | Complete the word, going back through the matches |
 | Up, Down | Recall earlier commands |
 | Esc, Ctrl+g, Ctrl+c | Cancel |
 

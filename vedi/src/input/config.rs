@@ -1325,7 +1325,7 @@ open_cmd cat %s
             all.iter().all(|r| r.doc != "Extend by half a page"),
             "a row with no keys is shown"
         );
-        let [.., case, regex, negate, pointer, _, cancel] = &all[..] else {
+        let [.., case, regex, negate, pointer, _, _, cancel] = &all[..] else {
             panic!("too few rows");
         };
         assert_eq!(cancel.keys, ["Esc", "Ctrl+g", "Ctrl+c"]);

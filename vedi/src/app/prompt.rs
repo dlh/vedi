@@ -170,7 +170,7 @@ impl Prompt {
         let text = self.text();
         if let Some(c) = &mut self.completion {
             let fill = match reserved {
-                Some(Reserved::Complete) => c.tab(&text),
+                Some(Reserved::Complete) => c.tab(&text, key.mods.contains(Mods::SHIFT)),
                 Some(Reserved::Submit) => c.enter(&text),
                 _ => {
                     c.clear();

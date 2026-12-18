@@ -14,7 +14,7 @@ clear_all_shortcuts --text
 map --text F1 help
 map --text x down
 -- size --
-80x49
+80x50
 -- input --
 abc
 -- keys --
@@ -67,5 +67,6 @@ F1
 
   ⌃N                     At &: move the pointer a line.
   Tab                    Complete; again, the next match.
+  Shift+Tab              At the : prompt, complete; again, the match before.
   Esc  ⌃G  ⌃C            Cancel.
 help  motion scrolls, / searches, any other key returns

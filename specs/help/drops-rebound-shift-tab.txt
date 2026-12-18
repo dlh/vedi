@@ -1,0 +1,19 @@
+A key bound to Shift+Tab at the : prompt takes it from completion, and
+help lists it for what it does there, without the row for completing
+backward.
+
+-- config --
+map --command-prompt Shift+Tab delete_home
+-- size --
+60x6
+-- input --
+abc
+-- keys --
+h G
+-- screen --
+  ⌃N  ⌃P                                  At &: move the poi
+  Shift+Tab                               At the : prompt, d
+                                          end of the line.
+  Tab                                     Complete; again, t
+  Esc  ⌃G  ⌃C                             Cancel.
+help  / searches, a about, c configs, other keys return

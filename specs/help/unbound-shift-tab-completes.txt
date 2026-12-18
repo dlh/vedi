@@ -1,0 +1,19 @@
+Shift+Tab unbound at the : prompt completes backward there, whatever
+it does at the others: help lists it for that, not as not bound.
+
+-- config --
+map --prompt Shift+Tab delete_home
+map --command-prompt Shift+Tab none
+-- size --
+60x6
+-- input --
+abc
+-- keys --
+h G
+-- screen --
+  ⌃N  ⌃P                                  At &: move the poi
+  Tab                                     Complete; again, t
+  Shift+Tab                               At the : prompt, c
+                                          match before.
+  Esc  ⌃G  ⌃C                             Cancel.
+help  / searches, a about, c configs, other keys return

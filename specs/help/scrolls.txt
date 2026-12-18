@@ -26,29 +26,29 @@ help  / searches, a about, c configs, other keys return
 -- keys --
 G
 -- screen --
-  ⌥R                                      At / ? &: toggle r
-  ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
+  Shift+Tab                               At the : prompt, c
+                                          match before.
   Esc  ⌃G  ⌃C                             Cancel.
 help  / searches, a about, c configs, other keys return
 -- keys --
 Down
 -- screen --
-  ⌥R                                      At / ? &: toggle r
-  ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
+  Shift+Tab                               At the : prompt, c
+                                          match before.
   Esc  ⌃G  ⌃C                             Cancel.
 help  / searches, a about, c configs, other keys return
 -- keys --
 u
 -- screen --
-  ⌥C                                      At / ? &: cycle th
-                                          sensitive, insensi
   ⌥R                                      At / ? &: toggle r
   ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
+  Tab                                     Complete; again, t
+  Shift+Tab                               At the : prompt, c
 help  / searches, a about, c configs, other keys return
 -- keys --
 g k
