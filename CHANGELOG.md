@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.0 - 2026-12-18
+
+### Features
+
+- Tab, `Alt+m`, `:menu` or a click on the status line opens the menu ([724e2f5](https://github.com/dlh/vedi/commit/724e2f5))
+- `extend_selection` extends a selection without Shift ([b21c57b](https://github.com/dlh/vedi/commit/b21c57b))
+- `Ctrl+q` quits from anywhere ([c288134](https://github.com/dlh/vedi/commit/c288134))
+- a search prompt's modes are buttons: a click toggles one ([52d0f9d](https://github.com/dlh/vedi/commit/52d0f9d))
+
+### Fixes
+
+- stdin is never read through an open_cmd ([aac95f7](https://github.com/dlh/vedi/commit/aac95f7))
+- `Shift+Tab` completes backward ([b282291](https://github.com/dlh/vedi/commit/b282291))
+
+Full diff: [v2.17.1...v2.18.0](https://github.com/dlh/vedi/compare/v2.17.1...v2.18.0)
+
 ## v2.17.1 - 2026-12-16
 
 ### Fixes
