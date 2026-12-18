@@ -13,9 +13,9 @@ mouse.
 </details>
 
 <details>
-<summary>The hints feature</summary>
+<summary>The menu</summary>
 
-![vedi jumping to a paragraph by hint and selecting it](/docs/media/hint.gif)
+![vedi opening its menu, filtering it and jumping by hint](/docs/media/menu.gif)
 
 </details>
 
@@ -30,8 +30,8 @@ mouse.
   regex.
 - **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
   to a match, or select and copy from the list.
-- **[Hints](/docs/usage.md#hints).** `s` labels each match or line; type a label
-  to jump there.
+- **[Menu](/docs/usage.md#the-menu).** Vedi's actions as clickable buttons.
+  Tab, Alt+m or a click on the status line opens it.
 - **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back to it.
 - **[Scrollbar](/docs/usage.md#scrolling).** The scrollbar shows matches, marks

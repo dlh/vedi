@@ -138,7 +138,7 @@ after a change to the drawing or a theme, and commit what it rewrites.
 
 | Tape in `docs/media/` | Input |
 |---|---|
-| `demo.tape`, `hint.tape` | The checked-in `docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link |
+| `demo.tape`, `menu.tape` | The checked-in `docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link |
 | `filter.tape` | `vedi/src/app/status.rs`, read through bat as the `open_cmd` |
 
 The gifs are in the Dracula terminal and vedi theme, with bat in Dracula for
@@ -161,7 +161,7 @@ bat and Chrome. After the png changes, upload it in the repository's settings.
 | `make media-gifs` | The gifs |
 | `make media-themes` | The theme screenshots |
 | `make media-social` | The social preview |
-| `make docs/media/hint.gif` | One gif, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
+| `make docs/media/menu.gif` | One gif, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
 
 ## Commits
 

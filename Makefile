@@ -42,7 +42,7 @@ media: media-gifs media-themes
 
 media-gifs: $(GIFS)
 
-docs/media/demo.gif docs/media/hint.gif: docs/media/sample.txt
+docs/media/demo.gif docs/media/menu.gif: docs/media/sample.txt
 docs/media/filter.gif: vedi/src/app/status.rs
 $(GIFS): docs/media/terminal/dracula.tape vedi/src/input/builtin/themes/dracula.conf
 
