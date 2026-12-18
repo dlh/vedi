@@ -16,12 +16,12 @@ abc
 def
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Line numbers                         #
+ Line numbers side: left
  Pin                                  P
- Auto reload ✓
- Status line ✓
 <stdin>  line 1/2  wrap       Esc closes
 -- mouse --
-click 4 3
+click 6 3
 -- screen --
 abc
 def

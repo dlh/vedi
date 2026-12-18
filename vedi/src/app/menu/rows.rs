@@ -157,8 +157,10 @@ const ROWS: &[Row] = {
         Act(Last, "End"),
         Act(Follow, "Follow"),
         Set("hint_order", "Hint order"),
+        Act(Hint, "Hint"),
         Act(PrevFile, "Previous file"),
         Act(NextFile, "Next file"),
+        Act(GotoMark, "Goto…"),
         Act(Mark, "Mark…"),
         Act(PrevMark, "Previous mark"),
         Act(NextMark, "Next mark"),
@@ -294,9 +296,6 @@ mod tests {
         // The wheel or a drag does these.
         Action::ScrollToCursor,
         Action::ToggleSelection,
-        // Each takes keys next: a letter, or a label.
-        Action::GotoMark,
-        Action::Hint,
         // A setting's row cycles it.
         Action::Cycle,
         // The menu is open.

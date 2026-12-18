@@ -11,7 +11,7 @@ abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ
 : "menu" Enter
 -- mouse --
 click 10 25
-wheel down 10 at 10 3
+wheel down 11 at 10 3
 -- screen --
 abcdefghijklmnopqrstuvwxyz0123456789ABCD
 EFGHIJ
@@ -19,14 +19,14 @@ EFGHIJ
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
  Color on quit: auto
  Wrap ✓                               w
+ Wrap style: char                 Alt+w
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
-click 10 3
+click 9 3
 -- screen --
 abcdefghijklmnopqrstuvwxyz0123456789ABCD
 ~
@@ -34,11 +34,11 @@ abcdefghijklmnopqrstuvwxyz0123456789ABCD
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
  Color on quit: auto
 [ Wrap                                 w ]
+ Wrap style: char                 Alt+w
 <stdin>  line 1/1  nowrap     Esc closes
 -- keys --
 Enter
@@ -49,9 +49,9 @@ EFGHIJ
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
  Color on quit: auto
 [ Wrap ✓                               w ]
+ Wrap style: char                 Alt+w
 <stdin>  line 1/1  wrap       Esc closes

@@ -12,14 +12,14 @@ def
 -- mouse --
 click 6 25
 -- keys --
-PgDn PgDn PgDn PgDn PgDn
+PgDn PgDn PgDn PgDn PgDn Down Down
 -- screen --
 abc
 def
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Previous file                        [
  Next file                            ]
+ Goto…                                '
 [ Mark…                                m ]
 <stdin>  line 1/2  wrap       Esc closes
 -- keys --

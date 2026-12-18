@@ -12,18 +12,18 @@ a2
 : "menu" Enter
 -- mouse --
 click 6 25
-wheel down 16 at 6 3
+wheel down 17 at 6 3
 -- screen --
 a1
 a2
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Keys: default
  Reload                               R
  Edit                                 v
+ Open command: ''                     O
 a.txt  line 1/2  wrap         Esc closes
 -- mouse --
-click 6 3
+click 5 3
 -- edited --
 +1 a.txt
 -- mouse --

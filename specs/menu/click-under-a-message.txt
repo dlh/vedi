@@ -12,38 +12,38 @@ abc
 : "menu" Enter
 -- mouse --
 click 7 25
-wheel down 10 at 7 3
+wheel down 11 at 7 3
 -- screen --
 abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
  Color on quit: auto
+ Wrap ✓                               w
 
 -- mouse --
-click 7 3
+click 6 3
 -- screen --
 abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
 [ Color on quit: always                  ]
+ Wrap ✓                               w
 [color_on_quit always]          Esc closes
 -- mouse --
-click 7 3
+click 6 3
 -- screen --
 abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Exit                            Ctrl+q
  Keep view on quit
  Print and quit                       Q
 [ Color on quit: never                   ]
+ Wrap ✓                               w
 [color_on_quit never]           Esc closes

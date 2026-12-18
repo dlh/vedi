@@ -715,12 +715,13 @@ impl Menu {
         }
     }
 
-    /// Runs `a` with the menu closed, as its key does. mark opens the
-    /// : prompt on `mark ` instead, for a letter or Enter alone: its
-    /// key waits for one with no prompt to bring a keyboard up.
+    /// Runs `a` with the menu closed, as its key does. mark and goto
+    /// open the : prompt on `mark ` or `goto ` instead: their keys wait
+    /// for a letter, and a menu row has no keyboard to type one with.
     fn act(a: Action) -> Outcome {
         match a {
             Action::Mark => Outcome::Prompt("mark "),
+            Action::GotoMark => Outcome::Prompt("goto "),
             a => Outcome::Run(Command::of(a)),
         }
     }
