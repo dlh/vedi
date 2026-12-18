@@ -20,16 +20,16 @@ def
 
      Select all             Copy
 
-       Wrap ✓           Open command
-
        Start                End
 
-      Command…             More…
+       Wrap ✓             Command…
+
+        Exit               More…
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <stdin>  line 2/2  wrap       Esc closes
 -- mouse --
-click 9 19
+click 11 19
 -- screen --
 abc
 def
@@ -52,7 +52,7 @@ def
 -- keys --
 : "menu" Enter
 -- mouse --
-click 11 0
+click 9 0
 -- screen --
 abc
 def

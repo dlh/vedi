@@ -1,0 +1,27 @@
+After m, Enter and Backspace bound to exit still mark the line and
+clear its marks; over the text each quits.
+
+-- size --
+40x4
+-- config --
+map Enter exit
+map Backspace exit
+-- input --
+abc
+-- keys --
+m Enter
+-- screen --
+abc
+~
+~
+<stdin>  line 1/1  wrap  [marked a]
+-- keys --
+m Backspace
+-- screen --
+abc
+~
+~
+<stdin>  line 1/1  wrap  [cleared mark a]
+-- keys --
+Backspace
+-- quit --

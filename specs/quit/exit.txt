@@ -1,0 +1,12 @@
+exit quits as quit does over the text, by Ctrl+q or as a command, and
+over a config, which quit closes. Its key quits from wherever else a
+key goes: a prompt (exit-at-a-prompt.txt), help (exit-from-help.txt)
+and the menu (exit-from-the-menu.txt).
+
+-- size --
+20x4
+-- input --
+abc
+-- keys --
+: "configs" Enter : "exit" Enter
+-- quit --

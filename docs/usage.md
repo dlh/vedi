@@ -318,17 +318,16 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
 
          Select all             Copy
 
-           Wrap ✓           Open command
-
            Start                End
 
-          Command…             More…
+           Wrap ✓             Command…
+
+            Exit               More…
 
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 - A click on a button runs its action, or steps its setting, and the menu
   closes. A setting that is on has a ✓.
-- Open command steps `open_cmd`, as `O` does.
 - More… lists every action and setting, each with its key. A setting stepped
   there leaves the menu open.
 - Typing filters the list: by label, by the name of an action or setting, or

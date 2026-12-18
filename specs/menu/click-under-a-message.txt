@@ -18,32 +18,32 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Keep view on quit
  Print and quit                       Q
  Color on quit: auto
  Wrap ✓                               w
- Wrap style: char                 Alt+w
 
 -- mouse --
-click 5 3
+click 6 3
 -- screen --
 abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Keep view on quit
  Print and quit                       Q
 [ Color on quit: always                  ]
  Wrap ✓                               w
- Wrap style: char                 Alt+w
 [color_on_quit always]          Esc closes
 -- mouse --
-click 5 3
+click 6 3
 -- screen --
 abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Keep view on quit
  Print and quit                       Q
 [ Color on quit: never                   ]
  Wrap ✓                               w
- Wrap style: char                 Alt+w
 [color_on_quit never]           Esc closes

@@ -456,6 +456,7 @@ impl<T: Terminal> App<T> {
                 return flow;
             }
             AtPrompt::Negate => self.toggle_negate(kind),
+            AtPrompt::Exit => return Flow::Quit,
             AtPrompt::Line => {
                 if self.line_mut(kind).act(c.action) {
                     self.prompt_edited(kind);

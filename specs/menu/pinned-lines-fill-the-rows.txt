@@ -35,9 +35,9 @@ l3
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/20  wrap      Esc closes
 -- mouse --
 wheel down
@@ -48,7 +48,7 @@ l3
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/20  wrap      Esc closes

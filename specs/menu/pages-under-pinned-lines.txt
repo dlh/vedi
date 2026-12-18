@@ -38,9 +38,9 @@ l5
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/20  wrap      Esc closes
 -- keys --
 PgDn
@@ -53,9 +53,9 @@ l8
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/20  wrap      Esc closes
 -- keys --
 PgDn
@@ -68,7 +68,7 @@ l11
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/20  wrap      Esc closes

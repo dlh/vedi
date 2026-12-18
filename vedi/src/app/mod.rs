@@ -59,7 +59,7 @@ pub use options::{
 use crate::input::action::{Action, Command};
 use crate::input::bindings::Bindings;
 use crate::input::key::{Key, KeyCode, Mods};
-use crate::input::keymap::{self, Keymap, Scope};
+use crate::input::keymap::{self, Keymap, Reserved, Scope};
 use crate::input::setting::Settings;
 use crate::sys::history::History;
 use crate::text::ansi::ViewStyle;
@@ -535,6 +535,37 @@ impl<T: Terminal> App<T> {
         });
         let lookup = |keys: &Keymap, at| keys.lookup(k, at).or_else(|| keys.lookup(typed?, at));
         let view = self.views.key_scope();
+        // exit quits from wherever a view's keys go. Where a key is
+        // awaited, the menu's, a hint's or a mark's, only the key's own
+        // binding counts: what it types is that key's, as is a
+        // character, and the keys the menu reserves stay the menu's, as
+        // Enter and Backspace stay a mark's.
+        let exit = |c: Option<Command>| c.is_some_and(|c| c.action == Action::Exit);
+        let own = |keys: &Keymap| {
+            let held = |m| k.mods.contains(m);
+            let character = matches!(k.code, KeyCode::Char(_))
+                && !(held(Mods::CTRL) || held(Mods::ALT) || held(Mods::CMD));
+            !character && exit(keys.lookup(k, view))
+        };
+        let awaited = self.hint.is_some() || self.marking.is_some();
+        let quits = match self.focus {
+            Focus::Prompting(_) => false,
+            Focus::Viewing if self.menu.is_some() => {
+                Reserved::of(k.normalized()).is_none() && own(self.bindings.keymap())
+            }
+            Focus::Viewing if self.views.role().is_page() => {
+                exit(lookup(self.bindings.keymap(), view))
+            }
+            Focus::Viewing => {
+                let plain = |code| k.normalized() == Key::new(code, Mods::NONE);
+                let marks = self.marking == Some(Marking::Set)
+                    && (plain(KeyCode::Enter) || plain(KeyCode::Backspace));
+                awaited && !marks && own(self.bindings.keymap())
+            }
+        };
+        if quits {
+            return Flow::Quit;
+        }
         if self.menu.is_some() {
             // The key's own bindings, over the view and at a prompt: its
             // text is typed, not looked up.
@@ -659,7 +690,7 @@ impl<T: Terminal> App<T> {
             Action::Menu => return self.open_menu(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
-            Action::Quit => return Flow::Quit,
+            Action::Quit | Action::Exit => return Flow::Quit,
             Action::Suspend => {
                 if let Some(stop) = &self.suspend {
                     self.screen.terminal_mut().suspend(&**stop);

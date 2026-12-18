@@ -35,9 +35,9 @@ l20
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 18/20  wrap     Esc closes
 -- keys --
 Esc

@@ -1,0 +1,13 @@
+Ctrl+q quits from the menu, its list too.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+Alt+m
+-- mouse --
+click 6 25
+-- keys --
+Ctrl+q
+-- quit --

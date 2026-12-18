@@ -1,0 +1,9 @@
+Ctrl+q quits from a prompt, where q types.
+
+-- size --
+20x4
+-- input --
+abc
+-- keys --
+/ "q" Ctrl+q
+-- quit --

@@ -7,6 +7,7 @@ These are the defaults. `h` shows the bindings in effect, and
 |---|---|
 | h | Show the key bindings |
 | q | Quit |
+| Ctrl+q | Quit from anywhere |
 | Q | Quit and print the selection or view |
 | w | Toggle wrap / nowrap |
 | W | Wrap at 80 cells / the screen's edge |
@@ -107,6 +108,7 @@ These work at the `/`, `?`, `&` and `:` prompts.
 | Backspace, Shift+Backspace, Delete, Ctrl+d | Delete before, after the cursor |
 | Alt+Backspace, Ctrl+Backspace, Ctrl+w | Delete the word before the cursor |
 | Cmd+Backspace, Ctrl+u, Ctrl+k | Delete to the start, end of the line |
+| Ctrl+q | Quit from anywhere |
 | Alt+c | At / ? &: cycle the case: smart, sensitive, insensitive |
 | Alt+r | At / ? &: toggle regex search |
 | Alt+n | At / ? &: toggle negated search |

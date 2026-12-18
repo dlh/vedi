@@ -1,4 +1,4 @@
-The home screen's Open command button has a ✓ while a command reads the
+An Open command button on the home screen has a ✓ while a command reads the
 file the cursor is in. Picking it steps open_cmd as O does, and the menu
 closes on the text as it now reads.
 
@@ -6,6 +6,7 @@ closes on the text as it now reads.
 40x8
 -- config --
 open_cmd sed s/b/B/ %s
+menu_buttons search filter select_all copy wrap open_cmd first last command
 -- args --
 f.txt
 -- input --

@@ -584,6 +584,8 @@ under
 .Sx COMMANDS .
 .It Ic q
 Quit.
+.It Ic Ctrl+q
+Quit from anywhere: a prompt, the menu, help.
 .It Ic Q
 Quit and print the selection, or with none the lines in view, to standard
 output, so they stay on the screen above the prompt.
@@ -653,6 +655,10 @@ What
 and
 .Ic q
 do.
+.It Cm exit
+Quit, from a config too, where
+.Cm quit
+only closes it.
 .It Cm edit , Cm suspend , Cm follow , Cm copy
 What
 .Ic v ,
@@ -810,9 +816,11 @@ Bind the key at that prompt:
 Bind the key at every prompt.
 .El
 .Pp
-A prompt key takes a motion, a line's action or
-.Cm cycle ,
-and the prompt stays open:
+A prompt key takes a motion, a line's action,
+.Cm cycle
+or
+.Cm exit .
+All but the last leave the prompt open:
 .Bl -tag -width Ds
 .It Cm left , right , home , end , word_left , word_right
 Move in the line.
@@ -836,6 +844,8 @@ or
 .Fl \-filter\-prompt .
 .It Cm cycle
 Change a setting, without the status message.
+.It Cm exit
+Quit.
 .El
 .Pp
 The line's actions take a prompt's flag.

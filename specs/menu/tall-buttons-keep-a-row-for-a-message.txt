@@ -21,11 +21,11 @@ abc
 
      Select all             Copy
 
-       Wrap ✓           Open command
-
        Start                End
 
-      Command…             More…
+       Wrap ✓             Command…
+
+        Exit               More…
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -45,9 +45,9 @@ abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 
 -- cursor --
 hidden

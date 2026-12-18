@@ -37,11 +37,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Print and quit                      Q ▌
- Color on quit: auto
+ Keep view on quit                     ▌
+ Print and quit                      Q
+ Color on quit: auto                   [ ]
  Wrap ✓                              w [ ]
- Wrap style: char                Alt+w [ ]
- Edge markers                        \
+ Wrap style: char                Alt+w
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+End
@@ -69,10 +69,10 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Help                                h
- Quit                                q
- Keep view on quit                     [ ]
- Print and quit                      Q [ ]
- Color on quit: auto                   ▌
+ Quit                                q [ ]
+ Exit                           Ctrl+q [ ]
+ Keep view on quit
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -84,10 +84,10 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Help                                h
- Quit                                q
- Keep view on quit                     [ ]
- Print and quit                      Q [ ]
- Color on quit: auto                   ▌
+ Quit                                q [ ]
+ Exit                           Ctrl+q [ ]
+ Keep view on quit
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39

@@ -51,6 +51,7 @@ pub enum Action {
     CommandPrompt,
     Cycle,
     Quit,
+    Exit,
     Suspend,
     Help,
     About,
@@ -71,7 +72,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 61] = [
+const NAMES: [(Action, &str); 62] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -116,6 +117,7 @@ const NAMES: [(Action, &str); 61] = [
     (Action::CommandPrompt, "command"),
     (Action::Cycle, "cycle"),
     (Action::Quit, "quit"),
+    (Action::Exit, "exit"),
     (Action::Suspend, "suspend"),
     (Action::Help, "help"),
     (Action::About, "about"),
@@ -183,6 +185,7 @@ impl Action {
             | DeleteLeft | DeleteRight | DeleteWordLeft | DeleteHome | DeleteEnd => AtPrompt::Line,
             Up | Down | PageUp | PageDown | HalfPageUp | HalfPageDown => AtPrompt::Under,
             Cycle => AtPrompt::Cycle,
+            Exit => AtPrompt::Exit,
             SearchNegate => return Some((AtPrompt::Negate, &[Prompt::Search, Prompt::Filter])),
             _ => return None,
         };
@@ -201,6 +204,8 @@ pub enum AtPrompt {
     Cycle,
     /// Toggles a negated search.
     Negate,
+    /// Quits.
+    Exit,
 }
 
 /// Where an action that does not work everywhere does.

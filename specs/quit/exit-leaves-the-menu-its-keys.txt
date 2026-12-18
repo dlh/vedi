@@ -1,0 +1,36 @@
+In the menu a character bound to exit still types, and Esc bound to it
+still clears what was typed and closes the menu: over the text each
+quits.
+
+-- size --
+40x8
+-- config --
+map x exit
+map Esc exit
+-- input --
+abc
+-- keys --
+Alt+m x
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: x ━━━━━━━━━━━━━━━━ ✕ ━━━
+Searching
+[ Next match                           n ]
+ Regex search
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Esc Esc
+-- screen --
+abc
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+x
+-- quit --

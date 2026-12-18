@@ -123,7 +123,7 @@ T
 ~
 <stdin>  line 1/1  wrap  [cycle open_cmd takes no values]
 -- resize --
-80x20
+80x21
 -- keys --
 h
 -- screen --
@@ -133,6 +133,7 @@ h
 
   h                                       Show the key bindings.
   q                                       Quit.
+  ⌃Q                                      Quit from anywhere.
   Q                                       Quit and print the selection or view.
   w                                       Toggle wrap / nowrap.
   W                                       Wrap at 80 cells / the screen's edge.

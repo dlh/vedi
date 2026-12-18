@@ -61,7 +61,8 @@ own. Help lists each view's own keys in a section of their own.
 
 `--search-prompt`, `--filter-prompt` and `--command-prompt` bind a key at that
 prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. A prompt
-key takes a motion, a line's action or `cycle`, and the prompt stays open:
+key takes a motion, a line's action, `cycle` or `exit`. All but `exit` leave
+the prompt open:
 
 - `left`, `right`, `home`, `end`, `word_left` and `word_right` move in the line.
 - `history_prev` and `history_next` recall the lines entered at that prompt.
@@ -70,6 +71,7 @@ key takes a motion, a line's action or `cycle`, and the prompt stays open:
 - `up`, `down` and the page actions scroll the text, or move the `&` pointer.
 - `search_negate` toggles a negated search at `/`, `?` and `&`.
 - `cycle` changes a setting, without the status message.
+- `exit` quits.
 
 Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
 no view. A key bound at no prompt types there. Help lists prompt keys under
@@ -105,7 +107,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
-| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter select_all copy wrap open_cmd first last command` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
+| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter select_all copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
@@ -711,6 +713,10 @@ map O cycle open_cmd
 
 # Quit
 map q quit
+
+# Quit from anywhere
+map Ctrl+q exit
+map --prompt Ctrl+q exit
 
 # Suspend to the shell
 map Ctrl+z suspend

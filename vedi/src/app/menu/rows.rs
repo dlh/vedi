@@ -172,6 +172,7 @@ const ROWS: &[Row] = {
         Head("View and files"),
         Act(Help, "Help"),
         Act(Quit, "Quit"),
+        Act(Exit, "Exit"),
         Set("keep_view_on_quit", "Keep view on quit"),
         Act(PrintAndQuit, "Print and quit"),
         Set("color_on_quit", "Color on quit"),

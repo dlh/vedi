@@ -1,0 +1,25 @@
+The list has Exit, which typing its name finds on a screen too narrow
+for the home screen's button too; picking it quits.
+
+-- size --
+40x8
+-- input --
+abc
+-- keys --
+Alt+m
+-- mouse --
+click 6 25
+-- keys --
+"exit"
+-- screen --
+abc
+~
+~
+‹ Back ━━ menu: exit ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Exit                            Ctrl+q ]
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Enter
+-- quit --

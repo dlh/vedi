@@ -24,9 +24,9 @@ ghi
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/3  wrap       Esc closes
 -- cursor --
 hidden
@@ -55,11 +55,11 @@ ghi
 
      Select all             Copy
 
-       Wrap ✓           Open command
-
        Start                End
 
-      Command…             More…
+       Wrap ✓             Command…
+
+        Exit               More…
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <stdin>  line 1/3  wrap                     type to filter, Esc closes
@@ -88,11 +88,11 @@ ghi
 
      Select all             Copy
 
-       Wrap ✓           Open command
-
        Start                End
 
-      Command…             More…
+       Wrap ✓             Command…
+
+        Exit               More…
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <stdin>  line 1/3  wrap                     type to filter, Esc closes
@@ -126,9 +126,9 @@ ghi
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/3  wrap       Esc closes
 -- keys --
 Alt+m

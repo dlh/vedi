@@ -16,6 +16,7 @@ h
 
   h                                       Show the key bindings.
   q                                       Quit.
+  ⌃Q                                      Quit from anywhere.
   Q                                       Quit and print the selection or view.
   W                                       Wrap at 80 cells / the screen's edge.
   ⌥W                                      Cycle the wrap style: char, word.
@@ -90,5 +91,4 @@ h
   n  N  ⌘G  ⌘Shift+G                      Next and previous match; ? swaps them.
   &                                       Filter: list the lines that match;
                                           Enter goes to one.
- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 help  / searches, a about, c configs, other keys return

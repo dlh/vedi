@@ -9,6 +9,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:50%`, `:goto 50%` | Go to the line halfway through the file. |
 | `:goto a` | Go to [mark](usage.md#marks) `a`, as `'a` does. |
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
+| `:exit` | Quit, from a config too, where `:quit` only closes it. |
 | `:edit`, `:suspend`, `:follow`, `:copy` | What `v`, `Ctrl+z`, `F` and `y` do. |
 | `:prev_file`, `:next_file` | What `[` and `]` do. |
 | `:menu` | Open the [menu](usage.md#the-menu), as Alt+m does. |

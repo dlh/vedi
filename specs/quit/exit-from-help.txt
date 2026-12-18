@@ -1,0 +1,9 @@
+Ctrl+q quits from help, where q returns to the text.
+
+-- size --
+20x4
+-- input --
+abc
+-- keys --
+h q h Ctrl+q
+-- quit --

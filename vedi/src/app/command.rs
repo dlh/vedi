@@ -53,6 +53,7 @@ const COMMANDS: &[(&str, Args)] = &[
     ("hint", Args::None),
     ("reload", Args::None),
     ("quit", Args::None),
+    ("exit", Args::None),
     ("edit", Args::None),
     ("suspend", Args::None),
     ("follow", Args::None),

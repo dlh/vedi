@@ -15,9 +15,9 @@ abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Esc

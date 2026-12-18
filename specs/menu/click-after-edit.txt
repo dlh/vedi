@@ -18,12 +18,12 @@ a1
 a2
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+ Reload                               R
  Edit                                 v
  Open command: ''                     O
- Suspend                         Ctrl+z
 a.txt  line 1/2  wrap         Esc closes
 -- mouse --
-click 4 3
+click 5 3
 -- edited --
 +1 a.txt
 -- mouse --

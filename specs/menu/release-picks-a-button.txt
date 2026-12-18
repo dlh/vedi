@@ -14,9 +14,9 @@ abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓          [ Open command ]
-       Start                End
-      Command…             More…
+       Start               [ End ]
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 move 4 5
@@ -25,9 +25,9 @@ abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 4 5
@@ -36,13 +36,13 @@ abc
 ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
        Search              Filter
      Select all             Copy
-       Wrap ✓           Open command
        Start                End
-      Command…             More…
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
-press 4 5
-release 4 5
+press 5 5
+release 5 5
 -- screen --
 abc
 ~
