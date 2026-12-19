@@ -1,24 +1,30 @@
 In the list the arrows wrap as Tab does: Up before the first row that runs
 points at the last, and Down past the last points at the first. The
-filter here leaves two rows, so each wrap shows.
+filter here leaves three rows, so each wrap shows and Up differs from
+Down. Ctrl+p and Ctrl+n, which move the & pointer, move the menu's as Up
+and Down do. So do keys mapped to `up` and `down` at that prompt: a
+letter then types nothing, and Backspace deletes nothing.
 
 -- size --
 40x12
+-- config --
+map --filter-prompt k up
+map --filter-prompt Backspace down
 -- input --
 abc
 -- keys --
-: "menu" Enter "WRAP"
+: "menu" Enter "line"
 -- screen --
 abc
 ~
 ~
 ~
 ~
-‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
 View and files
-[ Wrap ✓                               w ]
- Wrap style: char                 Alt+w
-
+[ Line numbers                         # ]
+ Line numbers side: left
+ Status line ✓
 
 <stdin>  line 1/1  wrap       Esc clears
 -- keys --
@@ -29,11 +35,11 @@ abc
 ~
 ~
 ~
-‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
 View and files
- Wrap ✓                               w
-[ Wrap style: char                 Alt+w ]
-
+ Line numbers                         #
+ Line numbers side: left
+[ Status line ✓                          ]
 
 <stdin>  line 1/1  wrap       Esc clears
 -- keys --
@@ -44,10 +50,70 @@ abc
 ~
 ~
 ~
-‹ Back ━━ menu: WRAP ━━━━━━━━━━━━━ ✕ ━━━
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
 View and files
-[ Wrap ✓                               w ]
- Wrap style: char                 Alt+w
+[ Line numbers                         # ]
+ Line numbers side: left
+ Status line ✓
 
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Ctrl+n
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+ Line numbers                         #
+[ Line numbers side: left                ]
+ Status line ✓
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Ctrl+p
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Line numbers                         # ]
+ Line numbers side: left
+ Status line ✓
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+k
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+ Line numbers                         #
+ Line numbers side: left
+[ Status line ✓                          ]
+
+<stdin>  line 1/1  wrap       Esc clears
+-- keys --
+Backspace
+-- screen --
+abc
+~
+~
+~
+~
+‹ Back ━━ menu: line ━━━━━━━━━━━━━ ✕ ━━━
+View and files
+[ Line numbers                         # ]
+ Line numbers side: left
+ Status line ✓
 
 <stdin>  line 1/1  wrap       Esc clears

@@ -1,6 +1,7 @@
 On the home screen no button is pointed at until an arrow key points at
 the first; the arrows then move the pointer, and wrap past an edge of the
-buttons to the other side. Enter and Space pick the button it is on, and
+buttons to the other side. Ctrl+n and Ctrl+p move it as Down and Up do.
+Enter and Space pick the button it is on, and
 Enter with none pointed opens the list, as More… does. More… lists
 everything, and Esc there closes the menu.
 
@@ -117,4 +118,26 @@ abc
 Searching
 [ Search                               / ]
  Search backward                      ?
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Esc : "menu" Enter Ctrl+n Ctrl+n
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+      [ Extend ]              Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes
+-- keys --
+Ctrl+p
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+      [ Search ]             Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
 <stdin>  line 1/1  wrap       Esc closes

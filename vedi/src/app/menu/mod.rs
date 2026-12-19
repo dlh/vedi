@@ -435,13 +435,13 @@ impl Menu {
         self.at = best.unwrap_or(self.at);
     }
 
-    /// A key: `cmd` is what it is bound to over the view, `edit` at a
-    /// prompt, and `text` what it typed with Ctrl, Alt or Cmd held.
-    /// Enter, Tab and the keys that cancel a prompt are the menu's,
-    /// whatever they are bound to, and a character is typed; Space
-    /// also picks a pointed button at home. A
-    /// prompt's editing keys edit what was typed; those that recall a
-    /// line move the pointer, as motions do.
+    /// A key: `cmd` is what it is bound to over the view, `edit` at
+    /// the & prompt, and `text` what it typed with Ctrl, Alt or Cmd
+    /// held. Enter, Tab and the keys that cancel a prompt are the
+    /// menu's, whatever they are bound to; Space also picks a pointed
+    /// button at home. A prompt's editing keys edit what was typed;
+    /// those that recall a line or move the & pointer move the menu's,
+    /// as motions do. Any other character is typed.
     fn key(
         &mut self,
         cx: &Ctx,
@@ -499,12 +499,21 @@ impl Menu {
         // With nothing typed there is no line to edit: the arrows are
         // the home screen's.
         let edit = edit.map(|c| c.action);
+        // A key that recalls a line at a prompt, or moves the & pointer,
+        // moves the menu's, wherever it is bound over the view. It
+        // neither types nor deletes, as it does not at the & prompt.
+        let points = match edit {
+            Some(Action::HistoryPrev) => Some(Action::Up),
+            Some(Action::HistoryNext) => Some(Action::Down),
+            Some(a) if matches!(a.at_prompt(), Some((AtPrompt::Under, _))) => Some(a),
+            _ => None,
+        };
         let edits = edit.filter(|a| {
             let line = matches!(a.at_prompt(), Some((AtPrompt::Line, _)));
-            let recalls = matches!(a, Action::HistoryPrev | Action::HistoryNext);
-            line && !recalls && !was.is_empty()
+            line && points.is_none() && !was.is_empty()
         });
         let edited = match (edits, key.code) {
+            _ if points.is_some() => false,
             (Some(a), _) => self.line.act(a),
             (None, KeyCode::Char(_)) if plain => self.line.key(key, None) == Edit::Editing,
             // Unbound, it still deletes.
@@ -518,14 +527,7 @@ impl Menu {
             return Outcome::Stay;
         }
         let page = room.page() as isize;
-        // A key that recalls a line at a prompt moves the pointer, as
-        // Up and Down do, wherever it is bound over the view.
-        let action = match edit {
-            Some(Action::HistoryPrev) => Some(Action::Up),
-            Some(Action::HistoryNext) => Some(Action::Down),
-            _ => cmd.map(|c| c.action),
-        };
-        match action {
+        match points.or(cmd.map(|c| c.action)) {
             Some(Action::ClearSelection | Action::FilterClose) => return self.cancel(cx),
             Some(Action::Quit | Action::Menu) => return Outcome::Close,
             Some(Action::Up) if home => self.point_home(-1, 0),
@@ -777,7 +779,7 @@ impl<T: Terminal> App<T> {
     }
 
     /// A key while the menu is open, bound to `cmd` over the view and
-    /// to `edit` at a prompt, as `Menu::key` takes it.
+    /// to `edit` at the & prompt, as `Menu::key` takes it.
     pub(super) fn menu_key(
         &mut self,
         k: Key,

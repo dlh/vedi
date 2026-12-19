@@ -704,7 +704,10 @@ Open the menu over the bottom of the text, as
 a right-click, a long press and a click on the status line do.
 Its home screen has buttons for the commonest actions; More lists every
 action and setting, each with its key, and typing filters them.
-A click picks, as Enter picks what the arrows or Tab point at: an action
+A click picks, as Enter picks what the arrows,
+.Ic Ctrl+n ,
+.Ic Ctrl+p
+or Tab point at: an action
 runs and the menu closes, and a setting steps.
 Enter with nothing pointed at opens the list, as More… does.
 Space picks a home button the arrows point at, as Enter does; in the list it
@@ -825,6 +828,9 @@ Bind the key at that prompt:
 .Ic / No and Ic \&? ,
 .Ic & ,
 .Ic \&: .
+The menu takes the
+.Ic &
+prompt's keys for its line and its pointer.
 .It Fl \-prompt
 Bind the key at every prompt.
 .El
@@ -838,13 +844,13 @@ All but the last leave the prompt open:
 .It Cm left , right , home , end , word_left , word_right
 Move in the line.
 .It Cm history_prev , history_next
-Recall earlier lines.
+Recall earlier lines, or move the menu's pointer.
 .It Cm delete_left , delete_right , delete_word_left , delete_home , delete_end
 Delete from the cursor.
 .It Cm up , down No and the page actions
 Scroll the text, or move the
 .Ic &
-pointer.
+pointer or the menu's.
 .It Cm search_negate
 Toggle a negated search at
 .Ic / ,

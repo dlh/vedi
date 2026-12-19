@@ -7,7 +7,7 @@ back.
 -- size --
 40x12
 -- config --
-map --prompt Ctrl+n history_next
+map --prompt F2 history_next
 -- input --
 abc
 -- keys --
@@ -45,7 +45,7 @@ abc
 -- cursor --
 5 17
 -- keys --
-Backspace Ctrl+n
+Backspace F2
 -- screen --
 abc
 ~

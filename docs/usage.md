@@ -338,7 +338,8 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
 - Typing filters the list: by label, by the name of an action or setting, or
   by a setting's value. With nothing typed, the key bound to the : prompt opens it; a letter or
   digit types.
-- The arrows and Tab move a pointer, wrapping at the ends. Enter picks it,
+- The arrows, Ctrl+n, Ctrl+p and Tab move a pointer, wrapping at the ends.
+  Enter picks it,
   or with none pointed opens the list. Space picks a home button, and in the
   list types.
 - The wheel scrolls the list, or the text behind the menu.

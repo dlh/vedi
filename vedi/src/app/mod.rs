@@ -571,10 +571,12 @@ impl<T: Terminal> App<T> {
             return Flow::Quit;
         }
         if self.menu.is_some() {
-            // The key's own bindings, over the view and at a prompt: its
-            // text is typed, not looked up.
+            // The key's own bindings, over the view and at the & prompt,
+            // which also has a line over a list: its text is typed, not
+            // looked up.
             let keys = self.bindings.keymap();
-            let (cmd, edit) = (keys.lookup(k, view), keys.lookup(k, Scope::Prompt(None)));
+            let filter = Scope::Prompt(Some(keymap::Prompt::Filter));
+            let (cmd, edit) = (keys.lookup(k, view), keys.lookup(k, filter));
             return self.menu_key(k, text, cmd, edit);
         }
         match self.focus {

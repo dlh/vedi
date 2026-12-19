@@ -60,15 +60,18 @@ every view, `none` included; a later binding for every view replaces the views'
 own. Help lists each view's own keys in a section of their own.
 
 `--search-prompt`, `--filter-prompt` and `--command-prompt` bind a key at that
-prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. A prompt
-key takes a motion, a line's action, `cycle` or `exit`. All but `exit` leave
-the prompt open:
+prompt: `/` and `?`, `&`, `:`. `--prompt` binds it at every prompt. The
+[menu](usage.md#the-menu) takes the `&` prompt's keys for its line and its
+pointer. A prompt key takes a motion, a line's action, `cycle` or `exit`. All
+but `exit` leave the prompt open:
 
 - `left`, `right`, `home`, `end`, `word_left` and `word_right` move in the line.
-- `history_prev` and `history_next` recall the lines entered at that prompt.
+- `history_prev` and `history_next` recall the lines entered at that prompt, or
+  move the menu's pointer.
 - `delete_left`, `delete_right`, `delete_word_left`, `delete_home` and
   `delete_end` delete from the cursor.
-- `up`, `down` and the page actions scroll the text, or move the `&` pointer.
+- `up`, `down` and the page actions scroll the text, or move the `&` pointer
+  or the menu's.
 - `search_negate` toggles a negated search at `/`, `?` and `&`.
 - `cycle` changes a setting, without the status message.
 - `exit` quits.
