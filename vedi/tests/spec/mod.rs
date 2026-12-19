@@ -3,6 +3,7 @@
 pub mod archive;
 pub mod keys;
 pub mod mouse;
+pub mod rewrite;
 pub mod scenario;
 pub mod screen;
 pub mod step;

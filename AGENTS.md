@@ -11,7 +11,12 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   what it leaves to others.
 - A behavior change edits its scenario in the same commit; a new behavior gets a
   new scenario and a line in `docs/`, or in `README.md` for a headline feature.
-  Expected output is written by hand, never generated.
+- Expected output states what vedi should draw, decided from the intended
+  behavior. It is never copied from what vedi drew: a failure's `got` rows,
+  `bin/spec-step`, a pty. A failure may correct a miscount, never what the row
+  says.
+- A change many screens show is one rule for `bin/spec-rewrite`, which never
+  runs vedi; `make test` then checks each row it wrote.
 - Each action has one scenario about it, not an assertion in passing in
   another. A new key for an existing action is named in that action's scenario
   and gets no scenario of its own.

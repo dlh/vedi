@@ -1,6 +1,7 @@
 //! Runs every scenario under `specs/`, as `specs/README.md` describes
 //! them. `VEDI_SPEC=<file>` runs one; with `VEDI_SPEC_STEP=1` it is
-//! printed as it runs, section by section.
+//! printed as it runs, section by section. `bin/spec-rewrite` runs
+//! `rewrite`.
 
 mod spec;
 
@@ -9,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use spec::archive;
+use spec::rewrite::{Rule, rewrite as rewritten};
 use spec::scenario;
 use spec::step::Stepper;
 
@@ -70,4 +72,41 @@ fn specs() {
     }
     println!("{passed} passed, {failed} failed");
     assert_eq!(failed, 0, "{failed} scenarios failed");
+}
+
+/// Rewrites screen rows by the rule in `VEDI_SPEC_REWRITE` and
+/// `VEDI_SPEC_REWRITE_TO`, in the files `VEDI_SPEC_REWRITE_FILES` names
+/// one to a line, or every scenario.
+#[test]
+#[ignore = "bin/spec-rewrite runs it"]
+fn rewrite() {
+    let var = |name: &str| env::var(format!("VEDI_SPEC_REWRITE{name}")).ok();
+    let from = var("").expect("VEDI_SPEC_REWRITE");
+    let to = var("_TO").expect("VEDI_SPEC_REWRITE_TO");
+    let mut rule = Rule::new(&from, &to).unwrap_or_else(|e| panic!("{e}"));
+    if let Some(cols) = var("_COLS") {
+        rule = rule.cols(&cols).unwrap_or_else(|e| panic!("{e}"));
+    }
+    rule.bottom = var("_BOTTOM").is_some();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../specs");
+    let files = match var("_FILES") {
+        Some(names) => names.lines().map(PathBuf::from).collect(),
+        None => scenario_files(&root),
+    };
+    let (mut rows, mut changed, mut skipped) = (0, 0, 0);
+    for path in &files {
+        let name = path.strip_prefix(&root).unwrap_or(path).display();
+        let data = fs::read_to_string(path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let out = rewritten(&data, &rule);
+        for s in &out.skipped {
+            println!("{name}:{}: left alone, {}", s.line, s.why);
+        }
+        skipped += out.skipped.len();
+        if out.changed > 0 {
+            fs::write(path, out.text).unwrap_or_else(|e| panic!("{name}: {e}"));
+            rows += out.changed;
+            changed += 1;
+        }
+    }
+    println!("{rows} rows in {changed} files rewritten, {skipped} left alone");
 }

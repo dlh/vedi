@@ -1,0 +1,45 @@
+#!/bin/sh
+# Rewrites the rows of -- screen -- sections that match a regex, in
+# every scenario or the ones named. The next `make test` checks each
+# row it made: it never runs vedi.
+# Usage: bin/spec-rewrite [--bottom] [--cols MIN-MAX] REGEX TO [FILE...]
+#   --bottom  only the screen's last row: the status line, or a prompt
+#   --cols    only screens that wide: 40-, -39, 40-80
+#   TO        takes the match's place: $1 is a group, and $fill pads
+#             the row to the screen's width. Without $fill the row is
+#             cut at the screen's edge.
+# [ ] { } in a row count as markup, taking no cells.
+set -eu
+usage() {
+    echo "usage: bin/spec-rewrite [--bottom] [--cols MIN-MAX] REGEX TO [FILE...]" >&2
+    exit 2
+}
+unset VEDI_SPEC_REWRITE_BOTTOM VEDI_SPEC_REWRITE_COLS VEDI_SPEC_REWRITE_FILES
+while [ $# -gt 0 ]; do
+    case $1 in
+    --bottom) export VEDI_SPEC_REWRITE_BOTTOM=1 ;;
+    --cols)
+        [ $# -ge 2 ] || usage
+        export VEDI_SPEC_REWRITE_COLS="$2"
+        shift
+        ;;
+    --) shift; break ;;
+    --*) usage ;;
+    *) break ;;
+    esac
+    shift
+done
+[ $# -ge 2 ] || usage
+export VEDI_SPEC_REWRITE="$1" VEDI_SPEC_REWRITE_TO="$2"
+shift 2
+if [ $# -gt 0 ]; then
+    files=
+    for f; do
+        [ -f "$f" ] || { echo "spec-rewrite: no file $f" >&2; exit 2; }
+        files="$files$(cd "$(dirname "$f")" && pwd)/$(basename "$f")
+"
+    done
+    export VEDI_SPEC_REWRITE_FILES="$files"
+fi
+cd "$(git rev-parse --show-toplevel)"
+cargo test --quiet -p vedi --test specs -- --ignored --exact --nocapture rewrite

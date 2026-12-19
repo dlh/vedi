@@ -59,6 +59,15 @@ with GPL-3.0-only. Adding one is a decision, not a fix for a failing check.
 Behaviors are specified and tested in `specs/`; see `specs/README.md`.
 `bin/spec-step FILE` steps through one, showing the screen after each section.
 
+`bin/spec-rewrite REGEX TO` makes a change that many screens show, once: it
+rewrites each `-- screen --` row the regex matches, and `$fill` in `TO` pads the
+row to the screen's width. It never runs vedi, so `make test` still checks every
+row it wrote; a row it got wrong, or left alone for want of room, fails there
+and is fixed by hand.
+
+    bin/spec-rewrite --bottom --cols 40- \
+        '^([/?&]\S*) +(\d+/\d+)$' '$1${fill}$2 smart   regex  not  [ ✕ ]'
+
 ## Man page
 
 The man page, `vedi/man/vedi.1`, is hand-written mdoc. A change to a flag, a
