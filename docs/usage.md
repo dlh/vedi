@@ -141,7 +141,8 @@ After Enter:
 - `n` and `N` go to the next and previous match.
 - The status line shows the pattern and the count, `/foo  3/17`, with `?` for a
   backward search.
-- Esc clears the highlight.
+- Esc clears the highlight and keeps the pattern: `n` and `N` bring the
+  highlight back.
 
 Matches are highlighted over the text's own colors, and the one the cursor is in
 has a color of its own.
