@@ -1,4 +1,4 @@
-.Dd December 18, 2026
+.Dd December 19, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -422,7 +422,7 @@ is one word.
 Releasing the button copies the selection, unless
 .Cm copy_on_select
 is off.
-A click on the status line opens the menu; see
+A right-click anywhere or a click on the status line opens the menu; see
 .Cm menu
 under
 .Sx COMMANDS .
@@ -589,7 +589,7 @@ Pinned lines stay pinned only if their text is unchanged.
 Suspend to the shell, which resumes vedi with
 .Ic fg .
 .It Ic Alt+m , Ic Tab
-Show the menu, as a click on the status line does; see
+Show the menu, as a right-click or a click on the status line does; see
 .Cm menu
 under
 .Sx COMMANDS .
@@ -699,8 +699,8 @@ says.
 Show the version, license and changelog; any key returns.
 .It Cm menu
 Open the menu over the bottom of the text, as
-.Ic Alt+m
-and a click on the status line do.
+.Ic Alt+m ,
+a right-click and a click on the status line do.
 Its home screen has buttons for the commonest actions; More lists every
 action and setting, each with its key, and typing filters them.
 A click picks, as Enter picks what the arrows or Tab point at: an action
@@ -708,7 +708,7 @@ runs and the menu closes, and a setting steps.
 Enter with nothing pointed at opens the list, as More… does.
 Space picks a home button the arrows point at, as Enter does; in the list it
 types.
-Esc, a click on the rule's cross or one off the menu closes it.
+Esc, a right-click, a click on the rule's cross or one off the menu closes it.
 A prompt opened by a click in the menu has, over an empty line, the lines last
 entered there.
 .It Cm configs Op Ar name

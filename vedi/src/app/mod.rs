@@ -505,6 +505,7 @@ impl<T: Terminal> App<T> {
                 self.views.release();
                 return self.handle_mouse(m);
             }
+            Event::RightPress => return self.right_press(),
             Event::Tick => self.tick(),
             Event::Copied => return self.copy_done(),
             Event::Hangup => return Flow::Quit,

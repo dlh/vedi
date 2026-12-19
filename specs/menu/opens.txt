@@ -5,7 +5,8 @@ cursor is drawn while it is open, and the status line names the menu's
 keys where it named help's, as many as fit. On a screen with room each
 row of buttons is two rows tall, over a blank row and a rule; the
 buttons keep to the left 40 columns of a wider one, and a click beside
-them does nothing. Esc closes it, as Alt+m does again.
+them does nothing. Esc closes it, as Alt+m does again. A right-click
+anywhere opens it and closes it too, and moves no cursor.
 
 -- size --
 40x12
@@ -132,5 +133,37 @@ ghi
 <stdin>  line 1/3  wrap       Esc closes
 -- keys --
 Alt+m
+-- cursor --
+0 0
+-- mouse --
+rightclick 1 1
+-- screen --
+abc
+def
+ghi
+~
+~
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/3  wrap       Esc closes
+-- mouse --
+rightclick 7 10
+-- screen --
+abc
+def
+ghi
+~
+~
+~
+~
+~
+~
+~
+~
+<stdin>  line 1/3  wrap           h help
 -- cursor --
 0 0

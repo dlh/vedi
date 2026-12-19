@@ -4,6 +4,8 @@ pub enum Act {
     Click,
     DblClick,
     TripleClick,
+    /// Button 3's press and its release.
+    RightClick,
     Press,
     /// A double-click whose second press is held.
     DblPress,
@@ -22,8 +24,8 @@ pub enum Dir {
     Right,
 }
 
-/// For click, dblclick, tripleclick, press, dblpress, release and move
-/// only the first cell is used; drag presses at the first and releases at the
+/// For click, dblclick, tripleclick, rightclick, press, dblpress, release
+/// and move only the first cell is used; drag presses at the first and releases at the
 /// second; all of those take shift, as wheel does with `dir`, `n` and
 /// the first cell; tick uses `n`.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -40,8 +42,8 @@ pub struct MouseAction {
 }
 
 /// Turns a "-- mouse --" body into actions: "click R C", "dblclick R C",
-/// "tripleclick R C", "press R C", "dblpress R C", "release R C", "move R C",
-/// "drag R C R C", each optionally with "Shift+",
+/// "tripleclick R C", "rightclick R C", "press R C", "dblpress R C",
+/// "release R C", "move R C", "drag R C R C", each optionally with "Shift+",
 /// "wheel [Shift+]up|down|left|right [N] [at R C]" and "tick [N]", rows
 /// and columns 0-based.
 pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
@@ -91,6 +93,7 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
             "click" => Act::Click,
             "dblclick" => Act::DblClick,
             "tripleclick" => Act::TripleClick,
+            "rightclick" => Act::RightClick,
             "press" => Act::Press,
             "dblpress" => Act::DblPress,
             "release" => Act::Release,
@@ -146,7 +149,7 @@ mod tests {
     #[test]
     fn parse() {
         let acts = parse_mouse(
-            "click 1 2 dblclick 3 4 tripleclick 5 6 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 Shift+click 1 2 Shift+drag 0 1 2 3",
+            "click 1 2 dblclick 3 4 tripleclick 5 6 rightclick 7 8 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 Shift+click 1 2 Shift+drag 0 1 2 3",
         )
         .unwrap();
         let at = |kind, y, x| MouseAction {
@@ -170,6 +173,7 @@ mod tests {
             at(Act::Click, 1, 2),
             at(Act::DblClick, 3, 4),
             at(Act::TripleClick, 5, 6),
+            at(Act::RightClick, 7, 8),
             MouseAction {
                 y2: 2,
                 x2: 3,

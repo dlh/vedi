@@ -314,7 +314,8 @@ terminal nor prints it under `-F`. Instead:
 ## The menu
 
 The menu puts vedi's actions on screen, for a terminal with no keys at hand. A
-click on the status line opens it, as do Alt+m, Tab and `:menu`:
+right-click anywhere or a click on the status line opens it, as do Alt+m, Tab
+and `:menu`:
 
     ━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
 
@@ -341,7 +342,7 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
   or with none pointed opens the list. Space picks a home button, and in the
   list types.
 - The wheel scrolls the list, or the text behind the menu.
-- The ✕, a click off the menu, or Esc closes it.
+- The ✕, a click off the menu, a right-click or Esc closes it.
 - [`menu_buttons`](configuration.md#settings) names the buttons:
   `menu_buttons search copy page_down wrap`. With none, the menu opens on its
   list.

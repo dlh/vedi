@@ -396,6 +396,7 @@ impl Events {
                             Input::Key(k) => Event::Key(k),
                             Input::KeyText(k, text) => Event::KeyText(k, text),
                             Input::Mouse(m) => Event::Mouse(m),
+                            Input::RightPress => Event::RightPress,
                             Input::Paste(s) => Event::Paste(s),
                             Input::KeyboardFlags(_)
                             | Input::DeviceAttributes

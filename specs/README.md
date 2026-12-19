@@ -121,6 +121,7 @@ Keys are separated by spaces. Each is one of:
 | Event | Does |
 |---|---|
 | `click R C`, `dblclick R C`, `tripleclick R C` | Clicks a cell. |
+| `rightclick R C` | Presses the right button and releases it on a cell. |
 | `drag R C R C` | Presses at the first cell and releases at the second. |
 | `press R C`, `release R C` | The halves of a click, so keys can come between. |
 | `dblpress R C` | A double-click whose second press is held, so motion drags from the word. |

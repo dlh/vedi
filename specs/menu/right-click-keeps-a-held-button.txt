@@ -1,0 +1,40 @@
+A right-click leaves a held button held. One that opens the menu under
+a press on the text lets its motion and release there pick nothing. One
+that closes the menu lets its motion over the text press nothing: the
+cursor stays.
+
+-- size --
+40x8
+-- input --
+abc
+def
+-- mouse --
+press 5 1
+rightclick 5 1
+move 6 2
+release 6 2
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 2/2  wrap       Esc closes
+-- mouse --
+press 4 5
+rightclick 4 5
+move 0 2
+release 0 2
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 1

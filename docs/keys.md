@@ -60,7 +60,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Click, drag | Move the cursor, select; with Shift, extend; held at an edge, scroll |
 | Double-, triple-click | Select the word, the line |
 | Wheel | Scroll; with Shift, sideways |
-| Click the status line | Show the menu |
+| Right-click, click the status line | Show the menu |
 
 ## Copying
 

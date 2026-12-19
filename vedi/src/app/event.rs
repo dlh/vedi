@@ -12,6 +12,8 @@ pub enum Event {
     /// meant is for the bindings to say.
     KeyText(Key, String),
     Mouse(Mouse),
+    /// Button 3 went down.
+    RightPress,
     /// Text pasted, bracketed by the terminal so it is not keys.
     Paste(String),
     /// Columns and rows; the terminal already has them.

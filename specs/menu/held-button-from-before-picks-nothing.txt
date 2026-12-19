@@ -1,0 +1,38 @@
+A button held since before the menu opened picks nothing there, though
+a prompt it moved at forgot its press: its motion over a button and its
+release there press none. Only a press on the menu picks.
+
+-- size --
+40x8
+-- input --
+abc
+-- mouse --
+press 5 1
+-- keys --
+/
+-- mouse --
+move 5 2
+-- keys --
+Esc Tab
+-- mouse --
+move 6 2
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes
+-- mouse --
+release 6 2
+-- screen --
+abc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/1  wrap       Esc closes

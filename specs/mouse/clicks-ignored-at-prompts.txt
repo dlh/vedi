@@ -1,5 +1,5 @@
 A click is ignored while the / or : prompt is open: it does not move
-the cursor. The wheel still scrolls. A press before the prompt is
+the cursor, and a right-click opens no menu. The wheel still scrolls. A press before the prompt is
 forgotten, so a click after it is a click, not a drag from the old
 press.
 
@@ -15,7 +15,7 @@ eleven twelve
 -- keys --
 :
 -- mouse --
-click 1 2 wheel down
+click 1 2 rightclick 1 2 wheel down
 -- screen --
 seven eight
 nine ten

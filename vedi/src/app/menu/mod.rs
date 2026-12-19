@@ -1,6 +1,6 @@
 //! The menu: a sheet over the bottom text rows, for a screen with no
-//! keys at hand. A press on the status line opens it, as `menu` does,
-//! on a home screen of a few buttons; More… there lists everything a
+//! keys at hand. A press on the status line or of button 3 opens it, as
+//! `menu` does, on a home screen of a few buttons; More… there lists everything a
 //! key would run, and typing filters that list. A press picks a button
 //! or a row: the menu closes and the action runs, but a row's setting
 //! steps in place.
@@ -816,7 +816,14 @@ impl<T: Terminal> App<T> {
             return Flow::Continue;
         }
         let press = match m.kind {
-            MouseKind::Press | MouseKind::Drag => matches!(self.mouse.down(), Down::Press),
+            MouseKind::Press => matches!(self.mouse.down(), Down::Press),
+            // Motion is no press: its button may be down since before
+            // the menu opened, its press forgotten as a prompt forgets
+            // one.
+            MouseKind::Drag => {
+                self.mouse.down();
+                false
+            }
             MouseKind::Release => {
                 self.mouse.release();
                 false

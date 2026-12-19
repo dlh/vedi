@@ -1,5 +1,5 @@
 A click returns from the help screen like any key, and does nothing
-else.
+else. So does a right-click, which opens no menu.
 
 -- size --
 40x4
@@ -15,6 +15,17 @@ Down h
 help  / searches, a about, c configs, ot
 -- mouse --
 click 0 0
+-- screen --
+abc
+def
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 0
+-- keys --
+h
+-- mouse --
+rightclick 0 0
 -- screen --
 abc
 def

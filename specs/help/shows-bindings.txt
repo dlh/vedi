@@ -84,7 +84,7 @@ Down h
                                           extend; held at an edge, scroll.
   Double-, triple-click                   Select the word, the line.
   Wheel                                   Scroll; with Shift, sideways.
-  Click the status line                   Show the menu.
+  Right-click, click the status line      Show the menu.
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                     Copying

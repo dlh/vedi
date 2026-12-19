@@ -11,6 +11,8 @@ pub enum Input {
     /// A key with Ctrl, Alt or Cmd held, and the text it typed.
     KeyText(Key, String),
     Mouse(Mouse),
+    /// Button 3's press.
+    RightPress,
     Paste(String),
     /// The reply to `CSI ? u`: the kitty keyboard flags in effect.
     KeyboardFlags(u32),
@@ -298,7 +300,7 @@ fn csi(b: &[u8], out: &mut Vec<Input>) -> Step {
             return Step::More;
         };
         let at = |c: u8| u32::from(c).saturating_sub(32);
-        out.push(Input::Mouse(mouse(at(cb), at(x), at(y), false)));
+        out.extend(mouse(at(cb), at(x), at(y), false));
         return Step::Done(6);
     }
     // The Linux console's F1 to F5: `[` and a letter.
@@ -347,7 +349,7 @@ fn csi(b: &[u8], out: &mut Vec<Input>) -> Step {
                 } else {
                     cb.saturating_sub(32)
                 };
-                out.push(Input::Mouse(mouse(cb, x, y, last == b'm')));
+                out.extend(mouse(cb, x, y, last == b'm'));
             }
         }
         b'u' if params.starts_with('?') => {
@@ -541,10 +543,17 @@ fn kitty(code: &str, mods: &str, text: &str, out: &mut Vec<Input>) {
     }
 }
 
-/// Button 1 and the wheel, at a 1-based cell. Anything else, motion
-/// with no button or another button, is button 1 not held, so no drag
-/// outlives its button.
-fn mouse(cb: u32, x: u32, y: u32, release: bool) -> Mouse {
+/// Button 1 and the wheel, at a 1-based cell, and button 3's press,
+/// whatever is held with it. Button 3's motion is nothing: taken for a
+/// release, it would pass for the one its press awaits. Anything else,
+/// motion with no button or the middle one, is button 1 not held, so
+/// no drag outlives its button.
+fn mouse(cb: u32, x: u32, y: u32, release: bool) -> Option<Input> {
+    match cb & 0xe3 {
+        2 if !release => return Some(Input::RightPress),
+        0x22 if !release => return None,
+        _ => {}
+    }
     let kind = match (cb & 0xc3, cb & 0x20 != 0) {
         (0x40, _) => MouseKind::Wheel { rows: -1, cols: 0 },
         (0x41, _) => MouseKind::Wheel { rows: 1, cols: 0 },
@@ -554,12 +563,12 @@ fn mouse(cb: u32, x: u32, y: u32, release: bool) -> Mouse {
         (0, true) if !release => MouseKind::Drag,
         _ => MouseKind::Release,
     };
-    Mouse {
+    Some(Input::Mouse(Mouse {
         kind,
         x: x.saturating_sub(1) as usize,
         y: y.saturating_sub(1) as usize,
         shift: cb & 4 != 0,
-    }
+    }))
 }
 
 #[cfg(test)]
@@ -907,10 +916,14 @@ mod tests {
             (b"\x1b[<69;4;5M", at(wheel(1, 0), true)),
             (b"\x1b[<66;4;5M", at(wheel(0, -1), false)),
             (b"\x1b[<67;4;5M", at(wheel(0, 1), false)),
-            // The right and middle buttons.
-            (b"\x1b[<2;4;5M", at(MouseKind::Release, false)),
-            (b"\x1b[<33;4;5M", at(MouseKind::Release, false)),
+            // The right button: its press, with Shift too, and its
+            // release.
+            (b"\x1b[<2;4;5M", Input::RightPress),
+            (b"\x1b[<6;4;5M", Input::RightPress),
             (b"\x1b[<2;4;5m", at(MouseKind::Release, false)),
+            // The middle button.
+            (b"\x1b[<1;4;5M", at(MouseKind::Release, false)),
+            (b"\x1b[<33;4;5M", at(MouseKind::Release, false)),
             // Ctrl and Alt on a click.
             (b"\x1b[<16;4;5M", at(MouseKind::Press, false)),
             (b"\x1b[<8;4;5M", at(MouseKind::Press, false)),
@@ -920,6 +933,7 @@ mod tests {
             // Without SGR reports.
             (b"\x1b[M $%", at(MouseKind::Press, false)),
             (b"\x1b[M#$%", at(MouseKind::Release, false)),
+            (b"\x1b[M\"$%", Input::RightPress),
             (b"\x1b[32;4;5M", at(MouseKind::Press, false)),
             // Coordinates below 32 are the first cell.
             (
@@ -963,6 +977,27 @@ mod tests {
         for (bytes, want) in other() {
             assert_eq!(feed(bytes), [want], "{}", bytes.escape_ascii());
         }
+    }
+
+    /// Motion with the right button down is no event, with Shift and
+    /// without SGR reports too: the release after it is the first.
+    #[test]
+    fn right_motion_is_dropped() {
+        for bytes in [&b"\x1b[<34;4;5M"[..], b"\x1b[<38;4;5M", b"\x1b[MB$%"] {
+            assert_eq!(feed(bytes), [], "{}", bytes.escape_ascii());
+        }
+        assert_eq!(
+            feed(b"\x1b[<2;4;5M\x1b[<34;4;6M\x1b[<2;4;6m"),
+            [
+                Input::RightPress,
+                Input::Mouse(Mouse {
+                    kind: MouseKind::Release,
+                    x: 3,
+                    y: 5,
+                    shift: false,
+                }),
+            ],
+        );
     }
 
     /// Every case, cut at every byte, is what it is whole.

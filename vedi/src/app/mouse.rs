@@ -1,7 +1,7 @@
 //! Button 1 places the cursor and drags the selection, with Shift
 //! extends it, the cell under the pointer held either way, unless it is
 //! on the scrollbar; the wheel scrolls, sideways too, the bindings as
-//! well.
+//! well. Button 3 opens the menu.
 
 use std::time::{Duration, Instant};
 
@@ -125,6 +125,8 @@ pub(super) struct State {
     ticking: Option<Instant>,
     /// The press on the status line.
     status: Hold<()>,
+    /// Button 3 is down: the next release is its own, not button 1's.
+    right: bool,
 }
 
 impl State {
@@ -168,6 +170,23 @@ impl State {
         self.button = Button::Up;
         self.ticking = None;
         self.status.let_go();
+    }
+
+    /// Button 3 went down.
+    pub fn right_down(&mut self) {
+        self.right = true;
+    }
+
+    /// A button is up; whether it is button 3, whose release names no
+    /// button without SGR reports. Button 1 keeps what it holds.
+    pub fn right_up(&mut self) -> bool {
+        std::mem::take(&mut self.right)
+    }
+
+    /// Button 1 went down, so a release of button 3 still awaited was
+    /// lost: the next is button 1's.
+    pub fn left_down(&mut self) {
+        self.right = false;
     }
 
     /// Button 1 pressed the status line.
@@ -309,6 +328,11 @@ impl<T: Terminal> App<T> {
     /// that went to help or the status line leaves an older selection
     /// be.
     pub(super) fn handle_mouse(&mut self, m: Mouse) -> Flow {
+        match m.kind {
+            MouseKind::Release if self.mouse.right_up() => return Flow::Continue,
+            MouseKind::Press => self.mouse.left_down(),
+            _ => {}
+        }
         if self.menu.is_some() {
             return self.menu_mouse(m);
         }
@@ -361,6 +385,27 @@ impl<T: Terminal> App<T> {
             },
         }
         Flow::Continue
+    }
+
+    /// Button 3 opens the menu wherever it lands, a target the size of
+    /// the screen where the status line is a row, and closes an open
+    /// one. It returns from help like any key, and at a prompt does
+    /// nothing, like any click. Its release is dropped, so button 1
+    /// keeps what it holds.
+    pub(super) fn right_press(&mut self) -> Flow {
+        self.mouse.right_down();
+        if self.focus != Focus::Viewing {
+            return Flow::Continue;
+        }
+        self.act();
+        if self.menu.take().is_some() {
+            return Flow::Continue;
+        }
+        if self.views.role().is_page() {
+            self.go_back();
+            return Flow::Continue;
+        }
+        self.open_menu()
     }
 
     /// Returns from help, notes a press on the status line, whose

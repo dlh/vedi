@@ -474,6 +474,12 @@ impl Scenario<'_, '_> {
                     self.send(MouseKind::Release, a.x, a.y, a.shift);
                 }
             }
+            Act::RightClick => {
+                let app = self.app.as_mut().expect("started");
+                self.quit = app.handle(Event::RightPress) == Flow::Quit;
+                app.draw();
+                self.send(MouseKind::Release, a.x, a.y, a.shift);
+            }
             Act::Press => {
                 advance(&self.now, Duration::from_secs(1));
                 self.send(MouseKind::Press, a.x, a.y, a.shift);
