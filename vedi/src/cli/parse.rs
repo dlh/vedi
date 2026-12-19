@@ -603,6 +603,18 @@ mod tests {
                 &[],
             ),
             (
+                "edit cmd",
+                &["--edit-cmd", "vim +%l %s"],
+                |o| o.edit_cmd = cmd("vim +%l %s"),
+                &[],
+            ),
+            (
+                "no edit cmd wins",
+                &["--edit-cmd=vim", "--no-edit-cmd"],
+                |o| o.edit_cmd = CmdFlag::Off,
+                &[],
+            ),
+            (
                 "completion",
                 &["--completion", "bash"],
                 |o| o.completion = Some("bash".into()),

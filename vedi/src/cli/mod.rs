@@ -466,6 +466,37 @@ mod tests {
         }
     }
 
+    /// The flag decides the command v runs, --no-edit-cmd for
+    /// $VISUAL's; without one the config does. A flag that cannot be
+    /// split is an error.
+    #[test]
+    fn edit_cmd() {
+        let c = cfg("edit_cmd vim +%l %s");
+        let cmd = |s: &str| CmdFlag::Cmd(s.to_string());
+        for (flag, c, want) in [
+            (CmdFlag::Unset, cfg(""), None),
+            (CmdFlag::Unset, c.clone(), Some(&["vim", "+%l", "%s"][..])),
+            (cmd("hx '%s:%l'"), c.clone(), Some(&["hx", "%s:%l"][..])),
+            (cmd(""), c.clone(), None),
+            (CmdFlag::Off, c.clone(), None),
+        ] {
+            let o = Options {
+                edit_cmd: flag.clone(),
+                ..none()
+            };
+            let want = want.map(|w| w.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+            assert_eq!(o.edit_cmd(&c).unwrap(), want, "{flag:?} {c:?}");
+        }
+        let o = Options {
+            edit_cmd: cmd("hx '%s"),
+            ..none()
+        };
+        assert_eq!(
+            o.edit_cmd(&c).err(),
+            Some("edit command: unclosed '".to_string())
+        );
+    }
+
     /// The flag decides the one open command for every file,
     /// --no-open-cmd included; without one the config does, by name,
     /// each matching line; without either there is none. A flag that
