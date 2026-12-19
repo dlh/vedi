@@ -1,0 +1,29 @@
+A click a file is emptied and written again under lands where it
+pressed, as the cursor comes back with the text: a save may truncate
+the file, then write it.
+
+-- size --
+40x5
+-- args --
+f.txt
+-- input --
+one
+two
+three
+-- mouse --
+press 1 1
+-- reload --
+-- reload --
+one
+two
+three
+-- mouse --
+release 1 1
+-- screen --
+one
+two
+three
+~
+f.txt  line 2/3  wrap             h help
+-- cursor --
+1 1

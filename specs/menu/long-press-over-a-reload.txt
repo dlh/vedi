@@ -1,0 +1,35 @@
+A reload under a held press keeps the selection the long press puts
+back, as it keeps any: the menu's Copy copies it.
+
+-- args --
+f.txt
+-- size --
+40x8
+-- config --
+copy_on_select no
+-- input --
+abc
+def
+-- keys --
+Shift+Right
+-- mouse --
+press 1 1
+-- reload --
+abc
+def
+ghi
+-- mouse --
+wait release 1 1
+-- screen --
+[a]bc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+f.txt  line 1/3  wrap         Esc closes
+-- mouse --
+click 3 29
+-- clipboard --
+a

@@ -1,0 +1,48 @@
+A click on the last line that a reload lands under follows the text as
+the cursor does: it ends on the new last line when the text read again
+is longer. One on the end row stays past the text.
+
+-- size --
+40x4
+-- args --
+f.txt
+-- input --
+one
+two
+-- mouse --
+press 1 1
+-- reload --
+one
+two
+three
+four
+-- mouse --
+release 1 1
+-- screen --
+two
+three
+four
+f.txt  line 4/4  wrap             h help
+-- cursor --
+2 1
+-- reload --
+one
+two
+
+-- mouse --
+press 2 0
+-- reload --
+one
+two
+three
+four
+
+-- mouse --
+release 2 0
+-- screen --
+three
+four
+
+f.txt  line 4+1/4  wrap           h help
+-- cursor --
+2 0

@@ -258,7 +258,7 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 fixed(&["Double-, triple-click"], "Select the word, the line"),
                 fixed(&["Wheel"], "Scroll; with Shift, sideways"),
-                fixed(&["Right-click, click the status line"], "Show the menu"),
+                fixed(&["Right-click, long press, status line"], "Show the menu"),
             ],
         },
         HelpSection {

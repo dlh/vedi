@@ -1,0 +1,42 @@
+The wheel turned under a held press makes it no long press: the view
+stays where the wheel left it, and no menu opens.
+
+-- size --
+40x8
+-- input --
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+-- mouse --
+press 5 0
+wheel down
+wait
+release 5 0
+-- screen --
+4
+5
+6
+7
+8
+9
+10
+<stdin>  line 6/20  wrap          h help
+-- cursor --
+2 0

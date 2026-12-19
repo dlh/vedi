@@ -146,6 +146,28 @@ pub enum Lead {
     View,
 }
 
+/// A press that may yet prove a long press, which leaves the cursor,
+/// the selection and the scroll as it found them.
+#[derive(Clone, Debug)]
+struct Tentative {
+    /// The char pressed, kept through a change as the cursor is.
+    pos: Pos,
+    /// Where it was in an input since emptied, for the text that comes
+    /// back.
+    held: Option<Held<Pos>>,
+    /// What the press found, to put back.
+    cur: Pos,
+    anchor: Option<Pos>,
+    selecting: bool,
+    whole_unit: Option<(Pos, Pos)>,
+    top: Row,
+    xoff: usize,
+    /// Put back already, before the text or the screen changed: the
+    /// change carried the place as it carries any, and a press that
+    /// proves short is made again.
+    undone: bool,
+}
+
 pub struct TextView {
     buf: Buffer,
     lead: Lead,
@@ -186,6 +208,7 @@ pub struct TextView {
     pins_cache: Option<(PinsKey, Pins)>,
     /// A line's chars, decoded into it rather than allocated per call.
     scratch: Vec<char>,
+    tentative: Option<Tentative>,
 }
 
 impl TextView {
@@ -217,6 +240,7 @@ impl TextView {
             laid: LaidCache::new(geom.layout()),
             pins_cache: None,
             scratch: Vec::new(),
+            tentative: None,
         }
     }
 
@@ -256,6 +280,56 @@ impl TextView {
 
     pub fn set_cursor(&mut self, p: Pos) {
         self.cur = p;
+    }
+
+    /// A first press on the char at `pos`: the cursor goes there, the
+    /// selection goes, and the view scrolls to it, all until the press
+    /// proves long. `commit_press` or `revoke_press` ends it.
+    pub fn press(&mut self, pos: Pos) {
+        self.commit_press();
+        self.tentative = Some(Tentative {
+            pos,
+            held: None,
+            cur: self.cur,
+            anchor: self.anchor,
+            selecting: self.selecting,
+            whole_unit: self.whole_unit,
+            top: self.top,
+            xoff: self.xoff,
+            undone: false,
+        });
+        self.cur = pos;
+        self.deselect();
+        self.scroll_to_cursor();
+    }
+
+    /// The press stands: it was short, or became a drag, or a key or
+    /// the wheel came under it. One put back is made again.
+    pub fn commit_press(&mut self) {
+        let Some(t) = self.tentative.take().filter(|t| t.undone) else {
+            return;
+        };
+        self.cur = t.pos;
+        self.deselect();
+        self.scroll_to_cursor();
+    }
+
+    /// The press was a long one: all is as it found it.
+    pub fn revoke_press(&mut self) {
+        self.undo_press();
+        self.tentative = None;
+    }
+
+    /// Puts back what a press that may prove long found, before the
+    /// text or the screen changes under it.
+    fn undo_press(&mut self) {
+        let Some(t) = self.tentative.as_mut().filter(|t| !t.undone) else {
+            return;
+        };
+        t.undone = true;
+        (self.cur, self.anchor) = (t.cur, t.anchor);
+        (self.selecting, self.whole_unit) = (t.selecting, t.whole_unit);
+        (self.top, self.xoff) = (t.top, t.xoff);
     }
 
     pub fn xoff(&self) -> usize {
@@ -545,6 +619,7 @@ impl TextView {
         if geom == self.geom {
             return;
         }
+        self.undo_press();
         let shown = self.cursor_visible();
         if geom.mode != self.geom.mode {
             self.xoff = 0;
@@ -581,6 +656,11 @@ impl TextView {
     /// scrolled sideways off it stays put. Returns what a +/ found, once
     /// it is done.
     pub fn appended(&mut self) -> Option<Outcome> {
+        self.undo_press();
+        if let Some(pos) = self.tentative.as_ref().map(|t| t.pos) {
+            let pos = self.past_old_end(pos);
+            self.tentative.as_mut().expect("just read").pos = pos;
+        }
         let eof = self.buf.finished().is_some();
         let n = self.buf.len();
         self.cur = self.past_old_end(self.cur);
@@ -851,8 +931,9 @@ impl TextView {
     /// Changes the text under the view and keeps the view's place: a
     /// cursor that was on the last line goes to the new last line, one
     /// past the text stays past it, and every position is clamped, the
-    /// line to the last and the column to the line's end. The cursor
-    /// and the anchor each keep their line of the input they were in:
+    /// line to the last and the column to the line's end. The cursor,
+    /// the anchor and a pressed char each keep their line of the input
+    /// they were in:
     /// a file above that shrank would otherwise move them, or hand
     /// them to the next. An input that empties holds the place each
     /// had in it for the text that comes back, until `release`: a save
@@ -863,12 +944,15 @@ impl TextView {
     /// input. The view scrolls only to a cursor that moved: new text
     /// is not a motion.
     pub fn change_text(&mut self, f: impl FnOnce(&mut Buffer)) {
+        self.undo_press();
         let mut cur = self.place(self.cur);
-        // Only the cursor follows the text's end.
+        // Only the cursor and a press follow the text's end.
         let mut anchor = self.anchor.map(|a| Place {
             at_end: false,
             ..self.place(a)
         });
+        let pressed = self.tentative.as_ref().map(|t| t.pos);
+        let mut pressed = pressed.map(|p| self.place(p));
         let had_text = !self.buf.is_empty();
         let before = (self.cur, self.top);
         f(&mut self.buf);
@@ -884,6 +968,11 @@ impl TextView {
             && let Some(was) = hold(&mut held_anchor, place, *a, had_text, buf)
         {
             *a = was;
+        }
+        if let (Some(t), Some(place)) = (&mut self.tentative, &mut pressed)
+            && let Some(was) = hold(&mut t.held, place, t.pos, had_text, buf)
+        {
+            t.pos = was;
         }
         let was = self.cur;
         let (buf, scratch) = (&self.buf, &mut self.scratch);
@@ -924,6 +1013,9 @@ impl TextView {
         if let (Some(a), Some(place)) = (&mut self.anchor, anchor) {
             *a = put(*a, place, scratch);
         }
+        if let (Some(t), Some(place)) = (&mut self.tentative, pressed) {
+            t.pos = put(t.pos, place, scratch);
+        }
         self.laid.clear();
         let end = self.end_pos();
         if cur.past {
@@ -931,6 +1023,9 @@ impl TextView {
         }
         if anchor.is_some_and(|place| place.past) {
             self.anchor = Some(end);
+        }
+        if let (Some(t), Some(Place { past: true, .. })) = (&mut self.tentative, pressed) {
+            t.pos = end;
         }
         if self.cur != was {
             self.scroll_to_cursor();
@@ -1019,8 +1114,8 @@ struct PinsKey {
     cur: Option<Pos>,
 }
 
-/// A place in an input since emptied: the cursor's, with the top, or
-/// the anchor's.
+/// A place in an input since emptied: the cursor's, with the top, the
+/// anchor's, or a pressed char's.
 #[derive(Copy, Clone, Debug)]
 struct Held<T> {
     place: Place,
@@ -1087,8 +1182,8 @@ impl Spot {
     }
 }
 
-/// Where a position was before its text changed: the cursor or the
-/// anchor.
+/// Where a position was before its text changed: the cursor, the
+/// anchor or a pressed char.
 #[derive(Copy, Clone, Debug)]
 struct Place {
     spot: Spot,

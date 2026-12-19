@@ -1,9 +1,9 @@
 //! The menu: a sheet over the bottom text rows, for a screen with no
-//! keys at hand. A press on the status line or of button 3 opens it, as
-//! `menu` does, on a home screen of a few buttons; More… there lists everything a
-//! key would run, and typing filters that list. A press picks a button
-//! or a row: the menu closes and the action runs, but a row's setting
-//! steps in place.
+//! keys at hand. A press on the status line, of button 3 or held long
+//! on the text opens it, as `menu` does, on a home screen of a few
+//! buttons; More… there lists everything a key would run, and typing
+//! filters that list. A press picks a button or a row: the menu closes
+//! and the action runs, but a row's setting steps in place.
 //!
 //! - `Menu` holds what is pointed at, scrolled to, typed and pressed.
 //!   Its `key` and `mouse` return an `Outcome`; it runs nothing itself.

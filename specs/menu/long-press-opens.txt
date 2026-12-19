@@ -1,0 +1,73 @@
+A press on the text held still for half a second opens the menu when it
+lifts, the cursor and the selection back where the press found them.
+Motion within that cell is no drag: it selects nothing, and the menu
+opens. A press that left its cell and came back selects, and opens
+nothing; nor does one a key came during, which keeps what the key did.
+
+-- size --
+40x8
+-- config --
+copy_on_select no
+-- input --
+abc
+def
+-- keys --
+Shift+Right
+-- mouse --
+press 1 1 wait release 1 1
+-- screen --
+[a]bc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/2  wrap       Esc closes
+-- keys --
+Esc
+-- cursor --
+0 1
+-- mouse --
+press 0 2 move 0 2 wait release 0 2
+-- screen --
+[a]bc
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 1/2  wrap       Esc closes
+-- keys --
+Esc
+-- cursor --
+0 1
+-- mouse --
+press 0 1 move 0 2 move 0 1 wait release 0 1
+-- screen --
+a[b]c
+def
+~
+~
+~
+~
+~
+<stdin>  line 1/2  wrap           h help
+-- mouse --
+press 1 1
+-- keys --
+Right
+-- mouse --
+wait release 1 1
+-- screen --
+abc
+def
+~
+~
+~
+~
+~
+<stdin>  line 2/2  wrap           h help
+-- cursor --
+1 2

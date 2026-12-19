@@ -31,7 +31,8 @@ mouse.
 - **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
   to a match, or select and copy from the list.
 - **[Menu](/docs/usage.md#the-menu).** Vedi's actions as clickable buttons.
-  Tab, Alt+m, a right-click or a click on the status line opens it.
+  Tab, Alt+m, a right-click, a long press or a click on the status line opens
+  it.
 - **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back to it.
 - **[Scrollbar](/docs/usage.md#scrolling).** The scrollbar shows matches, marks

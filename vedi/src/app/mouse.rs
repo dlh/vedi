@@ -1,7 +1,7 @@
 //! Button 1 places the cursor and drags the selection, with Shift
 //! extends it, the cell under the pointer held either way, unless it is
 //! on the scrollbar; the wheel scrolls, sideways too, the bindings as
-//! well. Button 3 opens the menu.
+//! well. Button 3 opens the menu, as does a long press of button 1.
 
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,10 @@ use crate::view::screen::Terminal;
 /// How soon a press on the same cell as the last one counts as the
 /// next click of a double or triple click.
 const DOUBLE_CLICK: Duration = Duration::from_millis(400);
+
+/// How long a press is held on one cell of the text to be a long
+/// press.
+const LONG_PRESS: Duration = Duration::from_millis(500);
 
 /// How far one wheel tick scrolls the view.
 const WHEEL_ROWS: isize = 3;
@@ -125,6 +129,9 @@ pub(super) struct State {
     ticking: Option<Instant>,
     /// The press on the status line.
     status: Hold<()>,
+    /// The cell a first press on the text holds, until it moves off:
+    /// a long press in the making.
+    still: Hold<(usize, usize)>,
     /// Button 3 is down: the next release is its own, not button 1's.
     right: bool,
 }
@@ -155,6 +162,7 @@ impl State {
         };
         self.last_press = Some(Click { at: now, x, y, n });
         self.ticking = None;
+        self.still.press((n == 1).then_some((x, y)));
         if shift {
             self.button = Button::Dragging(Anchor::Selection);
             Press::Extend
@@ -170,6 +178,21 @@ impl State {
         self.button = Button::Up;
         self.ticking = None;
         self.status.let_go();
+        self.still.let_go();
+    }
+
+    /// Whether button 1, up on (`x`, `y`) at `now`, ends a long press:
+    /// a first press on the text, `LONG_PRESS` ago, that never left its
+    /// cell.
+    pub fn long_press(&mut self, x: usize, y: usize, now: Instant) -> bool {
+        let still = self.still.release(Some((x, y))).is_some();
+        let held = |l: Click| now.duration_since(l.at) >= LONG_PRESS;
+        still && self.last_press.is_some_and(held)
+    }
+
+    /// The press held is no long press, whatever its release.
+    pub fn not_long(&mut self) {
+        self.still.let_go();
     }
 
     /// Button 3 went down.
@@ -242,13 +265,19 @@ impl State {
         if self.dragging() {
             self.button = Button::Held;
         }
+        self.still.let_go();
     }
 
     /// The drag reached (`x`, `y`) at `now` on a screen `h` rows high.
     /// On the top or bottom row it arms a tick `AUTO_SCROLL_TICK` ahead
     /// unless one is armed. Returns what the drag selects from; `None`
-    /// when button 1 is not dragging.
+    /// when button 1 is not dragging, or has yet to leave the cell a
+    /// first press holds: motion there is the press still.
     pub fn drag(&mut self, x: usize, y: usize, h: usize, now: Instant) -> Option<Anchor> {
+        self.still.moved(Some((x, y)));
+        if self.still.on().is_some() {
+            return None;
+        }
         (self.drag_x, self.drag_y) = (x, y);
         if self.edge(h) != 0 && self.ticking.is_none() {
             self.ticking = Some(now + AUTO_SCROLL_TICK);
@@ -311,6 +340,8 @@ impl<T: Terminal> App<T> {
             return;
         }
         self.act();
+        // Its release would put the view back where the press found it.
+        self.not_long();
         self.scroll_view(|a| {
             let v = &mut a.views.shown;
             match (rows, seen) {
@@ -321,7 +352,9 @@ impl<T: Terminal> App<T> {
         });
     }
 
-    /// A press returns from help like any key. At a prompt only the
+    /// A press returns from help like any key, and one held still on
+    /// the text for `LONG_PRESS` opens the menu, the cursor and the
+    /// selection back where it found them. At a prompt only the
     /// wheel counts, scrolling the text or, at &, the list; a press from
     /// before one is forgotten. Releasing a drag copies what it
     /// selected, as a terminal does when it keeps the mouse; a press
@@ -367,10 +400,20 @@ impl<T: Terminal> App<T> {
                 }
             }
             MouseKind::Release => {
-                let selected = self.mouse.dragging() && self.views.shown.has_selection();
+                let long = self.mouse.long_press(m.x, m.y, (self.clock)());
+                let dragged = self.mouse.dragging();
                 self.mouse.release();
-                self.views.shown.show_cursor();
-                if selected && self.settings.copy_on_select {
+                let v = &mut self.views.shown;
+                v.show_cursor();
+                // The press moved the cursor and cleared the
+                // selection, which the menu's actions are for: both go
+                // back.
+                if long {
+                    v.revoke_press();
+                    return self.open_menu();
+                }
+                v.commit_press();
+                if dragged && v.has_selection() && self.settings.copy_on_select {
                     return self.copy(By::Mouse, Then::Stay);
                 }
             }
@@ -440,12 +483,16 @@ impl<T: Terminal> App<T> {
             }
             Press::Click(n) => n,
         };
+        // A first press may prove a long one, to be taken back.
+        if n == 1 {
+            v.press(pos);
+            return;
+        }
         v.set_cursor(pos);
         v.deselect();
         match n {
             2 => v.select_word(),
-            n if n >= 3 => v.select_line(),
-            _ => {}
+            _ => v.select_line(),
         }
         if v.has_selection() {
             self.mouse.extend_selection();
@@ -462,7 +509,15 @@ impl<T: Terminal> App<T> {
     /// before another view takes the text's place.
     pub(super) fn end_drag(&mut self) {
         self.mouse.end_drag();
+        self.views.shown.commit_press();
         self.views.shown.show_cursor();
+    }
+
+    /// A key or the wheel came under a held press, or its release went
+    /// elsewhere: it is no long press, and stands as a press.
+    pub(super) fn not_long(&mut self) {
+        self.mouse.not_long();
+        self.views.shown.commit_press();
     }
 
     /// Selects from the pressed char, or extends from the selection's
@@ -473,6 +528,9 @@ impl<T: Terminal> App<T> {
         let (_, h) = self.screen.size();
         let anchor = self.mouse.drag(x, y, h, (self.clock)());
         let v = &mut self.views.shown;
+        if anchor.is_some() {
+            v.commit_press();
+        }
         let to = v.cell_pos(x, y.min(v.rows().saturating_sub(1)));
         match anchor {
             Some(Anchor::Pressed(from)) => v.select_through(from, to),

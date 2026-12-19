@@ -1,0 +1,35 @@
+Lines that arrive under a held press move the selection's end as they
+move any: a cursor past the old last line starts the first new one,
+and the menu's Copy copies what was selected.
+
+-- size --
+40x8
+-- config --
+copy_on_select no
+-- input --
+abc
+def
+-- keys --
+Ctrl+a
+-- mouse --
+press 0 1
+-- input --
+ghi
+-- mouse --
+wait release 0 1
+-- screen --
+[abc ]
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓             Command…
+        Exit               More…
+<stdin>  line 3/3  wrap  reading…
+-- mouse --
+click 3 29
+-- clipboard --
+abc
+def
+
+-- eof --

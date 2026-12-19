@@ -1,0 +1,30 @@
+A click a reload lands under stays in the file it pressed, as the
+cursor does: a file that shrank leaves it on its last line, not in the
+next file.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+a3
+-- next-file --
+-- input --
+b1
+b2
+-- mouse --
+press 3 1
+-- reload a.txt --
+a1
+-- mouse --
+release 3 1
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━
+a1
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+a.txt 1/2  line 1/1  wrap
+-- cursor --
+1 1

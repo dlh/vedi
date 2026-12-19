@@ -1,0 +1,47 @@
+A screen that shrinks under a held press keeps the cursor the long
+press puts back on screen, as it keeps any that was.
+
+-- size --
+40x12
+-- input --
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+-- keys --
+Down Down Down Down Down Down Down Down Down
+-- mouse --
+press 0 0
+-- resize --
+40x8
+-- mouse --
+wait release 0 0
+-- keys --
+Esc
+-- screen --
+4
+5
+6
+7
+8
+9
+10
+<stdin>  line 10/20  wrap         h help
+-- cursor --
+6 0

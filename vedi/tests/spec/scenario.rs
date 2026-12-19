@@ -457,7 +457,7 @@ impl Scenario<'_, '_> {
     /// every click or press, so two in a row are never a double-click;
     /// dblclick and tripleclick press two or three times without moving
     /// it, dblpress twice, holding the second. A tick is the tick
-    /// interval passing.
+    /// interval passing, a wait a second.
     fn mouse(&mut self, a: MouseAction) {
         let advance = |now: &Cell<Instant>, by: Duration| now.set(now.get() + by);
         let presses = match a.kind {
@@ -509,6 +509,7 @@ impl Scenario<'_, '_> {
                     self.send(MouseKind::Wheel { rows, cols }, a.x, a.y, a.shift);
                 }
             }
+            Act::Wait => advance(&self.now, Duration::from_secs(1)),
             Act::Tick => {
                 for _ in 0..a.n {
                     advance(&self.now, TICK);

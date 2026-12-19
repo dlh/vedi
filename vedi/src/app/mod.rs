@@ -433,6 +433,7 @@ impl<T: Terminal> App<T> {
     /// another size.
     fn resumed(&mut self) {
         // A button released meanwhile was released to what ran.
+        self.not_long();
         self.mouse.release();
         self.screen.sync();
         self.sync_view();
@@ -528,6 +529,7 @@ impl<T: Terminal> App<T> {
     /// Over the labels it is the key alone, which is none of them.
     fn key(&mut self, k: Key, text: Option<&str>) -> Flow {
         self.act();
+        self.not_long();
         let typed = text.and_then(|t| {
             let mut chars = t.chars();
             match (chars.next(), chars.next()) {

@@ -14,6 +14,8 @@ pub enum Act {
     Drag,
     Wheel,
     Tick,
+    /// A second passes.
+    Wait,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -27,7 +29,7 @@ pub enum Dir {
 /// For click, dblclick, tripleclick, rightclick, press, dblpress, release
 /// and move only the first cell is used; drag presses at the first and releases at the
 /// second; all of those take shift, as wheel does with `dir`, `n` and
-/// the first cell; tick uses `n`.
+/// the first cell; tick uses `n`, and wait nothing.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub struct MouseAction {
     pub kind: Act,
@@ -44,8 +46,8 @@ pub struct MouseAction {
 /// Turns a "-- mouse --" body into actions: "click R C", "dblclick R C",
 /// "tripleclick R C", "rightclick R C", "press R C", "dblpress R C",
 /// "release R C", "move R C", "drag R C R C", each optionally with "Shift+",
-/// "wheel [Shift+]up|down|left|right [N] [at R C]" and "tick [N]", rows
-/// and columns 0-based.
+/// "wheel [Shift+]up|down|left|right [N] [at R C]", "tick [N]" and
+/// "wait", rows and columns 0-based.
 pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
     let f: Vec<&str> = s.split_whitespace().collect();
     let mut acts = Vec::new();
@@ -85,7 +87,7 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
             shift,
             n: 0,
         };
-        if shift && matches!(name, "wheel" | "tick") {
+        if shift && matches!(name, "wheel" | "tick" | "wait") {
             return Err(format!("unknown mouse action {word:?}"));
         }
         i += 1;
@@ -101,6 +103,7 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
             "drag" => Act::Drag,
             "wheel" => Act::Wheel,
             "tick" => Act::Tick,
+            "wait" => Act::Wait,
             _ => return Err(format!("unknown mouse action {name:?}")),
         };
         match a.kind {
@@ -131,6 +134,7 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
                 }
             }
             Act::Tick => (i, a.n) = count(i),
+            Act::Wait => {}
             _ => {
                 let v = ints(i, 2)?;
                 (a.y, a.x) = (v[0], v[1]);
@@ -149,7 +153,7 @@ mod tests {
     #[test]
     fn parse() {
         let acts = parse_mouse(
-            "click 1 2 dblclick 3 4 tripleclick 5 6 rightclick 7 8 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 Shift+click 1 2 Shift+drag 0 1 2 3",
+            "click 1 2 dblclick 3 4 tripleclick 5 6 rightclick 7 8 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 wait Shift+click 1 2 Shift+drag 0 1 2 3",
         )
         .unwrap();
         let at = |kind, y, x| MouseAction {
@@ -206,6 +210,7 @@ mod tests {
                 n: 3,
                 ..at(Act::Tick, 0, 0)
             },
+            at(Act::Wait, 0, 0),
             MouseAction {
                 shift: true,
                 ..at(Act::Click, 1, 2)
@@ -226,6 +231,7 @@ mod tests {
             "wheel up at 1",
             "tap 1 1",
             "Shift+tick",
+            "Shift+wait",
             "Shift+wheel up",
         ] {
             assert!(parse_mouse(bad).is_err(), "{bad:?} should fail");
