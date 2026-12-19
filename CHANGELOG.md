@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.18.1 - 2026-12-19
+
+### Fixes
+
+- a right-click or a long press opens the menu ([10fa2ba](https://github.com/dlh/vedi/commit/10fa2ba), [f07a192](https://github.com/dlh/vedi/commit/f07a192))
+- `Ctrl+n` and `Ctrl+p` move the menu's pointer ([5e213c0](https://github.com/dlh/vedi/commit/5e213c0))
+
+Full diff: [v2.18.0...v2.18.1](https://github.com/dlh/vedi/compare/v2.18.0...v2.18.1)
+
 ## v2.18.0 - 2026-12-18
 
 ### Features
