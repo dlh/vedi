@@ -863,7 +863,12 @@ impl TextView {
     /// input. The view scrolls only to a cursor that moved: new text
     /// is not a motion.
     pub fn change_text(&mut self, f: impl FnOnce(&mut Buffer)) {
-        let mut place = self.place();
+        let mut cur = self.place(self.cur);
+        // Only the cursor follows the text's end.
+        let mut anchor = self.anchor.map(|a| Place {
+            at_end: false,
+            ..self.place(a)
+        });
         let had_text = !self.buf.is_empty();
         let before = (self.cur, self.top);
         f(&mut self.buf);
@@ -871,33 +876,14 @@ impl TextView {
         let n = self.buf.len();
         let buf = &self.buf;
         let mut held = self.held.take();
-        match held {
-            Some(h) if !part_is_empty(buf, h.place.cur.part) => {
-                place = Place {
-                    anchor: place.anchor,
-                    anchor_past: place.anchor_past,
-                    ..h.place
-                };
-                (self.cur, self.top) = h.was;
-                held = None;
-            }
-            None if had_text && part_is_empty(buf, place.cur.part) => {
-                held = Some(Held { place, was: before });
-            }
-            _ => {}
+        if let Some(was) = hold(&mut held, &mut cur, before, had_text, buf) {
+            (self.cur, self.top) = was;
         }
         let mut held_anchor = self.held_anchor.take().filter(|_| self.anchor.is_some());
-        match (held_anchor, self.anchor, place.anchor) {
-            (Some(h), _, _) if h.place.anchor.is_some_and(|s| !part_is_empty(buf, s.part)) => {
-                place.anchor = h.place.anchor;
-                place.anchor_past = h.place.anchor_past;
-                self.anchor = Some(h.was);
-                held_anchor = None;
-            }
-            (None, Some(a), Some(s)) if had_text && part_is_empty(buf, s.part) => {
-                held_anchor = Some(Held { place, was: a });
-            }
-            _ => {}
+        if let (Some(a), Some(place)) = (&mut self.anchor, &mut anchor)
+            && let Some(was) = hold(&mut held_anchor, place, *a, had_text, buf)
+        {
+            *a = was;
         }
         let was = self.cur;
         let (buf, scratch) = (&self.buf, &mut self.scratch);
@@ -912,18 +898,18 @@ impl TextView {
                 col: p.col.min(scratch.len()),
             }
         };
-        let line = if place.at_end {
-            n.saturating_sub(1)
-        } else {
-            place.cur.line(buf)
+        // `p` in the new text, short of the end row: on the last line
+        // if it was, else on its line of its input.
+        let put = |p: Pos, place: Place, scratch: &mut Vec<char>| {
+            let line = if place.at_end {
+                n.saturating_sub(1)
+            } else {
+                place.spot.line(buf)
+            };
+            let line = within(buf, place.spot.part, line);
+            clamp(Pos { line, col: p.col }, scratch)
         };
-        self.cur = clamp(
-            Pos {
-                line: within(buf, place.cur.part, line),
-                col: self.cur.col,
-            },
-            scratch,
-        );
+        self.cur = put(self.cur, cur, scratch);
         if self.top.line >= n {
             self.top = Row::sep(0);
         } else if let Some(col) = self.top.col {
@@ -935,16 +921,15 @@ impl TextView {
                 scratch,
             ));
         }
-        if let (Some(a), Some(spot)) = (&mut self.anchor, place.anchor) {
-            a.line = spot.kept(buf);
-            *a = clamp(*a, scratch);
+        if let (Some(a), Some(place)) = (&mut self.anchor, anchor) {
+            *a = put(*a, place, scratch);
         }
         self.laid.clear();
         let end = self.end_pos();
-        if place.past {
+        if cur.past {
             self.cur = end;
         }
-        if place.anchor_past {
+        if anchor.is_some_and(|place| place.past) {
             self.anchor = Some(end);
         }
         if self.cur != was {
@@ -956,14 +941,12 @@ impl TextView {
         (self.held, self.held_anchor) = (held, held_anchor);
     }
 
-    fn place(&mut self) -> Place {
-        let anchor = self.anchor;
+    /// Where `p` is, to keep through a change of the text.
+    fn place(&mut self, p: Pos) -> Place {
         Place {
-            at_end: self.cur.line + 1 >= self.buf.len(),
-            past: self.at_end_row(),
-            anchor_past: anchor.is_some_and(|a| self.is_end_row(Row::text(a))),
-            cur: self.spot(self.cur.line),
-            anchor: anchor.map(|a| self.spot(a.line)),
+            spot: self.spot(p.line),
+            at_end: p.line + 1 >= self.buf.len(),
+            past: self.is_end_row(Row::text(p)),
         }
     }
 
@@ -1044,6 +1027,32 @@ struct Held<T> {
     was: T,
 }
 
+/// An input that emptied holds the place a position `at` had in it, and
+/// gives it back with the text that returns: `place` is then the held
+/// one, and the position the one returned.
+fn hold<T: Copy>(
+    held: &mut Option<Held<T>>,
+    place: &mut Place,
+    at: T,
+    had_text: bool,
+    buf: &Buffer,
+) -> Option<T> {
+    match *held {
+        Some(h) if !part_is_empty(buf, h.place.spot.part) => {
+            (*place, *held) = (h.place, None);
+            Some(h.was)
+        }
+        None if had_text && part_is_empty(buf, place.spot.part) => {
+            *held = Some(Held {
+                place: *place,
+                was: at,
+            });
+            None
+        }
+        _ => None,
+    }
+}
+
 /// Where the cursor and the view were, each line kept in its input: a
 /// reload of an input above it moves its lines.
 #[derive(Copy, Clone, Debug)]
@@ -1078,17 +1087,15 @@ impl Spot {
     }
 }
 
-/// Where a view was before its text changed.
+/// Where a position was before its text changed: the cursor or the
+/// anchor.
 #[derive(Copy, Clone, Debug)]
 struct Place {
-    /// The cursor was on the last line.
+    spot: Spot,
+    /// On the last line, which it follows as the text grows.
     at_end: bool,
-    /// The cursor was on the end row, past the text; the anchor was.
+    /// On the end row, past the text.
     past: bool,
-    anchor_past: bool,
-    /// The cursor's line, and the anchor's.
-    cur: Spot,
-    anchor: Option<Spot>,
 }
 
 /// The 1-based line `p` percent through `lines`, rounded up.
