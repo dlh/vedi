@@ -207,7 +207,7 @@ copy keys copy.
 
 With `extend_selection yes`, a motion without Shift extends a selection, however
 it was made, instead of clearing it, and may take its end across its start.
-Esc or a click clears the selection. On a phone, a double tap selects a word and the
+Esc or a click clears the selection. A double-click selects a word and the
 arrows take it from there.
 
 ## clipboard_cmd

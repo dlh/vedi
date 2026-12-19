@@ -1,7 +1,7 @@
 //! What a click does at a prompt.
 //!
-//! - A prompt's row ends in a ✕, to cancel the line: the keyboard a
-//!   phone types on may have no Esc.
+//! - A prompt's row ends in a ✕, to cancel the line: the keyboard at
+//!   hand may have no Esc.
 //! - The / ? and & prompts' rows have a button for each search mode
 //!   before it, on a screen with room. A click on one, or on a mode's
 //!   word on a narrower row, switches the mode.
