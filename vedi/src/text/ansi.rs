@@ -261,12 +261,6 @@ pub fn strip_block(block: &[u8], dst: &mut Vec<u8>) -> bool {
     dst.extend_from_slice(&block[..first]);
     // Where the text not yet copied starts: the last escape's end.
     let mut from = first;
-    let mut skip = |esc: usize| {
-        let end = csi(block, esc)?;
-        put(dst, block, from..esc);
-        from = end;
-        Some(())
-    };
     // The ESCs of eight bytes are found at once, so finding the next
     // does not wait for the escape before it to be read to its end: a
     // highlighter's text has one every few bytes.
@@ -276,7 +270,8 @@ pub fn strip_block(block: &[u8], dst: &mut Vec<u8>) -> bool {
         // The high bit of each byte that is zero.
         let mut escs = !(((x & (ONES * 0x7f)) + ONES * 0x7f) | x | (ONES * 0x7f));
         while escs != 0 {
-            if skip(at + (escs.trailing_zeros() / 8) as usize).is_none() {
+            let esc = at + (escs.trailing_zeros() / 8) as usize;
+            if !skip(block, dst, &mut from, esc) {
                 return false;
             }
             escs &= escs - 1;
@@ -284,7 +279,7 @@ pub fn strip_block(block: &[u8], dst: &mut Vec<u8>) -> bool {
         at += word.len();
     }
     for esc in memchr::memchr_iter(ESC, &block[at..]) {
-        if skip(at + esc).is_none() {
+        if !skip(block, dst, &mut from, at + esc) {
             return false;
         }
     }
@@ -298,8 +293,23 @@ const ONES: u64 = 0x0101_0101_0101_0101;
 /// The most bytes of text `put` copies with no call.
 const NEAR: usize = 32;
 
+/// Adds the text from `from` to the CSI at `esc`, and moves `from` to
+/// the CSI's end; `false` when it is not one `strip_block` takes.
+// Inlined, as is what it calls: a call for each escape takes a third
+// more time.
+#[inline(always)]
+fn skip(block: &[u8], dst: &mut Vec<u8>, from: &mut usize, esc: usize) -> bool {
+    let Some(end) = csi(block, esc) else {
+        return false;
+    };
+    put(dst, block, *from..esc);
+    *from = end;
+    true
+}
+
 /// Where the CSI at `esc` ends, when it is one `strip_block` takes. No
 /// byte of one is an ESC, so the next ESC is at its end or after.
+#[inline(always)]
 fn csi(block: &[u8], esc: usize) -> Option<usize> {
     if block.get(esc + 1) != Some(&b'[') {
         return None;
@@ -326,6 +336,7 @@ fn csi(block: &[u8], esc: usize) -> Option<usize> {
 /// than `block`. A short text is copied as `NEAR` bytes and cut to its
 /// length: a copy of a size known here is a few instructions, where one
 /// of each text's own length is a call.
+#[inline(always)]
 fn put(dst: &mut Vec<u8>, block: &[u8], text: Range<usize>) {
     let len = dst.len() + text.len();
     match block[text.start..].first_chunk::<NEAR>() {
