@@ -16,7 +16,7 @@ use crate::input::key::Key;
 use crate::text::ansi::{Link, Parser, ViewStyle};
 use crate::text::buffer::{self, Buffer, Piece, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
-use crate::text::search::{self, Matcher, Mode, Query};
+use crate::text::search::{self, Matcher, Mode, Query, Span};
 use crate::view::render::{osc8, sgr};
 use crate::view::screen::Terminal;
 use crate::view::style::Style;
@@ -126,21 +126,29 @@ impl<'a> Blocks<'a> {
         }
     }
 
-    /// Where line `li`'s bytes begin in the text, and how many they
-    /// are, when they can be read.
-    fn span(&mut self, li: usize) -> Option<(u64, usize)> {
-        let len = self.line(li)?.len();
+    /// Where line `li`'s bytes are in the text, when they can be read.
+    fn span(&mut self, li: usize) -> Option<Span> {
+        let line = self.line(li)?;
+        let (len, newline) = (line.len(), line.ends_with(b"\n"));
         let k = li / BLOCK_LINES;
         let start = self.buf.block_start(k)? + self.starts[li - k * BLOCK_LINES] as u64;
-        Some((start, len))
+        Some(Span {
+            start,
+            len,
+            newline,
+        })
     }
 
     /// The style and link line `li` starts in, when its block can be
-    /// read. Lines asked for in order are each read once.
+    /// read. Lines asked for in order are each read once, and none for
+    /// a block's first line, whose state the index holds.
     fn state(&mut self, li: usize) -> Option<(Style, Option<Link>)> {
-        self.line(li)?;
         let k = li / BLOCK_LINES;
         let j = li - k * BLOCK_LINES;
+        if j == 0 {
+            return self.buf.block_state(k);
+        }
+        self.line(li)?;
         if !self.parser.as_ref().is_some_and(|(_, at)| *at <= j) {
             self.parser = Some((self.buf.block_parser(k)?.clone(), 0));
         }
@@ -169,9 +177,6 @@ impl<'a> Blocks<'a> {
     /// The style and link line `li`, the last read, ends in: those the
     /// text's next line starts in.
     fn state_after(&mut self, li: usize) -> Option<(Style, Option<Link>)> {
-        if (li + 1).is_multiple_of(BLOCK_LINES) {
-            return self.buf.block_state((li + 1) / BLOCK_LINES);
-        }
         self.state(li + 1)
     }
 
@@ -260,8 +265,9 @@ impl State {
         apply: &mut impl FnMut(Progress),
     ) {
         let n = text.len();
-        let mut lines = mem::take(&mut self.lines);
-        let from = lines.len();
+        // Each line found, and where the search read its bytes.
+        let mut found = Vec::new();
+        let mut find = |li, span| found.push((li, span));
         if let Some((among, at)) = &mut self.among {
             // Searched by their bytes, as the text is. A line the
             // narrower query matches is one of these, so the ranges
@@ -269,7 +275,7 @@ impl State {
             let end = among.get(*at).map_or(0, |&l| text.scan_end(l, STEP_BYTES));
             let to = *at + among[*at..].partition_point(|&l| l < end);
             for range in block_runs(&among[*at..to]) {
-                search::lines(text, &self.matcher, range, &mut lines);
+                search::lines(text, &self.matcher, range, &mut find);
             }
             *at = to;
             if to == among.len() {
@@ -277,15 +283,17 @@ impl State {
             }
         } else {
             let end = text.scan_end(self.scanned, STEP_BYTES);
-            if self.matcher.is_empty() {
-                lines.extend(self.scanned..end);
-            } else {
-                search::lines(text, &self.matcher, self.scanned..end, &mut lines);
-            }
+            let all = self.scanned..end;
             self.scanned = end;
+            if self.matcher.is_empty() {
+                self.feed(text, style, all.clone().map(|li| (li, None)), apply);
+                self.lines.extend(all);
+            } else {
+                search::lines(text, &self.matcher, all, &mut find);
+            }
         }
-        self.feed(text, style, &lines[from..], apply);
-        self.lines = lines;
+        self.feed(text, style, found.iter().copied(), apply);
+        self.lines.extend(found.iter().map(|&(li, _)| li));
         if let Some(end) = text.finished()
             && !done
             && !self.pending(text)
@@ -304,7 +312,9 @@ impl State {
     }
 
     /// Appends `lines` of `text` to the list, each as its bytes came
-    /// and read where the text keeps them. A line the last one fed does
+    /// and read where the text keeps them: each comes with where the
+    /// search that found it read them, so a block is read again only
+    /// for a state in it, or for a line the index reads. A line the last one fed does
     /// not come before in the text may start in another style or link
     /// than the list is left in: the state it starts in is then written
     /// first. Raw, a line is its bytes and no more. A line that cannot
@@ -321,10 +331,11 @@ impl State {
         &mut self,
         text: &Buffer,
         style: ViewStyle,
-        lines: &[usize],
+        lines: impl Iterator<Item = (usize, Option<Span>)>,
         apply: &mut impl FnMut(Progress),
     ) {
-        if lines.is_empty() {
+        let mut lines = lines.peekable();
+        if lines.peek().is_none() {
             return;
         }
         let mut fed = Fed::default();
@@ -333,8 +344,8 @@ impl State {
         let literal = style == ViewStyle::Raw;
         let changed = text.touched();
         let titles = text.titles();
-        let mut titled = titles.partition_point(|&t| t < lines[0]);
-        for &li in lines {
+        let mut titled = 0;
+        for (li, span) in lines {
             if text.parts().get(self.parts).is_some_and(|&s| s <= li) {
                 self.flush(text, &mut fed, apply);
                 while text.parts().get(self.parts).is_some_and(|&s| s <= li) {
@@ -354,22 +365,32 @@ impl State {
                 self.ix.set_state(st);
                 self.behind = false;
             }
-            let Some((off, len)) = blocks.span(li) else {
+            titled += titles[titled..].partition_point(|&t| t < li);
+            // Read, a line leaves the index in the state it ends in: one
+            // that sets a title, one with no newline, the text's last,
+            // and one after bytes that begin its line.
+            let must = literal
+                || changed
+                || self.apart && follows
+                || self.ix.mid_line()
+                || titles.get(titled) == Some(&li);
+            // The bytes the index reads must be those the list shares,
+            // which a file written to between two reads would not be: a
+            // line's place is the search's only when it stays unread.
+            let Some(Span {
+                start: off,
+                len,
+                newline,
+            }) = span
+                .filter(|s| follows && !must && s.newline)
+                .or_else(|| blocks.span(li))
+            else {
                 self.shown(text, style, li, &mut own);
                 fed.write(text, &mut self.ix, &own);
                 (self.behind, self.apart) = (false, false);
                 continue;
             };
-            titled += titles[titled..].partition_point(|&t| t < li);
-            // Read, a line leaves the index in the state it ends in: one
-            // that sets a title, one with no newline, the text's last,
-            // and one after bytes that begin its line.
-            let mut read = literal
-                || changed
-                || self.apart && follows
-                || self.ix.mid_line()
-                || titles.get(titled) == Some(&li)
-                || !blocks.line(li).is_some_and(|b| b.ends_with(b"\n"));
+            let mut read = must || !newline;
             self.apart &= follows;
             if !literal && (!follows || self.behind && (read || self.ix.samples())) {
                 match blocks.state(li) {
@@ -796,7 +817,12 @@ impl<T: Terminal> App<T> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+    use std::thread;
+    use std::time::Duration;
+
     use super::*;
+    use crate::text::buffer::tests::{Fill, temp};
 
     /// Lines spread over a block are one range, as are those of the
     /// block after it; a block with none between two ends the range.
@@ -812,5 +838,47 @@ mod tests {
             [1..b + 1, 3 * b + 2..3 * b + 10, 5 * b..5 * b + 1]
         );
         assert_eq!(block_runs(&[]).count(), 0);
+    }
+
+    /// A line the index reads is shared from where that read found it,
+    /// not from where the search did: the file may be written to
+    /// between the two, here before both, the places given being those
+    /// of the file as it was.
+    #[test]
+    fn feed_shares_the_bytes_it_reads() {
+        let (was, now) = ("aa\nhit!!\nzz\n", "a\nhit!!\nzzz\n");
+        let path = temp(was.as_bytes());
+        let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+        f.part();
+        f.write(was.as_bytes());
+        f.finish(None);
+        // Past a tick of a coarse clock, which tells the change.
+        thread::sleep(Duration::from_millis(20));
+        std::fs::write(&path, now).unwrap();
+        let mut state = State {
+            matcher: Matcher::new(&"".into(), Mode::default()),
+            lines: Vec::new(),
+            scanned: 0,
+            among: None,
+            ix: Indexer::new(),
+            last: None,
+            behind: false,
+            apart: false,
+            parts: 0,
+        };
+        // Where the first two lines were.
+        let stale = [(0, 3), (3, 6)].map(|(start, len)| Span {
+            start,
+            len,
+            newline: true,
+        });
+        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let lines = stale.into_iter().map(Some).enumerate();
+        state.feed(&f.buf, ViewStyle::Color, lines, &mut |p| list.apply(p));
+        let mut bytes = Vec::new();
+        list.write_to(&mut bytes).unwrap();
+        assert_eq!(String::from_utf8_lossy(&bytes), "a\nhit!!\n");
+        let text: String = list.line(1).text.iter().collect();
+        assert_eq!(text, "hit!!");
     }
 }

@@ -918,6 +918,15 @@ enum Need {
     Places,
 }
 
+/// Where a line's bytes are in the text, its `\n` among them when it
+/// has one: `newline`.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub struct Span {
+    pub start: u64,
+    pub len: usize,
+    pub newline: bool,
+}
+
 /// A line as `scan` gives it: decoded, or known by its bytes to hold
 /// matches, as many as `Need::Count` asks.
 enum Seen<'t> {
@@ -976,7 +985,7 @@ impl<'a> Walk<'a> {
     /// `find` within block `k`.
     fn block(&mut self, k: usize, lines: &Range<usize>, dir: Dir) -> Option<Pos> {
         let m = self.m;
-        self.scan(k, lines, dir, Need::Places, |li, seen| {
+        self.scan(k, lines, dir, Need::Places, |li, seen, _| {
             let col = match (seen, dir) {
                 (Seen::Sure(_), _) => Some(0),
                 (Seen::Text(text), Dir::Forward) => m.find(text, 0),
@@ -988,14 +997,15 @@ impl<'a> Walk<'a> {
 
     /// Gives `f` the lines of `lines` in block `k` that may match, in
     /// `dir`'s order, until it returns `Some`: undecoded when their bytes
-    /// tell what `need` asks, else decoded.
+    /// tell what `need` asks, else decoded. Each comes with where its
+    /// bytes are, when the block's were read.
     fn scan<R>(
         &mut self,
         k: usize,
         lines: &Range<usize>,
         dir: Dir,
         need: Need,
-        mut f: impl FnMut(usize, Seen) -> Option<R>,
+        mut f: impl FnMut(usize, Seen, Option<Span>) -> Option<R>,
     ) -> Option<R> {
         let Walk {
             buf,
@@ -1006,6 +1016,7 @@ impl<'a> Walk<'a> {
             literal,
         } = self;
         let base = k * BLOCK_LINES;
+        let origin = buf.block_start(k).unwrap_or(0);
         let mut starts = [0; BLOCK_LINES + 1];
         let mut n = BLOCK_LINES;
         let pre = m.prefilter();
@@ -1046,9 +1057,16 @@ impl<'a> Walk<'a> {
             if !lines.contains(&li) {
                 continue;
             }
+            let mut span = None;
             match raw {
                 Some(raw) => {
-                    let line = buffer::body(&raw[starts[j]..starts[j + 1].min(raw.len())]);
+                    let whole = &raw[starts[j]..starts[j + 1].min(raw.len())];
+                    span = Some(Span {
+                        start: origin + starts[j] as u64,
+                        len: whole.len(),
+                        newline: starts[j + 1] <= raw.len(),
+                    });
+                    let line = buffer::body(whole);
                     if pre.is_some() {
                         let bytes = match (&hits, anchored) {
                             (_, false) => Bytes::Miss,
@@ -1064,7 +1082,7 @@ impl<'a> Walk<'a> {
                         match bytes {
                             Bytes::Miss => continue,
                             Bytes::Match(n) if negate || need != Need::Places => {
-                                if let Some(r) = f(li, Seen::Sure(n)) {
+                                if let Some(r) = f(li, Seen::Sure(n), span) {
                                     return Some(r);
                                 }
                                 continue;
@@ -1077,7 +1095,7 @@ impl<'a> Walk<'a> {
                 }
                 None => buf.text(li, text),
             }
-            if let Some(r) = f(li, Seen::Text(text)) {
+            if let Some(r) = f(li, Seen::Text(text), span) {
                 return Some(r);
             }
         }
@@ -1090,21 +1108,28 @@ pub fn first(buf: &Buffer, m: &Matcher, lines: Range<usize>) -> Option<Pos> {
     Walk::new(buf, m).find(lines.start..lines.end.min(buf.len()), Dir::Forward)
 }
 
-/// Appends to `out` the lines of `lines` that hold a match, ascending.
-pub fn lines(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize>) {
+/// Gives `found` the lines of `lines` that hold a match, ascending,
+/// each with where its bytes are when the search read them: one who
+/// lists the lines need not read them again to know.
+pub fn lines(
+    buf: &Buffer,
+    m: &Matcher,
+    lines: Range<usize>,
+    mut found: impl FnMut(usize, Option<Span>),
+) {
     let lines = lines.start..lines.end.min(buf.len());
     if lines.is_empty() || m.is_empty() {
         return;
     }
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen| {
+        w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen, span| {
             let hit = match seen {
                 Seen::Sure(_) => true,
                 Seen::Text(text) => m.find(text, 0).is_some(),
             };
             if hit {
-                out.push(li);
+                found(li, span);
             }
             None::<()>
         });
@@ -1121,7 +1146,7 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     let mut n = 0;
     let mut w = Walk::new(buf, m);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, Need::Count, |li, seen| {
+        w.scan(k, &lines, Dir::Forward, Need::Count, |li, seen, _| {
             let k = match seen {
                 Seen::Sure(k) => k,
                 Seen::Text(text) => m.starts(text).count(),
@@ -1396,7 +1421,7 @@ mod tests {
         assert_eq!(not("a(", true).find(&chars("x"), 0), None);
         assert!(!plain("abc").narrows(&not("ab", false)));
         let mut out = Vec::new();
-        lines(&mk(&["ab", "x", "ab", "y"]), &m, 0..4, &mut out);
+        lines(&mk(&["ab", "x", "ab", "y"]), &m, 0..4, |li, _| out.push(li));
         assert_eq!(out, [1, 3]);
     }
 
@@ -1722,7 +1747,7 @@ mod tests {
         ] {
             let b = buffer(&input, false);
             let mut got = Vec::new();
-            lines(&b, &with_mode(&pat, mode), 0..1, &mut got);
+            lines(&b, &with_mode(&pat, mode), 0..1, |li, _| got.push(li));
             assert_eq!(got, [0], "{pat:?} on {input:?}");
         }
     }
@@ -2035,7 +2060,8 @@ mod tests {
 
     /// `lines`, `first` and `count` find what decoding every line finds,
     /// over the same text and patterns as `walk_matches_every_line_decoded`,
-    /// and negated, in a buffer of escapes shown as text too.
+    /// and negated, in a buffer of escapes shown as text too. `lines`
+    /// tells where each line's bytes are in the input.
     #[test]
     fn lines_match_every_line_decoded() {
         let mut text = Vec::new();
@@ -2044,6 +2070,19 @@ mod tests {
             .flat_map(|i| [(i.clone(), false), (i, true)])
         {
             let buf = buffer(&input, literal);
+            let mut end = 0;
+            let spans: Vec<Span> = input
+                .split_inclusive(|&c| c == b'\n')
+                .map(|l| {
+                    let start = end;
+                    end += l.len() as u64;
+                    Span {
+                        start,
+                        len: l.len(),
+                        newline: l.ends_with(b"\n"),
+                    }
+                })
+                .collect();
             for (pat, m) in odd_matchers() {
                 let all: Vec<usize> = (0..buf.len())
                     .filter(|&li| {
@@ -2053,7 +2092,10 @@ mod tests {
                     .collect();
                 for start in [0, 1, BLOCK_LINES - 1, BLOCK_LINES, BLOCK_LINES + 7] {
                     let mut got = Vec::new();
-                    lines(&buf, &m, start..buf.len() + 5, &mut got);
+                    lines(&buf, &m, start..buf.len() + 5, |li, span| {
+                        assert_eq!(span, Some(spans[li]), "lines({pat}, {start}..): {li}");
+                        got.push(li);
+                    });
                     let want: Vec<usize> = all.iter().copied().filter(|&l| l >= start).collect();
                     assert_eq!(got, want, "lines({pat}, {start}..)");
                     let want = want.first().map(|&li| {
@@ -2081,9 +2123,9 @@ mod tests {
                 }
             }
             let mut got = Vec::new();
-            lines(&buf, &plain(""), 0..buf.len(), &mut got);
+            lines(&buf, &plain(""), 0..buf.len(), |li, _| got.push(li));
             assert!(got.is_empty());
-            lines(&buf, &plain("x"), 3..3, &mut got);
+            lines(&buf, &plain("x"), 3..3, |li, _| got.push(li));
             assert!(got.is_empty());
         }
     }
