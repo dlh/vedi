@@ -2,13 +2,22 @@
 
 use std::fs::File;
 use std::io::{self, Read, Stdin};
+use std::time::Duration;
 
+use crate::sys::poll;
 use crate::text::buffer::ReadError;
 
 /// One input: stdin, a file, or a command's output.
 pub trait Source: Send {
     /// `Ok(0)` is the end.
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize>;
+
+    /// Whether bytes come within `within`, so a read returns at once.
+    /// `false` from a source that cannot tell, and at an end a read
+    /// may wait at: the reader sends what it holds before such a read.
+    fn more(&mut self, _within: Duration) -> bool {
+        false
+    }
 
     /// What went wrong, learned only at the end: a command's exit
     /// status.
@@ -21,11 +30,19 @@ impl Source for Stdin {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         Read::read(self, buf)
     }
+
+    fn more(&mut self, within: Duration) -> bool {
+        poll::readable(self, within)
+    }
 }
 
 impl Source for File {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         Read::read(self, buf)
+    }
+
+    fn more(&mut self, within: Duration) -> bool {
+        poll::readable(self, within)
     }
 }
 
@@ -101,6 +118,16 @@ impl Concat {
                 }
             }
         }
+    }
+
+    /// Whether the part being read has bytes within `within`, as its
+    /// source's `more` tells.
+    pub fn more(&mut self, within: Duration) -> bool {
+        !self.part_due
+            && self
+                .parts
+                .get_mut(self.cur)
+                .is_some_and(|src| src.more(within))
     }
 
     /// The error a part reported at its end, which ended the input.

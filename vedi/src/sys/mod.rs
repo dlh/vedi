@@ -4,6 +4,7 @@
 //!   sends, `term` for drawing to it.
 //! - `clipboard` copies; `edit` opens the editor.
 //! - `proc` and `opencmd` run other programs.
+//! - `poll` waits for an input to have more to read.
 //! - `watch` notices when a file changes.
 //! - `save` writes the file for `:write`; `history` keeps the prompt
 //!   history between runs.
@@ -16,6 +17,7 @@ pub mod edit;
 pub mod history;
 pub mod input;
 pub mod opencmd;
+pub mod poll;
 pub mod proc;
 pub mod save;
 pub mod term;

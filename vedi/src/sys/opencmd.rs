@@ -4,7 +4,9 @@ use std::ffi::{OsStr, OsString};
 use std::io::{self, Read};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::process::{ChildStdout, Command, Stdio};
+use std::time::Duration;
 
+use super::poll;
 use super::proc::{Group, Killer};
 use crate::text::buffer::ReadError;
 use crate::text::source::Source;
@@ -78,6 +80,10 @@ impl Source for Cmd {
             self.state = State::Reaped(self.group.wait()?.map(ReadError::Command));
         }
         Ok(n)
+    }
+
+    fn more(&mut self, within: Duration) -> bool {
+        poll::readable(&self.out, within)
     }
 
     fn read_error(&mut self) -> Option<ReadError> {
@@ -199,5 +205,47 @@ mod tests {
         let start = Instant::now();
         drop(c);
         assert!(start.elapsed() < Duration::from_secs(2));
+    }
+
+    // Output closed is not more to read: the read after it waits for
+    // the command to exit.
+    #[test]
+    fn more_ends_with_the_output() {
+        let script = "echo x; exec 1>&-; sleep 30";
+        let mut c = open(&args(&["sh", "-c", script]), OsStr::new("")).unwrap();
+        let mut buf = [0; 2];
+        c.out.read_exact(&mut buf).unwrap();
+        // Woken by the close, if it is yet to come.
+        assert!(!c.more(Duration::from_secs(10)));
+        c.killer().kill();
+    }
+
+    // A command that closes its output and runs on: what it wrote last
+    // is sent before the read that waits for it to exit.
+    #[test]
+    fn output_closed_early_is_sent() {
+        use std::sync::mpsc;
+
+        use crate::text::buffer::Progress;
+        use crate::text::reader;
+        use crate::text::source::Concat;
+
+        let script = "echo first; sleep 0.1; echo last; exec 1>&-; sleep 30";
+        let c = open(&args(&["sh", "-c", script]), OsStr::new("")).unwrap();
+        let killer = c.killer();
+        let (tx, rx) = mpsc::channel();
+        reader::spawn(Concat::new(vec![Box::new(c)]), false, 0, move |_, p| {
+            tx.send(p).is_ok()
+        });
+        let mut seen = Vec::new();
+        while !seen.ends_with(b"last\n") {
+            match rx.recv_timeout(Duration::from_secs(10)) {
+                Ok(Progress::Data { chunk: Some(c), .. }) => seen.extend_from_slice(&c),
+                Ok(_) => {}
+                Err(e) => panic!("{e}: read {:?}", String::from_utf8_lossy(&seen)),
+            }
+        }
+        killer.kill();
+        assert_eq!(seen, b"first\nlast\n");
     }
 }
