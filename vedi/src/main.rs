@@ -372,7 +372,7 @@ fn open_input(
                 on_disk &= regular;
                 if let Some(p) = &mut paged {
                     let file = f.try_clone().map_err(|e| format!("open {shown}: {e}"))?;
-                    p.push(PagedPart { file, start: 0 });
+                    p.push(PagedPart::new(file));
                 }
                 parts.push(Box::new(f));
             }

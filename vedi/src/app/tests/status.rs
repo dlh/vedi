@@ -311,3 +311,122 @@ fn write_fails_on_read_error() {
     assert_eq!(row(&a, 3), "write failed: input truncated");
     assert!(!done.get(), "the sink was finished");
 }
+
+/// A file written to since it was opened: its bytes may be other
+/// lines than those read, and no read of them fails. A raw write
+/// fails, whole and of a selection, with a newline gone and with two
+/// lines swapped, and before the file it writes to is opened: a
+/// FIFO's reader gets nothing.
+#[test]
+fn raw_write_fails_on_a_changed_file() {
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(2);
+    for rewritten in ["skip match\nother\n", "skip\nother\nmatch\n"] {
+        for keys in ["", "Shift+Down", "Down Shift+Down"] {
+            let text = "skip\nmatch\nother\n";
+            let path = temp(text.as_bytes());
+            let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+            f.part();
+            f.write(text.as_bytes());
+            f.finish(None);
+            let opened = Rc::new(Cell::new(false));
+            let o = Rc::clone(&opened);
+            let opts = Options {
+                write: Box::new(move |_, _| {
+                    o.set(true);
+                    Ok(Box::new(Sunk(Rc::default())) as Box<dyn Sink>)
+                }),
+                ..options()
+            };
+            let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, opts);
+            a.draw();
+            press(&mut a, keys);
+            std::fs::write(&path, rewritten).unwrap();
+            // A clock too coarse to tell the two writes apart.
+            let file = File::options().write(true).open(&path).unwrap();
+            file.set_modified(later).unwrap();
+            let flow = a.run_command("write --raw out.txt");
+            a.say(flow);
+            a.draw();
+            let case = format!("{keys:?} after {rewritten:?}");
+            assert_eq!(row(&a, 3), "write failed: input changed", "{case}");
+            assert!(!opened.get(), "{case}: the file was opened");
+        }
+    }
+}
+
+/// A sink whose first write changes the file being read.
+struct Rewriting(crate::text::buffer::tests::Temp, Rc<Cell<bool>>);
+
+impl io::Write for Rewriting {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let file = File::options().append(true).open(&self.0)?;
+        file.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(2))?;
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Sink for Rewriting {
+    fn done(self: Box<Self>) -> io::Result<()> {
+        self.1.set(true);
+        Ok(())
+    }
+}
+
+/// A file written to while a raw write reads it: the write fails
+/// before its file is finished, whole and of a selection.
+#[test]
+fn raw_write_fails_on_a_change_under_way() {
+    for keys in ["", "Shift+Down"] {
+        let text = "one\ntwo\n";
+        let path = temp(text.as_bytes());
+        let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+        f.part();
+        f.write(text.as_bytes());
+        f.finish(None);
+        let done = Rc::new(Cell::new(false));
+        let mut sink = Some(Rewriting(path, Rc::clone(&done)));
+        let opts = Options {
+            write: Box::new(move |_, _| Ok(Box::new(sink.take().unwrap()) as Box<dyn Sink>)),
+            ..options()
+        };
+        let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, opts);
+        a.draw();
+        press(&mut a, keys);
+        let flow = a.run_command("write --raw out.txt");
+        a.say(flow);
+        a.draw();
+        assert_eq!(row(&a, 3), "write failed: input changed", "{keys:?}");
+        assert!(!done.get(), "{keys:?}: the sink was finished");
+    }
+}
+
+/// A file as it was opened is written raw, by a name another file has
+/// since taken: the one opened is the one read.
+#[test]
+fn raw_write_of_a_replaced_file() {
+    let text = "one\ntwo\n";
+    let path = temp(text.as_bytes());
+    let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+    f.part();
+    f.write(text.as_bytes());
+    f.finish(None);
+    let done = Rc::new(Cell::new(false));
+    let d = Rc::clone(&done);
+    let opts = Options {
+        write: Box::new(move |_, _| Ok(Box::new(Sunk(Rc::clone(&d))) as Box<dyn Sink>)),
+        ..options()
+    };
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, opts);
+    a.draw();
+    let other = temp(b"three\n");
+    std::fs::rename(&other, &path).unwrap();
+    let flow = a.run_command("write --raw out.txt");
+    a.say(flow);
+    a.draw();
+    assert_eq!(row(&a, 3), "wrote 2 lines to out.txt");
+    assert!(done.get());
+}

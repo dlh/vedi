@@ -8,6 +8,7 @@ use std::io::{self, Write};
 use std::ops::Range;
 use std::os::unix::fs::FileExt;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use crate::text::ansi::{self, Link, Parser, Run};
 use crate::text::index::{BLOCK_LINES, Block, Indexed};
@@ -63,6 +64,31 @@ pub struct PagedPart {
     /// Where the file's bytes begin in the input: its `Progress::Part`'s
     /// offset, which is 0 for the first.
     pub start: u64,
+    /// The file as it was opened, before any of it was read.
+    stamp: Option<Stamp>,
+}
+
+/// A file's size and when it was last written: a write to it changes
+/// one or the other.
+#[derive(PartialEq, Eq)]
+struct Stamp(u64, Option<SystemTime>);
+
+impl Stamp {
+    fn of(file: &File) -> Option<Stamp> {
+        let m = file.metadata().ok()?;
+        Some(Stamp(m.len(), m.modified().ok()))
+    }
+}
+
+impl PagedPart {
+    /// `file`, just opened, as the input's first part.
+    pub fn new(file: File) -> PagedPart {
+        PagedPart {
+            stamp: Stamp::of(&file),
+            file,
+            start: 0,
+        }
+    }
 }
 
 /// What the reader thread sends the buffer.
@@ -496,6 +522,17 @@ impl Buffer {
         self.read_err.borrow_mut().get_or_insert(e);
     }
 
+    /// Whether a file read in place was written to since it was opened:
+    /// its bytes may no longer be the lines indexed, with no read of
+    /// them failing. A file replaced by another of its name is not: the
+    /// one opened is still read.
+    pub fn changed(&self) -> bool {
+        match &self.storage {
+            Storage::Paged(parts) => parts.iter().any(|p| Stamp::of(&p.file) != p.stamp),
+            Storage::Memory(_) => false,
+        }
+    }
+
     /// Copies the input's bytes to `w` as they came.
     pub fn write_to(&self, w: &mut dyn Write) -> io::Result<()> {
         match &self.storage {
@@ -618,10 +655,7 @@ pub(crate) mod tests {
         }
 
         pub(crate) fn paged(files: Vec<File>) -> Fill {
-            let parts = files
-                .into_iter()
-                .map(|file| PagedPart { file, start: 0 })
-                .collect();
+            let parts = files.into_iter().map(PagedPart::new).collect();
             Fill::new(Storage::Paged(parts), false)
         }
 

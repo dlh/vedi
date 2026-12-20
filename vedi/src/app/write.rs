@@ -1,12 +1,13 @@
 //! :write, which saves the text to a file: as copy sends it, with its
 //! colors, or as it came.
 
-use std::io::ErrorKind;
+use std::io::{ErrorKind, Write};
 
 use crate::app::filter::Blocks;
 use crate::app::{App, Flow};
 use crate::sys::words;
 use crate::text::ansi::ViewStyle;
+use crate::text::buffer::Buffer;
 use crate::view::screen::Terminal;
 
 /// How :write puts the text in the file.
@@ -44,6 +45,41 @@ pub(super) fn split_args(args: &str) -> (Option<&str>, &str) {
     }
 }
 
+/// Writes each of `lines` of `text` to `w` as it came. A line that
+/// cannot be had fails the write, so a file is never written short or
+/// with another line's bytes: its read failed, or the input changed in
+/// place and its block no longer holds the lines indexed.
+fn raw_lines<W: Write + ?Sized>(
+    text: &Buffer,
+    lines: impl Iterator<Item = usize>,
+    w: &mut W,
+) -> Result<(), String> {
+    let mut blocks = Blocks::new(text);
+    for li in lines {
+        let Some(b) = blocks.indexed_line(li) else {
+            return Err(match text.read_error() {
+                Some(e) => format!("write failed: {e}"),
+                None => "write failed: input changed".to_string(),
+            });
+        };
+        w.write_all(b).map_err(|e| format!("write failed: {e}"))?;
+    }
+    match text.read_error() {
+        Some(e) => Err(format!("write failed: {e}")),
+        None => unchanged(text),
+    }
+}
+
+/// Fails a raw write of a file written to since it was opened: its
+/// bytes may not be the lines the index has there. Asked again once
+/// they are read, for a change meanwhile.
+fn unchanged(text: &Buffer) -> Result<(), String> {
+    if text.changed() {
+        return Err("write failed: input changed".to_string());
+    }
+    Ok(())
+}
+
 impl<T: Terminal> App<T> {
     /// Writes the selection, or with none the whole text, to the file
     /// `name`, made new, or emptied first when `overwrite`; a file that
@@ -58,6 +94,11 @@ impl<T: Terminal> App<T> {
         form: Form,
     ) -> Result<Flow, String> {
         let path = words::expand(self.home.as_deref(), name);
+        if form == Form::Raw {
+            // Before the file is opened: a FIFO's reader has every
+            // byte as it is written, and none can be taken back.
+            unchanged(self.views.shown.buf())?;
+        }
         let mut w = match (self.write)(&path, overwrite) {
             Ok(w) => w,
             Err(e) if e.kind() == ErrorKind::AlreadyExists => {
@@ -72,23 +113,14 @@ impl<T: Terminal> App<T> {
             (None, Form::Raw) => {
                 let buf = v.buf();
                 buf.write_to(&mut *w).map_err(failed)?;
+                unchanged(buf)?;
                 buf.len()
             }
             (Some(sel), Form::Raw) => {
-                let mut blocks = Blocks::new(v.buf());
                 // A line the selection ends at the start of stays out,
                 // as the count has it.
-                for li in sel.start.line..sel.start.line + sel.lines() {
-                    // A line that cannot be read leaves the error with
-                    // the buffer; a file is never written short.
-                    let Some(b) = blocks.line(li) else {
-                        break;
-                    };
-                    w.write_all(b).map_err(failed)?;
-                }
-                if let Some(e) = v.buf().read_error() {
-                    return Err(format!("write failed: {e}"));
-                }
+                let lines = sel.start.line..sel.start.line + sel.lines();
+                raw_lines(v.buf(), lines, &mut *w)?;
                 sel.lines()
             }
             (sel, form) => {

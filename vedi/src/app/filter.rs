@@ -64,6 +64,18 @@ impl<'a> Blocks<'a> {
         }
     }
 
+    /// `line`, or `None` when its block holds another count of lines
+    /// than the index has for it: a file changed in place, where the
+    /// bytes at `li` may be another line's.
+    pub(super) fn indexed_line(&mut self, li: usize) -> Option<&[u8]> {
+        self.line(li)?;
+        let before = li / BLOCK_LINES * BLOCK_LINES;
+        if self.starts.len() - 1 != (self.buf.len() - before).min(BLOCK_LINES) {
+            return None;
+        }
+        self.line(li)
+    }
+
     /// Line `li`'s bytes, its `\n` included, or `None` when they cannot
     /// be read.
     pub(super) fn line(&mut self, li: usize) -> Option<&[u8]> {

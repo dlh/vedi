@@ -209,10 +209,7 @@ mod tests {
     fn reader_fills_a_paged_buffer() {
         let (a, c) = (temp(b"\x1b[31mone"), temp(b"\ntwo\n"));
         let open = || [&a, &c].map(|p| File::open(p).unwrap());
-        let parts = open()
-            .into_iter()
-            .map(|file| PagedPart { file, start: 0 })
-            .collect();
+        let parts = open().into_iter().map(PagedPart::new).collect();
         let mut b = Buffer::new(Storage::Paged(parts), false);
         let sources = open()
             .into_iter()
