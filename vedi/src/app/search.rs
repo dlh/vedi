@@ -116,6 +116,7 @@ impl<T: Terminal> App<T> {
         let Some(o) = self.origin.take() else {
             return Flow::Continue;
         };
+        let typed = self.views.shown.take_count();
         self.restore(&o);
         let negate = self.search.negated();
         let pattern = if line.is_empty() {
@@ -131,7 +132,7 @@ impl<T: Terminal> App<T> {
         if let Some(bad) = pattern.as_ref().and_then(bad_regex) {
             return bad;
         }
-        let found = self.views.shown.search(pattern, back);
+        let found = self.views.shown.search(pattern, back, typed);
         self.report(found)
     }
 

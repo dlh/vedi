@@ -248,8 +248,8 @@ fn search(c: &mut Criterion) {
 }
 
 /// A key and its undo at the / prompt: each searches from where the
-/// prompt opened and counts the matches again, on one line in a
-/// hundred, then on every line; then negated.
+/// prompt opened and starts the count of the matches again, on one
+/// line in a hundred, then on every line; then negated.
 fn search_type(c: &mut Criterion) {
     let mut a = app();
     for k in ["/", "0", "0", ":"] {

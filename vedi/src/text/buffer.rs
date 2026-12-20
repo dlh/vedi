@@ -396,6 +396,18 @@ impl Buffer {
         start..(start + BLOCK_LINES).min(self.n)
     }
 
+    /// Where a scan from line `i` ends once it has read `bytes`: at the
+    /// first line of a block after `i`'s, or the text's end.
+    pub fn scan_end(&self, i: usize, bytes: u64) -> usize {
+        let k = i / BLOCK_LINES;
+        let Some(b) = self.blocks.get(k) else {
+            return self.n;
+        };
+        let stop = b.start.saturating_add(bytes);
+        let more = self.blocks[k + 1..].partition_point(|b| b.start < stop);
+        ((k + 1 + more) * BLOCK_LINES).min(self.n)
+    }
+
     fn block_end(&self, k: usize) -> u64 {
         self.blocks.get(k + 1).map_or(self.end, |b| b.start)
     }
@@ -1133,6 +1145,27 @@ pub(crate) mod tests {
         assert_eq!(b.raw_block(0, &mut dst).unwrap(), first.as_bytes());
         assert_eq!(b.raw_block(1, &mut dst).unwrap(), second.as_bytes());
         assert!(b.raw_block(2, &mut dst).unwrap().is_empty(), "out of range");
+    }
+
+    #[test]
+    fn scan_end_is_a_block_start() {
+        let line = "0123456789\n";
+        let b = memory(line.repeat(3 * BLOCK_LINES + 5).as_bytes());
+        let block = (line.len() * BLOCK_LINES) as u64;
+        for (from, bytes, want) in [
+            (0, 0, BLOCK_LINES),
+            (0, 1, BLOCK_LINES),
+            (0, block, BLOCK_LINES),
+            (0, block + 1, 2 * BLOCK_LINES),
+            (BLOCK_LINES + 7, block, 2 * BLOCK_LINES),
+            (BLOCK_LINES, 2 * block + 1, 3 * BLOCK_LINES + 5),
+            (0, u64::MAX, 3 * BLOCK_LINES + 5),
+            (3 * BLOCK_LINES + 1, 1, 3 * BLOCK_LINES + 5),
+            (3 * BLOCK_LINES + 5, 1, 3 * BLOCK_LINES + 5),
+        ] {
+            assert_eq!(b.scan_end(from, bytes), want, "from {from}, {bytes} bytes");
+        }
+        assert_eq!(Fill::memory(false).buf.scan_end(0, 1), 0, "empty");
     }
 
     #[test]

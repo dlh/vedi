@@ -1,4 +1,7 @@
+use std::sync::mpsc::Sender;
+
 use super::*;
+use crate::view::screen::{self, Terminal};
 
 /// `reading`, with a first line drawn: the hold runs from that draw.
 fn reading_drawn(w: usize, h: usize, opts: Options) -> (App<TestTerminal>, Indexer) {
@@ -204,6 +207,124 @@ fn run_ends_with_screen() {
     done_rx
         .recv_timeout(Duration::from_secs(5))
         .expect("run did not return");
+}
+
+/// A terminal that sends q once its bottom row counts the matches.
+struct QuitsOnceCounted {
+    term: TestTerminal,
+    tx: Sender<Event>,
+}
+
+impl Terminal for QuitsOnceCounted {
+    fn size(&self) -> (usize, usize) {
+        self.term.size()
+    }
+
+    fn draw(&mut self, cells: &mut dyn Iterator<Item = (usize, usize, &screen::Cell)>) {
+        self.term.draw(cells);
+    }
+
+    fn set_cursor(&mut self, at: Option<(usize, usize)>) {
+        self.term.set_cursor(at);
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let (w, h) = self.term.size();
+        let row: String = (0..w)
+            .map(|x| self.term.cell(x, h - 1).text.as_str())
+            .collect();
+        if row.contains("/x  1/2") {
+            let _ = self.tx.send(Event::Key("q".parse().unwrap()));
+        }
+        Ok(())
+    }
+
+    fn write_raw(&mut self, bytes: &[u8]) {
+        self.term.write_raw(bytes);
+    }
+
+    fn suspend(&mut self, away: &dyn Fn()) {
+        self.term.suspend(away);
+    }
+}
+
+/// With no event waiting, `run` goes on with a count: a large text's
+/// matches are counted though no key follows the search.
+#[test]
+fn run_counts_between_events() {
+    let (done_tx, done_rx) = channel();
+    thread::spawn(move || {
+        let (tx, rx) = channel::<Event>();
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(large().as_bytes());
+        f.finish(None);
+        let term = QuitsOnceCounted {
+            term: TestTerminal::new(60, 4),
+            tx: tx.clone(),
+        };
+        let mut a = App::new(term, f.buf, GEN, options());
+        for k in ["/", "x", "Enter"] {
+            tx.send(Event::Key(k.parse().unwrap())).unwrap();
+        }
+        a.run(rx);
+        let _ = done_tx.send(a.views.shown.count());
+    });
+    let count = done_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("run did not return");
+    assert_eq!(count, Some((1, 2)));
+}
+
+/// A count made is drawn at once, by a tick.
+#[test]
+fn count_made_is_drawn() {
+    let (opts, _) = clocked();
+    let mut a = app(60, 4, &large(), opts);
+    press(&mut a, "/ x Enter");
+    assert!(a.views.shown.counting());
+    assert!(a.count_on());
+    assert!(!a.views.shown.counting());
+}
+
+/// A count made while the reader's data is held is drawn with it, when
+/// the hold ends: counting draws no frame of its own.
+#[test]
+fn count_keeps_the_redraw_hold() {
+    let (opts, now) = clocked();
+    let (mut a, mut ix) = reading_drawn(60, 4, opts);
+    feed(&mut a, &mut ix, &large());
+    feed(&mut a, &mut ix, &large());
+    press(&mut a, "/ x Enter");
+    let t0 = now.get();
+    feed(&mut a, &mut ix, "x\n");
+    assert!(a.views.shown.counting());
+    assert!(!a.count_on(), "held");
+    assert!(!a.views.shown.counting());
+    assert_eq!(a.deadline(), Some(t0 + REDRAW_EVERY));
+}
+
+/// A count goes on past the end of the redraw hold, which is drawn on
+/// time.
+#[test]
+fn hold_ends_during_a_count() {
+    let now = Rc::new(Cell::new(Instant::now()));
+    let clock = Rc::clone(&now);
+    // A step of the count takes the time a tick gives it.
+    let opts = Options {
+        clock: Box::new(move || clock.replace(clock.get() + COUNT_FOR)),
+        ..options()
+    };
+    let (mut a, mut ix) = reading_drawn(60, 4, opts);
+    feed(&mut a, &mut ix, &large());
+    feed(&mut a, &mut ix, &large());
+    press(&mut a, "/ x Enter");
+    feed(&mut a, &mut ix, "x\n");
+    assert!(!a.count_on(), "held");
+    assert!(a.views.shown.counting());
+    now.set(now.get() + REDRAW_EVERY);
+    assert!(a.count_on(), "the hold ended");
+    assert!(a.views.shown.counting());
 }
 
 /// Progress queued together is taken up once: a source that writes a

@@ -21,7 +21,9 @@ pub use motion::Motion;
 pub(crate) use motion::is_word;
 pub use rows::{At, Row, Shown, TextRow};
 use rows::{Clamp, LaidCache};
-use search::Count;
+#[cfg(test)]
+pub(crate) use search::COUNT_BYTES;
+use search::{Count, Sought};
 pub use search::{Origin, Outcome};
 pub use selection::Selection;
 
@@ -193,6 +195,7 @@ pub struct TextView {
     backward: bool,
     highlight: bool,
     count: Option<Count>,
+    sought: Option<Sought>,
     /// Times the text was changed under the view, as by a reload.
     edition: usize,
     /// Where the cursor and the top were in the cursor's input, since
@@ -232,6 +235,7 @@ impl TextView {
             backward: false,
             highlight: false,
             count: None,
+            sought: None,
             edition: 0,
             held: None,
             held_anchor: None,
@@ -647,15 +651,18 @@ impl TextView {
     /// burst of it is in.
     pub fn apply(&mut self, p: Progress) {
         self.buf.apply(p);
-        self.extend_count();
     }
 
-    /// Runs after the reader appended lines: applies a pending +N or
-    /// +/, follows for +G and applies a `StartScreen` at EOF. New text
+    /// Runs after the reader appended lines: goes on with a count of
+    /// matches, applies a pending +N or +/, follows for +G and applies a
+    /// `StartScreen` at EOF. New text
     /// is not a motion: unless one of those moved the cursor, a view
     /// scrolled sideways off it stays put. Returns what a +/ found, once
     /// it is done.
     pub fn appended(&mut self) -> Option<Outcome> {
+        // Once for the burst, not for each chunk of it: a count of
+        // every chunk would keep the keys waiting behind the reader.
+        self.count_more();
         self.undo_press();
         if let Some(pos) = self.tentative.as_ref().map(|t| t.pos) {
             let pos = self.past_old_end(pos);

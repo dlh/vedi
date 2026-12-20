@@ -540,15 +540,17 @@ impl<T: Terminal> App<T> {
     }
 
     /// The search, while its highlight is on: the pattern after / or ?
-    /// for the direction n goes, and which match of how many.
+    /// for the direction n goes, and which match of how many, once
+    /// they are counted.
     fn search_part(&self) -> String {
         let v = &self.views.shown;
+        if !v.counts() {
+            return String::new();
+        }
+        let said = v.matcher().said(if v.backward() { "?" } else { "/" });
         match v.count() {
-            Some((at, of)) => format!(
-                "  {}  {at}/{of}",
-                v.matcher().said(if v.backward() { "?" } else { "/" })
-            ),
-            None => String::new(),
+            Some((at, of)) => format!("  {said}  {at}/{of}"),
+            None => format!("  {said}"),
         }
     }
 

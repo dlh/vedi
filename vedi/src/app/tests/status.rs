@@ -10,6 +10,115 @@ fn read_error_in_status() {
     assert_eq!(row(&a, 0), "partial", "text kept after error");
 }
 
+/// A large text's matches are counted a step at a time: the status
+/// line names the pattern at once, and the count once it is made.
+#[test]
+fn large_text_is_counted_in_steps() {
+    let mut a = app(60, 4, &large(), options());
+    press(&mut a, "/ x Enter");
+    assert_eq!(a.cursor(), Pos { line: 0, col: 0 });
+    assert!(row(&a, 3).contains("  /x  wrap"), "{:?}", row(&a, 3));
+    let mut steps = 0;
+    while a.views.shown.counting() {
+        a.views.shown.count_more();
+        steps += 1;
+    }
+    a.draw();
+    assert!(steps > 0);
+    assert!(row(&a, 3).contains("  /x  1/2  wrap"), "{:?}", row(&a, 3));
+    press(&mut a, "n");
+    assert!(row(&a, 3).contains("  /x  2/2  wrap"), "{:?}", row(&a, 3));
+    assert!(!a.views.shown.counting(), "stepped, not counted again");
+}
+
+/// n and N before a count is made leave it going: it counts on from
+/// where it was, to the match stepped to.
+#[test]
+fn stepping_keeps_a_count_going() {
+    for (keys, want) in [
+        ("n", (2, 2)),
+        ("N", (2, 2)),
+        ("n n", (1, 2)),
+        ("n N", (1, 2)),
+        ("N n", (1, 2)),
+    ] {
+        let mut a = app(60, 4, &large(), options());
+        press(&mut a, "/ x Enter");
+        press(&mut a, keys);
+        let v = &mut a.views.shown;
+        assert!(v.counting(), "{keys}");
+        // Two goes were made, and the text takes four.
+        v.count_more();
+        v.count_more();
+        assert_eq!(v.count(), Some(want), "{keys}");
+    }
+}
+
+/// Lines read while a count is being made are counted with it, and
+/// lines read after join it.
+#[test]
+fn lines_read_join_a_count() {
+    let (mut a, mut ix) = reading(60, 4, options());
+    feed(&mut a, &mut ix, &large());
+    press(&mut a, "/ x");
+    feed(&mut a, &mut ix, "x\n");
+    assert_eq!(a.views.shown.count(), None);
+    while a.views.shown.counting() {
+        a.views.shown.count_more();
+    }
+    assert_eq!(a.views.shown.count(), Some((1, 3)));
+    feed(&mut a, &mut ix, "x\n");
+    assert_eq!(a.views.shown.count(), Some((1, 4)), "read since");
+}
+
+/// A count made is not shown while lines read since are still to be
+/// counted: n steps to a match among them, and the count names it once
+/// it has them all.
+#[test]
+fn count_waits_for_lines_read() {
+    let (mut a, mut ix) = reading(60, 4, options());
+    feed(&mut a, &mut ix, "x\n");
+    press(&mut a, "/ x Enter");
+    assert_eq!(a.views.shown.count(), Some((1, 1)));
+    feed(&mut a, &mut ix, &large());
+    press(&mut a, "n");
+    assert_eq!(a.cursor(), Pos { line: 1, col: 0 });
+    assert_eq!(a.views.shown.count(), None);
+    assert!(row(&a, 3).contains("  /x  wrap"), "{:?}", row(&a, 3));
+    while a.views.shown.counting() {
+        a.views.shown.count_more();
+    }
+    assert_eq!(a.views.shown.count(), Some((2, 3)));
+}
+
+/// Enter keeps the count made as the line was typed.
+#[test]
+fn enter_keeps_the_typed_count() {
+    let mut a = app(40, 4, &large(), options());
+    press(&mut a, "/ x");
+    assert!(a.views.shown.counting());
+    assert_eq!(a.views.shown.count(), None);
+    while a.views.shown.counting() {
+        a.views.shown.count_more();
+    }
+    assert_eq!(a.views.shown.count(), Some((1, 2)));
+    press(&mut a, "Enter");
+    assert_eq!(a.views.shown.count(), Some((1, 2)));
+}
+
+/// A key at the prompt starts the count over for the line as it is.
+#[test]
+fn typing_starts_the_count_over() {
+    let mut a = app(40, 4, &large(), options());
+    press(&mut a, "/ x");
+    while a.views.shown.counting() {
+        a.views.shown.count_more();
+    }
+    press(&mut a, "Backspace a");
+    assert!(a.views.shown.counting());
+    assert_eq!(a.views.shown.count(), None);
+}
+
 /// A message follows the summary, its words alone in its tone's
 /// colors: the row around them stays in reverse video, and the next
 /// key takes them off it.

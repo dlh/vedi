@@ -586,6 +586,12 @@ impl Matcher {
         self.query.pattern.is_empty()
     }
 
+    /// Whether `self` and `other` are one search: the same query, read
+    /// the same way.
+    pub fn same(&self, other: &Matcher) -> bool {
+        self.query == other.query && self.mode == other.mode
+    }
+
     /// Whether a line holding `self`'s match holds `old`'s, so the
     /// lines matching `old` are all `self` can match.
     pub fn narrows(&self, old: &Matcher) -> bool {
@@ -991,15 +997,22 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
     n
 }
 
-/// How many matches start at or before `at`, and how many there are;
-/// appends to `out` the lines holding one, ascending.
-pub fn position(buf: &Buffer, m: &Matcher, at: Pos, out: &mut Vec<usize>) -> (usize, usize) {
-    let n = buf.len();
-    if at.line >= n {
-        let all = count(buf, m, 0..n, out);
-        return (all, all);
+/// How many of the matches in `lines` start at or before `at`, and how
+/// many `lines` hold; appends to `out` the lines holding one, ascending.
+pub fn position(
+    buf: &Buffer,
+    m: &Matcher,
+    at: Pos,
+    lines: Range<usize>,
+    out: &mut Vec<usize>,
+) -> (usize, usize) {
+    let lines = lines.start..lines.end.min(buf.len());
+    if !lines.contains(&at.line) {
+        let all = count(buf, m, lines.clone(), out);
+        let upto = if lines.end <= at.line { all } else { 0 };
+        return (upto, all);
     }
-    let before = count(buf, m, 0..at.line, out);
+    let before = count(buf, m, lines.start..at.line, out);
     let mut w = Walk::new(buf, m);
     let (upto, on) = m
         .starts(w.line(at.line))
@@ -1007,7 +1020,7 @@ pub fn position(buf: &Buffer, m: &Matcher, at: Pos, out: &mut Vec<usize>) -> (us
     if on > 0 {
         out.push(at.line);
     }
-    let after = count(buf, m, at.line + 1..n, out);
+    let after = count(buf, m, at.line + 1..lines.end, out);
     (before + upto, before + on + after)
 }
 
@@ -1281,21 +1294,33 @@ mod tests {
             (at(3, 0), (3, 3)),
             (at(9, 0), (3, 3)),
         ] {
-            assert_eq!(position(&b, &m, p, &mut Vec::new()), want, "{p:?}");
+            assert_eq!(position(&b, &m, p, 0..4, &mut Vec::new()), want, "{p:?}");
         }
-        assert_eq!(position(&b, &plain("q"), at(0, 0), &mut Vec::new()), (0, 0));
+        let q = plain("q");
+        assert_eq!(position(&b, &q, at(0, 0), 0..4, &mut Vec::new()), (0, 0));
         let mut lines = Vec::new();
-        position(&b, &m, at(1, 4), &mut lines);
+        position(&b, &m, at(1, 4), 0..4, &mut lines);
         assert_eq!(lines, [0, 1, 2]);
+        // A part of the text: its matches alone, those before `at` among them.
+        for (part, want) in [
+            (0..1, (1, 1)),
+            (1..2, (1, 1)),
+            (1..99, (1, 2)),
+            (2..4, (0, 1)),
+            (3..3, (0, 0)),
+        ] {
+            let got = position(&b, &m, at(1, 4), part.clone(), &mut Vec::new());
+            assert_eq!(got, want, "{part:?}");
+        }
         lines.clear();
         assert_eq!(count(&b, &m, 1..4, &mut lines), 2);
         assert_eq!(lines, [1, 2]);
         let b = mk(&["banana"]);
         let m = plain("ana");
         assert_eq!(count(&b, &m, 0..1, &mut Vec::new()), 2);
-        assert_eq!(position(&b, &m, at(0, 0), &mut Vec::new()), (0, 2));
-        assert_eq!(position(&b, &m, at(0, 1), &mut Vec::new()), (1, 2));
-        assert_eq!(position(&b, &m, at(0, 3), &mut Vec::new()), (2, 2));
+        assert_eq!(position(&b, &m, at(0, 0), 0..1, &mut Vec::new()), (0, 2));
+        assert_eq!(position(&b, &m, at(0, 1), 0..1, &mut Vec::new()), (1, 2));
+        assert_eq!(position(&b, &m, at(0, 3), 0..1, &mut Vec::new()), (2, 2));
     }
 
     #[test]

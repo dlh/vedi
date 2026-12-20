@@ -43,7 +43,7 @@ impl<T: Terminal> App<T> {
         );
         if let Some(v) = self.views.held_mut(Role::Help) {
             v.change_text(|b| *b = page_buffer(&text));
-            if v.count().is_some() {
+            if v.counts() {
                 v.recount();
             }
         }

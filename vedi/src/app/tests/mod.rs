@@ -23,7 +23,7 @@ use super::*;
 use crate::app::copy::By;
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::status::Tone;
-use crate::app::text_view::{Geometry, Motion, Row, Separators, Start, TextView};
+use crate::app::text_view::{COUNT_BYTES, Geometry, Motion, Row, Separators, Start, TextView};
 use crate::input::bindings::Maps;
 use crate::input::builtin::{self, THEMES};
 use crate::input::config;
@@ -100,6 +100,14 @@ fn app(w: usize, h: usize, input: &str, opts: Options) -> App<TestTerminal> {
     let mut a = App::new(TestTerminal::new(w, h), f.buf, GEN, opts);
     a.draw();
     a
+}
+
+/// A text with a match of x on its first line and its last, too large
+/// to count in three goes.
+fn large() -> String {
+    let filler = format!("{}\n", "a".repeat(63));
+    let lines = 3 * COUNT_BYTES as usize / filler.len();
+    format!("x\n{}x\n", filler.repeat(lines))
 }
 
 /// An app whose input is still being read: `feed` and `done` are its

@@ -45,7 +45,7 @@ mod write;
 
 use std::cell::Cell;
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
 pub use event::{Event, Mouse, MouseKind};
@@ -77,6 +77,9 @@ use views::{Role, Views};
 
 /// How often the reader's data is drawn, at most.
 const REDRAW_EVERY: Duration = Duration::from_millis(50);
+/// How long a tick goes on with a count before the loop looks for an
+/// event again.
+const COUNT_FOR: Duration = Duration::from_millis(8);
 
 /// What a handler says of the loop: go on, go on and show this on
 /// the status line until the next key, or quit.
@@ -293,20 +296,7 @@ impl<T: Terminal> App<T> {
     pub fn run(&mut self, rx: Receiver<Event>) -> Option<Vec<u8>> {
         self.draw();
         loop {
-            let mut ev = match self.deadline() {
-                Some(d) => {
-                    let now = (self.clock)();
-                    match rx.recv_timeout(d.saturating_duration_since(now)) {
-                        Ok(ev) => ev,
-                        Err(RecvTimeoutError::Timeout) => Event::Tick,
-                        Err(RecvTimeoutError::Disconnected) => return None,
-                    }
-                }
-                None => match rx.recv() {
-                    Ok(ev) => ev,
-                    Err(_) => return None,
-                },
-            };
+            let mut ev = self.next_event(&rx)?;
             // Queued progress is taken up once: a source that writes a
             // line at a time would otherwise decode the last block per
             // line.
@@ -342,20 +332,70 @@ impl<T: Terminal> App<T> {
         }
     }
 
+    /// The next event, or a tick when the deadline passes first; `None`
+    /// once `rx` closes. While matches are still to be counted and no
+    /// event waits, the count goes on: a large text's is made between
+    /// the keys, not before the next.
+    fn next_event(&mut self, rx: &Receiver<Event>) -> Option<Event> {
+        while self.views.shown.counting() {
+            match rx.try_recv() {
+                Ok(ev) => return Some(ev),
+                Err(TryRecvError::Empty) => {}
+                Err(TryRecvError::Disconnected) => return None,
+            }
+            if self.count_on() {
+                return Some(Event::Tick);
+            }
+        }
+        match self.deadline() {
+            Some(d) => {
+                let now = (self.clock)();
+                match rx.recv_timeout(d.saturating_duration_since(now)) {
+                    Ok(ev) => Some(ev),
+                    Err(RecvTimeoutError::Timeout) => Some(Event::Tick),
+                    Err(RecvTimeoutError::Disconnected) => None,
+                }
+            }
+            None => rx.recv().ok(),
+        }
+    }
+
+    /// Goes on with a count of matches for `COUNT_FOR`, or until it is
+    /// made, and reports whether the loop is to tick: the deadline
+    /// passed, or the count is made, which is drawn at once unless the
+    /// reader's hold is on. A count under way draws nothing.
+    fn count_on(&mut self) -> bool {
+        let until = (self.clock)() + COUNT_FOR;
+        let now = loop {
+            self.views.shown.count_more();
+            let now = (self.clock)();
+            if now >= until || !self.views.shown.counting() {
+                break now;
+            }
+        };
+        let made = !self.views.shown.counting() && self.hold().is_none();
+        made || self.deadline().is_some_and(|d| now >= d)
+    }
+
     /// When the loop must wake without an event: the soonest of the
     /// redraw hold's end, the auto-scroll tick and the about page's
     /// next frame.
     pub fn deadline(&self) -> Option<Instant> {
-        let hold = if self.pending && self.reading_buf().finished().is_none() {
-            self.last_draw.map(|t| t + REDRAW_EVERY)
-        } else {
-            None
-        };
         let shine = self.views.shine().and_then(about::Shine::next);
-        [hold, self.mouse.deadline(), shine]
+        [self.hold(), self.mouse.deadline(), shine]
             .into_iter()
             .flatten()
             .min()
+    }
+
+    /// When the redraw hold ends, while the reader's data waits to be
+    /// drawn.
+    fn hold(&self) -> Option<Instant> {
+        if self.pending && self.reading_buf().finished().is_none() {
+            self.last_draw.map(|t| t + REDRAW_EVERY)
+        } else {
+            None
+        }
     }
 
     /// The buffer a reader is filling: a reload's, else the text's. The

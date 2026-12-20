@@ -82,7 +82,7 @@ impl<T: Terminal> App<T> {
         v.set_cursor(Pos { col: 0, ..c });
         v.change_text(|b| *b = buf);
         v.set_cursor(Pos { col, ..v.cursor() });
-        if v.count().is_some() {
+        if v.counts() {
             v.recount();
         }
     }
