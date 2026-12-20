@@ -2,6 +2,7 @@
 
 use std::fmt;
 use std::iter::repeat_n;
+use std::ops::Range;
 use std::str::FromStr;
 use std::sync::Arc;
 
@@ -250,25 +251,90 @@ pub fn strip(mut line: &[u8], dst: &mut Vec<u8>) {
 /// a CSI that ends in its line and stands for no text, so a line's
 /// bytes are what `strip` leaves of it and its `\n` stays where it was.
 /// `false` leaves `dst` of no use.
-pub fn strip_block(mut block: &[u8], dst: &mut Vec<u8>) -> bool {
+pub fn strip_block(block: &[u8], dst: &mut Vec<u8>) -> bool {
     dst.clear();
-    while let Some(i) = memchr::memchr(ESC, block) {
-        dst.extend_from_slice(&block[..i]);
-        let esc = &block[i..];
-        if esc.get(1) != Some(&b'[') {
-            return false;
+    let Some(first) = memchr::memchr(ESC, block) else {
+        dst.extend_from_slice(block);
+        return true;
+    };
+    dst.reserve(block.len() + NEAR);
+    dst.extend_from_slice(&block[..first]);
+    // Where the text not yet copied starts: the last escape's end.
+    let mut from = first;
+    let mut skip = |esc: usize| {
+        let end = csi(block, esc)?;
+        put(dst, block, from..esc);
+        from = end;
+        Some(())
+    };
+    // The ESCs of eight bytes are found at once, so finding the next
+    // does not wait for the escape before it to be read to its end: a
+    // highlighter's text has one every few bytes.
+    let mut at = first;
+    while let Some(word) = block[at..].first_chunk() {
+        let x = u64::from_le_bytes(*word) ^ (ONES * u64::from(ESC));
+        // The high bit of each byte that is zero.
+        let mut escs = !(((x & (ONES * 0x7f)) + ONES * 0x7f) | x | (ONES * 0x7f));
+        while escs != 0 {
+            if skip(at + (escs.trailing_zeros() / 8) as usize).is_none() {
+                return false;
+            }
+            escs &= escs - 1;
         }
-        let Some(n) = esc[2..].iter().position(|c| !(0x20..=0x3f).contains(c)) else {
-            return false;
-        };
-        let last = esc[2 + n];
-        if !(0x40..=0x7e).contains(&last) || matches!(last, b'C' | b'b') {
-            return false;
-        }
-        block = &esc[n + 3..];
+        at += word.len();
     }
-    dst.extend_from_slice(block);
+    for esc in memchr::memchr_iter(ESC, &block[at..]) {
+        if skip(at + esc).is_none() {
+            return false;
+        }
+    }
+    dst.extend_from_slice(&block[from..]);
     true
+}
+
+/// A byte of ones, for reading eight bytes at once.
+const ONES: u64 = 0x0101_0101_0101_0101;
+
+/// The most bytes of text `put` copies with no call.
+const NEAR: usize = 32;
+
+/// Where the CSI at `esc` ends, when it is one `strip_block` takes. No
+/// byte of one is an ESC, so the next ESC is at its end or after.
+fn csi(block: &[u8], esc: usize) -> Option<usize> {
+    if block.get(esc + 1) != Some(&b'[') {
+        return None;
+    }
+    let mut i = esc + 2;
+    let last = loop {
+        let Some(word) = block[i..].first_chunk() else {
+            i += block[i..].iter().position(|c| !(0x20..=0x3f).contains(c))?;
+            break block[i];
+        };
+        // A parameter or intermediate byte is 0x20 to 0x3f: its high
+        // three bits are 001.
+        let other = (u64::from_le_bytes(*word) ^ (ONES * 0x20)) & (ONES * 0xe0);
+        if other != 0 {
+            i += (other.trailing_zeros() / 8) as usize;
+            break block[i];
+        }
+        i += word.len();
+    };
+    ((0x40..=0x7e).contains(&last) && !matches!(last, b'C' | b'b')).then_some(i + 1)
+}
+
+/// Adds `block[text]` to `dst`, which has room for `NEAR` bytes more
+/// than `block`. A short text is copied as `NEAR` bytes and cut to its
+/// length: a copy of a size known here is a few instructions, where one
+/// of each text's own length is a call.
+fn put(dst: &mut Vec<u8>, block: &[u8], text: Range<usize>) {
+    let len = dst.len() + text.len();
+    match block[text.start..].first_chunk::<NEAR>() {
+        Some(near) if text.len() <= NEAR => {
+            dst.extend_from_slice(near);
+            dst.truncate(len);
+        }
+        _ => dst.extend_from_slice(&block[text]),
+    }
 }
 
 /// Where the last char of `b`, which is not empty, starts. A byte that
@@ -1359,20 +1425,9 @@ mod tests {
             b"",
         ];
         let mut dst = b"stale".to_vec();
-        let mut line = Vec::new();
         for &block in whole {
             assert!(strip_block(block, &mut dst), "{block:?}");
-            let mut want = Vec::new();
-            for l in block.split_inclusive(|&c| c == b'\n') {
-                let (body, end) = match l.strip_suffix(b"\n") {
-                    Some(body) => (body, &b"\n"[..]),
-                    None => (l, &b""[..]),
-                };
-                strip(body, &mut line);
-                want.extend_from_slice(&line);
-                want.extend_from_slice(end);
-            }
-            assert_eq!(dst, want, "{block:?}");
+            assert_eq!(dst, each_line_stripped(block), "{block:?}");
         }
         let apart: &[&[u8]] = &[
             b"a\x1b[2Cb\n",
@@ -1387,6 +1442,68 @@ mod tests {
         ];
         for &block in apart {
             assert!(!strip_block(block, &mut dst), "{block:?}");
+        }
+    }
+
+    /// What `strip` leaves of each line of `block`, and the `\n`s.
+    fn each_line_stripped(block: &[u8]) -> Vec<u8> {
+        let (mut want, mut line) = (Vec::new(), Vec::new());
+        for l in block.split_inclusive(|&c| c == b'\n') {
+            let (body, end) = match l.strip_suffix(b"\n") {
+                Some(body) => (body, &b"\n"[..]),
+                None => (l, &b""[..]),
+            };
+            strip(body, &mut line);
+            want.extend_from_slice(&line);
+            want.extend_from_slice(end);
+        }
+        want
+    }
+
+    // Escapes are found eight bytes at a time, read eight parameter
+    // bytes at a time, and the text between two copied 32 bytes at a
+    // time: each length around those, at each offset in a word and from
+    // the block's end.
+    #[test]
+    fn strip_block_at_each_offset_and_length() {
+        let lens = [0, 1, 6, 7, 8, 9, 15, 16, 17, 31, 32, 33, 40];
+        let mut dst = Vec::new();
+        for lead in 0..9 {
+            for text in lens {
+                for params in lens {
+                    for tail in 0..10 {
+                        let mut block = vec![b'a'; lead];
+                        for (i, last) in b"mKm".iter().copied().enumerate() {
+                            block.extend_from_slice(b"\x1b[");
+                            block.extend(repeat_n(b'1', params));
+                            block.push(last);
+                            block.extend((0..text).map(|j| b"bcd\n"[(i + j) % 4]));
+                        }
+                        block.extend_from_slice(b"\x1b[m");
+                        block.extend(repeat_n(b'e', tail));
+                        let case = format!("{lead} {text} {params} {tail}");
+                        assert!(strip_block(&block, &mut dst), "{case}");
+                        assert_eq!(dst, each_line_stripped(&block), "{case}");
+                        // One that ends in no line, is no CSI or stands
+                        // for text.
+                        let whole = block.len() - tail;
+                        for (bad, newline) in [
+                            (&b"\x1b[1"[..], true),
+                            (b"\x1b", false),
+                            (b"\x1b[1C", false),
+                            (b"\x1b]", false),
+                        ] {
+                            let mut block = block[..whole].to_vec();
+                            block.extend_from_slice(bad);
+                            if newline && tail > 0 {
+                                block.push(b'\n');
+                            }
+                            block.extend(repeat_n(b'e', tail));
+                            assert!(!strip_block(&block, &mut dst), "{case} {bad:?}");
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -4,7 +4,7 @@ use std::hint::black_box;
 use std::sync::Arc;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use vedi::text::ansi::Parser;
+use vedi::text::ansi::{self, Parser};
 use vedi::text::buffer::{Buffer, Pos, Progress, Storage};
 use vedi::text::index::{BLOCK_LINES, Indexer};
 use vedi::text::search::{self, Case, Matcher, Mode};
@@ -54,6 +54,25 @@ fn captured(n: usize) -> Vec<u8> {
     out
 }
 
+/// `input`'s lines as a highlighter colors them: each word in a
+/// 24-bit color of its own.
+fn truecolor(n: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    for i in 1..=n {
+        out.extend_from_slice(format!("{i:08}:").as_bytes());
+        for (j, word) in "some plain text about sixty bold columns wide"
+            .split(' ')
+            .enumerate()
+        {
+            let (r, g) = (i % 256, 37 * j % 256);
+            let space = if j == 0 { "" } else { " " };
+            out.extend_from_slice(format!("{space}\x1b[38;2;{r};{g};204m{word}\x1b[0m").as_bytes());
+        }
+        out.push(b'\n');
+    }
+    out
+}
+
 fn buffer(input: &[u8]) -> Buffer {
     let mut ix = Indexer::new();
     let mut b = Buffer::new(Storage::Memory(Vec::new()), false);
@@ -88,6 +107,30 @@ fn parse(c: &mut Criterion) {
     c.bench_function("ansi/parse_captured", |b| {
         b.iter(|| Parser::default().parse(black_box(line), &mut text, &mut runs))
     });
+}
+
+/// The text of each block of 64 lines, as a search of it takes first.
+fn strip(c: &mut Criterion) {
+    let mut g = c.benchmark_group("ansi");
+    for (name, input) in [
+        ("strip_block", input(LINES)),
+        ("strip_block_truecolor", truecolor(LINES)),
+    ] {
+        let lines: Vec<&[u8]> = input.split_inclusive(|&c| c == b'\n').collect();
+        let blocks: Vec<Vec<u8>> = lines.chunks(BLOCK_LINES).map(|b| b.concat()).collect();
+        let mut dst = Vec::new();
+        // Each input strips to the same text, so the two compare.
+        assert!(ansi::strip_block(&blocks[0], &mut dst));
+        assert!(uncolored(LINES).starts_with(&dst));
+        g.bench_function(name, |b| {
+            b.iter(|| {
+                for block in &blocks {
+                    assert!(ansi::strip_block(black_box(block), &mut dst));
+                }
+            })
+        });
+    }
+    g.finish();
 }
 
 fn index(c: &mut Criterion) {
@@ -183,5 +226,5 @@ fn search(c: &mut Criterion) {
     g.finish();
 }
 
-criterion_group!(benches, parse, index, decode, search);
+criterion_group!(benches, parse, strip, index, decode, search);
 criterion_main!(benches);
