@@ -123,6 +123,35 @@ struct Prefilter {
     loose: Vec<String>,
     /// Holding the one literal is a match: a plain pattern's.
     sure: bool,
+    /// No literal holds a byte of a line's ending, so none found in a
+    /// block's bytes spans two lines or ends in an ending `body` drops.
+    in_line: bool,
+}
+
+/// The most bytes of a block searched whole. Its text is copied to be
+/// searched, so a block of long lines would take as much memory again
+/// as all 64, where a line at a time takes one line's; and long lines
+/// are few stops for their bytes, so they gain little.
+const WHOLE_BLOCK: usize = 1 << 20;
+
+/// What a block's bytes say of its lines, read in one pass.
+struct Hits {
+    /// How many literals start in each line, when counted; else whether
+    /// one does.
+    lines: [usize; BLOCK_LINES],
+    any: bool,
+    /// A line holding the literal matches as many times.
+    sure: bool,
+}
+
+impl Hits {
+    fn line(&self, j: usize) -> Bytes {
+        match self.lines[j] {
+            0 => Bytes::Miss,
+            n if self.sure => Bytes::Match(n),
+            _ => Bytes::Maybe,
+        }
+    }
 }
 
 impl Prefilter {
@@ -165,6 +194,7 @@ impl Prefilter {
         Some(Prefilter {
             finders: lits.iter().map(|l| Finder::new(l).into_owned()).collect(),
             borders: borders(&lits[0]),
+            in_line: !lits.iter().flatten().any(|c| matches!(c, b'\n' | b'\r')),
             lits,
             anchor,
             fold,
@@ -231,6 +261,112 @@ impl Prefilter {
     fn anchored(&self, b: &[u8]) -> bool {
         self.anchor.iter().any(|c| b.contains(c))
     }
+
+    /// `Matcher::by_bytes` for each line of a block, `raw`, at once:
+    /// one search of the whole block where a line at a time would stop
+    /// at each line an anchor is on. `None` when the block's bytes
+    /// cannot tell as a whole, or are more than `WHOLE_BLOCK`, and each
+    /// line's must.
+    fn block(&self, raw: &[u8], text: &mut Vec<u8>, literal: bool, count: bool) -> Option<Hits> {
+        if !self.in_line || raw.len() > WHOLE_BLOCK {
+            return None;
+        }
+        if literal {
+            text.clear();
+            text.extend_from_slice(raw);
+        } else if !ansi::strip_block(raw, text) {
+            return None;
+        }
+        let (dropped, high) = survey(text, self.fold);
+        // As for a line: a control dropped from the text, a C1 or a
+        // char standing in for a letter leaves the bytes unable to tell.
+        if dropped && !literal {
+            return None;
+        }
+        if high {
+            let c1 = |i: usize| text.get(i + 1).is_some_and(|c| (0x80..=0x9f).contains(c));
+            if memchr::memchr_iter(0xc2, text).any(c1) {
+                return None;
+            }
+            if !self.loose.is_empty() && self.stand_in(text) {
+                return None;
+            }
+        }
+        // Stray bytes an escape kept apart may meet once it is stripped
+        // and look like a char past ASCII.
+        let joins = !literal && !self.lits[0].is_ascii() && text.len() != raw.len();
+        let mut hits = Hits {
+            lines: [0; BLOCK_LINES],
+            any: false,
+            sure: self.sure && !joins,
+        };
+        let text = text.as_slice();
+        let end =
+            |from: usize| memchr::memchr(b'\n', &text[from..]).map_or(text.len(), |i| from + i);
+        if self.sure && count {
+            // The line a match starts in is the one whose end comes
+            // next; a line is passed once, however many it holds.
+            let (mut line, mut eol) = (0, end(0));
+            let mut add = |at: usize| {
+                while at > eol {
+                    line += 1;
+                    eol = end(eol + 1);
+                }
+                if let Some(n) = hits.lines.get_mut(line) {
+                    *n += 1;
+                    hits.any = true;
+                }
+            };
+            // One that cannot overlap itself has only the matches memmem finds.
+            if self.borders.last() == Some(&0) {
+                self.finders[0].find_iter(text).for_each(&mut add);
+            } else {
+                starts(&self.lits[0], &self.borders, text.iter().copied()).for_each(&mut add);
+            }
+            return Some(hits);
+        }
+        for f in &self.finders {
+            let (mut line, mut pos, mut eol) = (0, 0, end(0));
+            while let Some(i) = f.find(&text[pos..]) {
+                while pos + i > eol {
+                    line += 1;
+                    eol = end(eol + 1);
+                }
+                if let Some(n) = hits.lines.get_mut(line) {
+                    *n = 1;
+                    hits.any = true;
+                }
+                // The line's other matches say no more.
+                if eol == text.len() {
+                    break;
+                }
+                (line, pos, eol) = (line + 1, eol + 1, end(eol + 1));
+            }
+        }
+        Some(hits)
+    }
+}
+
+/// Whether `text` holds a control a line's text drops, and a byte past
+/// ASCII; lowers its ASCII letters when `fold`. Written with no branch
+/// and no early exit, so the compiler makes it a loop over many bytes
+/// at once: it reads every block a search does not rule out.
+fn survey(text: &mut [u8], fold: bool) -> (bool, bool) {
+    let dropped = |c: u8| (c < 0x20) & (c != b'\t') & (c != b'\n') & (c != b'\r') | (c == 0x7f);
+    let (mut ctl, mut all) = (false, 0);
+    if fold {
+        for c in text.iter_mut() {
+            ctl |= dropped(*c);
+            all |= *c;
+            *c |= u8::from(c.is_ascii_uppercase()) << 5;
+        }
+    } else {
+        for &c in text.iter() {
+            ctl |= dropped(c);
+            all |= c;
+        }
+    }
+    (ctl, all >= 0x80)
 }
 
 /// `char`'s simple lower case, the full mapping's first char: one char
@@ -880,9 +1016,15 @@ impl<'a> Walk<'a> {
         // Unread bytes cannot rule a line out, so then each is decoded.
         let raw = buf.raw_block(k, raw).ok();
         let mut anchored = true;
+        let mut hits = None;
         if let Some(raw) = raw {
             if let Some(p) = pre {
                 anchored = p.anchored(raw);
+                if anchored {
+                    hits = p.block(raw, plain, *literal, ask == Need::Count);
+                    // No literal in the block is no anchored line in it.
+                    anchored = hits.as_ref().is_none_or(|h| h.any);
+                }
                 if !anchored && !negate {
                     return None;
                 }
@@ -890,11 +1032,7 @@ impl<'a> Walk<'a> {
             n = 0;
             let mut at = 0;
             while at < raw.len() && n < BLOCK_LINES {
-                at += raw[at..]
-                    .iter()
-                    .position(|&c| c == b'\n')
-                    .unwrap_or(raw.len() - at)
-                    + 1;
+                at += memchr::memchr(b'\n', &raw[at..]).unwrap_or(raw.len() - at) + 1;
                 n += 1;
                 starts[n] = at;
             }
@@ -912,9 +1050,10 @@ impl<'a> Walk<'a> {
                 Some(raw) => {
                     let line = buffer::body(&raw[starts[j]..starts[j + 1].min(raw.len())]);
                     if pre.is_some() {
-                        let bytes = match anchored {
-                            true => m.by_bytes(line, plain, *literal, ask),
-                            false => Bytes::Miss,
+                        let bytes = match (&hits, anchored) {
+                            (_, false) => Bytes::Miss,
+                            (Some(h), true) => h.line(j),
+                            (None, true) => m.by_bytes(line, plain, *literal, ask),
                         };
                         // A negated query matches where the pattern cannot.
                         let bytes = match (bytes, negate) {
@@ -1707,7 +1846,39 @@ mod tests {
         lines.push(b"end foo".to_vec());
         let mut crlf = lines[..3].join(&b"\r\n"[..]);
         crlf.extend_from_slice(b"\r\n");
-        vec![lines.join(&b'\n'), crlf, b"foo".to_vec(), b"x".to_vec()]
+        // Lines whose block's bytes tell of them at once: their escapes
+        // stand for no text, and they hold no control the text drops.
+        let whole: [&[u8]; 13] = [
+            b"foo bar foo",
+            b"fo\x1b[31mo\x1b[0m",
+            b"FOO Foo\r",
+            b"",
+            "caf\u{e9} CAF\u{c9}".as_bytes(),
+            "\u{e9}t\u{e9} KISS kiss".as_bytes(),
+            b"xx\x1b[Kx oooo",
+            b"end\x1b[1;38;5;9m  \x1b[mfoo",
+            b"kelvin \x1b[4mistanbul",
+            b"zoo\r",
+            b"a\tb  o\x1b[0m xx",
+            // Stray bytes that meet once the escape between them goes.
+            b"\xc3\x1b[31m\x89 caf\xc3\xa9",
+            b"oo xx",
+        ];
+        // Over a block's edge, each line used once.
+        let whole: Vec<&[u8]> = (0..BLOCK_LINES + 9)
+            .map(|i| match i % 5 {
+                0 => whole[i / 5 % whole.len()],
+                _ => b"x",
+            })
+            .collect();
+        vec![
+            lines.join(&b'\n'),
+            crlf,
+            b"foo".to_vec(),
+            b"x".to_vec(),
+            whole.join(&b'\n'),
+            whole[..20].join(&b"\r\n"[..]),
+        ]
     }
 
     /// Patterns that exercise folding, the byte filter and U+FFFD.
@@ -1815,14 +1986,64 @@ mod tests {
         }
     }
 
+    /// A block's bytes tell of each of its lines at once, unless a line
+    /// of it holds what only its own bytes, or its text, can tell of.
+    #[test]
+    fn block_tells_each_line() {
+        let hits = |pat: &str, raw: &[u8], literal: bool, count: bool| {
+            let m = plain(pat);
+            let p = m.prefilter().unwrap();
+            p.block(raw, &mut Vec::new(), literal, count)
+                .map(|h| (0..4).map(|j| h.line(j)).collect::<Vec<_>>())
+        };
+        use Bytes::{Match, Miss};
+        let raw = b"foo fo\x1b[1mo\x1b[m\r\nbar\nFOO\x1b[K\n";
+        let want = |a, c| Some(vec![Match(a), Miss, Match(c), Miss]);
+        assert_eq!(hits("foo", raw, false, true), want(2, 1));
+        assert_eq!(hits("foo", raw, false, false), want(1, 1));
+        // Matches that overlap are each counted, in their own line.
+        assert_eq!(
+            hits("oo", b"oooo\nxoo\n", false, true),
+            Some(vec![Match(3), Match(1), Miss, Miss])
+        );
+        // An escape is text in a literal buffer.
+        assert_eq!(
+            hits("foo", raw, true, true),
+            Some(vec![Match(1), Miss, Match(1), Miss])
+        );
+        assert_eq!(hits("zzz", raw, false, true), Some(vec![Miss; 4]));
+        for (pat, raw) in [
+            ("foo", &b"foo\nf\x01oo\n"[..]),
+            ("foo", b"foo\nf\x7foo\n"),
+            ("foo", b"foo\nf\xc2\x9boo\n"),
+            ("foo", b"foo\n\x1b]0;foo\x07\n"),
+            ("foo", b"foo\nfo\x1b[Co\n"),
+            ("foo", b"foo\nfo\x1b[bo\n"),
+            ("foo", b"foo\nfo\x1b[3\nfoo\n"),
+            ("kelvin", "foo\n\u{212A}elvin\n".as_bytes()),
+            ("o\r", b"foo\r\n"),
+        ] {
+            assert_eq!(hits(pat, raw, false, true), None, "{pat:?} {raw:?}");
+        }
+        // Long lines are left to be read one at a time.
+        let mut long = vec![b'x'; WHOLE_BLOCK - 4];
+        long.extend_from_slice(b"foo\n");
+        assert!(hits("foo", &long, false, true).is_some());
+        long.push(b'\n');
+        assert_eq!(hits("foo", &long, false, true), None);
+    }
+
     /// `lines`, `first` and `count` find what decoding every line finds,
     /// over the same text and patterns as `walk_matches_every_line_decoded`,
-    /// and negated.
+    /// and negated, in a buffer of escapes shown as text too.
     #[test]
     fn lines_match_every_line_decoded() {
         let mut text = Vec::new();
-        for input in odd_inputs() {
-            let buf = buffer(&input, false);
+        for (input, literal) in odd_inputs()
+            .into_iter()
+            .flat_map(|i| [(i.clone(), false), (i, true)])
+        {
+            let buf = buffer(&input, literal);
             for (pat, m) in odd_matchers() {
                 let all: Vec<usize> = (0..buf.len())
                     .filter(|&li| {

@@ -241,6 +241,31 @@ pub fn strip(mut line: &[u8], dst: &mut Vec<u8>) {
     dst.extend_from_slice(line);
 }
 
+/// `strip` for a block of lines at once, when it can be: each escape is
+/// a CSI that ends in its line and stands for no text, so a line's
+/// bytes are what `strip` leaves of it and its `\n` stays where it was.
+/// `false` leaves `dst` of no use.
+pub fn strip_block(mut block: &[u8], dst: &mut Vec<u8>) -> bool {
+    dst.clear();
+    while let Some(i) = memchr::memchr(ESC, block) {
+        dst.extend_from_slice(&block[..i]);
+        let esc = &block[i..];
+        if esc.get(1) != Some(&b'[') {
+            return false;
+        }
+        let Some(n) = esc[2..].iter().position(|c| !(0x20..=0x3f).contains(c)) else {
+            return false;
+        };
+        let last = esc[2 + n];
+        if !(0x40..=0x7e).contains(&last) || matches!(last, b'C' | b'b') {
+            return false;
+        }
+        block = &esc[n + 3..];
+    }
+    dst.extend_from_slice(block);
+    true
+}
+
 /// Where the last char of `b`, which is not empty, starts. A byte that
 /// ends no valid char is one of its own, as `decode` reads it: a run of
 /// stray continuation bytes must not repeat whole.
@@ -1315,6 +1340,48 @@ mod tests {
         for &(input, want) in tests {
             strip(input, &mut dst);
             assert_eq!(dst, want, "{:?}", String::from_utf8_lossy(input));
+        }
+    }
+
+    // A block is stripped whole to what strip leaves of each line, or
+    // not at all: an escape that is no CSI, stands for text or does not
+    // end in its line is left to strip.
+    #[test]
+    fn strip_block_strips_each_line() {
+        let whole: &[&[u8]] = &[
+            b"plain\nfo\x1b[31mo\x1b[0m\n\n\x1b[1;38;5;9mred\x1b[K\r\nend",
+            b"a\x1b[?25lb\x1b[ qc\n",
+            b"",
+        ];
+        let mut dst = b"stale".to_vec();
+        let mut line = Vec::new();
+        for &block in whole {
+            assert!(strip_block(block, &mut dst), "{block:?}");
+            let mut want = Vec::new();
+            for l in block.split_inclusive(|&c| c == b'\n') {
+                let (body, end) = match l.strip_suffix(b"\n") {
+                    Some(body) => (body, &b"\n"[..]),
+                    None => (l, &b""[..]),
+                };
+                strip(body, &mut line);
+                want.extend_from_slice(&line);
+                want.extend_from_slice(end);
+            }
+            assert_eq!(dst, want, "{block:?}");
+        }
+        let apart: &[&[u8]] = &[
+            b"a\x1b[2Cb\n",
+            b"ab\x1b[2b\n",
+            b"\x1b]0;title\x07a\n",
+            b"a\x1b(Bb\n",
+            b"ab\x1b[3\ncd\n",
+            b"a\x1b[3\x18b\n",
+            b"a\x1b[3\x1b[1mb\n",
+            b"ab\x1b[3",
+            b"ab\x1b",
+        ];
+        for &block in apart {
+            assert!(!strip_block(block, &mut dst), "{block:?}");
         }
     }
 

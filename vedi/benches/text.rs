@@ -27,6 +27,17 @@ fn input(n: usize) -> Vec<u8> {
     out
 }
 
+/// `input`'s lines without their colors.
+fn uncolored(n: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    for i in 1..=n {
+        out.extend_from_slice(
+            format!("{i:08}:some plain text about sixty bold columns wide\n").as_bytes(),
+        );
+    }
+    out
+}
+
 /// `input`'s lines as a terminal capture writes them: blank cells as
 /// cursor forwards, ESC [ n C, and a rule as one char and a repeat,
 /// ESC [ n b.
@@ -120,6 +131,17 @@ fn search(c: &mut Criterion) {
             b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
         });
     }
+    // Every line holds one match to count.
+    let m = Matcher::new(&"sixty".into(), Mode::default());
+    g.bench_function("count_every_line", |b| {
+        b.iter(|| assert_eq!(search::count(&buf, &m, 0..LINES, &mut Vec::new()), LINES))
+    });
+    // As miss_every_line, in text with no escapes.
+    let buf = buffer(&uncolored(LINES));
+    let m = Matcher::new(&"some texts".into(), Mode::default());
+    g.bench_function("miss_every_line_uncolored", |b| {
+        b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
+    });
     // As miss_every_line, with each space a cursor forward, which every
     // line's strip turns back into one.
     let buf = buffer(&captured(LINES));
