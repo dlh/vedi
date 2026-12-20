@@ -334,8 +334,9 @@ fn help(c: &mut Criterion) {
 /// The filter over every line: & lists the whole text, and Esc drops
 /// the list. Then a query narrowed to the lines of one in a
 /// thousand and widened back to one in ten, as typing does; then
-/// negated, listing most lines. Each list is made whole, the part a
-/// key leaves for later included.
+/// negated, listing most lines; then one of four lines in ten,
+/// scattered. Each list is made whole, the part a key leaves for later
+/// included.
 fn filter(c: &mut Criterion) {
     let mut a = app();
     c.bench_function("app/filter/open", |b| {
@@ -360,6 +361,14 @@ fn filter(c: &mut Criterion) {
     c.bench_function("app/filter/negated", |b| {
         b.iter(|| {
             list(&mut a, ":");
+            list(&mut a, "Backspace");
+        })
+    });
+    let mut a = app();
+    list(&mut a, "&");
+    c.bench_function("app/filter/scattered", |b| {
+        b.iter(|| {
+            list(&mut a, "1");
             list(&mut a, "Backspace");
         })
     });

@@ -280,8 +280,8 @@ fn list_index_is_what_its_bytes_read_to() {
 }
 
 /// Checks `list`'s index against the one its bytes are given when read
-/// anew: each line's chars, styles, links and title, and the lines
-/// that set a title.
+/// anew: each line's chars, styles, links and title, the lines that
+/// set a title, and that a line it says starts as its block does.
 fn reads_as_indexed(list: &Buffer, case: &str) {
     let mut bytes = Vec::new();
     list.write_to(&mut bytes).unwrap();
@@ -296,6 +296,10 @@ fn reads_as_indexed(list: &Buffer, case: &str) {
         assert_eq!(got.text, want.text, "{case}: line {i}");
         assert_eq!(got.runs, want.runs, "{case}: line {i}");
         assert_eq!(got.title, want.title, "{case}: line {i}");
+        assert!(
+            !list.starts_as_block(i) || f.buf.starts_as_block(i),
+            "{case}: line {i}"
+        );
     }
 }
 

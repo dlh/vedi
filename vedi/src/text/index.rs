@@ -29,6 +29,11 @@ pub struct Indexed {
     pub parsers: Vec<Parser>,
     /// The lines that set a window title.
     pub titled: Vec<usize>,
+    /// The lines that start in another style or link than their
+    /// block does: few, in text that ends each line's colors with it.
+    pub apart: Vec<usize>,
+    /// A line was indexed unread, so `apart` does not tell of each.
+    pub unread: bool,
 }
 
 impl Indexed {
@@ -39,6 +44,8 @@ impl Indexed {
         self.blocks.extend(more.blocks);
         self.parsers.extend(more.parsers);
         self.titled.extend(more.titled);
+        self.apart.extend(more.apart);
+        self.unread |= more.unread;
     }
 }
 
@@ -51,6 +58,10 @@ pub struct Indexer {
     end: u64,
     /// Bytes after the last `\n`.
     pending: Vec<u8>,
+    /// The style and link the block being indexed starts in, when
+    /// it starts in any: most do in none, which is less to compare
+    /// each line with.
+    first: Option<(Style, Option<Link>)>,
 }
 
 impl Indexer {
@@ -128,12 +139,9 @@ impl Indexer {
     pub fn line(&mut self, out: &mut Indexed, len: usize) {
         debug_assert!(self.pending.is_empty());
         if self.samples() {
-            let parser = self.intern(out);
-            out.blocks.push(Block {
-                start: self.end,
-                parser,
-            });
+            self.sample(out);
         }
+        out.unread = true;
         out.lines += 1;
         self.lines += 1;
         self.offset += len as u64;
@@ -142,12 +150,13 @@ impl Indexer {
     }
 
     fn add(&mut self, out: &mut Indexed, line: &[u8], end: u64) {
-        if self.lines.is_multiple_of(BLOCK_LINES) {
-            let parser = self.intern(out);
-            out.blocks.push(Block {
-                start: self.end,
-                parser,
-            });
+        if self.samples() {
+            self.sample(out);
+        } else if !match &self.first {
+            None => self.parser.plain(),
+            Some(first) => self.parser.in_state(first),
+        } {
+            out.apart.push(self.lines);
         }
         if self.parser.skip(line) {
             out.titled.push(self.lines);
@@ -155,6 +164,16 @@ impl Indexer {
         out.lines += 1;
         self.lines += 1;
         self.end = end;
+    }
+
+    /// Starts a block at the next line.
+    fn sample(&mut self, out: &mut Indexed) {
+        let parser = self.intern(out);
+        out.blocks.push(Block {
+            start: self.end,
+            parser,
+        });
+        self.first = (!self.parser.plain()).then(|| self.parser.state());
     }
 
     fn intern(&mut self, out: &mut Indexed) -> u32 {
@@ -229,6 +248,38 @@ mod tests {
         let mut red = Parser::default();
         red.skip(b"\x1b[31m");
         assert_eq!(all.parsers[1], red);
+    }
+
+    // A line is apart that starts in a color or link its block's
+    // first line does not: after one that leaves a color or link on,
+    // until one ends it; and in a block that starts red, after the
+    // reset.
+    #[test]
+    fn lines_apart_from_their_block() {
+        let mut lines: Vec<&[u8]> = vec![b"x\n"; 2 * BLOCK_LINES];
+        lines[1] = b"\x1b[31mred\n";
+        lines[3] = b"still red\x1b[m\n";
+        lines[5] = b"\x1b]8;;http://x\x1b\\link\n";
+        lines[7] = b"still a link\x1b]8;;\x1b\\\n";
+        lines[BLOCK_LINES - 1] = b"\x1b[31mred into the next block\n";
+        lines[BLOCK_LINES + 1] = b"red as the block\x1b[m\n";
+        lines[BLOCK_LINES + 3] = b"\x1b[31mred as the block again\n";
+        let input = lines.concat();
+        let mut ix = Indexer::new();
+        let all = feed_all(&mut ix, &[&input[..30], &input[30..]]);
+        let b = BLOCK_LINES;
+        assert_eq!(all.apart, [2, 3, 6, 7, b + 2, b + 3]);
+    }
+
+    // Unread, a line may start in any state.
+    #[test]
+    fn line_unread_says_so() {
+        let mut ix = Indexer::new();
+        let mut all = ix.feed(b"\x1b[31mred\n");
+        assert!(!all.unread);
+        ix.line(&mut all, 2);
+        assert!(all.unread && all.apart.is_empty());
+        assert_eq!((all.lines, all.end), (2, 11));
     }
 
     #[test]

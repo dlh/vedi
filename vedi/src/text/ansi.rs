@@ -53,6 +53,18 @@ impl Parser {
         (self.style, self.link.clone())
     }
 
+    /// Whether no style or link is in effect.
+    #[inline]
+    pub fn plain(&self) -> bool {
+        self.style == Style::default() && self.link.is_none()
+    }
+
+    /// Whether `state` is the style and link in effect.
+    #[inline]
+    pub fn in_state(&self, (style, link): &(Style, Option<Link>)) -> bool {
+        self.style == *style && self.link == *link
+    }
+
     /// Puts `state` in effect, as the lines that led to it would.
     pub fn set_state(&mut self, (style, link): (Style, Option<Link>)) {
         (self.style, self.link) = (style, link);

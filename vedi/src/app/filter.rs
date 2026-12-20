@@ -113,6 +113,9 @@ pub(super) struct Blocks<'a> {
     /// The parser before one of the block's lines, and which: `state`
     /// reads on from it.
     parser: Option<(Parser, usize)>,
+    /// The text is as it was indexed, so what the index holds of a
+    /// line's state is the line's.
+    indexed: bool,
 }
 
 impl<'a> Blocks<'a> {
@@ -123,6 +126,7 @@ impl<'a> Blocks<'a> {
             bytes: Vec::new(),
             starts: Vec::new(),
             parser: None,
+            indexed: !buf.touched(),
         }
     }
 
@@ -141,11 +145,12 @@ impl<'a> Blocks<'a> {
 
     /// The style and link line `li` starts in, when its block can be
     /// read. Lines asked for in order are each read once, and none for
-    /// a block's first line, whose state the index holds.
+    /// a line that starts as its block does, whose state the index
+    /// holds: in most texts, every line.
     fn state(&mut self, li: usize) -> Option<(Style, Option<Link>)> {
         let k = li / BLOCK_LINES;
         let j = li - k * BLOCK_LINES;
-        if j == 0 {
+        if j == 0 || self.indexed && self.buf.starts_as_block(li) {
             return self.buf.block_state(k);
         }
         self.line(li)?;
@@ -342,7 +347,7 @@ impl State {
         let mut blocks = Blocks::new(text);
         let mut own = Vec::new();
         let literal = style == ViewStyle::Raw;
-        let changed = text.touched();
+        let changed = !blocks.indexed;
         let titles = text.titles();
         let mut titled = 0;
         for (li, span) in lines {
@@ -377,27 +382,28 @@ impl State {
             // The bytes the index reads must be those the list shares,
             // which a file written to between two reads would not be: a
             // line's place is the search's only when it stays unread.
-            let Some(Span {
-                start: off,
-                len,
-                newline,
-            }) = span
-                .filter(|s| follows && !must && s.newline)
-                .or_else(|| blocks.span(li))
-            else {
-                self.shown(text, style, li, &mut own);
-                fed.write(text, &mut self.ix, &own);
-                (self.behind, self.apart) = (false, false);
-                continue;
-            };
-            let mut read = must || !newline;
+            let given = span.filter(|s| !must && s.newline);
             self.apart &= follows;
-            if !literal && (!follows || self.behind && (read || self.ix.samples())) {
+            let placed = 'placed: {
+                let Some(mut at) = given.or_else(|| blocks.span(li)) else {
+                    break 'placed None;
+                };
+                let mut read = must || !at.newline;
+                if literal || follows && !(self.behind && (read || self.ix.samples())) {
+                    break 'placed Some((at, read));
+                }
                 match blocks.state(li) {
                     // Unknown, the list's state is taken for another.
                     Some((st, link))
                         if !follows && (self.behind || (st, link.clone()) != self.ix.state()) =>
                     {
+                        // Read after the bytes written for it.
+                        if given.is_some() {
+                            let Some(read) = blocks.span(li) else {
+                                break 'placed None;
+                            };
+                            at = read;
+                        }
                         own.clear();
                         own.extend_from_slice(b"\x1b]8;;\x1b\\");
                         sgr(&mut own, st);
@@ -414,7 +420,20 @@ impl State {
                     }
                     _ => {}
                 }
-            }
+                Some((at, read))
+            };
+            let Some((
+                Span {
+                    start: off, len, ..
+                },
+                read,
+            )) = placed
+            else {
+                self.shown(text, style, li, &mut own);
+                fed.write(text, &mut self.ix, &own);
+                (self.behind, self.apart) = (false, false);
+                continue;
+            };
             if !read {
                 self.ix.line(&mut fed.indexed, len);
                 self.behind = true;

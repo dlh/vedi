@@ -210,6 +210,12 @@ pub struct Buffer {
     blocks: Vec<Block>,
     parsers: Vec<Parser>,
     titles: Vec<usize>,
+    /// A bit for each line of each block, set where the line starts
+    /// in another style or link than the block: as many blocks as hold
+    /// such a line, so none for most texts.
+    apart: Vec<u64>,
+    /// Lines were indexed unread, so `apart` does not tell of each.
+    unread: bool,
     parts: Vec<usize>,
     done: Option<Result<(), ReadError>>,
     trailing_newline: bool,
@@ -245,6 +251,8 @@ impl Buffer {
             blocks: Vec::new(),
             parsers: Vec::new(),
             titles: Vec::new(),
+            apart: Vec::new(),
+            unread: false,
             parts: Vec::new(),
             done: None,
             trailing_newline: true,
@@ -331,6 +339,14 @@ impl Buffer {
         self.blocks.extend(indexed.blocks);
         self.parsers.extend(indexed.parsers);
         self.titles.extend(indexed.titled);
+        self.unread |= indexed.unread;
+        for li in indexed.apart {
+            let k = li / BLOCK_LINES;
+            if self.apart.len() <= k {
+                self.apart.resize(k + 1, 0);
+            }
+            self.apart[k] |= 1 << (li % BLOCK_LINES);
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -520,6 +536,17 @@ impl Buffer {
     /// The style and link in effect before block `k`'s first line.
     pub fn block_state(&self, k: usize) -> Option<(Style, Option<Link>)> {
         Some(self.block_parser(k)?.state())
+    }
+
+    /// Whether line `li` is known to start in the style and link its
+    /// block does, as the input was indexed: `block_state` is then the
+    /// line's, with none of the block read. Not known of a line after
+    /// its block's first in a buffer with lines indexed unread, a
+    /// filter's list.
+    pub fn starts_as_block(&self, li: usize) -> bool {
+        let j = li % BLOCK_LINES;
+        let apart = self.apart.get(li / BLOCK_LINES).copied().unwrap_or(0);
+        j == 0 || !self.unread && apart >> j & 1 == 0
     }
 
     /// The parser before block `k`'s first line.
