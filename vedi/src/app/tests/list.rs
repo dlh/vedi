@@ -232,6 +232,133 @@ fn list_shows_each_line_as_the_text_does() {
     }
 }
 
+/// The list's index is the one its bytes are given when read anew,
+/// though it is made without reading them: each line's chars, styles,
+/// links and title, and the lines that set a title.
+#[test]
+fn list_index_is_what_its_bytes_read_to() {
+    let mut input = String::new();
+    let n = 4 * BLOCK_LINES + 5;
+    for i in 0..n {
+        if i % 7 == 3 {
+            input.push_str("\x1b[31m");
+        }
+        if i % 13 == 5 {
+            input.push_str("\x1b]8;;http://x/\x1b\\");
+        }
+        if i % 17 == 2 {
+            input.push_str(&format!("\x1b]2;title {i}\x1b\\"));
+        }
+        let (two, five) = (i % 2 == 0, i % 5 == 0);
+        input.push_str(&format!("line {i} two={two} five={five} late={}", i > 70));
+        if i % 11 == 9 {
+            input.push_str("\x1b[0m");
+        }
+        if i % 13 == 8 {
+            input.push_str("\x1b]8;;\x1b\\");
+        }
+        // The last line has no newline.
+        if i + 1 < n {
+            input.push_str(if i % 9 == 4 { "\r\n" } else { "\n" });
+        }
+    }
+    for query in [
+        "",
+        "l",
+        "t w o = t",
+        "t w o = f",
+        "f i v e = t",
+        "1 Space t",
+        "l a t e = t",
+        "t i t l e",
+    ] {
+        let mut a = app(40, 4, &input, options());
+        press(&mut a, "&");
+        press(&mut a, query);
+        reads_as_indexed(a.views.shown.buf(), query);
+    }
+}
+
+/// Checks `list`'s index against the one its bytes are given when read
+/// anew: each line's chars, styles, links and title, and the lines
+/// that set a title.
+fn reads_as_indexed(list: &Buffer, case: &str) {
+    let mut bytes = Vec::new();
+    list.write_to(&mut bytes).unwrap();
+    let mut f = Fill::memory(false);
+    f.part();
+    f.write(&bytes);
+    f.finish(None);
+    assert_eq!(list.len(), f.buf.len(), "{case}");
+    assert_eq!(list.titles(), f.buf.titles(), "{case}");
+    for i in 0..list.len() {
+        let (want, got) = (f.buf.line(i).clone(), list.line(i).clone());
+        assert_eq!(got.text, want.text, "{case}: line {i}");
+        assert_eq!(got.runs, want.runs, "{case}: line {i}");
+        assert_eq!(got.title, want.title, "{case}: line {i}");
+    }
+}
+
+/// A link with an id and no URL is none, and the bytes written where a
+/// run of lines begins hold none: the list is then not in the text's
+/// state, and its lines are read, a block's first too.
+#[test]
+fn list_reads_on_from_a_state_it_cannot_hold() {
+    let keep: String = (0..2 * BLOCK_LINES)
+        .map(|i| format!("keep {i}\n"))
+        .collect();
+    let input = format!("skip\n\x1b]8;id=k;\x1b\\skip\n{keep}");
+    let mut a = app(40, 4, &input, options());
+    press(&mut a, "& k e e p");
+    assert_eq!(a.views.shown.buf().len(), 2 * BLOCK_LINES);
+    reads_as_indexed(a.views.shown.buf(), "keep");
+}
+
+/// A file changed in place since it was indexed has every listed line
+/// read: a newline gone from a block's end joins two lines, and a
+/// title written over a line is the list's, also when the file's time
+/// of writing is put back.
+#[test]
+fn list_reads_a_changed_file() {
+    let text: String = (0..2 * BLOCK_LINES)
+        .map(|i| format!("line {i:03}\n"))
+        .collect();
+    let joined = text.replacen(&format!("line {:03}\n", BLOCK_LINES - 1), "line xxx ", 1);
+    let titled = text.replacen("line 070", "\x1b]2;t\x07..", 1);
+    assert_eq!((joined.len(), titled.len()), (text.len(), text.len()));
+    for (rewritten, hidden, lines, titles) in [
+        (&joined, false, 2 * BLOCK_LINES - 1, vec![]),
+        (&joined, true, 2 * BLOCK_LINES - 1, vec![]),
+        (&titled, false, 2 * BLOCK_LINES, vec![70]),
+        (&titled, true, 2 * BLOCK_LINES, vec![70]),
+    ] {
+        let path = temp(text.as_bytes());
+        let was = File::open(&path)
+            .unwrap()
+            .metadata()
+            .unwrap()
+            .modified()
+            .unwrap();
+        let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+        f.part();
+        f.write(text.as_bytes());
+        f.finish(None);
+        let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
+        a.draw();
+        // Past a tick of a coarse clock, which tells the change.
+        thread::sleep(Duration::from_millis(20));
+        std::fs::write(&path, rewritten).unwrap();
+        let later = was + Duration::from_secs(2);
+        let file = File::options().write(true).open(&path).unwrap();
+        file.set_modified(if hidden { was } else { later }).unwrap();
+        press(&mut a, "&");
+        let list = a.views.shown.buf();
+        assert_eq!(list.len(), lines, "hidden {hidden}");
+        assert_eq!(list.titles(), titles, "hidden {hidden}");
+        reads_as_indexed(list, "changed");
+    }
+}
+
 /// A large text is listed a step with the key, which is drawn, and the
 /// rest between keys, ending as the text does.
 #[test]

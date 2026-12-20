@@ -52,6 +52,11 @@ impl Parser {
         (self.style, self.link.clone())
     }
 
+    /// Puts `state` in effect, as the lines that led to it would.
+    pub fn set_state(&mut self, (style, link): (Style, Option<Link>)) {
+        (self.style, self.link) = (style, link);
+    }
+
     /// The window title in effect after the last line: "" for none, or
     /// one cleared since.
     pub fn title(&self) -> &str {

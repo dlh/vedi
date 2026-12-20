@@ -6,7 +6,7 @@ use std::fmt;
 use std::fs::File;
 use std::io::{self, Write};
 use std::ops::Range;
-use std::os::unix::fs::FileExt;
+use std::os::unix::fs::{FileExt, MetadataExt};
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -129,14 +129,21 @@ pub struct PagedPart {
 }
 
 /// A file's size and when it was last written: a write to it changes
-/// one or the other.
+/// one or the other. Then when its inode last changed, which a write
+/// sets too, and nobody can set back.
 #[derive(PartialEq, Eq)]
-struct Stamp(u64, Option<SystemTime>);
+struct Stamp(u64, Option<SystemTime>, (i64, i64));
 
 impl Stamp {
     fn of(file: &File) -> Option<Stamp> {
         let m = file.metadata().ok()?;
-        Some(Stamp(m.len(), m.modified().ok()))
+        let changed = (m.ctime(), m.ctime_nsec());
+        Some(Stamp(m.len(), m.modified().ok(), changed))
+    }
+
+    /// Whether the two are of one size and time of writing.
+    fn written_as(&self, other: &Stamp) -> bool {
+        (self.0, self.1) == (other.0, other.1)
     }
 }
 
@@ -720,10 +727,27 @@ impl Buffer {
     /// them failing. A file replaced by another of its name is not: the
     /// one opened is still read.
     pub fn changed(&self) -> bool {
-        match &self.storage {
-            Storage::Paged(parts) => parts.iter().any(|p| Stamp::of(&p.file) != p.stamp),
-            Storage::Memory(_) | Storage::Shared(_) => false,
-        }
+        self.stamps(|was, now| !was.written_as(now))
+    }
+
+    /// `changed`, told also once the file's time of writing is put
+    /// back, and of a file renamed, replaced or given another mode,
+    /// whose bytes are the same: for one who can read them again.
+    pub fn touched(&self) -> bool {
+        self.stamps(|was, now| was != now)
+    }
+
+    /// Whether `differs` of a file read in place, as it was opened and
+    /// as it is; one that cannot be asked differs.
+    fn stamps(&self, differs: impl Fn(&Stamp, &Stamp) -> bool) -> bool {
+        let Storage::Paged(parts) = &self.storage else {
+            return false;
+        };
+        parts.iter().any(|p| match (&p.stamp, Stamp::of(&p.file)) {
+            (Some(was), Some(now)) => differs(was, &now),
+            (None, None) => false,
+            _ => true,
+        })
     }
 
     /// Copies the input's bytes to `w` as they came.

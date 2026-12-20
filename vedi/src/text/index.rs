@@ -99,9 +99,46 @@ impl Indexer {
         self.offset
     }
 
-    /// The style and link in effect after the last line indexed.
+    /// The style and link in effect after the last line indexed, or
+    /// since set.
     pub fn state(&self) -> (Style, Option<Link>) {
         self.parser.state()
+    }
+
+    /// Puts `state` in effect: `line` reads no line, so leaves behind
+    /// the one its line ends in.
+    pub fn set_state(&mut self, state: (Style, Option<Link>)) {
+        self.parser.set_state(state);
+    }
+
+    /// Whether bytes fed wait for their line's end.
+    pub fn mid_line(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    /// Whether the next line starts a block, whose parser is sampled.
+    pub fn samples(&self) -> bool {
+        self.lines.is_multiple_of(BLOCK_LINES)
+    }
+
+    /// Indexes a line of `len` bytes, its `\n` included, without
+    /// reading it: one known to set no title, fed after a whole line.
+    /// The state it starts in is set first where it `samples`, and the
+    /// state it ends in before a line is fed or `state` asked.
+    pub fn line(&mut self, out: &mut Indexed, len: usize) {
+        debug_assert!(self.pending.is_empty());
+        if self.samples() {
+            let parser = self.intern(out);
+            out.blocks.push(Block {
+                start: self.end,
+                parser,
+            });
+        }
+        out.lines += 1;
+        self.lines += 1;
+        self.offset += len as u64;
+        self.end = self.offset;
+        out.end = self.end;
     }
 
     fn add(&mut self, out: &mut Indexed, line: &[u8], end: u64) {

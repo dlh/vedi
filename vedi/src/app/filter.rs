@@ -49,6 +49,13 @@ struct State {
     /// The last line fed, when its bytes went as they came: the list
     /// is then in the state the text is in after it.
     last: Option<usize>,
+    /// `last` was indexed unread, so `ix` is in the state before it,
+    /// not after.
+    behind: bool,
+    /// The list is in another state than the text after `last`: the
+    /// bytes written where its run began could not hold the state
+    /// there, a link with no URL. The lines that follow are read.
+    apart: bool,
     /// How many of the text's inputs the list has begun: each begins
     /// in the list where its first listed line is, so the list's parts
     /// are the text's.
@@ -157,6 +164,15 @@ impl<'a> Blocks<'a> {
             return None;
         }
         self.line(li)
+    }
+
+    /// The style and link line `li`, the last read, ends in: those the
+    /// text's next line starts in.
+    fn state_after(&mut self, li: usize) -> Option<(Style, Option<Link>)> {
+        if (li + 1).is_multiple_of(BLOCK_LINES) {
+            return self.buf.block_state((li + 1) / BLOCK_LINES);
+        }
+        self.state(li + 1)
     }
 
     /// Line `li`'s bytes, its `\n` included, or `None` when they cannot
@@ -294,6 +310,13 @@ impl State {
     /// first. Raw, a line is its bytes and no more. A line that cannot
     /// be read is written as the view shows it, empty. A line without a
     /// newline in the text, its last after EOF, gets none here either.
+    ///
+    /// A line is indexed without its escapes being read again: the
+    /// state it starts in is the text's there, asked for only where the
+    /// list needs it, at a line that does not follow the last and at a
+    /// block's first. One that sets a title is read, for the title, and
+    /// every line of a file written to since it was indexed: its lines
+    /// and titles may be others.
     fn feed(
         &mut self,
         text: &Buffer,
@@ -308,6 +331,9 @@ impl State {
         let mut blocks = Blocks::new(text);
         let mut own = Vec::new();
         let literal = style == ViewStyle::Raw;
+        let changed = text.touched();
+        let titles = text.titles();
+        let mut titled = titles.partition_point(|&t| t < lines[0]);
         for &li in lines {
             if text.parts().get(self.parts).is_some_and(|&s| s <= li) {
                 self.flush(text, &mut fed, apply);
@@ -318,24 +344,62 @@ impl State {
                     self.parts += 1;
                 }
             }
+            let follows = self.last.is_some_and(|l| l + 1 == li);
+            // The state the list is left in, asked while the block of
+            // the last line is the one read.
+            if self.behind
+                && !follows
+                && let Some(st) = self.last.and_then(|l| blocks.state_after(l))
+            {
+                self.ix.set_state(st);
+                self.behind = false;
+            }
             let Some((off, len)) = blocks.span(li) else {
                 self.shown(text, style, li, &mut own);
                 fed.write(text, &mut self.ix, &own);
+                (self.behind, self.apart) = (false, false);
                 continue;
             };
-            let follows = self.last.is_some_and(|l| l + 1 == li);
-            if !literal
-                && !follows
-                && let Some((st, link)) = blocks.state(li).filter(|st| *st != self.ix.state())
-            {
-                own.clear();
-                own.extend_from_slice(b"\x1b]8;;\x1b\\");
-                sgr(&mut own, st);
-                osc8(&mut own, None, link.as_ref());
-                fed.write(text, &mut self.ix, &own);
+            titled += titles[titled..].partition_point(|&t| t < li);
+            // Read, a line leaves the index in the state it ends in: one
+            // that sets a title, one with no newline, the text's last,
+            // and one after bytes that begin its line.
+            let mut read = literal
+                || changed
+                || self.apart && follows
+                || self.ix.mid_line()
+                || titles.get(titled) == Some(&li)
+                || !blocks.line(li).is_some_and(|b| b.ends_with(b"\n"));
+            self.apart &= follows;
+            if !literal && (!follows || self.behind && (read || self.ix.samples())) {
+                match blocks.state(li) {
+                    // Unknown, the list's state is taken for another.
+                    Some((st, link))
+                        if !follows && (self.behind || (st, link.clone()) != self.ix.state()) =>
+                    {
+                        own.clear();
+                        own.extend_from_slice(b"\x1b]8;;\x1b\\");
+                        sgr(&mut own, st);
+                        osc8(&mut own, None, link.as_ref());
+                        fed.write(text, &mut self.ix, &own);
+                        (self.behind, read) = (false, true);
+                        let mut written = Parser::default();
+                        written.skip(&own);
+                        self.apart = written.state() != (st, link);
+                    }
+                    Some(start) if follows => {
+                        self.ix.set_state(start);
+                        self.behind = false;
+                    }
+                    _ => {}
+                }
             }
-            if let Some(b) = blocks.line(li) {
+            if !read {
+                self.ix.line(&mut fed.indexed, len);
+                self.behind = true;
+            } else if let Some(b) = blocks.line(li) {
                 fed.indexed.extend(self.ix.feed(b));
+                self.behind = false;
             }
             match &mut fed.run {
                 Some((start, n)) if *start + *n as u64 == off && *n < RUN_BYTES => *n += len,
@@ -411,6 +475,7 @@ impl State {
         self.among = among.map(|lines| (lines, 0));
         self.ix = Indexer::new();
         self.last = None;
+        (self.behind, self.apart) = (false, false);
         self.parts = 0;
         let mut buf = Buffer::new(Storage::Shared(Vec::new()), style == ViewStyle::Raw);
         loop {
@@ -475,6 +540,8 @@ impl<T: Terminal> App<T> {
                         among: None,
                         ix: Indexer::new(),
                         last: None,
+                        behind: false,
+                        apart: false,
                         parts: 0,
                     },
                     parked: None,
