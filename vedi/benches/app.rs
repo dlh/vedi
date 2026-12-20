@@ -331,8 +331,8 @@ fn help(c: &mut Criterion) {
     });
 }
 
-/// The filter over every line: & copies the whole text into the list,
-/// and Esc drops it. Then a query narrowed to the lines of one in a
+/// The filter over every line: & lists the whole text, and Esc drops
+/// the list. Then a query narrowed to the lines of one in a
 /// thousand and widened back to one in ten, as typing does; then
 /// negated, listing most lines.
 fn filter(c: &mut Criterion) {

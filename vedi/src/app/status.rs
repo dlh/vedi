@@ -158,12 +158,15 @@ impl<T: Terminal> App<T> {
         });
     }
 
-    /// The reader's error, else the first a line read hit.
+    /// The reader's error, else the first a line read hit: in the text,
+    /// or in the view shown, since a list reads the text's bytes itself.
     fn read_error(&self) -> Option<ReadError> {
         let buf = self.views.text().buf();
         match buf.finished() {
             Some(Err(e)) => Some(e),
-            _ => buf.read_error(),
+            _ => buf
+                .read_error()
+                .or_else(|| self.views.shown.buf().read_error()),
         }
     }
 

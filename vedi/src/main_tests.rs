@@ -55,6 +55,7 @@ fn storage(i: &Input) -> &'static str {
     match i.storage {
         Storage::Paged(_) => "paged",
         Storage::Memory(_) => "memory",
+        Storage::Shared(_) => "shared",
     }
 }
 

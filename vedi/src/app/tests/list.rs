@@ -23,9 +23,9 @@ fn list_keeps_carried_colors() {
     assert_eq!(style(&a, 1, 0).fg, Color::Default);
 }
 
-/// A line listed as its bytes came may leave a color on; a line listed
-/// apart from it is drawn in its own. The pointed line, under a
-/// selection with no background, is the selection.
+/// A listed line may leave a color on; the next listed, which does not
+/// follow it in the text, is drawn in its own. The pointed line, under
+/// a selection with no background, is the selection.
 #[test]
 fn list_resets_after_a_raw_line() {
     let mut a = app(20, 4, "\x1b[31mred a\n\x1b[0mb\nplain a\n", options());
@@ -37,9 +37,8 @@ fn list_resets_after_a_raw_line() {
     assert_eq!(style(&a, 0, 0), SELECTION, "pointed, though red");
 }
 
-/// A line listed apart from the one before it is decoded, and leaves
-/// the list's state at a reset; the next listed line, though it follows
-/// it in the text, is decoded too, for the color it carries in.
+/// A line listed without the line before it starts in the color that
+/// line left on, and so does the next, which follows it in the text.
 #[test]
 fn list_keeps_colors_after_a_skipped_line() {
     let mut a = app(20, 4, "\x1b[31mskip\nmatch one\nmatch two\n", options());
@@ -49,8 +48,8 @@ fn list_keeps_colors_after_a_skipped_line() {
     assert_eq!(style(&a, 6, 1).fg, Color::Palette(1));
 }
 
-/// At a block the index knows the state, so lines go in as their bytes
-/// again, after the state.
+/// A line that starts a block of the text is listed in the color
+/// carried into the block.
 #[test]
 fn list_resyncs_colors_at_a_block() {
     let mut input = String::from("\x1b[31mx\n");
@@ -92,8 +91,7 @@ fn list_keeps_a_final_carriage_return() {
 }
 
 /// A block the file no longer holds lists as empty lines, not as the
-/// bytes of the block read before it: colored, where the first block
-/// goes in as its bytes, and raw, where every block does.
+/// bytes of the block read before it, colored or raw.
 #[test]
 fn list_does_not_reuse_a_block_it_could_not_read() {
     for style in [ViewStyle::Color, ViewStyle::Raw] {
@@ -124,6 +122,36 @@ fn list_does_not_reuse_a_block_it_could_not_read() {
     }
 }
 
+/// A file cut short once it is listed: the list reads the text's bytes
+/// itself, and the error a line of it hits shows as the text's would.
+#[test]
+fn list_shows_its_own_read_error() {
+    // More blocks than stay decoded, so the last is read again.
+    let text: String = (0..(CACHED_BLOCKS + 4) * BLOCK_LINES)
+        .map(|i| format!("line {i}\n"))
+        .collect();
+    let path = temp(text.as_bytes());
+    let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
+    f.part();
+    f.write(text.as_bytes());
+    f.finish(None);
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
+    a.draw();
+    press(&mut a, "& Enter");
+    assert_eq!(row(&a, 0), "line 0");
+    let cut = text.find(&format!("line {BLOCK_LINES}\n")).unwrap();
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(cut as u64)
+        .unwrap();
+    // A line of a block not decoded yet.
+    press(&mut a, ": 3 0 0 Enter");
+    assert!(a.views.text().buf().read_error().is_none(), "the list's");
+    assert_eq!(row(&a, 3), "read error: input truncated");
+}
+
 /// A \r a line ends with, after the one the input's \r\n lost, stays:
 /// listed with a \n after it, the two would read as \r\n again.
 #[test]
@@ -132,4 +160,74 @@ fn list_keeps_a_carriage_return_a_line_ends_with() {
     assert_eq!(row(&a, 1), "foo^M");
     press(&mut a, "& f o o Enter");
     assert_eq!(row(&a, 0), "foo^M");
+}
+
+/// The list holds none of the text's bytes: it reads its lines where
+/// the text keeps them. Lines listed apart start in the style the text
+/// has there, which is all that is written for the list.
+#[test]
+fn list_holds_no_copy_of_its_lines() {
+    let long = "x".repeat(200);
+    let input =
+        format!("a {long}\nskip\n\x1b[31mskip\nb {long}\nc {long}\x1b[0m\nskip\nd {long}\n");
+    let mut a = app(20, 4, &input, options());
+    press(&mut a, "&");
+    assert_eq!(a.views.shown.buf().len(), 7);
+    assert_eq!(a.views.shown.buf().pieces(), (1, 0), "every line");
+    press(&mut a, "x x");
+    let list = a.views.shown.buf();
+    assert_eq!(list.len(), 4);
+    // The first line; red for b; b and c, which follow one another; d,
+    // which starts as c ends.
+    let red = b"\x1b]8;;\x1b\\\x1b[0;31m".len();
+    assert_eq!(list.pieces(), (4, red));
+    assert_eq!(list.line(1).runs[0].style.fg, Color::Palette(1));
+    assert_eq!(list.line(3).runs[0].style.fg, Color::Default);
+}
+
+/// A listed line has the chars, styles and links the text shows it in,
+/// whichever lines are listed before it: lines of every block, in
+/// styles and links carried over lines and over block edges.
+#[test]
+fn list_shows_each_line_as_the_text_does() {
+    let mut input = String::new();
+    for i in 0..3 * BLOCK_LINES + 5 {
+        if i % 7 == 3 {
+            input.push_str("\x1b[31m");
+        }
+        if i % 13 == 5 {
+            input.push_str("\x1b]8;;http://x/\x1b\\");
+        }
+        let (two, five) = (i % 2 == 0, i % 5 == 0);
+        input.push_str(&format!("line {i} two={two} five={five}"));
+        if i % 11 == 9 {
+            input.push_str("\x1b[0m");
+        }
+        if i % 13 == 8 {
+            input.push_str("\x1b]8;;\x1b\\");
+        }
+        input.push('\n');
+    }
+    for query in [
+        "",
+        "l",
+        "t w o = t",
+        "t w o = f",
+        "f i v e = t",
+        "1 Space t",
+    ] {
+        let mut a = app(40, 4, &input, options());
+        press(&mut a, "&");
+        press(&mut a, query);
+        let f = a.filter.as_ref().unwrap();
+        let (text, list) = (a.views.text().buf(), a.views.shown.buf());
+        assert_eq!(list.len(), f.listed(), "{query}");
+        assert!(f.listed() > 10, "{query}");
+        for i in 0..list.len() {
+            let li = f.line(i).unwrap();
+            let (want, got) = (text.line(li).clone(), list.line(i).clone());
+            assert_eq!(got.text, want.text, "{query}: line {li}");
+            assert_eq!(got.runs, want.runs, "{query}: line {li}");
+        }
+    }
 }

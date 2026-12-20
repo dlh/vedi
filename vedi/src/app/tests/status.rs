@@ -314,14 +314,14 @@ fn write_fails_on_read_error() {
 
 /// A file written to since it was opened: its bytes may be other
 /// lines than those read, and no read of them fails. A raw write
-/// fails, whole and of a selection, with a newline gone and with two
-/// lines swapped, and before the file it writes to is opened: a
-/// FIFO's reader gets nothing.
+/// fails, whole, of a selection and of the list, with a newline gone
+/// and with two lines swapped, and before the file it writes to is
+/// opened: a FIFO's reader gets nothing.
 #[test]
 fn raw_write_fails_on_a_changed_file() {
     let later = std::time::SystemTime::now() + std::time::Duration::from_secs(2);
     for rewritten in ["skip match\nother\n", "skip\nother\nmatch\n"] {
-        for keys in ["", "Shift+Down", "Down Shift+Down"] {
+        for keys in ["", "Shift+Down", "Down Shift+Down", "& m a t c h Enter"] {
             let text = "skip\nmatch\nother\n";
             let path = temp(text.as_bytes());
             let mut f = Fill::paged(vec![File::open(&path).unwrap()]);
@@ -377,10 +377,10 @@ impl Sink for Rewriting {
 }
 
 /// A file written to while a raw write reads it: the write fails
-/// before its file is finished, whole and of a selection.
+/// before its file is finished, whole, of a selection and of the list.
 #[test]
 fn raw_write_fails_on_a_change_under_way() {
-    for keys in ["", "Shift+Down"] {
+    for keys in ["", "Shift+Down", "& t w o Enter"] {
         let text = "one\ntwo\n";
         let path = temp(text.as_bytes());
         let mut f = Fill::paged(vec![File::open(&path).unwrap()]);

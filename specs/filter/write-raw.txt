@@ -1,0 +1,24 @@
+In the list, :write --raw saves the listed lines as they came, byte
+for byte: a line listed without the line before it gets no escape for
+the color it starts in. The input here holds the raw SGR sequences
+ESC [ 31 m and ESC [ 0 m.
+
+-- input --
+[31mskip
+match one
+skip
+match two[0m
+
+-- keys --
+& "match" Enter : "write --raw out.txt" Enter
+-- screen --
+{{match}} one
+{match} two
+
+~
+~
+[wrote 2 lines to out.txt]          h help
+-- written out.txt --
+match one
+match two[0m
+

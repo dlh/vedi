@@ -4,6 +4,7 @@
 use std::io::{ErrorKind, Write};
 
 use crate::app::filter::Blocks;
+use crate::app::views::Role;
 use crate::app::{App, Flow};
 use crate::sys::words;
 use crate::text::ansi::ViewStyle;
@@ -51,12 +52,12 @@ pub(super) fn split_args(args: &str) -> (Option<&str>, &str) {
 /// place and its block no longer holds the lines indexed.
 fn raw_lines<W: Write + ?Sized>(
     text: &Buffer,
-    lines: impl Iterator<Item = usize>,
+    lines: impl Iterator<Item = Option<usize>>,
     w: &mut W,
 ) -> Result<(), String> {
     let mut blocks = Blocks::new(text);
     for li in lines {
-        let Some(b) = blocks.indexed_line(li) else {
+        let Some(b) = li.and_then(|li| blocks.indexed_line(li)) else {
             return Err(match text.read_error() {
                 Some(e) => format!("write failed: {e}"),
                 None => "write failed: input changed".to_string(),
@@ -94,10 +95,14 @@ impl<T: Terminal> App<T> {
         form: Form,
     ) -> Result<Flow, String> {
         let path = words::expand(self.home.as_deref(), name);
+        let in_list = self.filter.is_some() && self.views.role() == Role::List;
         if form == Form::Raw {
             // Before the file is opened: a FIFO's reader has every
             // byte as it is written, and none can be taken back.
-            unchanged(self.views.shown.buf())?;
+            unchanged(match in_list {
+                true => self.views.text().buf(),
+                false => self.views.shown.buf(),
+            })?;
         }
         let mut w = match (self.write)(&path, overwrite) {
             Ok(w) => w,
@@ -106,9 +111,19 @@ impl<T: Terminal> App<T> {
             }
             Err(e) => return Err(format!("write failed: {e}")),
         };
-        let v = &mut self.views.shown;
         let failed = |e: std::io::Error| format!("write failed: {e}");
-        let lines = match (v.selection(), form) {
+        let sel = self.views.shown.selection();
+        let listed = self.filter.as_ref().filter(|_| in_list);
+        let v = &mut self.views.shown;
+        let lines = match (sel, form) {
+            // A listed line as it came is its bytes in the text: the
+            // list's own hold the state written for a line to start in.
+            (sel, Form::Raw) if listed.is_some() => {
+                let (from, count) = sel.map_or((0, v.buf().len()), |s| (s.start.line, s.lines()));
+                let lines = (from..from + count).map(|i| listed?.line(i));
+                raw_lines(self.views.text().buf(), lines, &mut *w)?;
+                count
+            }
             // The whole input as it came is its bytes: no line decoded.
             (None, Form::Raw) => {
                 let buf = v.buf();
@@ -120,7 +135,7 @@ impl<T: Terminal> App<T> {
                 // A line the selection ends at the start of stays out,
                 // as the count has it.
                 let lines = sel.start.line..sel.start.line + sel.lines();
-                raw_lines(v.buf(), lines, &mut *w)?;
+                raw_lines(v.buf(), lines.map(Some), &mut *w)?;
                 sel.lines()
             }
             (sel, form) => {

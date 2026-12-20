@@ -3,7 +3,8 @@
 
 use std::collections::HashMap;
 
-use crate::text::ansi::Parser;
+use crate::text::ansi::{Link, Parser};
+use crate::view::style::Style;
 
 pub const BLOCK_LINES: usize = 64;
 
@@ -28,6 +29,17 @@ pub struct Indexed {
     pub parsers: Vec<Parser>,
     /// The lines that set a window title.
     pub titled: Vec<usize>,
+}
+
+impl Indexed {
+    /// Takes in what a later chunk added.
+    pub fn extend(&mut self, more: Indexed) {
+        self.lines += more.lines;
+        self.end = more.end;
+        self.blocks.extend(more.blocks);
+        self.parsers.extend(more.parsers);
+        self.titled.extend(more.titled);
+    }
 }
 
 #[derive(Default)]
@@ -87,6 +99,11 @@ impl Indexer {
         self.offset
     }
 
+    /// The style and link in effect after the last line indexed.
+    pub fn state(&self) -> (Style, Option<Link>) {
+        self.parser.state()
+    }
+
     fn add(&mut self, out: &mut Indexed, line: &[u8], end: u64) {
         if self.lines.is_multiple_of(BLOCK_LINES) {
             let parser = self.intern(out);
@@ -127,11 +144,7 @@ mod tests {
         let mut fed: Vec<Indexed> = chunks.iter().map(|c| ix.feed(c)).collect();
         fed.push(ix.finish());
         for c in fed {
-            all.lines += c.lines;
-            all.end = c.end;
-            all.blocks.extend(c.blocks);
-            all.parsers.extend(c.parsers);
-            all.titled.extend(c.titled);
+            all.extend(c);
         }
         all
     }

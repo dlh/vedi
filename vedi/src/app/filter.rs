@@ -1,20 +1,23 @@
 //! The & filter: the lines that match a query, listed in the text's
 //! place as a text view of their own, so they scroll, select and copy
-//! as the text does; Enter goes to one.
+//! as the text does; Enter goes to one. The list reads its lines where
+//! the text keeps them: it holds no copy of them.
 
 use std::mem;
+use std::ops::Range;
 
 use crate::app::prompt::Edit;
 use crate::app::text_view::{Motion, Paging, Selection, Start, TextView};
 use crate::app::views::{Aside, Role};
 use crate::app::{App, Flow, Focus, Kind};
 use crate::input::key::Key;
-use crate::text::ansi::ViewStyle;
-use crate::text::buffer::{Buffer, Pos, Progress, Storage};
-use crate::text::index::{BLOCK_LINES, Indexer};
+use crate::text::ansi::{Link, Parser, ViewStyle};
+use crate::text::buffer::{self, Buffer, Piece, Pos, Progress, Storage};
+use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
 use crate::text::search::{self, Matcher, Mode, Query};
 use crate::view::render::{osc8, sgr};
 use crate::view::screen::Terminal;
+use crate::view::style::Style;
 
 pub(super) struct Filter {
     state: State,
@@ -37,21 +40,62 @@ struct State {
     scanned: usize,
     /// Indexes the list as it is fed.
     ix: Indexer,
-    /// The last line fed, and whether as its bytes came.
-    last: Option<(usize, bool)>,
+    /// The last line fed, when its bytes went as they came: the list
+    /// is then in the state the text is in after it.
+    last: Option<usize>,
     /// How many of the text's inputs the list has begun: each begins
     /// in the list where its first listed line is, so the list's parts
     /// are the text's.
     parts: usize,
 }
 
-/// The text's bytes a block at a time, for copying lines undecoded.
+/// The most bytes of the text a run of lines holds before it is given
+/// to the list, and the most pieces given at once: a text read a line
+/// at a time is kept in as many chunks, and a list of them all would
+/// be built twice over.
+const RUN_BYTES: usize = 1 << 20;
+const FED_PIECES: usize = 1 << 12;
+
+/// What a feed has for the list: the text's bytes where they are kept,
+/// and between them the few written for the list.
+#[derive(Default)]
+struct Fed {
+    /// The list's bytes in order, but for `run`.
+    pieces: Vec<Piece>,
+    /// Lines of the text that follow one another, not yet in `pieces`:
+    /// where their bytes begin in the text, and how many.
+    run: Option<(u64, usize)>,
+    indexed: Indexed,
+}
+
+impl Fed {
+    /// Ends the run of lines: what follows does not follow them in
+    /// the text, or is not the text's.
+    fn end_run(&mut self, text: &Buffer) {
+        if let Some((off, len)) = self.run.take() {
+            text.share(off, len, &mut self.pieces);
+        }
+    }
+
+    /// Takes `bytes`, written for the list: a state a line starts in,
+    /// or a line that cannot be read.
+    fn write(&mut self, text: &Buffer, ix: &mut Indexer, bytes: &[u8]) {
+        self.end_run(text);
+        self.indexed.extend(ix.feed(bytes));
+        self.pieces.push(Piece::own(bytes));
+    }
+}
+
+/// The text's bytes a block at a time, for reading lines undecoded.
 pub(super) struct Blocks<'a> {
     buf: &'a Buffer,
     k: Option<usize>,
     bytes: Vec<u8>,
     /// Where each line of the block starts, and the end of the last.
     starts: Vec<usize>,
+    /// The parser before one of the block's lines, and which: `state`
+    /// reads on from it.
+    parser: Option<(Parser, usize)>,
 }
 
 impl<'a> Blocks<'a> {
@@ -61,7 +105,36 @@ impl<'a> Blocks<'a> {
             k: None,
             bytes: Vec::new(),
             starts: Vec::new(),
+            parser: None,
         }
+    }
+
+    /// Where line `li`'s bytes begin in the text, and how many they
+    /// are, when they can be read.
+    fn span(&mut self, li: usize) -> Option<(u64, usize)> {
+        let len = self.line(li)?.len();
+        let k = li / BLOCK_LINES;
+        let start = self.buf.block_start(k)? + self.starts[li - k * BLOCK_LINES] as u64;
+        Some((start, len))
+    }
+
+    /// The style and link line `li` starts in, when its block can be
+    /// read. Lines asked for in order are each read once.
+    fn state(&mut self, li: usize) -> Option<(Style, Option<Link>)> {
+        self.line(li)?;
+        let k = li / BLOCK_LINES;
+        let j = li - k * BLOCK_LINES;
+        if !self.parser.as_ref().is_some_and(|(_, at)| *at <= j) {
+            self.parser = Some((self.buf.block_parser(k)?.clone(), 0));
+        }
+        let (parser, at) = self.parser.as_mut()?;
+        while *at < j {
+            parser.skip(buffer::body(
+                &self.bytes[self.starts[*at]..self.starts[*at + 1]],
+            ));
+            *at += 1;
+        }
+        Some(parser.state())
     }
 
     /// `line`, or `None` when its block holds another count of lines
@@ -83,15 +156,14 @@ impl<'a> Blocks<'a> {
         if self.k != Some(k) {
             // A read that fails leaves nothing of the block before.
             self.k = None;
+            self.parser = None;
             self.starts.clear();
             self.buf.read_block(k, &mut self.bytes).ok()?;
             self.k = Some(k);
             self.starts.push(0);
             let mut at = 0;
             while at < self.bytes.len() {
-                at += self.bytes[at..]
-                    .iter()
-                    .position(|&c| c == b'\n')
+                at += memchr::memchr(b'\n', &self.bytes[at..])
                     .map_or(self.bytes.len() - at, |i| i + 1);
                 self.starts.push(at);
             }
@@ -100,6 +172,16 @@ impl<'a> Blocks<'a> {
         let (s, e) = (*self.starts.get(j)?, *self.starts.get(j + 1)?);
         Some(&self.bytes[s..e])
     }
+}
+
+/// The ranges of the text that hold `lines`, ascending, each from the
+/// first to the last of those in blocks that follow one another: a
+/// search of them reads a block once, however its lines are spread,
+/// and no block without one.
+fn block_runs(lines: &[usize]) -> impl Iterator<Item = Range<usize>> + '_ {
+    lines
+        .chunk_by(|a, b| b / BLOCK_LINES <= a / BLOCK_LINES + 1)
+        .map(|run| run[0]..run[run.len() - 1] + 1)
 }
 
 impl Filter {
@@ -146,15 +228,16 @@ impl State {
         apply: &mut impl FnMut(Progress),
     ) {
         let n = text.len();
-        let mut found = Vec::new();
+        let mut lines = mem::take(&mut self.lines);
+        let from = lines.len();
         if self.matcher.is_empty() {
-            found.extend(self.scanned..n);
+            lines.extend(self.scanned..n);
         } else {
-            search::lines(text, &self.matcher, self.scanned..n, &mut found);
+            search::lines(text, &self.matcher, self.scanned..n, &mut lines);
         }
         self.scanned = n;
-        self.feed(text, style, &found, apply);
-        self.lines.extend(found);
+        self.feed(text, style, &lines[from..], apply);
+        self.lines = lines;
         if let Some(end) = text.finished()
             && !done
         {
@@ -171,14 +254,13 @@ impl State {
         }
     }
 
-    /// Appends `lines` of `text` to the list. A line goes as its bytes
-    /// came when the list's state is the text's before it: it is the
-    /// first, it follows a line that went so, or it starts a block,
-    /// whose state the index keeps and is written first. Any other is
-    /// written as the view shows it, the style it carries in included,
-    /// after a reset for what a raw line left. Raw, every line is its
-    /// bytes. A line without a newline in the text, its last after EOF,
-    /// gets none here either.
+    /// Appends `lines` of `text` to the list, each as its bytes came
+    /// and read where the text keeps them. A line the last one fed does
+    /// not come before in the text may start in another style or link
+    /// than the list is left in: the state it starts in is then written
+    /// first. Raw, a line is its bytes and no more. A line that cannot
+    /// be read is written as the view shows it, empty. A line without a
+    /// newline in the text, its last after EOF, gets none here either.
     fn feed(
         &mut self,
         text: &Buffer,
@@ -189,12 +271,13 @@ impl State {
         if lines.is_empty() {
             return;
         }
-        let mut out = Vec::new();
+        let mut fed = Fed::default();
         let mut blocks = Blocks::new(text);
+        let mut own = Vec::new();
         let literal = style == ViewStyle::Raw;
         for &li in lines {
             if text.parts().get(self.parts).is_some_and(|&s| s <= li) {
-                self.flush(&mut out, apply);
+                self.flush(text, &mut fed, apply);
                 while text.parts().get(self.parts).is_some_and(|&s| s <= li) {
                     apply(Progress::Part {
                         offset: self.ix.offset(),
@@ -202,62 +285,76 @@ impl State {
                     self.parts += 1;
                 }
             }
-            let known = li == 0 || self.last.is_some_and(|(l, raw)| raw && l + 1 == li);
-            let mut resync = None;
-            if !known && !literal && li % BLOCK_LINES == 0 {
-                resync = text.block_state(li / BLOCK_LINES);
+            let Some((off, len)) = blocks.span(li) else {
+                self.shown(text, style, li, &mut own);
+                fed.write(text, &mut self.ix, &own);
+                continue;
+            };
+            let follows = self.last.is_some_and(|l| l + 1 == li);
+            if !literal
+                && !follows
+                && let Some((st, link)) = blocks.state(li).filter(|st| *st != self.ix.state())
+            {
+                own.clear();
+                own.extend_from_slice(b"\x1b]8;;\x1b\\");
+                sgr(&mut own, st);
+                osc8(&mut own, None, link.as_ref());
+                fed.write(text, &mut self.ix, &own);
             }
-            let raw = (known || literal || resync.is_some())
-                && blocks.line(li).is_some_and(|b| {
-                    if let Some((st, link)) = &resync {
-                        out.extend_from_slice(b"\x1b]8;;\x1b\\");
-                        sgr(&mut out, *st);
-                        osc8(&mut out, None, link.as_ref());
-                    }
-                    out.extend_from_slice(b);
-                    true
-                });
-            if !raw {
-                if self.last.is_some_and(|(_, raw)| raw) && !literal {
-                    out.extend_from_slice(b"\x1b]8;;\x1b\\\x1b[0m");
-                }
-                let n = text.line(li).text.len();
-                let line = Selection {
-                    start: Pos { line: li, col: 0 },
-                    end: Pos { line: li, col: n },
-                    newline: false,
-                };
-                // A line that cannot be read is empty on screen, and here.
-                line.shown(text, style, &mut out);
-                // The bytes say whether the line ended; unread, the last
-                // line's ending is the input's, known once it is done.
-                let ended = blocks.line(li).map_or_else(
-                    || li + 1 < text.len() || text.finished().is_none() || text.trailing_newline(),
-                    |b| b.ends_with(b"\n"),
-                );
-                if ended {
-                    // A \r the text ends with would be taken with the
-                    // \n, as one is from the input.
-                    if out.last() == Some(&b'\r') {
-                        out.push(b'\r');
-                    }
-                    out.push(b'\n');
+            if let Some(b) = blocks.line(li) {
+                fed.indexed.extend(self.ix.feed(b));
+            }
+            match &mut fed.run {
+                Some((start, n)) if *start + *n as u64 == off && *n < RUN_BYTES => *n += len,
+                _ => {
+                    fed.end_run(text);
+                    fed.run = Some((off, len));
                 }
             }
-            self.last = Some((li, raw));
+            self.last = Some(li);
+            if fed.pieces.len() >= FED_PIECES {
+                self.flush(text, &mut fed, apply);
+            }
         }
-        self.flush(&mut out, apply);
+        self.flush(text, &mut fed, apply);
     }
 
-    /// Gives the list the bytes in `out`.
-    fn flush(&mut self, out: &mut Vec<u8>, apply: &mut impl FnMut(Progress)) {
-        if out.is_empty() {
+    /// Replaces `out` with line `li`, which cannot be read, as the view
+    /// shows it: empty, after a reset for what the line before left.
+    fn shown(&mut self, text: &Buffer, style: ViewStyle, li: usize, out: &mut Vec<u8>) {
+        out.clear();
+        if self.last.is_some() && style != ViewStyle::Raw {
+            out.extend_from_slice(b"\x1b]8;;\x1b\\\x1b[0m");
+        }
+        let n = text.line(li).text.len();
+        let line = Selection {
+            start: Pos { line: li, col: 0 },
+            end: Pos { line: li, col: n },
+            newline: false,
+        };
+        line.shown(text, style, out);
+        // Unread, the last line's ending is the input's, known once it
+        // is done.
+        if li + 1 < text.len() || text.finished().is_none() || text.trailing_newline() {
+            // A \r the text ends with would be taken with the \n, as
+            // one is from the input.
+            if out.last() == Some(&b'\r') {
+                out.push(b'\r');
+            }
+            out.push(b'\n');
+        }
+        self.last = None;
+    }
+
+    /// Gives the list what `fed` holds.
+    fn flush(&mut self, text: &Buffer, fed: &mut Fed, apply: &mut impl FnMut(Progress)) {
+        fed.end_run(text);
+        if fed.pieces.is_empty() {
             return;
         }
-        let indexed = self.ix.feed(out);
-        apply(Progress::Data {
-            chunk: Some(mem::take(out).into()),
-            indexed,
+        apply(Progress::Shared {
+            pieces: mem::take(&mut fed.pieces),
+            indexed: mem::take(&mut fed.indexed),
         });
     }
 
@@ -277,7 +374,7 @@ impl State {
         self.ix = Indexer::new();
         self.last = None;
         self.parts = 0;
-        let mut buf = Buffer::new(Storage::Memory(Vec::new()), style == ViewStyle::Raw);
+        let mut buf = Buffer::new(Storage::Shared(Vec::new()), style == ViewStyle::Raw);
         self.feed(text, style, &lines, &mut |p| buf.apply(p));
         self.lines = lines;
         self.extend(text, style, false, &mut |p| buf.apply(p));
@@ -326,7 +423,7 @@ impl<T: Terminal> App<T> {
                 let seed = v.highlight() && !v.matcher().is_empty();
                 let query = start.or_else(|| seed.then(|| v.matcher().query().clone()));
                 let literal = self.settings.view_style == ViewStyle::Raw;
-                let buf = Buffer::new(Storage::Memory(Vec::new()), literal);
+                let buf = Buffer::new(Storage::Shared(Vec::new()), literal);
                 let list = TextView::new(buf, Start::default(), self.geometry());
                 self.views.raise(Aside::List, list);
                 self.filter = Some(Filter {
@@ -480,16 +577,13 @@ impl<T: Terminal> App<T> {
         };
         state.matcher = Matcher::new(&q, mode);
         if state.matcher.narrows(&old) {
-            let mut scratch = Vec::new();
-            let kept: Vec<usize> = state
-                .lines
-                .iter()
-                .copied()
-                .filter(|&li| {
-                    text.text(li, &mut scratch);
-                    state.matcher.find(&scratch, 0).is_some()
-                })
-                .collect();
+            // Searched by their bytes, as the text is. A line the
+            // narrower query matches is a listed one, so the ranges
+            // hold every match.
+            let mut kept = Vec::new();
+            for range in block_runs(&state.lines) {
+                search::lines(text, &state.matcher, range, &mut kept);
+            }
             let scanned = state.scanned;
             state.relist(text, list, style, kept, scanned);
         } else {
@@ -543,5 +637,26 @@ impl<T: Terminal> App<T> {
             state.point(list, line, &mut scratch);
         }
         self.scratch = scratch;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lines spread over a block are one range, as are those of the
+    /// block after it; a block with none between two ends the range.
+    #[test]
+    fn block_runs_read_each_block_once() {
+        let b = BLOCK_LINES;
+        let spread: Vec<usize> = (0..2 * b).step_by(2).collect();
+        assert_eq!(block_runs(&spread).next(), Some(0..2 * b - 1));
+        assert_eq!(block_runs(&spread).count(), 1);
+        let apart = [1, 5, b - 1, b, 3 * b + 2, 3 * b + 9, 5 * b];
+        assert_eq!(
+            block_runs(&apart).collect::<Vec<_>>(),
+            [1..b + 1, 3 * b + 2..3 * b + 10, 5 * b..5 * b + 1]
+        );
+        assert_eq!(block_runs(&[]).count(), 0);
     }
 }
