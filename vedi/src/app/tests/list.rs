@@ -231,3 +231,120 @@ fn list_shows_each_line_as_the_text_does() {
         }
     }
 }
+
+/// A large text is listed a step with the key, which is drawn, and the
+/// rest between keys, ending as the text does.
+#[test]
+fn list_is_made_between_keys() {
+    let text = long();
+    let n = text.lines().count();
+    let mut a = app(40, 6, &text, options());
+    press(&mut a, "&");
+    assert_eq!(row(&a, 0), text.lines().next().unwrap().trim_end());
+    assert!(a.listing());
+    let first = listed(&a).len();
+    assert!(0 < first && first < n, "{first} of {n}");
+    assert!(a.views.shown.buf().finished().is_none());
+    a.settle();
+    assert_eq!(listed(&a), (0..n).collect::<Vec<_>>());
+    assert!(a.views.shown.buf().finished().is_some());
+}
+
+/// A query typed while the list is being made lists what it would over
+/// a list made: one that narrows the last looks among the lines listed
+/// so far and those the last had left, then at the rest of the text.
+#[test]
+fn typing_narrows_a_list_under_way() {
+    let text = long();
+    let n = text.lines().count();
+    let mut a = app(40, 6, &text, options());
+    press(&mut a, "& a");
+    a.extend_filter();
+    a.extend_filter();
+    assert!(a.listing());
+    // Among the lines of three steps, more than a step looks at.
+    press(&mut a, "b");
+    assert!(a.listing());
+    press(&mut a, "c");
+    assert!(a.listing());
+    a.settle();
+    assert_eq!(listed(&a), (1..n).step_by(3).collect::<Vec<_>>());
+    let last = a.views.shown.buf().len() - 1;
+    let shown: String = a.views.shown.buf().line(last).text.iter().collect();
+    let li = *listed(&a).last().unwrap();
+    assert_eq!(shown, text.lines().nth(li).unwrap());
+    // A query that does not narrow the last starts over.
+    press(&mut a, "Backspace Backspace");
+    a.settle();
+    let want: Vec<usize> = (0..n).filter(|i| i % 3 != 2).collect();
+    assert_eq!(listed(&a), want);
+}
+
+/// The first line listed after the key's step has the pointer, on its
+/// match, as one listed with the key has.
+#[test]
+fn line_listed_late_has_the_pointer() {
+    let text = format!("{}the needle\n", long());
+    let mut a = app(40, 6, &text, options());
+    press(&mut a, "& n e e d");
+    assert!(a.listing());
+    assert_eq!(listed(&a), []);
+    a.settle();
+    assert_eq!(listed(&a), [text.lines().count() - 1]);
+    assert_eq!(a.views.shown.cursor(), Pos { line: 0, col: 4 });
+}
+
+/// Enter lists the rest of the text: a key in the list finds every
+/// line, as a copy of them all and a search do.
+#[test]
+fn enter_lists_the_rest() {
+    let text = long();
+    let n = text.lines().count();
+    let mut a = app(40, 6, &text, options());
+    press(&mut a, "& z");
+    assert!(a.listing());
+    press(&mut a, "Enter");
+    assert!(!a.listing());
+    assert_eq!(listed(&a), (2..n).step_by(3).collect::<Vec<_>>());
+    assert!(a.views.shown.buf().finished().is_some());
+}
+
+/// Out of the prompt, lines the text gains are all listed as they
+/// come, and a list that follows its end keeps the cursor on the last:
+/// only at the prompt has a first line the pointer.
+#[test]
+fn list_follows_its_late_lines() {
+    let (mut a, mut ix) = reading(40, 6, options());
+    feed(&mut a, &mut ix, "skip\n");
+    press(&mut a, "& n e e d Enter F");
+    feed(&mut a, &mut ix, &format!("{}need a\nneed b\n", long()));
+    assert!(!a.listing());
+    assert_eq!(listed(&a).len(), 2);
+    assert_eq!(a.views.shown.cursor().line, 1);
+}
+
+/// The pointer moved in a list still being made goes where it does in
+/// the list whole: the list is made as far as it goes first.
+#[test]
+fn pointer_moves_into_lines_not_yet_listed() {
+    let text = format!("{}{}", long(), "need\n".repeat(30));
+    let n = text.lines().count();
+    for key in ["Ctrl+n", "PgDn"] {
+        let lines = [false, true].map(|whole| {
+            let mut a = app(40, 6, &text, options());
+            press(&mut a, "& n e e d");
+            assert_eq!(listed(&a), [], "{key}");
+            if whole {
+                a.settle();
+            }
+            press(&mut a, key);
+            let line = a.views.shown.cursor().line;
+            // To that line in the text.
+            press(&mut a, "Enter Enter");
+            assert_eq!(a.views.shown.cursor().line, n - 30 + line, "{key}");
+            line
+        });
+        assert!(lines[0] > 0, "{key}");
+        assert_eq!(lines[0], lines[1], "{key}");
+    }
+}

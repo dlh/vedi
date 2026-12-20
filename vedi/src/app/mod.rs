@@ -333,17 +333,17 @@ impl<T: Terminal> App<T> {
     }
 
     /// The next event, or a tick when the deadline passes first; `None`
-    /// once `rx` closes. While matches are still to be counted and no
-    /// event waits, the count goes on: a large text's is made between
-    /// the keys, not before the next.
+    /// once `rx` closes. While lines are still to be listed or matches
+    /// counted and no event waits, that goes on: a large text's list
+    /// and count are made between the keys, not before the next.
     fn next_event(&mut self, rx: &Receiver<Event>) -> Option<Event> {
-        while self.views.shown.counting() {
+        while self.listing() || self.views.shown.counting() {
             match rx.try_recv() {
                 Ok(ev) => return Some(ev),
                 Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => return None,
             }
-            if self.count_on() {
+            if self.work_on() {
                 return Some(Event::Tick);
             }
         }
@@ -360,21 +360,35 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Goes on with a count of matches for `COUNT_FOR`, or until it is
-    /// made, and reports whether the loop is to tick: the deadline
-    /// passed, or the count is made, which is drawn at once unless the
-    /// reader's hold is on. A count under way draws nothing.
-    fn count_on(&mut self) -> bool {
+    /// Makes the list and the count whole, as `run` does between keys:
+    /// for one with no keys to wait for.
+    pub fn settle(&mut self) {
+        while self.listing() || self.views.shown.counting() {
+            self.work_on();
+        }
+    }
+
+    /// Goes on with the filter's list, then with a count of matches,
+    /// for `COUNT_FOR` or until both are made, and reports whether the
+    /// loop is to tick: the deadline passed, or one of them is made,
+    /// which is drawn at once unless the hold is on. A count under way
+    /// draws nothing; a list's new lines are drawn when the hold ends.
+    fn work_on(&mut self) -> bool {
+        let (listing, counting) = (self.listing(), self.views.shown.counting());
         let until = (self.clock)() + COUNT_FOR;
         let now = loop {
-            self.views.shown.count_more();
+            if self.listing() {
+                self.list_step();
+            } else {
+                self.views.shown.count_more();
+            }
             let now = (self.clock)();
-            if now >= until || !self.views.shown.counting() {
+            if now >= until || !(self.listing() || self.views.shown.counting()) {
                 break now;
             }
         };
-        let made = !self.views.shown.counting() && self.hold().is_none();
-        made || self.deadline().is_some_and(|d| now >= d)
+        let made = listing && !self.listing() || counting && !self.views.shown.counting();
+        made && self.hold().is_none() || self.deadline().is_some_and(|d| now >= d)
     }
 
     /// When the loop must wake without an event: the soonest of the
@@ -388,10 +402,10 @@ impl<T: Terminal> App<T> {
             .min()
     }
 
-    /// When the redraw hold ends, while the reader's data waits to be
-    /// drawn.
+    /// When the redraw hold ends, while the reader's data or a list's
+    /// new lines wait to be drawn.
     fn hold(&self) -> Option<Instant> {
-        if self.pending && self.reading_buf().finished().is_none() {
+        if self.pending && (self.reading_buf().finished().is_none() || self.listing()) {
             self.last_draw.map(|t| t + REDRAW_EVERY)
         } else {
             None
@@ -449,6 +463,11 @@ impl<T: Terminal> App<T> {
 
     /// Gives the keys to `f`; the status line comes or goes with it.
     fn focus(&mut self, f: Focus) {
+        // Only at its prompt is a list still being made: a key in the
+        // list finds every line there is.
+        if self.focus == Focus::Prompting(Kind::Filter) && f != self.focus {
+            self.finish_list();
+        }
         self.focus = f;
         if f == Focus::Viewing {
             // A control still pressed goes with its prompt.

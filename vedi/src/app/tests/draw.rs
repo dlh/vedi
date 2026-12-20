@@ -283,7 +283,7 @@ fn count_made_is_drawn() {
     let mut a = app(60, 4, &large(), opts);
     press(&mut a, "/ x Enter");
     assert!(a.views.shown.counting());
-    assert!(a.count_on());
+    assert!(a.work_on());
     assert!(!a.views.shown.counting());
 }
 
@@ -299,7 +299,7 @@ fn count_keeps_the_redraw_hold() {
     let t0 = now.get();
     feed(&mut a, &mut ix, "x\n");
     assert!(a.views.shown.counting());
-    assert!(!a.count_on(), "held");
+    assert!(!a.work_on(), "held");
     assert!(!a.views.shown.counting());
     assert_eq!(a.deadline(), Some(t0 + REDRAW_EVERY));
 }
@@ -320,11 +320,38 @@ fn hold_ends_during_a_count() {
     feed(&mut a, &mut ix, &large());
     press(&mut a, "/ x Enter");
     feed(&mut a, &mut ix, "x\n");
-    assert!(!a.count_on(), "held");
+    assert!(!a.work_on(), "held");
     assert!(a.views.shown.counting());
     now.set(now.get() + REDRAW_EVERY);
-    assert!(a.count_on(), "the hold ended");
+    assert!(a.work_on(), "the hold ended");
     assert!(a.views.shown.counting());
+}
+
+/// A list's new lines are drawn when the hold ends, not with each
+/// step, and its last at once.
+#[test]
+fn list_keeps_the_redraw_hold() {
+    let now = Rc::new(Cell::new(Instant::now()));
+    let clock = Rc::clone(&now);
+    // A step of the list takes the time a tick gives it.
+    let opts = Options {
+        clock: Box::new(move || clock.replace(clock.get() + COUNT_FOR)),
+        ..options()
+    };
+    let mut a = app(60, 4, &long(), opts);
+    press(&mut a, "&");
+    let drawn = now.get();
+    assert!(!a.work_on(), "held");
+    assert!(a.listing());
+    now.set(drawn + REDRAW_EVERY);
+    assert!(a.work_on(), "the hold ended");
+    assert!(a.listing());
+    a.draw();
+    let mut ticks = 0;
+    while a.listing() {
+        ticks += usize::from(a.work_on());
+    }
+    assert_eq!(ticks, 1, "the last lines");
 }
 
 /// Progress queued together is taken up once: a source that writes a

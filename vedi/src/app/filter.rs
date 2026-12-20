@@ -1,7 +1,9 @@
 //! The & filter: the lines that match a query, listed in the text's
 //! place as a text view of their own, so they scroll, select and copy
 //! as the text does; Enter goes to one. The list reads its lines where
-//! the text keeps them: it holds no copy of them.
+//! the text keeps them: it holds no copy of them. At the prompt a large
+//! text is listed a step at a time, the first with the key and the
+//! rest between keys, as its matches are counted; Enter lists the rest.
 
 use std::mem;
 use std::ops::Range;
@@ -35,9 +37,13 @@ struct State {
     matcher: Matcher,
     /// The text's line each listed line is.
     lines: Vec<usize>,
-    /// How many of the text's lines were looked at: those after came
-    /// since, and are listed as they come.
+    /// How many of the text's lines were looked at: those after are
+    /// yet to be, or came since, and are listed a step at a time.
     scanned: usize,
+    /// The lines the query before listed, and how many of them were
+    /// looked at, while some are left: this query matches none of the
+    /// first `scanned` lines but among them.
+    among: Option<(Vec<usize>, usize)>,
     /// Indexes the list as it is fed.
     ix: Indexer,
     /// The last line fed, when its bytes went as they came: the list
@@ -48,6 +54,10 @@ struct State {
     /// are the text's.
     parts: usize,
 }
+
+/// How much of the text a step looks at: what a key lists before it
+/// is drawn. A text of no more is listed whole with the key.
+pub(crate) const STEP_BYTES: u64 = 1 << 20;
 
 /// The most bytes of the text a run of lines holds before it is given
 /// to the list, and the most pieces given at once: a text read a line
@@ -217,10 +227,16 @@ impl Filter {
 }
 
 impl State {
-    /// Lists the lines of `text` after `scanned` that match, as
-    /// progress for the list, which ends when the text does. `done` is
-    /// the list's: progress after its end would be dropped.
-    fn extend(
+    /// Whether lines of `text` are yet to be looked at.
+    fn pending(&self, text: &Buffer) -> bool {
+        self.among.is_some() || self.scanned < text.len()
+    }
+
+    /// Lists the matches in the next `STEP_BYTES` of `text` not looked
+    /// at, as progress for the list, which ends once the text has and
+    /// none of it is left. `done` is the list's: progress after its end
+    /// would be dropped.
+    fn step(
         &mut self,
         text: &Buffer,
         style: ViewStyle,
@@ -230,16 +246,33 @@ impl State {
         let n = text.len();
         let mut lines = mem::take(&mut self.lines);
         let from = lines.len();
-        if self.matcher.is_empty() {
-            lines.extend(self.scanned..n);
+        if let Some((among, at)) = &mut self.among {
+            // Searched by their bytes, as the text is. A line the
+            // narrower query matches is one of these, so the ranges
+            // hold every match.
+            let end = among.get(*at).map_or(0, |&l| text.scan_end(l, STEP_BYTES));
+            let to = *at + among[*at..].partition_point(|&l| l < end);
+            for range in block_runs(&among[*at..to]) {
+                search::lines(text, &self.matcher, range, &mut lines);
+            }
+            *at = to;
+            if to == among.len() {
+                self.among = None;
+            }
         } else {
-            search::lines(text, &self.matcher, self.scanned..n, &mut lines);
+            let end = text.scan_end(self.scanned, STEP_BYTES);
+            if self.matcher.is_empty() {
+                lines.extend(self.scanned..end);
+            } else {
+                search::lines(text, &self.matcher, self.scanned..end, &mut lines);
+            }
+            self.scanned = end;
         }
-        self.scanned = n;
         self.feed(text, style, &lines[from..], apply);
         self.lines = lines;
         if let Some(end) = text.finished()
             && !done
+            && !self.pending(text)
         {
             apply(Progress::Data {
                 chunk: None,
@@ -358,26 +391,34 @@ impl State {
         });
     }
 
-    /// Starts the list over: `lines`, the matches among the first
-    /// `scanned` lines of the text, then the lines since. The list
-    /// keeps its place, as a view does over a reload.
+    /// Starts the list over for the matcher as it is: from the text's
+    /// first line, or with `among`, the lines the query before listed,
+    /// when it matches no others of those looked at. `whole` lists all
+    /// the text before the list shows, which keeps its place as a view
+    /// does over a reload; else a step of it, the rest left to `step`.
     fn relist(
         &mut self,
         text: &Buffer,
         list: &mut TextView,
         style: ViewStyle,
-        lines: Vec<usize>,
-        scanned: usize,
+        among: Option<Vec<usize>>,
+        whole: bool,
     ) {
         self.lines.clear();
-        self.scanned = scanned;
+        if among.is_none() {
+            self.scanned = 0;
+        }
+        self.among = among.map(|lines| (lines, 0));
         self.ix = Indexer::new();
         self.last = None;
         self.parts = 0;
         let mut buf = Buffer::new(Storage::Shared(Vec::new()), style == ViewStyle::Raw);
-        self.feed(text, style, &lines, &mut |p| buf.apply(p));
-        self.lines = lines;
-        self.extend(text, style, false, &mut |p| buf.apply(p));
+        loop {
+            self.step(text, style, false, &mut |p| buf.apply(p));
+            if !whole || !self.pending(text) {
+                break;
+            }
+        }
         list.change_text(|b| *b = buf);
         list.set_matcher(self.matcher.clone());
     }
@@ -431,6 +472,7 @@ impl<T: Terminal> App<T> {
                         matcher: Matcher::default(),
                         lines: Vec::new(),
                         scanned: 0,
+                        among: None,
                         ix: Indexer::new(),
                         last: None,
                         parts: 0,
@@ -439,7 +481,7 @@ impl<T: Terminal> App<T> {
                     moved: false,
                     scrolled: false,
                 });
-                self.relist(Vec::new(), 0);
+                self.relist(None, false);
                 self.point(0);
                 query.unwrap_or_default()
             }
@@ -533,10 +575,11 @@ impl<T: Terminal> App<T> {
     }
 
     /// Moves the pointer a line, a page or half by `m`, so it shows
-    /// even with no query.
+    /// even with no query. A list still being made is first made as
+    /// far as the pointer goes: a line or a page down is where it
+    /// would be in the list whole.
     pub(super) fn move_pointer(&mut self, m: Motion) {
         let v = &mut self.views.shown;
-        let at = v.cursor().line;
         let rows = match m {
             Motion::PageUp => -(v.page_rows(Paging::Cursor) as isize),
             Motion::PageDown => v.page_rows(Paging::Cursor) as isize,
@@ -544,6 +587,18 @@ impl<T: Terminal> App<T> {
             Motion::HalfPageDown => v.half_page_rows(Paging::Cursor) as isize,
             _ => 0,
         };
+        // A line fills a row or more, so `rows` lines reach as far.
+        let ahead = match m {
+            Motion::Down => 1,
+            _ => rows.max(0) as usize,
+        };
+        while self.listing()
+            && self.views.shown.buf().len() <= self.views.shown.cursor().line + ahead
+        {
+            self.list_step();
+        }
+        let v = &mut self.views.shown;
+        let at = v.cursor().line;
         let line = match m {
             Motion::Up => at.saturating_sub(1),
             Motion::Down => at + 1,
@@ -558,7 +613,8 @@ impl<T: Terminal> App<T> {
 
     /// Lists for the query as the prompt has it, if it changed, the
     /// pointer back at the top. A query that grew around the last one
-    /// narrows the lines listed rather than search the text again.
+    /// narrows the lines listed rather than search the text again: the
+    /// lines listed so far, and those the last one had yet to look at.
     pub(super) fn query_changed(&mut self) {
         let mode = self.settings.search_mode();
         let Some(f) = &mut self.filter else {
@@ -576,26 +632,38 @@ impl<T: Terminal> App<T> {
             return;
         };
         state.matcher = Matcher::new(&q, mode);
-        if state.matcher.narrows(&old) {
-            // Searched by their bytes, as the text is. A line the
-            // narrower query matches is a listed one, so the ranges
-            // hold every match.
-            let mut kept = Vec::new();
-            for range in block_runs(&state.lines) {
-                search::lines(text, &state.matcher, range, &mut kept);
+        let among = state.matcher.narrows(&old).then(|| {
+            let mut lines = mem::take(&mut state.lines);
+            if let Some((rest, at)) = state.among.take() {
+                lines.extend_from_slice(&rest[at..]);
             }
-            let scanned = state.scanned;
-            state.relist(text, list, style, kept, scanned);
-        } else {
-            state.relist(text, list, style, Vec::new(), 0);
-        }
+            lines
+        });
+        state.relist(text, list, style, among, false);
         self.point(0);
+        self.pending |= self.listing();
     }
 
-    fn relist(&mut self, lines: Vec<usize>, scanned: usize) {
+    fn relist(&mut self, among: Option<Vec<usize>>, whole: bool) {
         let style = self.settings.view_style;
         if let Some((text, list, state)) = self.filter_parts() {
-            state.relist(text, list, style, lines, scanned);
+            state.relist(text, list, style, among, whole);
+        }
+        // Drawn with the clock read, for the list's next draw to wait
+        // on.
+        self.pending |= self.listing();
+    }
+
+    /// Whether lines of the text are yet to be looked at for the list.
+    pub(super) fn listing(&self) -> bool {
+        let text = self.views.text().buf();
+        self.filter.as_ref().is_some_and(|f| f.state.pending(text))
+    }
+
+    /// Lists the rest of the text, as the prompt's end does.
+    pub(super) fn finish_list(&mut self) {
+        while self.listing() {
+            self.list_step();
         }
     }
 
@@ -618,17 +686,36 @@ impl<T: Terminal> App<T> {
 
     /// Lists the text as it is now, the list keeping its place.
     pub(super) fn refilter(&mut self) {
-        self.relist(Vec::new(), 0);
+        self.relist(None, true);
     }
 
-    /// Lists the text's new lines.
+    /// Lists the text's new lines: all of them, or at the prompt a
+    /// step's, the rest between keys.
     pub(super) fn extend_filter(&mut self) {
-        let style = self.settings.view_style;
-        if let Some((text, list, state)) = self.filter_parts() {
-            let done = list.buf().finished().is_some();
-            state.extend(text, style, done, &mut |p| list.apply(p));
-            list.appended();
+        self.list_step();
+        if self.focus != Focus::Prompting(Kind::Filter) {
+            self.finish_list();
         }
+    }
+
+    /// Lists a step more of the text. At the prompt a first line listed
+    /// has the pointer, as a first list does, unless the list follows
+    /// its end.
+    pub(super) fn list_step(&mut self) {
+        let style = self.settings.view_style;
+        let prompting = self.focus == Focus::Prompting(Kind::Filter);
+        let Some((text, list, state)) = self.filter_parts() else {
+            return;
+        };
+        let (done, had) = (list.buf().finished().is_some(), list.buf().len());
+        state.step(text, style, done, &mut |p| list.apply(p));
+        list.appended();
+        let has = list.buf().len();
+        let point = prompting && had == 0 && has > 0 && !list.following();
+        if point {
+            self.point(0);
+        }
+        self.pending |= has > had;
     }
 
     fn point(&mut self, line: usize) {

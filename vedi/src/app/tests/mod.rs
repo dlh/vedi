@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 use super::*;
 use crate::app::copy::By;
 use crate::app::event::{Mouse, MouseKind};
+use crate::app::filter::STEP_BYTES;
 use crate::app::status::Tone;
 use crate::app::text_view::{COUNT_BYTES, Geometry, Motion, Row, Separators, Start, TextView};
 use crate::input::bindings::Maps;
@@ -108,6 +109,21 @@ fn large() -> String {
     let filler = format!("{}\n", "a".repeat(63));
     let lines = 3 * COUNT_BYTES as usize / filler.len();
     format!("x\n{}x\n", filler.repeat(lines))
+}
+
+/// A text too large to list in four steps: lines of ab, abc and zz in
+/// turn, each with its number.
+fn long() -> String {
+    let lines = 4 * STEP_BYTES as usize / 64;
+    (0..lines)
+        .map(|i| format!("{} {i:<59}\n", ["ab ", "abc", "zz "][i % 3]))
+        .collect()
+}
+
+/// The text's lines the list has, in order.
+fn listed(a: &App<TestTerminal>) -> Vec<usize> {
+    let f = a.filter.as_ref().unwrap();
+    (0..f.listed()).map(|i| f.line(i).unwrap()).collect()
 }
 
 /// An app whose input is still being read: `feed` and `done` are its

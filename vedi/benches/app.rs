@@ -334,34 +334,42 @@ fn help(c: &mut Criterion) {
 /// The filter over every line: & lists the whole text, and Esc drops
 /// the list. Then a query narrowed to the lines of one in a
 /// thousand and widened back to one in ten, as typing does; then
-/// negated, listing most lines.
+/// negated, listing most lines. Each list is made whole, the part a
+/// key leaves for later included.
 fn filter(c: &mut Criterion) {
     let mut a = app();
     c.bench_function("app/filter/open", |b| {
         b.iter(|| {
-            press(&mut a, "&");
+            list(&mut a, "&");
             press(&mut a, "Esc");
         })
     });
     for k in ["&", "0", "0"] {
-        press(&mut a, k);
+        list(&mut a, k);
     }
     c.bench_function("app/filter/type", |b| {
         b.iter(|| {
-            press(&mut a, "0");
-            press(&mut a, "Backspace");
+            list(&mut a, "0");
+            list(&mut a, "Backspace");
         })
     });
     let mut a = app();
     for k in ["&", "Alt+n", "9", "9"] {
-        press(&mut a, k);
+        list(&mut a, k);
     }
     c.bench_function("app/filter/negated", |b| {
         b.iter(|| {
-            press(&mut a, ":");
-            press(&mut a, "Backspace");
+            list(&mut a, ":");
+            list(&mut a, "Backspace");
         })
     });
+}
+
+/// A key at the & prompt, and the list it starts made whole and drawn.
+fn list(a: &mut App<TestTerminal>, key: &str) {
+    press(a, key);
+    a.settle();
+    draw(a);
 }
 
 /// A key and its undo at a prompt whose text is one base, `MARKS`
