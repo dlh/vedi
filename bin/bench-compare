@@ -56,10 +56,15 @@ while [ "$r" -le "$rounds" ]; do
     echo "round $r of $rounds" >&2
     run base --save-baseline base >/dev/null 2>&1
     # Lenient: a benchmark new since BASE has no baseline. A long name
-    # has a line of its own.
+    # has a line of its own. One with a throughput has its changes
+    # under a heading, the time's first.
     run tree --baseline-lenient base 2>&1 |
         awk '/^[^ ]/ && (/ time: / || NF == 1) { name = $1 }
-            /change: \[/ { sub(/.*change: \[[^ ]+ /, ""); print name, $1 }' \
+            /change:$/ { headed = 1; next }
+            /change: \[/ || headed && / time: / {
+                sub(/.*(change|time): +\[[^ ]+ /, ""); print name, $1
+            }
+            { headed = 0 }' \
             >"$tmp/round$r"
     r=$((r + 1))
 done
