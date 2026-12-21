@@ -6,6 +6,7 @@
 mod charset;
 mod cli;
 mod edit;
+mod history;
 mod one_page;
 mod open_cmd;
 mod terminal;

@@ -79,7 +79,10 @@ struct Section {
     lines: Vec<Line>,
 }
 
-/// The file's sections in order; `None` for another version's file.
+/// The file's sections in order, each prompt's once; `None` for another
+/// version's file. A prompt's name repeated, which an entry holding a
+/// line break once wrote, is one section with the repeat's lines first:
+/// saves add to the first, so its last line is the newest.
 fn sections(text: &str) -> Option<Vec<Section>> {
     let mut lines = text.lines().peekable();
     match lines.peek() {
@@ -90,18 +93,37 @@ fn sections(text: &str) -> Option<Vec<Section>> {
         _ => {}
     }
     let mut out: Vec<Section> = Vec::new();
+    let mut repeated: Vec<Vec<Line>> = Vec::new();
+    // The section a line goes to, and whether it is in a repeat.
+    let mut at = None;
     for line in lines {
         if line.starts_with('.') {
-            out.push(Section {
-                name: line.to_string(),
-                lines: Vec::new(),
+            at = Some(match out.iter().position(|s| s.name == line) {
+                Some(i) if NAMES.contains(&line) => (i, true),
+                _ => {
+                    out.push(Section {
+                        name: line.to_string(),
+                        lines: Vec::new(),
+                    });
+                    repeated.push(Vec::new());
+                    (out.len() - 1, false)
+                }
             });
-        } else if let Some(sec) = out.last_mut()
+        } else if let Some((i, repeat)) = at
             && !line.is_empty()
             && !line.starts_with('#')
         {
-            sec.lines.push(Line::read(line));
+            let to = if repeat {
+                &mut repeated[i]
+            } else {
+                &mut out[i].lines
+            };
+            to.push(Line::read(line));
         }
+    }
+    for (sec, mut before) in out.iter_mut().zip(repeated) {
+        before.append(&mut sec.lines);
+        sec.lines = before;
     }
     Some(out)
 }
@@ -146,6 +168,12 @@ pub fn merged(text: &str, added: &History, size: usize) -> Option<String> {
         };
         let lines = &mut secs[i].lines;
         for q in new {
+            // The rest of the line would be read back as lines, and
+            // sections, of their own. Keys and paste never break a line;
+            // a completed file name may.
+            if q.pattern.contains(['\n', '\r']) {
+                continue;
+            }
             if !matches!(lines.last(), Some(Line::Entry(last)) if last == q) {
                 lines.push(Line::Entry(q.clone()));
             }
@@ -290,6 +318,20 @@ mod tests {
         assert_eq!(load(&path, 1).search, vec![q("c", false)]);
         assert_eq!(load(&path, 0), History::default());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn entry_with_a_line_break_is_not_saved() {
+        let added = History {
+            command: vec![q("write a\n.command\n\"x", false), q("goto 3", false)],
+            search: vec![q("b\rc", false)],
+            ..History::default()
+        };
+        let out = merged("", &added, 100).unwrap();
+        assert_eq!(out.matches(".command\n").count(), 1);
+        let got = parse(&out, 100);
+        assert_eq!(got.command, vec![q("goto 3", false)]);
+        assert_eq!(got.search, vec![]);
     }
 
     #[test]

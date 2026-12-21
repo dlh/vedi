@@ -1,0 +1,62 @@
+A prompt's section named twice, which a line holding a line break once
+saved, is read and saved as one. The repeat's lines are older than the
+first's: Up recalls the first's newest, and the repeat's lines age out
+first.
+
+-- config --
+history_size 3
+-- input --
+foo
+bar
+-- history --
+# vedi history 1
+.search
+"foo
+.command
+"wrap no
+"tab_width 4
+.command
+"write! x
+.search
+"bar
+.filter
+-- keys --
+/ Up
+-- screen --
+{{foo}}
+bar
+~
+~
+~
+/foo         1/1 smart   regex  not  [ ✕ ]
+-- keys --
+Up
+-- screen --
+foo
+{{bar}}
+~
+~
+~
+/bar         1/1 smart   regex  not  [ ✕ ]
+-- keys --
+Esc : Up
+-- screen --
+foo
+bar
+~
+~
+~
+:tab_width 4                         [ ✕ ]
+-- keys --
+Esc : "wrap" Enter q
+-- quit --
+-- saved-history --
+# vedi history 1
+.search
+"bar
+"foo
+.command
+"wrap no
+"tab_width 4
+"wrap
+.filter
