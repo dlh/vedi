@@ -32,6 +32,10 @@ _vedi() {
         COMPREPLY=($(compgen -W 'color plain raw' -- "$cur"))
         return
         ;;
+    --utf8)
+        COMPREPLY=($(compgen -W 'auto yes no' -- "$cur"))
+        return
+        ;;
     --default-colors)
         COMPREPLY=($(compgen -W 'mixed palette' -- "$cur"))
         return
@@ -95,7 +99,7 @@ _vedi() {
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line
-            --view-style --default-colors --theme --keys --hint-order
+            --view-style --utf8 --default-colors --theme --keys --hint-order
             --search-case --search-regex --no-search-regex
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header

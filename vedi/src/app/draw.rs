@@ -8,6 +8,7 @@ use crate::app::views::Role;
 use crate::app::{App, Focus, Kind, STDIN};
 use crate::text::ansi::{Link, Run, ViewStyle};
 use crate::text::buffer::Pos;
+use crate::view::charset::{self, Charset};
 use crate::view::layout::{self, Layout, Mode};
 use crate::view::mixed::Palette;
 use crate::view::screen::{Grid, Region, Terminal};
@@ -225,7 +226,9 @@ impl<T: Terminal> App<T> {
             } else {
                 Style::default()
             };
-            let control = is_control(line.text[i]);
+            let c = line.text[i];
+            let spelled = geom.charset == Charset::Ascii && !c.is_ascii();
+            let control = is_control(c) || spelled;
             let under = if control {
                 theme[Element::Control].over(text)
             } else {
@@ -249,8 +252,12 @@ impl<T: Terminal> App<T> {
                 Some(r) if r.start <= i => r.link.clone(),
                 _ => None,
             };
-            let text: String = line.text[i..j].iter().collect();
-            glyph(g, area, x, y, &text, xs[i + 1] - xs[i], st, link);
+            if spelled {
+                spell(g, area, x, y, c, st, link);
+            } else {
+                let text: String = line.text[i..j].iter().collect();
+                glyph(g, area, x, y, &text, xs[i + 1] - xs[i], st, link);
+            }
             i = j;
         }
         // With edge markers on, text off either side of the screen is
@@ -314,13 +321,13 @@ impl<T: Terminal> App<T> {
         if self.views.role() == Role::ConfigFile {
             return self.draw_rule(g, y);
         }
-        let area = self.views.shown.geometry().text_area();
-        let name: Vec<char> = self
+        let geom = self.views.shown.geometry();
+        let area = geom.text_area();
+        let name = self
             .names
             .get(self.views.shown.buf().part_at(i))
-            .map_or(STDIN, String::as_str)
-            .chars()
-            .collect();
+            .map_or(STDIN, String::as_str);
+        let name: Vec<char> = geom.charset.spelled(name).chars().collect();
         let theme = self.theme();
         let x = named_rule(g, area, 0, y, &name, &theme);
         area.put(g, x as isize, y, " ", theme[Element::Separator], None);
@@ -479,6 +486,18 @@ fn glyph(
         _ => {
             area.put(g, x, y, text, st, link);
         }
+    }
+}
+
+/// Draws `c`, above ASCII, spelled as its bytes, `<C3><9B>`, from
+/// (`x`, `y`) of `area` in the cells the layout gave it.
+fn spell(g: &mut Grid, area: Region, x: isize, y: usize, c: char, st: Style, link: Option<Link>) {
+    let mut s = String::new();
+    charset::spell(c, &mut s);
+    for (k, b) in s.bytes().enumerate() {
+        let cell = [b];
+        let text = std::str::from_utf8(&cell).expect("spelled in ASCII");
+        area.put(g, x + k as isize, y, text, st, link.clone());
     }
 }
 

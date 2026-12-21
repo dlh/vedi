@@ -425,15 +425,20 @@ impl<T: Terminal> App<T> {
 
     /// The row's text, and the message after it.
     fn status_text(&self, row: &Row, width: usize, at: At) -> (String, Option<(Tone, String)>) {
+        // A message may name a file.
+        let charset = self.settings.charset();
         let said = match row {
-            Row::Message(tone, s) => Some((*tone, s.to_string())),
-            Row::ReadError(e) => Some((Tone::Error, format!("read error: {e}"))),
+            Row::Message(tone, s) => Some((*tone, charset.spelled(s).into_owned())),
+            Row::ReadError(e) => Some((
+                Tone::Error,
+                charset.spelled(&format!("read error: {e}")).into_owned(),
+            )),
             _ => None,
         };
         let text = match row {
             Row::Prompt(p) => p.line(),
             Row::PageHint => self.page_hint(),
-            Row::Message(_, s) => self.lead(s, width, at),
+            Row::Message(..) => self.lead(&said.as_ref().expect("a message").1, width, at),
             Row::Summary => self.summary(width, at),
             Row::ReadError(_) | Row::Hidden => String::new(),
         };
@@ -588,8 +593,14 @@ impl<T: Terminal> App<T> {
 
     /// What the status line calls the input line `at` came from: its
     /// name, or for stdin the window title in effect at that
-    /// line, as a shell prompt sets to the directory.
+    /// line, as a shell prompt sets to the directory. Spelled as the
+    /// charset needs, as the text is.
     fn input_name(&self, at: usize) -> String {
+        let name = self.unspelled_name(at);
+        self.settings.charset().spelled(&name).into_owned()
+    }
+
+    fn unspelled_name(&self, at: usize) -> String {
         if let Some(c) = self.views.config_file() {
             return c.file.line();
         }

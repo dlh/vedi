@@ -27,6 +27,7 @@ use vedi::text::ansi::ViewStyle;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
 use vedi::text::reader::Gen;
+use vedi::view::charset::Charset;
 use vedi::view::screen::TestTerminal;
 
 use crate::spec::archive::Archive;
@@ -94,6 +95,8 @@ struct Scenario<'s, 'a> {
     rows_below: Option<usize>,
     /// A row names each input, for -F's measure.
     seps: bool,
+    /// How -F measures a char the terminal cannot take.
+    charset: Charset,
     /// What each file holds: the input, then each file or reload body.
     disks: Rc<RefCell<Vec<Disk>>>,
     /// What open_cmd prints for each file: the input sections, as the
@@ -152,6 +155,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         file: false,
         rows_below: None,
         seps: true,
+        charset: Charset::Utf8,
         disks: Rc::new(RefCell::new(Vec::new())),
         rendered: Rc::new(RefCell::new(Vec::new())),
         has_eof: a.sections.iter().any(|sec| sec.name == "eof"),
@@ -585,7 +589,7 @@ impl Scenario<'_, '_> {
         }
         if let Some(below) = self.rows_below {
             let buf = self.buf.as_ref().expect("the buffer until the app opens");
-            match one_page(buf, self.w, self.h, below, self.seps) {
+            match one_page(buf, self.w, self.h, below, self.seps, self.charset) {
                 Verdict::Undecided => return Ok(()),
                 Verdict::Print => {
                     self.quit = true;
@@ -645,6 +649,7 @@ impl Scenario<'_, '_> {
         self.files = files;
         self.rows_below = rows_below;
         self.seps = opts.settings.file_separators;
+        self.charset = opts.settings.charset();
         self.keys = opts.maps.keymap(opts.settings.keys);
         if let Some(buf) = &mut self.buf {
             buf.set_literal(opts.settings.view_style == ViewStyle::Raw);

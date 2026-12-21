@@ -514,6 +514,7 @@ impl<T: Terminal> App<T> {
             wrap_width: self.settings.wrap_width,
             tab: self.settings.tab_width,
             wrap_style: self.settings.wrap_style,
+            charset: self.settings.charset(),
             separators: (self.views.role())
                 .separators(self.settings.file_separators && self.names.len() > 1),
             edge_markers: self.settings.edge_markers,

@@ -17,7 +17,7 @@ use crate::sys::history::History;
 use crate::sys::{save, words};
 
 pub use completion::completion;
-pub use parse::parse;
+pub use parse::{parse, utf8_flag};
 
 pub const USAGE: &str = r#"usage: vedi [flags] [file...]
 
@@ -57,6 +57,8 @@ View:
   --tab-width N                     draw a tab as N cells (default: 8)
   --view-style color|plain|raw      draw the text's colors, drop them, or show its escapes as text
                                     (default: color)
+  --utf8 auto|yes|no                whether the terminal decodes UTF-8; auto asks the locale; no
+                                    spells other chars as their bytes (default: auto)
   --[no-]line-numbers               number the lines (default: off)
   --line-numbers-side left|right    the edge the numbers go on (default: left)
   --pin N[-M]                       pin line N, or lines N to M, to the top; 0 for none (default: 0)

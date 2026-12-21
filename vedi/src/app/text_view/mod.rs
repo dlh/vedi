@@ -15,6 +15,7 @@ use crate::app::{StartLine, StartScreen};
 use crate::input::setting::Side;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::search::Matcher;
+use crate::view::charset::{self, Charset};
 use crate::view::layout::{Layout, Mode, WrapStyle};
 use crate::view::screen::Region;
 pub use motion::Motion;
@@ -56,6 +57,7 @@ pub struct Geometry {
     /// Cells per tab stop; zero is the default.
     pub tab: usize,
     pub wrap_style: WrapStyle,
+    pub charset: Charset,
     pub separators: Separators,
     /// Text off the sides is marked with < and >, a wrapped row with \.
     pub edge_markers: bool,
@@ -71,10 +73,15 @@ pub struct Geometry {
 
 impl Geometry {
     /// The columns a row may fill: `wrap_width` in wrap mode, when set
-    /// and the screen is wider.
+    /// and the screen is wider. Spelled, a char is cut by a row narrower
+    /// than its spelling, so the width is at least the widest's.
     pub fn wrap_cols(&self) -> usize {
         if self.mode == Mode::Wrap && self.wrap_width > 0 {
-            self.cols.min(self.wrap_width)
+            let mut width = self.wrap_width;
+            if self.charset == Charset::Ascii {
+                width = width.max(charset::SPELLED_MAX + usize::from(self.edge_markers));
+            }
+            self.cols.min(width)
         } else {
             self.cols
         }
@@ -122,6 +129,7 @@ impl Geometry {
             mode: self.mode,
             tab: self.tab,
             wrap_style: self.wrap_style,
+            charset: self.charset,
         }
     }
 }

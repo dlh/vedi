@@ -3,6 +3,7 @@
 use std::io::Write;
 
 use crate::text::ansi::Link;
+use crate::view::charset::{self, Charset};
 use crate::view::screen::Cell;
 use crate::view::style::{Attrs, Color, Style};
 
@@ -13,20 +14,22 @@ pub struct Renderer {
     /// `None` while the terminal's style is unknown.
     style: Option<Style>,
     link: Option<Link>,
+    charset: Charset,
 }
 
 impl Default for Renderer {
     fn default() -> Renderer {
-        Renderer::new()
+        Renderer::new(Charset::Utf8)
     }
 }
 
 impl Renderer {
-    pub fn new() -> Renderer {
+    pub fn new(charset: Charset) -> Renderer {
         Renderer {
             pen: None,
             style: None,
             link: None,
+            charset,
         }
     }
 
@@ -41,10 +44,19 @@ impl Renderer {
             sgr(out, cell.style);
             self.style = Some(cell.style);
         }
-        if let Some(l) = osc8(out, self.link.as_ref(), cell.link.as_ref()) {
+        if let Some(l) = osc8(out, self.link.as_ref(), cell.link.as_ref(), self.charset) {
             self.link = l;
         }
-        out.extend_from_slice(cell.text.as_bytes());
+        // The text's chars come spelled; what is not ASCII here is
+        // vedi's own, or a name a menu or prompt shows.
+        if self.charset == Charset::Ascii && !cell.text.is_ascii() {
+            let stand_in = charset::stand_in(&cell.text);
+            for _ in 0..cell.width {
+                out.extend_from_slice(stand_in.as_bytes());
+            }
+        } else {
+            out.extend_from_slice(cell.text.as_bytes());
+        }
         self.pen = Some((x + usize::from(cell.width), y));
     }
 
@@ -70,19 +82,29 @@ impl Renderer {
 /// Writes the OSC 8 that takes the terminal from link `from` to `to`,
 /// and returns the link it is then on; `None` when it is there already.
 /// A link with no URL is none, as the parser treats one. A control
-/// character would end the OSC 8 early and run what follows it.
-pub fn osc8(out: &mut Vec<u8>, from: Option<&Link>, to: Option<&Link>) -> Option<Option<Link>> {
+/// character would end the OSC 8 early and run what follows it, as
+/// would a byte above ASCII the `charset` does not let through.
+pub fn osc8(
+    out: &mut Vec<u8>,
+    from: Option<&Link>,
+    to: Option<&Link>,
+    charset: Charset,
+) -> Option<Option<Link>> {
     let link = to
         .filter(|l| !l.url.is_empty() && !l.url.chars().chain(l.id.chars()).any(char::is_control));
     if from == link {
         return None;
     }
     match link {
-        Some(l) if l.id.is_empty() => {
-            let _ = write!(out, "\x1b]8;;{}\x1b\\", l.url);
-        }
         Some(l) => {
-            let _ = write!(out, "\x1b]8;id={};{}\x1b\\", l.id, l.url);
+            out.extend_from_slice(b"\x1b]8;");
+            if !l.id.is_empty() {
+                out.extend_from_slice(b"id=");
+                out.extend_from_slice(&charset.escaped(l.id.as_bytes()));
+            }
+            out.push(b';');
+            out.extend_from_slice(&charset.escaped(l.url.as_bytes()));
+            out.extend_from_slice(b"\x1b\\");
         }
         None => out.extend_from_slice(b"\x1b]8;;\x1b\\"),
     }
@@ -141,7 +163,7 @@ mod tests {
 
     #[test]
     fn sgr_written_once_per_style_change() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let bold = Style::default().bold();
         let red = Style::default().fg(Color::Palette(1));
@@ -155,7 +177,7 @@ mod tests {
 
     #[test]
     fn sgr_encodes_colors_and_attrs() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let st = Style::default()
             .fg(Color::Palette(9))
@@ -188,7 +210,7 @@ mod tests {
                 id: Arc::from(id),
             })
         };
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let mut a = cell("a", Style::default());
         a.link = link("k");
@@ -221,7 +243,7 @@ mod tests {
 
     #[test]
     fn no_osc8_for_a_link_holding_a_control() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let mut a = cell("a", Style::default());
         a.link = Some(Link {
@@ -237,9 +259,49 @@ mod tests {
         assert_eq!(s(&out), "\x1b[1;1H\x1b[0maa");
     }
 
+    // With Ascii no byte above 0x7f goes out: a cell the layout did not
+    // spell is a stand-in, cell for cell, and a link's url and id are
+    // percent-encoded. With Utf8 the cells and link are as they are.
+    #[test]
+    fn ascii_writes_ascii_alone() {
+        let st = Style::default();
+        let mut wide = cell("日", st);
+        wide.width = 2;
+        let mut linked = cell("<", st);
+        linked.link = Some(Link {
+            url: Arc::from("http://x/\u{db}2J"),
+            id: Arc::from("\u{e9}"),
+        });
+        let cells = [
+            cell("A", st),
+            linked,
+            wide,
+            cell("━", st),
+            cell("\u{db}", st),
+        ];
+        let draw = |charset| {
+            let mut r = Renderer::new(charset);
+            let mut out = Vec::new();
+            let mut x = 0;
+            for c in &cells {
+                r.cell(&mut out, x, 0, c);
+                x += usize::from(c.width);
+            }
+            out
+        };
+        assert_eq!(
+            s(&draw(Charset::Ascii)),
+            "\x1b[1;1H\x1b[0mA\x1b]8;id=%C3%A9;http://x/%C3%9B2J\x1b\\<\x1b]8;;\x1b\\??-?"
+        );
+        assert_eq!(
+            s(&draw(Charset::Utf8)),
+            "\x1b[1;1H\x1b[0mA\x1b]8;id=\u{e9};http://x/\u{db}2J\x1b\\<\x1b]8;;\x1b\\日━\u{db}"
+        );
+    }
+
     #[test]
     fn cursor_moves_only_when_skipping() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let st = Style::default();
         r.cell(&mut out, 0, 0, &cell("a", st));
@@ -266,7 +328,7 @@ mod tests {
 
     #[test]
     fn cursor_moved_forces_a_move_next_cell() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let st = Style::default();
         r.cell(&mut out, 0, 0, &cell("a", st));
@@ -277,7 +339,7 @@ mod tests {
 
     #[test]
     fn reset_forgets_pen_and_style() {
-        let mut r = Renderer::new();
+        let mut r = Renderer::default();
         let mut out = Vec::new();
         let bold = Style::default().bold();
         r.cell(&mut out, 0, 0, &cell("a", bold));

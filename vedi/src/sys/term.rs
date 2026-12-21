@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use super::input::{Input, Parser, Slot};
 use super::tty;
 use crate::app::Event;
+use crate::view::charset::Charset;
 use crate::view::mixed::TermColors;
 use crate::view::render::Renderer;
 use crate::view::screen::{Cell, Terminal};
@@ -116,8 +117,8 @@ pub struct Term {
 }
 
 impl Term {
-    /// Takes the terminal over.
-    pub fn enter(device: Device, ask: Ask) -> io::Result<(Term, Events)> {
+    /// Takes the terminal over, to write in `charset`.
+    pub fn enter(device: Device, ask: Ask, charset: Charset) -> io::Result<(Term, Events)> {
         let tty = device.out;
         let (hold, holding) = (device.hold, device.holding);
         let (held_tx, held) = mpsc::channel();
@@ -137,7 +138,7 @@ impl Term {
         let mut t = Term {
             tty,
             out: Vec::new(),
-            renderer: Renderer::new(),
+            renderer: Renderer::new(charset),
             raw_tx,
             raw,
             keys_on: Vec::new(),

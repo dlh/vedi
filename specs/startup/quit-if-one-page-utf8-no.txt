@@ -1,0 +1,11 @@
+With utf8 no, -F measures a char above ASCII as the terminal wraps its
+printed spelling, cell by cell: three 日, twelve cells each, are two
+rows of twenty and print, where the pager would draw one to a row.
+
+-- size --
+20x3
+-- args --
+-F --utf8 no
+-- input --
+日日日
+-- quit --

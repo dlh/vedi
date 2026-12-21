@@ -3,6 +3,7 @@
 //! running the tests, and runs the same without one.
 #![allow(unsafe_code)]
 
+mod charset;
 mod cli;
 mod edit;
 mod one_page;
@@ -16,6 +17,7 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -58,11 +60,15 @@ fn vedi(home: &Path, args: &[&str]) -> Command {
     in_session(c, home)
 }
 
-/// `c`, run as `vedi` runs vedi.
+/// `c`, run as `vedi` runs vedi: in a UTF-8 locale, whatever the
+/// tests run in.
 fn in_session(mut c: Command, home: &Path) -> Command {
     c.env_remove("VEDI")
         .env_remove("COLUMNS")
         .env_remove("LINES")
+        .env_remove("LC_ALL")
+        .env_remove("LC_CTYPE")
+        .env("LANG", "C.UTF-8")
         .env("XDG_CONFIG_HOME", home)
         .env("XDG_STATE_HOME", home)
         .stdin(Stdio::null())
@@ -84,6 +90,8 @@ struct Out {
     signal: Option<i32>,
     stdout: String,
     stderr: String,
+    /// What vedi wrote to its pty, when it ran on one.
+    pty: Vec<u8>,
 }
 
 /// Waits for `child`, killing it and failing after 10 s; `stdin` is
@@ -118,6 +126,7 @@ fn wait(mut child: Child, stdin: Option<ChildStdin>) -> Out {
         signal: status.signal(),
         stdout: out.join().unwrap(),
         stderr: err.join().unwrap(),
+        pty: Vec::new(),
     }
 }
 
@@ -224,12 +233,17 @@ fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]
     let mut w = parent.try_clone().unwrap();
     let mut r = parent;
     let vedi = c.spawn().unwrap();
+    let all = Arc::new(Mutex::new(Vec::new()));
+    let (done_tx, done) = mpsc::channel::<()>();
+    let all_w = all.clone();
     thread::spawn(move || {
+        let _done = done_tx;
         let mut seen = Vec::new();
         let mut buf = [0; 4096];
         let mut answered = false;
         let mut steps = steps.into_iter().peekable();
         while let Ok(n @ 1..) = r.read(&mut buf) {
+            all_w.lock().unwrap().extend_from_slice(&buf[..n]);
             seen.extend_from_slice(&buf[..n]);
             if !answered && seen.windows(3).any(|b| b == b"\x1b[c") {
                 answered = true;
@@ -254,8 +268,12 @@ fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]
             }
         }
     });
-    let out = wait(vedi, None);
+    let mut out = wait(vedi, None);
     drop(child);
+    // The reader ends once the pty is closed, its last bytes read; a
+    // command vedi ran may hold it open longer.
+    let _ = done.recv_timeout(Duration::from_secs(2));
+    out.pty = all.lock().unwrap().clone();
     out
 }
 

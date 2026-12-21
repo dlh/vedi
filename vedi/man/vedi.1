@@ -1,4 +1,4 @@
-.Dd December 19, 2026
+.Dd December 21, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -158,6 +158,19 @@ or with its escapes as text
 .Pq Cm raw .
 Default:
 .Cm color .
+.It Fl \-utf8 Ar when
+Whether the terminal decodes UTF-8:
+.Cm yes ,
+.Cm no ,
+or
+.Cm auto ,
+as the locale's codeset says.
+Where it does not, vedi writes ASCII alone, a byte above it being a control to
+some terminals: each char above ASCII is spelled as its UTF-8 bytes, as
+.Ql <C3><9B> ,
+and a link's are percent-encoded.
+Default:
+.Cm auto .
 .It Fl \-line\-numbers , Fl \-no\-line\-numbers
 Number the lines, each input's from 1.
 Default: off.
@@ -618,9 +631,10 @@ There
 changes any setting of the config file for the rest of the run, except
 .Cm clipboard_cmd ,
 .Cm edit_cmd ,
-.Cm open_cmd
+.Cm open_cmd ,
+.Cm one_page_rows_below
 and
-.Cm one_page_rows_below .
+.Cm utf8 .
 The prompt also takes:
 .Bl -tag -width Ds
 .It Ar n , Cm goto Ar n
@@ -772,7 +786,7 @@ for
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
 .Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm history_size , Cm menu_buttons ,
+.Cm history_size , Cm utf8 , Cm menu_buttons ,
 .Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .
@@ -920,6 +934,11 @@ The editor
 runs when
 .Ev VISUAL
 is unset or empty.
+.It Ev LC_ALL , LC_CTYPE , LANG
+The first set and not empty names the locale, whose codeset
+.Cm utf8 auto
+reads: UTF-8, or else ASCII.
+With none set, the locale is C, and ASCII.
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 .It Ev VISUAL

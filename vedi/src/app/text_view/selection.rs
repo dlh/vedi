@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use crate::text::ansi::{Link, ViewStyle};
 use crate::text::buffer::{Buffer, Pos};
+use crate::view::charset::Charset;
 use crate::view::render::{osc8, sgr};
 use crate::view::style::Style;
 
@@ -79,7 +80,7 @@ impl Selection {
                     sgr(out, run.style);
                     style = run.style;
                 }
-                if let Some(l) = osc8(out, link.as_ref(), run.link.as_ref()) {
+                if let Some(l) = osc8(out, link.as_ref(), run.link.as_ref(), Charset::Utf8) {
                     link = l;
                 }
                 chars(out, &l.text[s..e]);

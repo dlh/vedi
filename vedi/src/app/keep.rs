@@ -9,6 +9,7 @@ use crate::app::{App, Flow};
 use crate::input::setting::ColorOnQuit;
 use crate::text::ansi::{Printer, ViewStyle};
 use crate::text::buffer::{Buffer, Pos};
+use crate::view::charset::Charset;
 use crate::view::screen::Terminal;
 
 impl<T: Terminal> App<T> {
@@ -24,11 +25,12 @@ impl<T: Terminal> App<T> {
     /// Quits to print the selection, or with none the view.
     pub(super) fn print_and_quit(&mut self) -> Flow {
         let style = self.print_style();
+        let charset = self.settings.charset();
         let v = &mut self.views.shown;
         let text = match v.selection() {
             Some(sel) => {
                 let lines = sel.start.line..sel.start.line + sel.lines();
-                printed(v.buf(), sel, lines, style)
+                printed(v.buf(), sel, lines, style, charset)
             }
             None => self.view_text(),
         };
@@ -56,6 +58,7 @@ impl<T: Terminal> App<T> {
     /// or markers.
     fn view_text(&mut self) -> Vec<u8> {
         let style = self.print_style();
+        let charset = self.settings.charset();
         let v = &mut self.views.shown;
         // Each stretch of rows that follow on in the text, pinned lines
         // apart from the rest, and whether its last row ends its line.
@@ -92,17 +95,23 @@ impl<T: Terminal> App<T> {
         }
         stretches
             .into_iter()
-            .flat_map(|(s, _)| printed(v.buf(), s, s.start.line..s.end.line + 1, style))
+            .flat_map(|(s, _)| printed(v.buf(), s, s.start.line..s.end.line + 1, style, charset))
             .collect()
     }
 }
 
 /// Lines `lines` of `sel`, each as `style` shows it and `Printer` lets
-/// it reach a terminal, then a newline. Filtered a line at a time: a
-/// `\r` the text ends on would otherwise read as part of the newline
-/// after it, not as the ^M the pager draws.
-fn printed(buf: &Buffer, sel: Selection, lines: Range<usize>, style: ViewStyle) -> Vec<u8> {
-    let mut p = Printer::new(style);
+/// it reach a terminal in `charset`, then a newline. Filtered a line at a
+/// time: a `\r` the text ends on would otherwise read as part of the
+/// newline after it, not as the ^M the pager draws.
+fn printed(
+    buf: &Buffer,
+    sel: Selection,
+    lines: Range<usize>,
+    style: ViewStyle,
+    charset: Charset,
+) -> Vec<u8> {
+    let mut p = Printer::new(style, charset);
     let (mut out, mut raw, mut line_out) = (Vec::new(), Vec::new(), Vec::new());
     for li in lines {
         let n = buf.line(li).text.len();

@@ -1,0 +1,17 @@
+With utf8 no, keep_view_on_quit prints a char above ASCII as its UTF-8
+bytes, as the pager draws it.
+
+-- size --
+20x2
+-- args --
+--keep-view-on-quit --utf8 no
+-- input --
+AÛ2JB
+-- screen --
+A[<C3><9B>]2JB
+<stdin>  line 1/1  w
+-- keys --
+q
+-- quit --
+-- kept --
+A<C3><9B>2JB

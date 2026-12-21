@@ -6,6 +6,7 @@ use std::ops::Range;
 use std::str::FromStr;
 use std::sync::Arc;
 
+use crate::view::charset::{self, Charset};
 use crate::view::render::{osc8, sgr};
 use crate::view::style::{Attrs, Color, Style};
 
@@ -423,12 +424,14 @@ impl fmt::Display for ViewStyle {
 
 /// Filters text bound for a terminal down to what `Parser` reads: chars,
 /// SGR and OSC 8; with `Plain`, no SGR; with `Raw`, no escape, each ESC
-/// and control spelled `^X` as the pager draws it. Text from anywhere can
-/// then color itself and do nothing else: not move the cursor, not write
-/// the clipboard.
+/// and control spelled `^X` as the pager draws it. With `Ascii`, each
+/// char above ASCII spelled as its bytes, `<C3><9B>`, as the pager draws
+/// it. Text from anywhere can then color itself and do nothing else: not
+/// move the cursor, not write the clipboard.
 #[derive(Clone, Debug)]
 pub struct Printer {
     view: ViewStyle,
+    charset: Charset,
     styled: bool,
     linked: bool,
     /// The style and link in effect, to restore after a cursor forward's
@@ -437,9 +440,10 @@ pub struct Printer {
 }
 
 impl Printer {
-    pub fn new(view: ViewStyle) -> Printer {
+    pub fn new(view: ViewStyle, charset: Charset) -> Printer {
         Printer {
             view,
+            charset,
             styled: false,
             linked: false,
             state: Parser::default(),
@@ -477,7 +481,7 @@ impl Printer {
                                     .is_ok_and(|s| !s.chars().any(char::is_control))
                             {
                                 self.state.apply(esc);
-                                out.extend_from_slice(&line[i..i + n]);
+                                out.extend_from_slice(&self.charset.escaped(&line[i..i + n]));
                                 self.linked = !url.is_empty();
                             }
                         }
@@ -497,7 +501,7 @@ impl Printer {
                                     sgr(out, style);
                                 }
                                 if self.linked {
-                                    osc8(out, None, link.as_ref());
+                                    osc8(out, None, link.as_ref(), self.charset);
                                 }
                                 last = None;
                             }
@@ -533,7 +537,16 @@ impl Printer {
                     let (c, n) = decode(&line[i..]);
                     if !c.is_control() {
                         let at = out.len();
-                        out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+                        match self.charset {
+                            Charset::Utf8 => {
+                                out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+                            }
+                            Charset::Ascii => {
+                                let mut s = String::new();
+                                charset::spell(c, &mut s);
+                                out.extend_from_slice(s.as_bytes());
+                            }
+                        }
                         last = Some(at..out.len());
                     }
                     i += n;
@@ -558,8 +571,8 @@ impl Printer {
 
 /// `text` as `Printer` lets it reach a terminal, line endings kept: its
 /// chars, colors and links, and no other escape or control.
-pub fn printable(text: &[u8], view: ViewStyle) -> Vec<u8> {
-    let mut p = Printer::new(view);
+pub fn printable(text: &[u8], view: ViewStyle, charset: Charset) -> Vec<u8> {
+    let mut p = Printer::new(view, charset);
     let (mut out, mut line_out) = (Vec::with_capacity(text.len()), Vec::new());
     for line in text.split_inclusive(|&b| b == b'\n') {
         // A \r is an ending only before \n; alone at the text's end it
@@ -1079,7 +1092,7 @@ mod tests {
             let mut dst = Vec::new();
             strip(&line, &mut dst);
             assert_eq!(dst.len(), want, "strip {line:?}");
-            let out = printed(&mut Printer::new(ViewStyle::Plain), &line);
+            let out = printed(&mut Printer::new(ViewStyle::Plain, Charset::Utf8), &line);
             assert_eq!(out.len(), want, "print {line:?}");
         }
         // Each line has its own.
@@ -1791,7 +1804,7 @@ mod tests {
             ),
         ];
         for &(input, want) in tests {
-            let got = printed(&mut Printer::new(ViewStyle::Color), input);
+            let got = printed(&mut Printer::new(ViewStyle::Color, Charset::Utf8), input);
             assert_eq!(
                 got,
                 want,
@@ -1819,7 +1832,7 @@ mod tests {
             ),
         ];
         for &(lines, want) in tests {
-            let mut p = Printer::new(ViewStyle::Color);
+            let mut p = Printer::new(ViewStyle::Color, Charset::Utf8);
             for line in lines {
                 printed(&mut p, line);
             }
@@ -1831,7 +1844,7 @@ mod tests {
     // A plain Printer drops SGR and keeps links, and has no style to end.
     #[test]
     fn printer_plain() {
-        let mut p = Printer::new(ViewStyle::Plain);
+        let mut p = Printer::new(ViewStyle::Plain, Charset::Utf8);
         let line = printed(&mut p, b"\x1b[1;31mred\x1b[0m \x1b]8;;http://x\x07link");
         assert_eq!(line, b"red \x1b]8;;http://x\x07link");
         assert_eq!(ended(&mut p), b"\x1b]8;;\x1b\\");
@@ -1855,13 +1868,34 @@ mod tests {
     // them, so no sequence reaches the terminal.
     #[test]
     fn printer_raw() {
-        let mut p = Printer::new(ViewStyle::Raw);
+        let mut p = Printer::new(ViewStyle::Raw, Charset::Utf8);
         let line = printed(
             &mut p,
             "\x1b[31mred\x1b]8;;http://x\x07a\tb\r\x7f\u{9b}2J".as_bytes(),
         );
         assert_eq!(line, b"^[[31mred^[]8;;http://x^Ga\tb^M^?2J");
         assert_eq!(ended(&mut p), b"");
+    }
+
+    // With Ascii no byte above 0x7f is printed: 0x9b, inside Û, is CSI
+    // to a terminal that does not decode UTF-8. A link's bytes are
+    // percent-encoded, and a repeat repeats the spelling.
+    #[test]
+    fn printer_ascii() {
+        let line = "A\u{db}2JB\x1b]8;id=\u{e9};http://x/\u{db}\x07l\x1b]8;;\x07 \u{e9}\x1b[2b";
+        let mut p = Printer::new(ViewStyle::Color, Charset::Ascii);
+        let out = printed(&mut p, line.as_bytes());
+        assert_eq!(
+            out,
+            b"A<C3><9B>2JB\x1b]8;id=%C3%A9;http://x/%C3%9B\x07l\x1b]8;;\x07 <C3><A9><C3><A9><C3><A9>"
+        );
+        let mut p = Printer::new(ViewStyle::Color, Charset::Utf8);
+        assert_eq!(
+            printed(&mut p, "A\u{db}2JB".as_bytes()),
+            "A\u{db}2JB".as_bytes()
+        );
+        let out = printable("A\u{db}2JB\n".as_bytes(), ViewStyle::Raw, Charset::Ascii);
+        assert_eq!(out, b"A<C3><9B>2JB\n");
     }
 
     #[test]

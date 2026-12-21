@@ -198,7 +198,14 @@ fn wait_one_page_prints_at_eof() {
     let (mut buf, mut w, rx) = one_page_input();
     w.write_all(b"hello\n").unwrap();
     drop(w);
-    assert!(wait_one_page(&mut buf, &rx, (40, 3), 1, false));
+    assert!(wait_one_page(
+        &mut buf,
+        &rx,
+        (40, 3),
+        1,
+        false,
+        Charset::Utf8
+    ));
 }
 
 // Text that outgrows the screen is paged as soon as it does, with the
@@ -207,7 +214,14 @@ fn wait_one_page_prints_at_eof() {
 fn wait_one_page_pages_before_eof() {
     let (mut buf, mut w, rx) = one_page_input();
     w.write_all(b"1\n2\n3\n").unwrap();
-    assert!(!wait_one_page(&mut buf, &rx, (40, 3), 1, false));
+    assert!(!wait_one_page(
+        &mut buf,
+        &rx,
+        (40, 3),
+        1,
+        false,
+        Charset::Utf8
+    ));
 }
 
 // A terminal that shrinks while -F waits is measured again at its new
@@ -226,7 +240,16 @@ fn wait_one_page_resizes() {
     // On a thread: ignoring the resize would wait forever, as `tx` is
     // held open.
     let (done, decided) = mpsc::channel();
-    thread::spawn(move || done.send(wait_one_page(&mut buf, &rx, (40, 10), 1, false)));
+    thread::spawn(move || {
+        done.send(wait_one_page(
+            &mut buf,
+            &rx,
+            (40, 10),
+            1,
+            false,
+            Charset::Utf8,
+        ))
+    });
     assert_eq!(
         decided.recv_timeout(Duration::from_secs(2)),
         Ok(false),

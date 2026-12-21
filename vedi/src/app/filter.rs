@@ -17,6 +17,7 @@ use crate::text::ansi::{Link, Parser, ViewStyle};
 use crate::text::buffer::{self, Buffer, Piece, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
 use crate::text::search::{self, Matcher, Mode, Query, Span};
+use crate::view::charset::Charset;
 use crate::view::render::{osc8, sgr};
 use crate::view::screen::Terminal;
 use crate::view::style::Style;
@@ -440,7 +441,7 @@ impl State {
                         own.clear();
                         own.extend_from_slice(b"\x1b]8;;\x1b\\");
                         sgr(&mut own, st);
-                        osc8(&mut own, None, link.as_ref());
+                        osc8(&mut own, None, link.as_ref(), Charset::Utf8);
                         fed.write(text, &mut self.ix, &own);
                         (self.behind, read) = (false, true);
                         let mut written = Parser::default();

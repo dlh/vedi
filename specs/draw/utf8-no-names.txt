@@ -1,0 +1,31 @@
+With utf8 no, a char above ASCII in a file name or a window title is
+spelled as its UTF-8 bytes on the separator and the status line, as in
+the text, out of reverse video as a control in a name is. The first name
+holds Û, and the line s starts with a raw OSC 2 sequence,
+ESC ] 2 ; title BEL, whose title holds é.
+
+-- size --
+30x6
+-- args --
+--utf8 no aÛ.txt -
+-- input --
+a
+-- next-file --
+-- input --
+]2;~/és
+-- screen --
+━━ a<C3><9B>.txt ━━━━━━━━━━━━━
+a
+━━ <stdin> ━━━━━━━━━━━━━━━━━━━
+s
+~
+a<C3><9B>.txt 1/2  line 1/1  w
+-- keys --
+Down
+-- screen --
+━━ a<C3><9B>.txt ━━━━━━━━━━━━━
+a
+━━ <stdin> ━━━━━━━━━━━━━━━━━━━
+s
+~
+~/<C3><A9> 2/2  line 1/1  wrap

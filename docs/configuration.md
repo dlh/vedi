@@ -104,6 +104,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
+| [`utf8`](#utf8) | `auto`, `yes`, `no` | `auto` | Whether the terminal decodes UTF-8; `auto` asks the locale. | `--utf8` |
 | `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or use preset styles in the 16 ANSI colors. | `--default-colors` |
 | [`theme`](#themes) | `default` or a [theme's name](themes.md) | `default` | Draw in a built-in theme; `color` lines still win. | `--theme` |
 | `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
@@ -184,6 +185,25 @@ With `status_line no`:
 - The status line shows `raw`.
 
 Changing to or from `raw` keeps the cursor's line and clamps its column.
+
+### utf8
+
+A terminal that does not decode UTF-8 may read a byte above ASCII as a control:
+0x9b, the second byte of `Û`, starts an escape sequence in GNU screen without
+`-U`. Where the terminal does not decode UTF-8, vedi writes ASCII alone:
+
+- The text draws a char above ASCII as its UTF-8 bytes, `Û` as `<C3><9B>`, in
+  the style of a control character. Copy and `:write` still send the char.
+- `-F` and quitting print it the same way, and a link's address
+  percent-encoded.
+- Names and titles on the status line and separators are spelled the same way.
+  Elsewhere, as in the menu or at a prompt, such a char is drawn as `?` and a
+  rule as `-`.
+
+`auto` asks the locale: the codeset of `LC_ALL`, else `LC_CTYPE`, else `LANG`,
+the first set and not empty. A UTF-8 codeset is `yes`; any other is `no`, as is
+none set, which is the C locale. With `LANG=C` in a UTF-8 terminal, as in a
+container or a bare SSH session, `utf8 yes` draws the chars.
 
 ### line_numbers
 

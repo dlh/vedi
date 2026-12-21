@@ -1,6 +1,7 @@
 //! -F's decision: print text that fits one screen instead of paging it.
 
 use crate::text::buffer::Buffer;
+use crate::view::charset::{self, Charset};
 use crate::view::layout::{Layout, Mode, WrapStyle};
 
 /// -F's decision about the text read so far.
@@ -21,8 +22,16 @@ pub enum Verdict {
 /// to lay out: it wraps whatever the mode and its tabs stop every 8
 /// cells whatever tab_width says, so it is measured that way. `seps`
 /// counts a row for each input when there are several, as the pager
-/// draws one.
-pub fn one_page(buf: &Buffer, w: usize, h: usize, below: usize, seps: bool) -> Verdict {
+/// draws one. A char `charset` spells is measured as its spelling, which
+/// the terminal wraps cell by cell.
+pub fn one_page(
+    buf: &Buffer,
+    w: usize,
+    h: usize,
+    below: usize,
+    seps: bool,
+    charset: Charset,
+) -> Verdict {
     // EOF first: nothing appends between it and the measuring, so the
     // rows counted are the whole text's.
     let eof = match buf.finished() {
@@ -35,16 +44,24 @@ pub fn one_page(buf: &Buffer, w: usize, h: usize, below: usize, seps: bool) -> V
         mode: Mode::Wrap,
         tab: 0,
         wrap_style: WrapStyle::Char,
+        charset: Charset::Utf8,
     };
     let fit = h.saturating_sub(below).max(1);
     let seps = seps && buf.parts().len() > 1;
     let mut rows = 0;
     let mut text = Vec::new();
+    let mut spelled = String::new();
     for i in 0..buf.len() {
         if seps && buf.starts_part(i) {
             rows += 1;
         }
         buf.text(i, &mut text);
+        if charset == Charset::Ascii && !text.iter().all(char::is_ascii) {
+            spelled.clear();
+            text.iter().for_each(|&c| charset::spell(c, &mut spelled));
+            text.clear();
+            text.extend(spelled.chars());
+        }
         rows += l.line(&text).rows();
         if rows > fit {
             return Verdict::Page;
@@ -88,7 +105,7 @@ mod tests {
     #[test]
     fn undecided_before_eof() {
         assert_eq!(
-            one_page(&reading("1\n2\n"), 40, 3, 1, false),
+            one_page(&reading("1\n2\n"), 40, 3, 1, false, Charset::Utf8),
             Verdict::Undecided
         );
     }
@@ -97,14 +114,17 @@ mod tests {
     #[test]
     fn pages_when_too_long() {
         assert_eq!(
-            one_page(&reading("1\n2\n3\n"), 40, 3, 1, false),
+            one_page(&reading("1\n2\n3\n"), 40, 3, 1, false, Charset::Utf8),
             Verdict::Page
         );
     }
 
     #[test]
     fn prints_when_fits() {
-        assert_eq!(one_page(&read("1\n2\n"), 40, 3, 1, false), Verdict::Print);
+        assert_eq!(
+            one_page(&read("1\n2\n"), 40, 3, 1, false, Charset::Utf8),
+            Verdict::Print
+        );
     }
 
     /// With several inputs the row naming each takes a row of the screen.
@@ -116,10 +136,16 @@ mod tests {
         f.part();
         f.write(b"2\n");
         f.finish(None);
-        assert_eq!(one_page(&f.buf, 40, 3, 1, true), Verdict::Page);
-        assert_eq!(one_page(&f.buf, 40, 3, 1, false), Verdict::Print);
         assert_eq!(
-            one_page(&read("1\n2\n"), 40, 3, 1, true),
+            one_page(&f.buf, 40, 3, 1, true, Charset::Utf8),
+            Verdict::Page
+        );
+        assert_eq!(
+            one_page(&f.buf, 40, 3, 1, false, Charset::Utf8),
+            Verdict::Print
+        );
+        assert_eq!(
+            one_page(&read("1\n2\n"), 40, 3, 1, true, Charset::Utf8),
             Verdict::Print,
             "no row names a lone input"
         );
@@ -133,7 +159,10 @@ mod tests {
         f.finish(Some(ReadError::Io(std::sync::Arc::new(
             std::io::Error::other("disk on fire"),
         ))));
-        assert_eq!(one_page(&f.buf, 40, 3, 1, false), Verdict::Page);
+        assert_eq!(
+            one_page(&f.buf, 40, 3, 1, false, Charset::Utf8),
+            Verdict::Page
+        );
     }
 
     /// A file that shrank after it was read has no bytes for its lines.
@@ -148,7 +177,10 @@ mod tests {
         f.write(b"1\n2\n");
         f.finish(None);
         fs::write(&path, b"").unwrap();
-        assert_eq!(one_page(&f.buf, 40, 3, 1, false), Verdict::Page);
+        assert_eq!(
+            one_page(&f.buf, 40, 3, 1, false, Charset::Utf8),
+            Verdict::Page
+        );
         assert!(
             f.buf.read_error().is_some(),
             "the truncation was not found while measuring, so the test proves nothing"
@@ -158,7 +190,10 @@ mod tests {
     /// A one-row screen has no status line, so its one row is the text's.
     #[test]
     fn one_row_screen() {
-        assert_eq!(one_page(&read("1\n"), 40, 1, 1, false), Verdict::Print);
+        assert_eq!(
+            one_page(&read("1\n"), 40, 1, 1, false, Charset::Utf8),
+            Verdict::Print
+        );
     }
 
     /// The text fits when it leaves the rows asked for below it, and
@@ -173,20 +208,46 @@ mod tests {
             (2, 1, Verdict::Page),
         ] {
             assert_eq!(
-                one_page(&buf, 40, h, below, false),
+                one_page(&buf, 40, h, below, false, Charset::Utf8),
                 want,
                 "{h} rows leaving {below}"
             );
         }
-        assert_eq!(one_page(&read("1\n"), 40, 2, 5, false), Verdict::Print);
+        assert_eq!(
+            one_page(&read("1\n"), 40, 2, 5, false, Charset::Utf8),
+            Verdict::Print
+        );
+    }
+
+    /// -F measures a char `Ascii` spells as the terminal wraps its
+    /// spelling, cell by cell: thirteen 日 are 156 cells, two rows of 80,
+    /// where six whole spellings to a row would take three.
+    #[test]
+    fn ascii_spelled() {
+        let buf = read(&"日".repeat(13));
+        assert_eq!(
+            one_page(&buf, 80, 2, 1, false, Charset::Utf8),
+            Verdict::Print
+        );
+        assert_eq!(
+            one_page(&buf, 80, 3, 1, false, Charset::Ascii),
+            Verdict::Print
+        );
+        assert_eq!(
+            one_page(&buf, 77, 3, 1, false, Charset::Ascii),
+            Verdict::Page
+        );
     }
 
     /// -F measures the text as raw shows it, the escapes taking cells.
     #[test]
     fn view_style_raw() {
         let mut buf = read("\x1b[31mred\x1b[0m\n");
-        assert_eq!(one_page(&buf, 10, 2, 1, true), Verdict::Print);
+        assert_eq!(
+            one_page(&buf, 10, 2, 1, true, Charset::Utf8),
+            Verdict::Print
+        );
         buf.set_literal(true);
-        assert_eq!(one_page(&buf, 10, 2, 1, true), Verdict::Page);
+        assert_eq!(one_page(&buf, 10, 2, 1, true, Charset::Utf8), Verdict::Page);
     }
 }

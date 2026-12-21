@@ -7,6 +7,8 @@ use std::str::FromStr;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
+use crate::view::charset::{self, Charset};
+
 /// The cells cluster `g` takes. A terminal gives a cluster at most two
 /// cells, whatever its chars sum to, so the measure is capped there.
 pub(crate) fn cluster_width(g: &str) -> usize {
@@ -62,6 +64,8 @@ pub struct Layout {
     /// Cells per tab stop; zero is `DEFAULT_TAB`.
     pub tab: usize,
     pub wrap_style: WrapStyle,
+    /// With `Ascii`, a char above ASCII is a glyph of its own, spelled.
+    pub charset: Charset,
 }
 
 /// One visual row of a line: chars `[start, end)`.
@@ -87,13 +91,17 @@ fn is_control(c: char) -> bool {
 impl Layout {
     /// The cells `c` takes on its own starting at cell `x`: a tab to the
     /// next stop, a C0 control two (drawn as `^X`), a C1 control one
-    /// (drawn as U+FFFD), a combining mark none.
+    /// (drawn as U+FFFD), a combining mark none; with `Ascii`, a char
+    /// above ASCII four a byte (drawn as `<C3><9B>`).
     /// `cells` measures chars in their clusters; this is for a char known
     /// to stand alone.
     pub fn char_width(&self, c: char, x: usize) -> usize {
         if c == '\t' {
             let tab = if self.tab == 0 { DEFAULT_TAB } else { self.tab };
             return tab - x % tab;
+        }
+        if self.charset == Charset::Ascii && !c.is_ascii() {
+            return charset::spelled_width(c);
         }
         if is_control(c) {
             return if c.is_ascii() { 2 } else { 1 };
@@ -111,8 +119,9 @@ impl Layout {
         let mut xs = Vec::with_capacity(text.len() + 1);
         let mut x = 0;
         // ASCII chars share a cluster only as \r\n, whose chars are
-        // drawn as two controls, so ASCII skips the segmenter.
-        if text.iter().all(char::is_ascii) {
+        // drawn as two controls, so ASCII skips the segmenter. Spelled,
+        // each char stands alone.
+        if self.charset == Charset::Ascii || text.iter().all(char::is_ascii) {
             for &c in text {
                 xs.push(x);
                 x += self.char_width(c, x);
@@ -432,6 +441,7 @@ mod tests {
                     mode: Mode::NoWrap,
                     tab: 0,
                     wrap_style: WrapStyle::Word,
+                    charset: Charset::Utf8,
                 },
                 "ab cd ef",
                 &[(0, 8)],
@@ -459,6 +469,21 @@ mod tests {
         assert_eq!(ln.cells(), [0, 1, 1]);
         assert_eq!(ln.glyph(0), (0, 2));
         assert_eq!(ln.glyph(1), (0, 2));
+    }
+
+    // Spelled, each char above ASCII is a glyph of its own, four cells a
+    // byte, a mark and a wide char too, and wraps as one.
+    #[test]
+    fn ascii_spells_each_char() {
+        let l = Layout {
+            width: 10,
+            charset: Charset::Ascii,
+            ..Layout::default()
+        };
+        let ln = l.line(&chars("A\u{db}2JBe\u{301}日"));
+        assert_eq!(ln.cells(), [0, 1, 9, 10, 11, 12, 13, 21, 33]);
+        assert_eq!(ln.glyph(5), (5, 6));
+        assert_eq!(ln.segments(), segs(&[(0, 3), (3, 6), (6, 7), (7, 8)]));
     }
 
     #[test]
@@ -501,6 +526,7 @@ mod tests {
                             mode,
                             tab: 0,
                             wrap_style,
+                            charset: Charset::Utf8,
                         };
                         let ln = l.line(&text);
                         for col in 0..=text.len() {

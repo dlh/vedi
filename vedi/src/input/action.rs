@@ -361,7 +361,7 @@ impl FromStr for Command {
                     setting::Cycle::No if verb.takes_list() => {
                         Err(ActionError::CycleValues(name.to_string()))
                     }
-                    setting::Cycle::No => Err(ActionError::Cycle),
+                    _ if !verb.cycles() => Err(ActionError::Cycle),
                     _ => Ok(cycle(verb, Vec::new())),
                 };
             }
@@ -552,6 +552,7 @@ mod tests {
                 "cycle one_page_rows_below 1 2",
                 "cycle one_page_rows_below takes no values",
             ),
+            ("cycle utf8 yes no", "cycle utf8 takes no values"),
             ("cycle tab_width 4 04", "cycle tab_width repeats 4"),
             (
                 "cycle wrap_style word char word",

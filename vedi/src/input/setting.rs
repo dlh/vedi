@@ -5,6 +5,7 @@ use crate::input::action::Action;
 use crate::input::builtin::{self, KEYS, THEMES};
 use crate::text::ansi::ViewStyle;
 use crate::text::search::{self, Case};
+use crate::view::charset::{Charset, Utf8};
 use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
 use crate::view::mixed::Palette;
 use crate::view::style::{Element, Theme};
@@ -76,6 +77,9 @@ pub struct Settings {
     /// Whether the terminal draws 24-bit color. Without it, vedi's own
     /// colors are drawn in the palette's.
     pub truecolor: bool,
+    pub utf8: Utf8,
+    /// The locale's charset, which `utf8 auto` takes.
+    pub locale: Charset,
 }
 
 impl Default for Settings {
@@ -125,11 +129,18 @@ impl Default for Settings {
             mixed: None,
             palette: Palette::default(),
             truecolor: true,
+            utf8: Utf8::Auto,
+            locale: Charset::Utf8,
         }
     }
 }
 
 impl Settings {
+    /// What the terminal is written in.
+    pub fn charset(&self) -> Charset {
+        self.utf8.charset(self.locale)
+    }
+
     /// How a search reads its pattern.
     pub fn search_mode(&self) -> search::Mode {
         search::Mode {
@@ -310,9 +321,7 @@ pub fn buttons(names: &str) -> Result<Vec<Button>, String> {
         ));
     }
     let button = |name: &str| {
-        let set = VERBS
-            .iter()
-            .find(|v| v.name == name && v.cycle != Cycle::No);
+        let set = VERBS.iter().find(|v| v.name == name && v.cycles());
         let act = name.parse::<Action>().ok().filter(|&a| is_button(a));
         match (set, act) {
             (Some(v), _) => Ok(Button::Set(v.name)),
@@ -394,7 +403,8 @@ pub struct Field {
 pub enum Cycle {
     /// Not at all: it takes a command, a number, or nothing.
     No,
-    /// Through these, which are also all the verb takes.
+    /// Through these, which are also all the verb takes. One the
+    /// prompt does not take, cycle cannot set: it has values alone.
     Values(&'static [&'static str]),
     /// Through each file's commands, then none: open_cmd.
     Commands,
@@ -414,8 +424,9 @@ pub struct Verb {
     pub summarized: bool,
     /// The : prompt takes it: not clipboard_cmd or edit_cmd, which a
     /// paste could set to any command for y or v to run; clear_all_shortcuts, which
-    /// would unbind : and q; open_cmd, the input being open; nor
-    /// one_page_rows_below, which only -F reads.
+    /// would unbind : and q; open_cmd, the input being open;
+    /// one_page_rows_below, which only -F reads; nor utf8, which the
+    /// terminal's writer takes on entering it.
     pub prompt: bool,
     /// A flag spells it, --name with - for _, and --no-name for a
     /// yes/no: not map, clear_all_shortcuts or menu_buttons, nor clipboard_cmd,
@@ -876,21 +887,32 @@ pub const VERBS: &[Verb] = &[
         prompt: false,
         flag: true,
     },
+    Verb {
+        name: "utf8",
+        cycle: Cycle::Values(&["auto", "yes", "no"]),
+        field: Some(Field {
+            get: |s| s.utf8.to_string(),
+            set: |s, a| {
+                s.utf8 = a.parse().expect("checked");
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: false,
+        flag: true,
+    },
 ];
 
 /// What cycle alone takes, in order.
 pub fn names() -> impl Iterator<Item = &'static str> {
-    VERBS
-        .iter()
-        .filter(|v| v.cycle != Cycle::No)
-        .map(|v| v.name)
+    VERBS.iter().filter(|v| v.cycles()).map(|v| v.name)
 }
 
 /// What cycle takes in either form, alone or with values, in order.
 pub fn cycled() -> impl Iterator<Item = &'static str> {
     VERBS
         .iter()
-        .filter(|v| v.takes_list() || v.cycle != Cycle::No)
+        .filter(|v| v.takes_list() || v.cycles())
         .map(|v| v.name)
 }
 
@@ -934,7 +956,7 @@ pub fn flag_verb(name: &str) -> Option<(&'static Verb, Option<&'static str>)> {
 }
 
 impl Verb {
-    /// What the verb takes, when cycle steps through them.
+    /// What the verb takes, when that is fixed.
     pub fn values(&self) -> &'static [&'static str] {
         match self.cycle {
             Cycle::Values(v) => v,
@@ -944,6 +966,16 @@ impl Verb {
 
     pub fn yes_no(&self) -> bool {
         self.cycle == YES_NO
+    }
+
+    /// Whether cycle alone steps it: through its values, when the prompt
+    /// takes it, or open_cmd through its commands.
+    pub fn cycles(&self) -> bool {
+        match self.cycle {
+            Cycle::No => false,
+            Cycle::Values(_) => self.prompt,
+            Cycle::Commands => true,
+        }
     }
 
     /// The setting's value as a config file spells it; "" for a verb
@@ -1116,7 +1148,7 @@ mod tests {
     /// with fixed values among them; alone, only open_cmd besides.
     #[test]
     fn cycled_verbs() {
-        for v in VERBS.iter().filter(|v| !v.values().is_empty()) {
+        for v in VERBS.iter().filter(|v| v.prompt && !v.values().is_empty()) {
             assert!(v.takes_list(), "{}", v.name);
         }
         let alone: Vec<&str> = cycled()
@@ -1137,7 +1169,8 @@ mod tests {
                 "edit_cmd",
                 "clear_all_shortcuts",
                 "open_cmd",
-                "one_page_rows_below"
+                "one_page_rows_below",
+                "utf8"
             ]
         );
         assert_eq!(at_prompt().count() + out.len(), VERBS.len());

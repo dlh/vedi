@@ -1,0 +1,16 @@
+With utf8 no, wrap_width is at least 16 cells, the widest spelling's:
+a narrower row would cut a spelling short, and 日 and 早 would both
+read <E6><97>. The bar moves with it.
+
+-- size --
+30x5
+-- args --
+--utf8 no --wrap-width 8
+-- input --
+日早
+-- screen --
+[<E6><97><A5>]    │
+[<E6><97><A9>]    │
+~               │
+~               │
+<stdin>  line 1/1  wrap

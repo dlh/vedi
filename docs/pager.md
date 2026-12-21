@@ -31,6 +31,9 @@ links. The text cannot move the cursor or write to the clipboard:
 
 - Any other escape sequence or control character is left out.
 - A carriage return inside a line is printed as `^M`.
+- Where the terminal does not decode UTF-8, a char above ASCII is printed as its
+  bytes, `<C3><9B>`, as the [locale](configuration.md#utf8) says or `--utf8`
+  declares.
 
 `-F` leaves one row below the text for the shell's prompt. vedi cannot see how
 tall the prompt is, so with a taller one the first lines scroll off. Give its

@@ -44,6 +44,7 @@ _arguments -S \
     '(--status-line --no-status-line)--status-line[draw the status line]' \
     '(--status-line --no-status-line)--no-status-line[draw the status line only for a prompt or a message]' \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
+    '--utf8=[whether the terminal decodes UTF-8, or the locale says]:utf8:(auto yes no)' \
     '--default-colors=[mix default colors from the terminal, or use preset ANSI styles]:colors:(mixed palette)' \
     '--theme=[draw in a built-in theme; color lines still win]:theme:(default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light)' \
     '--keys=[bind keys as vim or emacs does; map lines still win]:keys:(default vim emacs)' \

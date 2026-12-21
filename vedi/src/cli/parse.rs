@@ -8,6 +8,7 @@ use crate::app::{StartLine, StartScreen, StartSearch};
 use crate::cli::{CmdFlag, Options, completion};
 use crate::input::{config, setting};
 use crate::sys::words;
+use crate::view::charset::Utf8;
 
 /// Parses `$VEDI`, flags for every run, and then the command line,
 /// which wins; a start position in `env` gives way to one in `args`.
@@ -37,6 +38,47 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
         }
     }
     Ok((o, files))
+}
+
+/// What `--utf8` says in `$VEDI` and then `args`, the last of them,
+/// found where another flag does not parse: an error about that flag
+/// is said as this one asks. A flag's value is passed over as `parse`
+/// takes it, so `--search --utf8=yes` searches and says nothing here.
+pub fn utf8_flag(args: &[OsString], env: &str) -> Option<Utf8> {
+    let env: Vec<OsString> = words::split(env)
+        .unwrap_or_default()
+        .into_iter()
+        .map(OsString::from)
+        .collect();
+    let mut found = None;
+    for words in [&env[..], args] {
+        let mut i = 0;
+        while i < words.len() {
+            let a = words[i].to_string_lossy();
+            i += 1;
+            if a == "--" {
+                break;
+            }
+            let (name, val) = match a.split_once('=') {
+                Some((n, v)) => (n, Some(v)),
+                None => (&*a, None),
+            };
+            let valued = match setting::flag_verb(name) {
+                Some((_, fixed)) => fixed.is_none(),
+                None => value_flag(name).is_some(),
+            };
+            if !valued {
+                continue;
+            }
+            let Ok(val) = value(name, val, words, &mut i) else {
+                break;
+            };
+            if name == "--utf8" {
+                found = val.trim().parse().ok().or(found);
+            }
+        }
+    }
+    found
 }
 
 /// An integer of at least `min`.

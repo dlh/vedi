@@ -41,7 +41,7 @@ closes the configs and help.
 ## Settings
 
 `:<setting> <value>` takes any [setting](configuration.md#settings) but
-`clipboard_cmd`, `open_cmd` and `one_page_rows_below`:
+`clipboard_cmd`, `open_cmd`, `one_page_rows_below` and `utf8`:
 
     :wrap_style word
     :tab_width 4

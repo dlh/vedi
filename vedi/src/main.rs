@@ -25,6 +25,7 @@ use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
 use vedi::text::reader::{self, Gen, Keep, SPILL_AFTER};
 use vedi::text::source::{Concat, Source};
+use vedi::view::charset::Charset;
 use vedi::view::style::Theme;
 
 /// Why vedi stops early; printed once the terminal is put back.
@@ -40,10 +41,13 @@ impl From<String> for Fail {
 }
 
 fn main() -> ExitCode {
-    match run() {
+    // The settings' once read; till then, an error about them is said
+    // in the locale's.
+    let mut charset = Charset::of_locale(|k| env::var_os(k).map(|v| v.to_string_lossy().into()));
+    match run(&mut charset) {
         Ok(()) => ExitCode::SUCCESS,
         Err(f) => {
-            say(&spelled(&f.msg));
+            say(&spelled(&f.msg, charset));
             if f.usage {
                 let _ = io::stderr().write_all(USAGE.as_bytes());
             }
@@ -58,13 +62,18 @@ fn say(msg: &str) {
     let _ = writeln!(io::stderr(), "vedi: {msg}");
 }
 
-/// `s` with each control spelled `\xNN`: a message echoes a file name
-/// or flag from anywhere, and stderr may be the terminal.
-fn spelled(s: &str) -> String {
+/// `s` with each control spelled `\xNN`, and with `Ascii` each byte
+/// above ASCII: a message echoes a file name or flag from anywhere, and
+/// stderr may be the terminal.
+fn spelled(s: &str, charset: Charset) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         if c.is_control() {
             out.push_str(&format!("\\x{:02x}", c as u32));
+        } else if charset == Charset::Ascii && !c.is_ascii() {
+            for b in c.encode_utf8(&mut [0; 4]).bytes() {
+                out.push_str(&format!("\\x{b:02x}"));
+            }
         } else {
             out.push(c);
         }
@@ -72,10 +81,15 @@ fn spelled(s: &str) -> String {
     out
 }
 
-fn run() -> Result<(), Fail> {
+fn run(charset: &mut Charset) -> Result<(), Fail> {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
-    let (opts, files) = cli::parse(&args, &env::var("VEDI").unwrap_or_default())
-        .map_err(|msg| Fail { msg, usage: true })?;
+    let env = env::var("VEDI").unwrap_or_default();
+    let (opts, files) = cli::parse(&args, &env).map_err(|msg| {
+        if let Some(utf8) = cli::utf8_flag(&args, &env) {
+            *charset = utf8.charset(*charset);
+        }
+        Fail { msg, usage: true }
+    })?;
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());
@@ -89,6 +103,12 @@ fn run() -> Result<(), Fail> {
         let _ = writeln!(stdout, "vedi {}", vedi::VERSION);
         return Ok(());
     }
+    // A flag says the charset for an error about the config; the config
+    // and the flags, for any after.
+    let locale = *charset;
+    let mut cfg = Config::default();
+    cfg.settings.locale = locale;
+    *charset = opts.settings(&cfg).charset();
     // The default config may be missing; one named with --config may not.
     let path = opts.config.clone().unwrap_or_else(config::path);
     let mut cfg = match config::load(&path) {
@@ -99,6 +119,10 @@ fn run() -> Result<(), Fail> {
         }
         Err(e) => return Err(e.to_string().into()),
     };
+    cfg.settings.locale = locale;
+    let settings = opts.settings(&cfg);
+    let view = settings.view_style;
+    *charset = settings.charset();
     let open_cmd = opts.open_cmd(&cfg)?;
     let edit_cmd = opts.edit_cmd(&cfg)?;
     // A glob brings directories among the files. One would open, fail
@@ -110,8 +134,6 @@ fn run() -> Result<(), Fail> {
     if let (true, Some(d)) = (files.is_empty(), dirs.first()) {
         return Err(format!("{}: is a directory", Path::new(d).display()).into());
     }
-    let settings = opts.settings(&cfg);
-    let view = settings.view_style;
 
     let (tx, rx) = mpsc::channel();
     let readers = Readers::default();
@@ -147,10 +169,10 @@ fn run() -> Result<(), Fail> {
                 tty::sigwinch(tty, move |w, h| resize_tx.send(Event::Resize(w, h)).is_ok());
             let below = settings.one_page_rows_below;
             let seps = settings.file_separators;
-            if wait_one_page(&mut buf, &rx, size, below, seps) {
-                printed(print_text(&mut stdout, &buf, view))?;
+            if wait_one_page(&mut buf, &rx, size, below, seps, *charset) {
+                printed(print_text(&mut stdout, &buf, view, *charset))?;
                 if let Some(msg) = &skipped {
-                    say(&spelled(msg));
+                    say(&spelled(msg, *charset));
                 }
                 return Ok(());
             }
@@ -184,7 +206,7 @@ fn run() -> Result<(), Fail> {
         Ask::KeyboardOnly
     };
     let (term, events) = device
-        .and_then(|d| Term::enter(d, ask))
+        .and_then(|d| Term::enter(d, ask, *charset))
         .map_err(|e| e.to_string())?;
     cfg.settings.set_mixed(Theme::mixed(&events.colors));
     cfg.settings.palette = events.colors.palette;
@@ -271,7 +293,8 @@ fn run() -> Result<(), Fail> {
     if let Some(p) = &history_path
         && let Err(e) = history::save(p, &added, size)
     {
-        say(&format!("save history to {}: {e}", p.display()));
+        let msg = format!("save history to {}: {e}", p.display());
+        say(&spelled(&msg, *charset));
     }
     if let Some(text) = kept {
         let mut out = io::stdout().lock();
@@ -463,9 +486,10 @@ fn wait_one_page(
     (mut w, mut h): (usize, usize),
     below: usize,
     seps: bool,
+    charset: Charset,
 ) -> bool {
     loop {
-        match one_page(buf, w, h, below, seps) {
+        match one_page(buf, w, h, below, seps, charset) {
             Verdict::Print => return true,
             Verdict::Page => return false,
             Verdict::Undecided => {}
@@ -491,11 +515,17 @@ fn wait_one_page(
 
 /// -F printing the text: its chars, colors and links, and no other
 /// escape or control, so text from anywhere cannot act on the terminal;
-/// the colors only as `view` shows them.
-fn print_text(w: &mut dyn Write, buf: &Buffer, view: ViewStyle) -> io::Result<()> {
+/// the colors only as `view` shows them, the chars as `charset` lets
+/// them through.
+fn print_text(
+    w: &mut dyn Write,
+    buf: &Buffer,
+    view: ViewStyle,
+    charset: Charset,
+) -> io::Result<()> {
     let mut text = Vec::new();
     buf.write_to(&mut text)?;
-    w.write_all(&printable(&text, view))?;
+    w.write_all(&printable(&text, view, charset))?;
     w.flush()
 }
 
