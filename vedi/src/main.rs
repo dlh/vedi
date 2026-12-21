@@ -43,13 +43,19 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(f) => {
-            eprintln!("vedi: {}", spelled(&f.msg));
+            say(&spelled(&f.msg));
             if f.usage {
-                eprint!("{USAGE}");
+                let _ = io::stderr().write_all(USAGE.as_bytes());
             }
             ExitCode::FAILURE
         }
     }
+}
+
+/// Says `msg` on standard error, which may be a file no more can be
+/// written to: `eprintln!` would panic there.
+fn say(msg: &str) {
+    let _ = writeln!(io::stderr(), "vedi: {msg}");
 }
 
 /// `s` with each control spelled `\xNN`: a message echoes a file name
@@ -112,6 +118,7 @@ fn run() -> Result<(), Fail> {
     let copies = Killers::default();
     let _kill = KillOnExit(vec![readers.0.clone(), copies.clone()]);
     let signal_killers = [readers.0.clone(), copies.clone()];
+    proc::catch_size_limit();
     proc::on_ending_signal(move || {
         term::restore_after_panic();
         signal_killers.iter().for_each(Killers::kill_all);
@@ -141,9 +148,9 @@ fn run() -> Result<(), Fail> {
             let below = settings.one_page_rows_below;
             let seps = settings.file_separators;
             if wait_one_page(&mut buf, &rx, size, below, seps) {
-                let _ = print_text(&mut stdout, &buf, view);
+                printed(print_text(&mut stdout, &buf, view))?;
                 if let Some(msg) = &skipped {
-                    eprintln!("vedi: {}", spelled(msg));
+                    say(&spelled(msg));
                 }
                 return Ok(());
             }
@@ -264,13 +271,24 @@ fn run() -> Result<(), Fail> {
     if let Some(p) = &history_path
         && let Err(e) = history::save(p, &added, size)
     {
-        eprintln!("vedi: save history to {}: {e}", p.display());
+        say(&format!("save history to {}: {e}", p.display()));
     }
     if let Some(text) = kept {
         let mut out = io::stdout().lock();
-        let _ = out.write_all(&text).and_then(|()| out.flush());
+        printed(out.write_all(&text).and_then(|()| out.flush()))?;
     }
     Ok(())
+}
+
+/// How vedi ends once the text was written to standard output. A write
+/// past the limit on a file's size is an error: its signal, caught for
+/// `:write` to go on, no longer ends vedi and says so. Any other is
+/// none, as of a reader that closed its pipe with all it wanted.
+fn printed(r: io::Result<()>) -> Result<(), Fail> {
+    match r {
+        Err(e) if e.raw_os_error() == Some(libc::EFBIG) => Err(format!("write stdout: {e}").into()),
+        _ => Ok(()),
+    }
 }
 
 /// What to say of the directories left out of the files, if any.

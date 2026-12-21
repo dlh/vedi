@@ -9,6 +9,69 @@ fn terminal_queries_skip_stdout() {
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 
+/// `c` with no file allowed a byte: any write to one is past the limit
+/// on its size.
+fn no_file_bytes(mut c: Command) -> Command {
+    // SAFETY: setrlimit is async-signal-safe and reads one struct that
+    // lives through the call.
+    unsafe {
+        c.pre_exec(|| {
+            let none = libc::rlimit {
+                rlim_cur: 0,
+                rlim_max: 0,
+            };
+            match libc::setrlimit(libc::RLIMIT_FSIZE, &none) {
+                0 => Ok(()),
+                _ => Err(std::io::Error::last_os_error()),
+            }
+        });
+    }
+    c
+}
+
+// A write past the limit on a file's size fails as any other does:
+// `:write` says so and vedi goes on. Left alone, the signal sent with
+// the error ends vedi.
+#[test]
+fn write_past_the_size_limit_is_an_error() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let mut c = vedi(&d.0, &[&f]);
+    c.current_dir(&d.0);
+    let steps: &[(&[u8], &[u8])] = &[
+        (b"hello", b":write out\r"),
+        (b"write failed: File too large", b"q"),
+    ];
+    let out = on_pty(no_file_bytes(c), steps);
+    assert_eq!((out.code, out.signal), (0, None), "{}", out.stderr);
+}
+
+// Text printed to a file past that limit is an error too, not half
+// the text and no word of it.
+#[test]
+fn print_past_the_size_limit_is_an_error() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    let printed = fs::File::create(d.path("out")).unwrap();
+    let mut c = vedi(&d.0, &["-F", &f]);
+    c.stdout(printed);
+    let out = run(no_file_bytes(c), None);
+    assert_eq!((out.code, out.signal), (1, None), "{}", out.stderr);
+    assert_eq!(
+        out.stderr,
+        "vedi: write stdout: File too large (os error 27)\n"
+    );
+    assert_eq!(fs::read(d.path("out")).unwrap(), b"");
+
+    // With standard error in that file too, the word of it cannot be
+    // written either, and vedi still ends as it does on an error.
+    let both = fs::File::create(d.path("both")).unwrap();
+    let mut c = vedi(&d.0, &["-F", &f]);
+    c.stdout(both.try_clone().unwrap()).stderr(both);
+    let out = run(no_file_bytes(c), None);
+    assert_eq!((out.code, out.signal), (1, None));
+}
+
 // vedi ends when its terminal goes, with SIGHUP ignored as under nohup.
 #[test]
 fn terminal_gone_ends_vedi() {

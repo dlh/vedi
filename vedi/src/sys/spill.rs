@@ -6,12 +6,9 @@ use std::io;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process;
-use std::sync::Arc;
-use std::sync::Once;
-use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use signal_hook::consts::SIGXFSZ;
+use super::proc;
 
 /// A new file to read and write, with no name: unlinked as it is made,
 /// it is gone when vedi is, however vedi ends. It is made in `TMPDIR`,
@@ -19,13 +16,10 @@ use signal_hook::consts::SIGXFSZ;
 /// kept in memory, else in /tmp.
 ///
 /// A write past the limit on a file's size then fails, as on a full
-/// disk: left alone, the signal sent with that error ends vedi.
+/// disk, whoever reads with it: vedi catches the signal at its start,
+/// and a reader run elsewhere has no such start.
 pub fn create() -> io::Result<File> {
-    static CAUGHT: Once = Once::new();
-    // Caught, not ignored: a command vedi starts would inherit that.
-    CAUGHT.call_once(|| {
-        let _ = signal_hook::flag::register(SIGXFSZ, Arc::new(AtomicBool::new(false)));
-    });
+    proc::catch_size_limit();
     let named = env::var_os("TMPDIR").filter(|d| !d.is_empty());
     let dirs = [
         named.map(PathBuf::from),

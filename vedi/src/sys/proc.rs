@@ -8,11 +8,11 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use signal_hook::consts::{SIGCONT, SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP};
+use signal_hook::consts::{SIGCONT, SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP, SIGXFSZ};
 use signal_hook::iterator::Signals;
 use signal_hook::low_level::emulate_default_handler;
 
@@ -274,6 +274,17 @@ pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
             }
         })
         .expect("spawn signal thread");
+}
+
+/// Catches SIGXFSZ, so a write past the limit on a file's size fails
+/// as one to a full disk does: left alone, the signal sent with that
+/// error ends vedi. Caught, not ignored: a command vedi starts would
+/// inherit that. Once, however often it is called.
+pub fn catch_size_limit() {
+    static CAUGHT: Once = Once::new();
+    CAUGHT.call_once(|| {
+        let _ = signal_hook::flag::register(SIGXFSZ, Arc::new(AtomicBool::new(false)));
+    });
 }
 
 /// Calls `stopped` on SIGTSTP, which is to hand the terminal back and

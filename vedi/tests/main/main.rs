@@ -51,7 +51,7 @@ impl Drop for TempDir {
 
 /// vedi in a session of its own, so /dev/tty cannot open: a test never
 /// pages on the terminal running it. The config is looked for in
-/// `home`, where there is none.
+/// `home`, where there is none, and the history is kept there.
 fn vedi(home: &Path, args: &[&str]) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_vedi"));
     c.args(args);
@@ -64,6 +64,7 @@ fn in_session(mut c: Command, home: &Path) -> Command {
         .env_remove("COLUMNS")
         .env_remove("LINES")
         .env("XDG_CONFIG_HOME", home)
+        .env("XDG_STATE_HOME", home)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
