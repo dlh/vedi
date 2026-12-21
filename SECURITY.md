@@ -38,6 +38,10 @@ to check the release workflow signed the checksums at that tag:
         --certificate-oidc-issuer https://token.actions.githubusercontent.com
     sha256sum --check --ignore-missing checksums.txt
 
+The last command prints `OK` after the name of the archive you downloaded.
+Without that line the archive was not checked: macOS's `sha256sum` prints
+nothing, and still succeeds, when `checksums.txt` does not list the archive.
+
 The macOS binary is also notarized by Apple:
 
     spctl --assess --type install -vv vedi
