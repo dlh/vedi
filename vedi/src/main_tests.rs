@@ -304,7 +304,11 @@ fn reload_kills_old_commands_at_its_end() {
     let slow = [cmd(&["sh", "-c", "cat \"$0\"; exec sleep 30", "%s"])];
     let input = open_input(&[f], &slow, Opening::First, &readers.0).unwrap();
     let _old = readers.start(input, ViewStyle::Color, 0, &tx);
-    while !matches!(next_from(&rx, 0), Some(Progress::Shared { .. })) {}
+    let came = |p: Progress| matches!(p, Progress::Shared { .. });
+    assert!(
+        std::iter::from_fn(|| next_from(&rx, 0)).any(came),
+        "the old input's text did not come"
+    );
 
     let (r, mut w) = io::pipe().unwrap();
     let input = Input {
