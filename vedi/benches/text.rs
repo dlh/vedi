@@ -133,19 +133,26 @@ fn strip(c: &mut Criterion) {
     g.finish();
 }
 
+/// Indexing text as it is read: a few colors a line, none, and a
+/// highlighter's.
 fn index(c: &mut Criterion) {
-    let input = input(LINES);
     let mut g = c.benchmark_group("index");
-    g.throughput(Throughput::Bytes(input.len() as u64));
-    g.bench_function("feed", |b| {
-        b.iter(|| {
-            let mut ix = Indexer::new();
-            for chunk in input.chunks(CHUNK) {
-                black_box(ix.feed(chunk));
-            }
-            ix.finish()
-        })
-    });
+    for (name, input) in [
+        ("feed", input(LINES)),
+        ("feed_uncolored", uncolored(LINES)),
+        ("feed_truecolor", truecolor(LINES)),
+    ] {
+        g.throughput(Throughput::Bytes(input.len() as u64));
+        g.bench_function(name, |b| {
+            b.iter(|| {
+                let mut ix = Indexer::new();
+                for chunk in input.chunks(CHUNK) {
+                    black_box(ix.feed(chunk));
+                }
+                ix.finish()
+            })
+        });
+    }
     g.finish();
 }
 

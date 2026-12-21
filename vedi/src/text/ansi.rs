@@ -98,7 +98,7 @@ impl Parser {
     /// to the one it had included.
     pub fn skip(&mut self, mut line: &[u8]) -> bool {
         let mut titled = false;
-        while let Some(i) = line.iter().position(|&c| c == ESC) {
+        while let Some(i) = memchr::memchr(ESC, line) {
             let Some((n, esc)) = escape(&line[i..]) else {
                 break;
             };
@@ -577,15 +577,6 @@ pub fn printable(text: &[u8], view: ViewStyle) -> Vec<u8> {
     out
 }
 
-/// Whether a CSI ending in m is SGR: digits and their separators only. One
-/// with a private marker, ESC [ > 4 m, sets a terminal mode instead; one
-/// with other junk a terminal ignores whole.
-fn is_sgr(params: &[u8]) -> bool {
-    params
-        .iter()
-        .all(|&c| c.is_ascii_digit() || c == b';' || c == b':')
-}
-
 enum Escape<'a> {
     /// The parameters between `ESC [` and `m`, possibly empty.
     Sgr(&'a [u8]),
@@ -643,9 +634,18 @@ fn counted_fill(esc: &[u8], room: &mut usize) -> Option<Fill> {
 fn escape(b: &[u8]) -> Option<(usize, Escape<'_>)> {
     match *b.get(1)? {
         b'[' => {
+            // An SGR is digits, `:` and `;`, then `m`: most escapes of
+            // colored text, told in the one pass. One with a private
+            // marker, ESC [ > 4 m, sets a terminal mode instead; one
+            // with other junk a terminal ignores whole.
+            let sgr = b[2..].iter().take_while(|c| (b'0'..=b';').contains(c));
+            let mut i = 2 + sgr.count();
+            if b.get(i) == Some(&b'm') {
+                return Some((i + 1, Escape::Sgr(&b[2..i])));
+            }
             // Parameters and intermediates first: one range check, as the
             // index scans every escape.
-            let mut i = 2 + b[2..].iter().position(|c| !(0x20..=0x3f).contains(c))?;
+            i += b[i..].iter().position(|c| !(0x20..=0x3f).contains(c))?;
             if !(0x40..=0x7e).contains(&b[i]) {
                 // Any other control, DEL or high byte does not end it.
                 i += b[i..]
@@ -657,12 +657,7 @@ fn escape(b: &[u8]) -> Option<(usize, Escape<'_>)> {
                     _ => {}
                 }
             }
-            let kind = if b[i] == b'm' && is_sgr(&b[2..i]) {
-                Escape::Sgr(&b[2..i])
-            } else {
-                Escape::Other
-            };
-            Some((i + 1, kind))
+            Some((i + 1, Escape::Other))
         }
         // OSC, DCS, APC, PM, SOS: a string ending at ESC \, or BEL for OSC.
         kind @ (b']' | b'P' | b'_' | b'^' | b'X') => {
@@ -737,7 +732,113 @@ fn decode(b: &[u8]) -> (char, usize) {
 
 /// Applies SGR parameters to `s`: `1;38;5;208`, `38:2::255:0:0` (the
 /// T.416 colon form), or empty for a reset.
-fn apply_sgr(mut s: Style, mut params: &[u8]) -> Style {
+fn apply_sgr(s: Style, params: &[u8]) -> Style {
+    plain_codes(s, params)
+        .or_else(|| lone_color(s, params))
+        .unwrap_or_else(|| apply_any_sgr(s, params))
+}
+
+/// `apply_any_sgr` for codes that take no arguments, of three digits at
+/// most: read in one pass, where the many forms of the rest take
+/// several. `None` for any other parameters.
+fn plain_codes(mut s: Style, params: &[u8]) -> Option<Style> {
+    let (mut n, mut digits) = (0, 0);
+    for &c in params {
+        match c {
+            b'0'..=b'9' if digits < 3 => {
+                n = n * 10 + i64::from(c - b'0');
+                digits += 1;
+            }
+            b';' if !matches!(n, 38 | 48 | 58) => {
+                apply_code(&mut s, n);
+                (n, digits) = (0, 0);
+            }
+            _ => return None,
+        }
+    }
+    if matches!(n, 38 | 48 | 58) {
+        return None;
+    }
+    apply_code(&mut s, n);
+    Some(s)
+}
+
+/// `apply_any_sgr` for one color and no more, as a highlighter writes
+/// it: `38;2;r;g;b` or `38;5;n`, or 48 for the background, each number
+/// one to three digits.
+fn lone_color(mut s: Style, params: &[u8]) -> Option<Style> {
+    let [
+        ground @ (b'3' | b'4'),
+        b'8',
+        b';',
+        kind @ (b'2' | b'5'),
+        b';',
+        rest @ ..,
+    ] = params
+    else {
+        return None;
+    };
+    let mut rest = rest;
+    let mut number = || {
+        let digits = rest.iter().take_while(|c| c.is_ascii_digit()).count();
+        if !(1..=3).contains(&digits) {
+            return None;
+        }
+        let n = rest[..digits]
+            .iter()
+            .fold(0, |n, c| n * 10 + i64::from(c - b'0'));
+        rest = &rest[digits..];
+        // The separator after it, or the end.
+        match rest {
+            [b';', after @ ..] => rest = after,
+            [] => {}
+            _ => return None,
+        }
+        Some(clamp(n))
+    };
+    let color = if *kind == b'5' {
+        Color::Palette(number()?)
+    } else {
+        Color::Rgb(number()?, number()?, number()?)
+    };
+    // A number more, or a separator with none after it.
+    if !rest.is_empty() || params.ends_with(b";") {
+        return None;
+    }
+    match ground {
+        b'3' => s.fg = color,
+        _ => s.bg = color,
+    }
+    Some(s)
+}
+
+/// Applies a code that takes no arguments.
+fn apply_code(s: &mut Style, n: i64) {
+    match n {
+        0 => *s = Style::default(),
+        1 => s.attrs.insert(Attrs::BOLD),
+        2 => s.attrs.insert(Attrs::DIM),
+        3 => s.attrs.insert(Attrs::ITALIC),
+        4 => s.attrs.insert(Attrs::UNDERLINE),
+        7 => s.attrs.insert(Attrs::REVERSE),
+        9 => s.attrs.insert(Attrs::STRIKE),
+        22 => s.attrs.remove(Attrs::BOLD | Attrs::DIM),
+        23 => s.attrs.remove(Attrs::ITALIC),
+        24 => s.attrs.remove(Attrs::UNDERLINE),
+        27 => s.attrs.remove(Attrs::REVERSE),
+        29 => s.attrs.remove(Attrs::STRIKE),
+        30..=37 => s.fg = Color::Palette((n - 30) as u8),
+        39 => s.fg = Color::Default,
+        40..=47 => s.bg = Color::Palette((n - 40) as u8),
+        49 => s.bg = Color::Default,
+        90..=97 => s.fg = Color::Palette((n - 90 + 8) as u8),
+        100..=107 => s.bg = Color::Palette((n - 100 + 8) as u8),
+        _ => {}
+    }
+}
+
+/// `apply_sgr` for parameters of any form.
+fn apply_any_sgr(mut s: Style, mut params: &[u8]) -> Style {
     if params.is_empty() {
         return Style::default();
     }
@@ -748,26 +849,8 @@ fn apply_sgr(mut s: Style, mut params: &[u8]) -> Style {
         let (code, sub, has_sub) = cut(group, b':');
         let n = atoi(code);
         match n {
-            0 => s = Style::default(),
-            1 => s.attrs.insert(Attrs::BOLD),
-            2 => s.attrs.insert(Attrs::DIM),
-            3 => s.attrs.insert(Attrs::ITALIC),
             // 4:0 is "no underline"; 4:1 to 4:5 are underline styles.
             4 if has_sub && cut(sub, b':').0 == b"0" => s.attrs.remove(Attrs::UNDERLINE),
-            4 => s.attrs.insert(Attrs::UNDERLINE),
-            7 => s.attrs.insert(Attrs::REVERSE),
-            9 => s.attrs.insert(Attrs::STRIKE),
-            22 => s.attrs.remove(Attrs::BOLD | Attrs::DIM),
-            23 => s.attrs.remove(Attrs::ITALIC),
-            24 => s.attrs.remove(Attrs::UNDERLINE),
-            27 => s.attrs.remove(Attrs::REVERSE),
-            29 => s.attrs.remove(Attrs::STRIKE),
-            30..=37 => s.fg = Color::Palette((n - 30) as u8),
-            39 => s.fg = Color::Default,
-            40..=47 => s.bg = Color::Palette((n - 40) as u8),
-            49 => s.bg = Color::Default,
-            90..=97 => s.fg = Color::Palette((n - 90 + 8) as u8),
-            100..=107 => s.bg = Color::Palette((n - 100 + 8) as u8),
             // 58 is underline color: its arguments are taken, then dropped.
             38 | 48 | 58 => {
                 let (mut args, mut sep) = (sub, b':');
@@ -781,7 +864,7 @@ fn apply_sgr(mut s: Style, mut params: &[u8]) -> Style {
                     _ => {}
                 }
             }
-            _ => {}
+            _ => apply_code(&mut s, n),
         }
     }
     s
@@ -1196,6 +1279,93 @@ mod tests {
         for (name, input, want) in tests {
             assert_eq!(&runs_of(input), want, "{name}");
         }
+    }
+
+    // The forms read in one pass are applied as the general parser
+    // applies them, and every other form is left to it: fields of each
+    // kind in each place, a color's numbers of no digit to four, and a
+    // separator with nothing after it.
+    #[test]
+    fn sgr_read_in_one_pass_is_as_any_form() {
+        let fields: &[&str] = &[
+            "",
+            "0",
+            "1",
+            "4",
+            "7",
+            "07",
+            "22",
+            "39",
+            "100",
+            "107",
+            "999",
+            "1000",
+            "38",
+            "48",
+            "58",
+            "2",
+            "5",
+            "255",
+            "256",
+            "4:0",
+            "4:3",
+            "38:5:9",
+            "38:2::1:2:3",
+            "48:2:1:2:3",
+        ];
+        let numbers = ["", "0", "7", "42", "255", "256", "0255", "1234", "1:2", "x"];
+        let mut cases: Vec<String> = Vec::new();
+        for a in fields {
+            cases.push(a.to_string());
+            for b in fields {
+                cases.push(format!("{a};{b}"));
+                for c in fields {
+                    cases.push(format!("{a};{b};{c}"));
+                }
+            }
+        }
+        for ground in ["38", "48", "58", "3", "380"] {
+            for a in numbers {
+                for tail in ["", ";", ";1", ";;"] {
+                    cases.push(format!("{ground};5;{a}{tail}"));
+                    cases.push(format!("1;{ground};5;{a}{tail}"));
+                }
+                for b in numbers {
+                    for c in numbers {
+                        for tail in ["", ";", ";1"] {
+                            cases.push(format!("{ground};2;{a};{b};{c}{tail}"));
+                        }
+                    }
+                }
+            }
+        }
+        let styled = Style {
+            attrs: Attrs::BOLD | Attrs::UNDERLINE,
+            ..red().bg(Color::Rgb(1, 2, 3))
+        };
+        for case in &cases {
+            for from in [Style::default(), styled] {
+                assert_eq!(
+                    apply_sgr(from, case.as_bytes()),
+                    apply_any_sgr(from, case.as_bytes()),
+                    "{case:?}"
+                );
+            }
+        }
+        // Each is read in one pass, not just left to the general parser.
+        let d = Style::default();
+        let bold = Style {
+            attrs: Attrs::BOLD,
+            ..red()
+        };
+        assert_eq!(plain_codes(d, b"1;31"), Some(bold));
+        assert_eq!(plain_codes(d, b"38;5;1"), None);
+        assert_eq!(lone_color(d, b"38;5;1"), Some(red()));
+        assert_eq!(
+            lone_color(d, b"48;2;1;2;3"),
+            Some(d.bg(Color::Rgb(1, 2, 3)))
+        );
+        assert_eq!(lone_color(d, b"38;2;1;2;3;"), None);
     }
 
     #[test]

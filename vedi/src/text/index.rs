@@ -75,7 +75,7 @@ impl Indexer {
     /// or `finish`.
     pub fn feed(&mut self, mut chunk: &[u8]) -> Indexed {
         let mut out = Indexed::default();
-        while let Some(i) = chunk.iter().position(|&c| c == b'\n') {
+        while let Some(i) = memchr::memchr(b'\n', chunk) {
             self.offset += i as u64 + 1;
             if self.pending.is_empty() {
                 self.add(&mut out, strip_cr(&chunk[..i]), self.offset);
