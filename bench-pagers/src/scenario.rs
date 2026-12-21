@@ -7,7 +7,7 @@ use std::process::Stdio;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::input::{FILLER, marker};
+use crate::input::{FILLER, ONCE, RARE, RARE_EVERY, marker, once_at};
 use crate::pager::{self, Error, Session};
 
 /// A pager and how to run it on a file, or on stdin when there is none.
@@ -33,6 +33,10 @@ pub struct Pager {
     /// How a search's text is sent: as a terminal sends a paste, which
     /// it brackets only for a pager that turns bracketed paste on.
     query: Query,
+    /// The keys before the text of the lines to list.
+    filter: &'static str,
+    /// How often the end key is pressed for the last line listed.
+    filter_end: Press,
 }
 
 #[derive(Clone, Copy)]
@@ -41,10 +45,23 @@ enum Query {
     Pasted,
 }
 
-/// moor searches as each character is typed, so its search-miss time
-/// covers four searches, one per character: it takes a paste as keys.
-/// It prints nothing on a miss; the status line's hint changes after
-/// any search. ov draws a tilde row past the last line.
+#[derive(Clone, Copy)]
+enum Press {
+    /// Until the line shows: the key goes to the last line listed so
+    /// far.
+    Again,
+    /// Once: the key waits for the last line, and one more would be a
+    /// command to the text under the list.
+    Once,
+}
+
+/// moor searches and filters as each character is typed, so its times
+/// cover a search per character: it takes a paste as keys. It prints
+/// nothing on a miss; the status line's hint changes after any search.
+/// ov draws a tilde row past the last line.
+///
+/// vim has no filter: `:g` prints the lines that match, a page at a
+/// time, their escapes as text.
 pub static PAGERS: [Pager; 5] = [
     Pager {
         name: "vedi",
@@ -57,6 +74,8 @@ pub static PAGERS: [Pager; 5] = [
         home: "g",
         quit: "q",
         query: Query::Pasted,
+        filter: "&",
+        filter_end: Press::Again,
     },
     Pager {
         name: "less",
@@ -69,6 +88,8 @@ pub static PAGERS: [Pager; 5] = [
         home: "g",
         quit: "q",
         query: Query::Typed,
+        filter: "&",
+        filter_end: Press::Again,
     },
     Pager {
         name: "moor",
@@ -81,6 +102,8 @@ pub static PAGERS: [Pager; 5] = [
         home: "<",
         quit: "q",
         query: Query::Typed,
+        filter: "&",
+        filter_end: Press::Again,
     },
     Pager {
         name: "ov",
@@ -93,6 +116,8 @@ pub static PAGERS: [Pager; 5] = [
         home: "\x1b[H",
         quit: "q",
         query: Query::Typed,
+        filter: "&",
+        filter_end: Press::Again,
     },
     Pager {
         name: "vim",
@@ -121,6 +146,8 @@ pub static PAGERS: [Pager; 5] = [
         home: "gg",
         quit: ":q!\r",
         query: Query::Pasted,
+        filter: ":g/",
+        filter_end: Press::Once,
     },
 ];
 
@@ -171,19 +198,29 @@ pub enum Row {
     End,
     Home,
     SearchMiss,
+    SearchHit,
+    Filter,
+    FilterEnd,
+    FilterOnce,
     Stdin,
+    EndStdin,
     SearchMissStdin,
     RssFile,
     RssStdin,
 }
 
 impl Row {
-    pub const ALL: [Row; 8] = [
+    pub const ALL: [Row; 13] = [
         Row::FirstScreen,
         Row::End,
         Row::Home,
         Row::SearchMiss,
+        Row::SearchHit,
+        Row::Filter,
+        Row::FilterEnd,
+        Row::FilterOnce,
         Row::Stdin,
+        Row::EndStdin,
         Row::SearchMissStdin,
         Row::RssFile,
         Row::RssStdin,
@@ -195,7 +232,12 @@ impl Row {
             Row::End => "end ms",
             Row::Home => "home ms",
             Row::SearchMiss => "search-miss ms",
+            Row::SearchHit => "search-hit ms",
+            Row::Filter => "filter ms",
+            Row::FilterEnd => "filter-end ms",
+            Row::FilterOnce => "filter-once ms",
             Row::Stdin => "stdin ms",
+            Row::EndStdin => "stdin-end ms",
             Row::SearchMissStdin => "search-miss stdin ms",
             Row::RssFile => "rss file MB",
             Row::RssStdin => "rss stdin MB",
@@ -221,8 +263,9 @@ pub struct Bench {
 
 impl Bench {
     /// Measures p once on file, which has n lines: a session on the file
-    /// for the first four rows and "rss file", and one on stdin for the
-    /// rest. Pagers run in the file's directory and see its base name,
+    /// for the rows down to "search-hit" and "rss file", one for each
+    /// filter, which that memory then leaves out, and one on stdin for
+    /// the rest. Pagers run in the file's directory and see its base name,
     /// so a long path does not push their status off the screen.
     pub fn run(&self, p: &Pager, file: &Path, n: usize) -> Sample {
         let mut out = Sample::new();
@@ -246,6 +289,8 @@ impl Bench {
             out: &mut out,
         };
         run.file();
+        run.filter();
+        run.filter_once();
         run.stdin();
         out
     }
@@ -318,8 +363,12 @@ impl Run<'_> {
         if !self.record(Row::Home, home(&mut s, self.p, self.timeout())) {
             return;
         }
-        // The whole file is read now, so the search covers all of it.
+        // The whole file is read now, so each search covers all of it.
         if !self.record(Row::SearchMiss, search_miss(&mut s, self.p, self.timeout())) {
+            return;
+        }
+        let hit = search_hit(&mut s, self.p, self.n, self.timeout());
+        if !self.record(Row::SearchHit, hit) {
             return;
         }
         let _ = s.send(self.p.quit);
@@ -327,9 +376,62 @@ impl Run<'_> {
             .insert(Row::RssFile, s.finish(self.timeout()).map(mb));
     }
 
-    /// Pipes the file into the pager and times the first screen; then
-    /// reads to the end and searches all of it, from the top, so the
-    /// search and the RSS are for the whole input.
+    /// A session for a filter, with no search or filter before it:
+    /// vedi's filter would open with a search as its query. The file is
+    /// read to its end first, untimed, as it is before the searches. A
+    /// failure lands on `row`.
+    fn read(&mut self, row: Row) -> Option<Session> {
+        let read = self.start(self.file.file_name(), None).and_then(|mut s| {
+            to_end(&mut s, self.p, self.n, self.timeout())?;
+            home(&mut s, self.p, self.timeout())?;
+            Ok(s)
+        });
+        self.check(row, read)
+    }
+
+    /// Quits a filter's session; a pager that does not is `row`'s error.
+    fn quit(&mut self, mut s: Session, row: Row) {
+        let _ = s.send(self.p.quit);
+        if let Err(e) = s.finish(self.timeout()) {
+            self.out.insert(row, Err(e));
+        }
+    }
+
+    /// Lists the lines with `RARE`: the second of them is on no screen
+    /// of the text's own first lines.
+    fn filter(&mut self) {
+        let Some(mut s) = self.read(Row::Filter) else {
+            return;
+        };
+        let shown = marker(2 * RARE_EVERY);
+        let first = filter(&mut s, self.p, RARE, &shown, self.timeout());
+        if !self.record(Row::Filter, first) {
+            return;
+        }
+        let end = filter_end(&mut s, self.p, self.n, self.timeout());
+        if !self.record(Row::FilterEnd, end) {
+            return;
+        }
+        self.quit(s, Row::FilterEnd);
+    }
+
+    /// Lists the one line with `ONCE`: a pager that filters the lines
+    /// it draws reads to the end of the text for a screen of them.
+    fn filter_once(&mut self) {
+        let Some(mut s) = self.read(Row::FilterOnce) else {
+            return;
+        };
+        let shown = marker(once_at(self.n));
+        let once = filter(&mut s, self.p, ONCE, &shown, self.timeout());
+        if self.record(Row::FilterOnce, once) {
+            self.quit(s, Row::FilterOnce);
+        }
+    }
+
+    /// Pipes the file into the pager and times the first screen, then
+    /// the end, which is the rest of the pipe read; then searches all of
+    /// it, from the top, so the search and the RSS are for the whole
+    /// input.
     fn stdin(&mut self) {
         let piped = File::open(self.file).and_then(|f| Ok((f, io::pipe()?)));
         let Some((mut f, (r, mut w))) = self.check(Row::Stdin, piped.map_err(Error::from)) else {
@@ -347,10 +449,21 @@ impl Run<'_> {
             return;
         }
         self.out.insert(Row::Stdin, Ok(ms(t0)));
-        // The end and home are not timed again; a failure there lands on
-        // the search's row.
-        let c = to_end(&mut s, self.p, self.n, self.timeout())
-            .and_then(|()| home(&mut s, self.p, self.timeout()))
+
+        let t = Instant::now();
+        if self
+            .check(
+                Row::EndStdin,
+                to_end(&mut s, self.p, self.n, self.timeout()),
+            )
+            .is_none()
+        {
+            return;
+        }
+        self.out.insert(Row::EndStdin, Ok(ms(t)));
+        // Home is not timed again; a failure there lands on the
+        // search's row.
+        let c = home(&mut s, self.p, self.timeout())
             .and_then(|_| search_miss(&mut s, self.p, self.timeout()));
         if !self.record(Row::SearchMissStdin, c) {
             return;
@@ -381,16 +494,62 @@ fn home(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
     Ok(ms(t))
 }
 
+/// The keys that enter text after the keys in `before`.
+fn entered(p: &Pager, before: &str, text: &str) -> String {
+    match p.query {
+        Query::Typed => format!("{before}{text}\r"),
+        Query::Pasted => format!("{before}\x1b[200~{text}\x1b[201~\r"),
+    }
+}
+
 /// Times a search for text that is not there.
 fn search_miss(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
-    let keys = match p.query {
-        Query::Typed => "/zzzz\r",
-        Query::Pasted => "/\x1b[200~zzzz\x1b[201~\r",
-    };
     let t = Instant::now();
-    s.send(keys)?;
+    s.send(&entered(p, "/", "zzzz"))?;
     s.wait(p.not_found, timeout)?;
     Ok(ms(t))
+}
+
+/// Times a search from the first line for the text one line of n has,
+/// far down.
+fn search_hit(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
+    let t = Instant::now();
+    s.send(&entered(p, "/", ONCE))?;
+    s.wait(&marker(once_at(n)), timeout)?;
+    Ok(ms(t))
+}
+
+/// Times listing the lines with `text`, to the first screen of them,
+/// which has `shown`.
+fn filter(s: &mut Session, p: &Pager, text: &str, shown: &str, timeout: Duration) -> Cell {
+    let t = Instant::now();
+    s.send(&entered(p, p.filter, text))?;
+    s.wait(shown, timeout)?;
+    Ok(ms(t))
+}
+
+/// Times the end key in the list of lines with `RARE`, to the last of
+/// n. A pager that filters the lines it draws filters back from the end
+/// for it, not all of the text. No key is pressed for a list of one
+/// screen, which shows that line already: ov takes an end key and the
+/// quit after it, read together, for neither.
+fn filter_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
+    let last = marker(n - n % RARE_EVERY);
+    let t = Instant::now();
+    let deadline = t + timeout;
+    let mut poll = Duration::ZERO;
+    loop {
+        match s.wait(&last, poll) {
+            Ok(()) => return Ok(ms(t)),
+            Err(Error::Timeout) if Instant::now() < deadline => {}
+            Err(e) => return Err(e),
+        }
+        s.send(p.end)?;
+        poll = match p.filter_end {
+            Press::Again => END_POLL,
+            Press::Once => timeout,
+        };
+    }
 }
 
 /// How often to_end presses the end key again. It bounds how late the

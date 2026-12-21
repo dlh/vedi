@@ -120,8 +120,12 @@ reports the median time for each of these, with peak RSS:
 
 - the first screen, from a file and from stdin
 - to the end and back; to the end is the rest of the index for vedi and a seek
-  for less
+  for less, and from stdin the rest of the pipe for both
 - a failed search, on each input
+- a search for the one line that matches, nine tenths of the way down
+- a filter that keeps one line in a hundred: to its first screen, then to its
+  last line
+- a filter that keeps one line
 
 How it runs:
 
@@ -131,6 +135,8 @@ How it runs:
   changed.
 - Each pager runs with its defaults: the config home is a directory without one.
 - The file is read through before each pager, so none reads it from disk.
+- Each filter runs in a session of its own, after the file is read to its end.
+  Peak RSS for the file is the session with the searches.
 - `BENCHFLAGS='--lines N --runs R'` changes the input and the repetitions.
 - vim runs with `--plugins DIR`, a directory holding a checkout of
   [vim-plugin-AnsiEsc](https://github.com/powerman/vim-plugin-AnsiEsc) under
