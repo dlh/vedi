@@ -185,6 +185,40 @@ fn list_holds_no_copy_of_its_lines() {
     assert_eq!(list.line(3).runs[0].style.fg, Color::Default);
 }
 
+/// Text piped in is kept part in memory and part in a file, and its
+/// list reads each line where it is: none is copied.
+#[test]
+fn list_reads_piped_text_where_it_is_kept() {
+    let input: String = (0..3 * BLOCK_LINES)
+        .map(|i| format!("line {i} of them\n"))
+        .collect();
+    let mut f = Fill::spilled(input.len() as u64 / 2);
+    f.part();
+    for chunk in input.as_bytes().chunks(100) {
+        f.write(chunk);
+    }
+    f.finish(None);
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
+    a.draw();
+    press(&mut a, "&");
+    let list = a.views.shown.buf();
+    assert_eq!(list.len(), 3 * BLOCK_LINES);
+    assert_eq!(list.pieces().1, 0);
+    reads_as_indexed(list, "all");
+    press(&mut a, "7");
+    let list = a.views.shown.buf();
+    assert_eq!(
+        list.len(),
+        (0..3 * BLOCK_LINES)
+            .filter(|i| i.to_string().contains('7'))
+            .count()
+    );
+    assert_eq!(list.pieces().1, 0);
+    reads_as_indexed(list, "7");
+    let last: String = list.line(list.len() - 1).text.iter().collect();
+    assert_eq!(last, "line 187 of them");
+}
+
 /// A listed line has the chars, styles and links the text shows it in,
 /// whichever lines are listed before it: lines of every block, in
 /// styles and links carried over lines and over block edges.

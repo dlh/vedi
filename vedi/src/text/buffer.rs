@@ -53,12 +53,14 @@ impl fmt::Display for ReadError {
 impl std::error::Error for ReadError {}
 
 pub enum Storage {
-    /// The bytes as they came, kept: stdin, or a file that may change.
-    Memory(Vec<Arc<[u8]>>),
     /// Files read back in place, one per input.
     Paged(Vec<PagedPart>),
-    /// Bytes another buffer's storage keeps, and bytes kept for this
-    /// one, in the order they are read: lines of a text, listed.
+    /// Bytes in pieces, in the order they are read, each in memory or
+    /// in a file. Input read once, a pipe or a command's output: its
+    /// first bytes in memory and the rest in a temporary file. Text
+    /// made here, as the help is, all in memory. And the lines of a
+    /// text, listed: bytes the text's storage keeps, and between them
+    /// the few kept for the list.
     Shared(Vec<Piece>),
 }
 
@@ -160,7 +162,8 @@ impl PagedPart {
 
 /// What the reader thread sends the buffer.
 pub enum Progress {
-    /// `chunk` is the bytes indexed, kept by a `Memory` buffer.
+    /// `chunk` is the bytes indexed, kept in memory by a `Shared`
+    /// buffer.
     Data {
         chunk: Option<Arc<[u8]>>,
         indexed: Indexed,
@@ -199,7 +202,7 @@ struct Decoded {
 
 pub struct Buffer {
     storage: Storage,
-    /// Where each `Memory` chunk or `Shared` piece begins.
+    /// Where each `Shared` piece begins.
     chunk_starts: Vec<u64>,
     held: u64,
     /// The `Paged` parts begun, whose `start` is known.
@@ -232,7 +235,6 @@ impl Buffer {
     pub fn new(storage: Storage, literal: bool) -> Buffer {
         let (mut chunk_starts, mut held) = (Vec::new(), 0);
         let lens: Vec<usize> = match &storage {
-            Storage::Memory(chunks) => chunks.iter().map(|c| c.len()).collect(),
             Storage::Shared(pieces) => pieces.iter().map(Piece::len).collect(),
             Storage::Paged(_) => Vec::new(),
         };
@@ -284,29 +286,38 @@ impl Buffer {
         (pieces.len(), pieces.iter().map(own).sum())
     }
 
+    /// Keeps `p` after the pieces held, as one with the last when it
+    /// goes on where that ends.
+    fn hold(&mut self, p: Piece) {
+        let Storage::Shared(held) = &mut self.storage else {
+            return;
+        };
+        if p.len() == 0 {
+            return;
+        }
+        let start = self.held;
+        self.held += p.len() as u64;
+        if !held.last_mut().is_some_and(|last| last.join(&p)) {
+            self.chunk_starts.push(start);
+            held.push(p);
+        }
+    }
+
     pub fn apply(&mut self, p: Progress) {
         match p {
             Progress::Data { chunk, indexed } => {
-                if let (Some(c), Storage::Memory(chunks)) = (chunk, &mut self.storage)
-                    && !c.is_empty()
-                {
-                    self.chunk_starts.push(self.held);
-                    self.held += c.len() as u64;
-                    chunks.push(c);
+                if let Some(chunk) = chunk {
+                    let len = chunk.len();
+                    self.hold(Piece::Bytes {
+                        chunk,
+                        start: 0,
+                        len,
+                    });
                 }
                 self.index(indexed);
             }
             Progress::Shared { pieces, indexed } => {
-                if let Storage::Shared(held) = &mut self.storage {
-                    for p in pieces.into_iter().filter(|p| p.len() > 0) {
-                        let start = self.held;
-                        self.held += p.len() as u64;
-                        if !held.last_mut().is_some_and(|last| last.join(&p)) {
-                            self.chunk_starts.push(start);
-                            held.push(p);
-                        }
-                    }
-                }
+                pieces.into_iter().for_each(|p| self.hold(p));
                 self.index(indexed);
             }
             Progress::Part { offset } => {
@@ -592,15 +603,6 @@ impl Buffer {
     /// it goes before `want`; `None` when no file or chunk does.
     fn piece(&self, at: u64, want: u64) -> Option<Piece> {
         match &self.storage {
-            Storage::Memory(chunks) => {
-                let i = self.chunk_at(at)?;
-                let start = (at - self.chunk_starts[i]) as usize;
-                Some(Piece::Bytes {
-                    chunk: Arc::clone(&chunks[i]),
-                    start,
-                    len: (chunks[i].len() - start).min((want - at) as usize),
-                })
-            }
             Storage::Paged(parts) => {
                 let parts = &parts[..self.started.max(1).min(parts.len())];
                 let i = parts.partition_point(|p| p.start <= at).checked_sub(1)?;
@@ -616,11 +618,27 @@ impl Buffer {
                     len: (real - at) as usize,
                 })
             }
-            Storage::Shared(_) => None,
+            Storage::Shared(pieces) => {
+                let i = self.chunk_at(at)?;
+                let skip = (at - self.chunk_starts[i]) as usize;
+                let len = (pieces[i].len() - skip).min((want - at) as usize);
+                Some(match &pieces[i] {
+                    Piece::Bytes { chunk, start, .. } => Piece::Bytes {
+                        chunk: Arc::clone(chunk),
+                        start: start + skip,
+                        len,
+                    },
+                    Piece::File { file, start, .. } => Piece::File {
+                        file: Arc::clone(file),
+                        start: start + skip as u64,
+                        len,
+                    },
+                })
+            }
         }
     }
 
-    /// The `Memory` chunk or `Shared` piece holding the byte at `off`.
+    /// The piece holding the byte at `off`.
     fn chunk_at(&self, off: u64) -> Option<usize> {
         (off < self.held).then(|| self.chunk_starts.partition_point(|&s| s <= off) - 1)
     }
@@ -656,7 +674,6 @@ impl Buffer {
     ) -> Result<&'a [u8], ReadError> {
         if let Some(i) = self.chunk_at(off) {
             let held = match &self.storage {
-                Storage::Memory(chunks) => Some(&chunks[i][..]),
                 Storage::Shared(pieces) => match &pieces[i] {
                     Piece::Bytes { chunk, start, len } => Some(&chunk[*start..*start + *len]),
                     Piece::File { .. } => None,
@@ -679,17 +696,6 @@ impl Buffer {
         let want = off + len as u64;
         let mut off = off;
         match &self.storage {
-            Storage::Memory(chunks) => {
-                while off < want {
-                    let Some(i) = self.chunk_at(off) else {
-                        break;
-                    };
-                    let c = &chunks[i][(off - self.chunk_starts[i]) as usize..];
-                    let c = &c[..c.len().min((want - off) as usize)];
-                    dst.extend_from_slice(c);
-                    off += c.len() as u64;
-                }
-            }
             Storage::Shared(pieces) => {
                 while off < want {
                     let Some(i) = self.chunk_at(off) else {
@@ -779,22 +785,19 @@ impl Buffer {
 
     /// Copies the input's bytes to `w` as they came.
     pub fn write_to(&self, w: &mut dyn Write) -> io::Result<()> {
-        match &self.storage {
-            Storage::Memory(chunks) => chunks.iter().try_for_each(|c| w.write_all(c)),
-            Storage::Paged(_) | Storage::Shared(_) => {
-                const PIECE: u64 = 64 * 1024;
-                let mut buf = Vec::new();
-                let mut off = 0;
-                while off < self.end {
-                    let len = PIECE.min(self.end - off);
-                    self.read_at(off, len as usize, &mut buf)
-                        .map_err(io::Error::other)?;
-                    w.write_all(&buf)?;
-                    off += len;
-                }
-                Ok(())
-            }
+        const PIECE: u64 = 64 * 1024;
+        let mut buf = Vec::new();
+        let mut off = 0;
+        // A line not yet ended is held past the index's end.
+        let end = self.end.max(self.held);
+        while off < end {
+            let len = PIECE.min(end - off);
+            self.read_at(off, len as usize, &mut buf)
+                .map_err(io::Error::other)?;
+            w.write_all(&buf)?;
+            off += len;
         }
+        Ok(())
     }
 
     /// Whether the input ended with "\n", which adds no line: tells a
@@ -879,7 +882,9 @@ fn read_full(file: &File, pos: u64, len: u64, dst: &mut Vec<u8>) -> Result<u64, 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::sys::spill;
     use crate::text::index::Indexer;
+    use crate::text::reader::Spill;
     use crate::view::style::{Color, Style};
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -890,17 +895,27 @@ pub(crate) mod tests {
         ix: Indexer,
         pub(crate) buf: Buffer,
         paged: bool,
+        /// Makes pieces of what is written, for a `Shared` buffer.
+        spill: Option<Spill>,
         nl: bool,
     }
 
     impl Fill {
         pub(crate) fn memory(literal: bool) -> Fill {
-            Fill::new(Storage::Memory(Vec::new()), literal)
+            Fill::new(Storage::Shared(Vec::new()), literal)
         }
 
         pub(crate) fn paged(files: Vec<File>) -> Fill {
             let parts = files.into_iter().map(PagedPart::new).collect();
             Fill::new(Storage::Paged(parts), false)
+        }
+
+        /// Input read once, as the reader keeps it: `kept` bytes in
+        /// memory and the rest in a temporary file.
+        pub(crate) fn spilled(kept: u64) -> Fill {
+            let mut f = Fill::new(Storage::Shared(Vec::new()), false);
+            f.spill = Some(Spill::new(kept, spill::create));
+            f
         }
 
         fn new(storage: Storage, literal: bool) -> Fill {
@@ -909,14 +924,23 @@ pub(crate) mod tests {
                 ix: Indexer::new(),
                 buf: Buffer::new(storage, literal),
                 paged,
+                spill: None,
                 nl: true,
             }
         }
 
         pub(crate) fn write(&mut self, p: &[u8]) {
             let indexed = self.ix.feed(p);
-            let chunk = (!self.paged).then(|| Arc::from(p));
-            self.buf.apply(Progress::Data { chunk, indexed });
+            match &mut self.spill {
+                Some(s) => {
+                    let pieces = vec![s.piece(p)];
+                    self.buf.apply(Progress::Shared { pieces, indexed });
+                }
+                None => {
+                    let chunk = (!self.paged).then(|| Arc::from(p));
+                    self.buf.apply(Progress::Data { chunk, indexed });
+                }
+            }
             if let Some(&c) = p.last() {
                 self.nl = c == b'\n';
             }
@@ -1627,6 +1651,28 @@ pub(crate) mod tests {
             trailing_newline: text.trailing_newline(),
         });
         b
+    }
+
+    /// Lines shared from input read once are read where it keeps them,
+    /// in memory and in its file, and none is copied.
+    #[test]
+    fn shared_reads_spilled_input() {
+        let mut f = Fill::spilled(4);
+        for chunk in [&b"a\nb"[..], b"b\nc\n", b"\x1b[31md\n"] {
+            f.write(chunk);
+        }
+        f.finish(None);
+        assert_eq!(lines(&f.buf), ["a", "bb", "c", "d"]);
+        assert_eq!(f.buf.pieces().0, 2, "a chunk and the file");
+        // "a", "bb" from memory into the file, and "d".
+        let b = shared(&f.buf, &[(0, 2), (2, 3), (7, 7)]);
+        assert_eq!(lines(&b), ["a", "bb", "d"]);
+        assert_eq!(b.line(2).runs[0].style, red());
+        assert_eq!(b.pieces(), (3, 0));
+        let mut out = Vec::new();
+        b.write_to(&mut out).unwrap();
+        assert_eq!(out, b"a\nbb\n\x1b[31md\n");
+        assert!(b.read_error().is_none());
     }
 
     /// Lines shared from chunks in memory are read in them: ranges that

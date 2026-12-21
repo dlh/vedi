@@ -23,7 +23,7 @@ use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, edit, history, opencmd, tty};
 use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
-use vedi::text::reader::{self, Gen};
+use vedi::text::reader::{self, Gen, Keep, SPILL_AFTER};
 use vedi::text::source::{Concat, Source};
 use vedi::view::style::Theme;
 
@@ -380,7 +380,7 @@ fn open_input(
     }
     let storage = match paged {
         Some(p) if on_disk => Storage::Paged(p),
-        _ => Storage::Memory(Vec::new()),
+        _ => Storage::Shared(Vec::new()),
     };
     Ok(Input {
         src: Concat::new(parts),
@@ -404,11 +404,14 @@ impl Readers {
     /// text is still read and shown.
     fn start(&self, input: Input, view: ViewStyle, generation: Gen, tx: &Sender<Event>) -> Buffer {
         let mut old = self.0.others(&input.killers);
-        let paged = matches!(input.storage, Storage::Paged(_));
+        let keep = match input.storage {
+            Storage::Paged(_) => Keep::InPlace,
+            _ => Keep::Pieces { spill: SPILL_AFTER },
+        };
         let buf = Buffer::new(input.storage, view == ViewStyle::Raw);
         let tx = tx.clone();
         // Never joined: a tty stdin blocks.
-        reader::spawn(input.src, paged, generation, move |g, p| {
+        reader::spawn(input.src, keep, generation, move |g, p| {
             let done = matches!(p, Progress::Done { .. });
             let ok = tx.send(Event::Progress(g, p)).is_ok();
             // After the send, so the swap is queued ahead of the old

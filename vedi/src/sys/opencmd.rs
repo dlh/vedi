@@ -226,7 +226,6 @@ mod tests {
     fn output_closed_early_is_sent() {
         use std::sync::mpsc;
 
-        use crate::text::buffer::Progress;
         use crate::text::reader;
         use crate::text::source::Concat;
 
@@ -234,14 +233,14 @@ mod tests {
         let c = open(&args(&["sh", "-c", script]), OsStr::new("")).unwrap();
         let killer = c.killer();
         let (tx, rx) = mpsc::channel();
-        reader::spawn(Concat::new(vec![Box::new(c)]), false, 0, move |_, p| {
+        let keep = reader::Keep::Pieces { spill: u64::MAX };
+        reader::spawn(Concat::new(vec![Box::new(c)]), keep, 0, move |_, p| {
             tx.send(p).is_ok()
         });
         let mut seen = Vec::new();
         while !seen.ends_with(b"last\n") {
             match rx.recv_timeout(Duration::from_secs(10)) {
-                Ok(Progress::Data { chunk: Some(c), .. }) => seen.extend_from_slice(&c),
-                Ok(_) => {}
+                Ok(p) => seen.extend(reader::tests::sent(&p).unwrap_or_default()),
                 Err(e) => panic!("{e}: read {:?}", String::from_utf8_lossy(&seen)),
             }
         }

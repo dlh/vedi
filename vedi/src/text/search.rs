@@ -1248,7 +1248,7 @@ mod tests {
 
     fn buffer(input: &[u8], literal: bool) -> Buffer {
         let mut ix = Indexer::new();
-        let mut b = Buffer::new(Storage::Memory(Vec::new()), literal);
+        let mut b = Buffer::new(Storage::Shared(Vec::new()), literal);
         let indexed = ix.feed(input);
         b.apply(Progress::Data {
             chunk: Some(Arc::from(input)),

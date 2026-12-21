@@ -256,7 +256,7 @@ fn opener(fail: usize) -> (Opener, Gens) {
             return Err(io::Error::other("boom"));
         }
         g.borrow_mut().push((generation, argvs.to_vec()));
-        Ok(Buffer::new(Storage::Memory(Vec::new()), false))
+        Ok(Buffer::new(Storage::Shared(Vec::new()), false))
     });
     (open, gens)
 }

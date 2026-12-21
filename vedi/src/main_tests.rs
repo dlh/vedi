@@ -54,8 +54,7 @@ fn read_all(i: &mut Input) -> String {
 fn storage(i: &Input) -> &'static str {
     match i.storage {
         Storage::Paged(_) => "paged",
-        Storage::Memory(_) => "memory",
-        Storage::Shared(_) => "shared",
+        Storage::Shared(_) => "kept",
     }
 }
 
@@ -67,9 +66,9 @@ fn open_input_file_is_paged() {
     assert_eq!((storage(&i), i.on_disk), ("paged", true));
 }
 
-// A pipe cannot be read at random, so it is read once into memory.
+// A pipe cannot be read at random, so what is read from it is kept.
 #[test]
-fn open_input_fifo_is_in_memory() {
+fn open_input_fifo_is_kept() {
     let d = TempDir::new();
     let p = d.0.join("pipe");
     assert!(
@@ -88,7 +87,7 @@ fn open_input_fifo_is_in_memory() {
         &Killers::default(),
     )
     .unwrap();
-    assert_eq!((storage(&i), i.on_disk), ("memory", false));
+    assert_eq!((storage(&i), i.on_disk), ("kept", false));
     assert_eq!(read_all(&mut i), "hello\n");
     writer.join().unwrap().unwrap();
 }
@@ -132,10 +131,10 @@ fn refuses_non_files() {
     }
 }
 
-// Read through a command, a file's text is kept in memory, but it is
-// still on disk to watch and read again.
+// Read through a command, a file's text is kept as it is read, but
+// the file is still on disk to watch and read again.
 #[test]
-fn open_input_cmd_is_in_memory_on_disk() {
+fn open_input_cmd_is_kept_on_disk() {
     let d = TempDir::new();
     let f = d.file("f", "hello\n");
     let mut i = open_input(
@@ -145,10 +144,7 @@ fn open_input_cmd_is_in_memory_on_disk() {
         &Killers::default(),
     )
     .unwrap();
-    assert_eq!(
-        (storage(&i), i.on_disk, i.killers.len()),
-        ("memory", true, 1)
-    );
+    assert_eq!((storage(&i), i.on_disk, i.killers.len()), ("kept", true, 1));
     assert_eq!(read_all(&mut i), "heLLo\n");
 }
 
@@ -166,7 +162,7 @@ fn open_input_cmd_by_place() {
         let mut i = open_input(&files, argvs, Opening::First, &Killers::default()).unwrap();
         assert_eq!(
             (storage(&i), i.on_disk, i.killers.len()),
-            ("memory", true, killers)
+            ("kept", true, killers)
         );
         assert_eq!(read_all(&mut i), want);
     }
@@ -188,7 +184,7 @@ fn one_page_input() -> (Buffer, io::PipeWriter, Receiver<Event>) {
     let (tx, rx) = mpsc::channel();
     let input = Input {
         src: Concat::new(vec![Box::new(Pipe(r))]),
-        storage: Storage::Memory(Vec::new()),
+        storage: Storage::Shared(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
     };
@@ -220,7 +216,7 @@ fn wait_one_page_pages_before_eof() {
 #[test]
 fn wait_one_page_resizes() {
     let (tx, rx) = mpsc::channel();
-    let mut buf = Buffer::new(Storage::Memory(Vec::new()), false);
+    let mut buf = Buffer::new(Storage::Shared(Vec::new()), false);
     let text = "line\n".repeat(8);
     let indexed = Indexer::new().feed(text.as_bytes());
     let chunk = Some(Arc::from(text.as_bytes()));
@@ -308,15 +304,12 @@ fn reload_kills_old_commands_at_its_end() {
     let slow = [cmd(&["sh", "-c", "cat \"$0\"; exec sleep 30", "%s"])];
     let input = open_input(&[f], &slow, Opening::First, &readers.0).unwrap();
     let _old = readers.start(input, ViewStyle::Color, 0, &tx);
-    while !matches!(
-        next_from(&rx, 0),
-        Some(Progress::Data { chunk: Some(_), .. })
-    ) {}
+    while !matches!(next_from(&rx, 0), Some(Progress::Shared { .. })) {}
 
     let (r, mut w) = io::pipe().unwrap();
     let input = Input {
         src: Concat::new(vec![Box::new(Pipe(r))]),
-        storage: Storage::Memory(Vec::new()),
+        storage: Storage::Shared(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
     };

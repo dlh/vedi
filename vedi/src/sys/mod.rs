@@ -8,6 +8,7 @@
 //! - `watch` notices when a file changes.
 //! - `save` writes the file for `:write`; `history` keeps the prompt
 //!   history between runs.
+//! - `spill` makes the file large piped input is kept in.
 //! - `words` splits a line into words as a shell would.
 //!
 //! This is the only place unsafe code is allowed.
@@ -20,6 +21,7 @@ pub mod opencmd;
 pub mod poll;
 pub mod proc;
 pub mod save;
+pub mod spill;
 pub mod term;
 pub mod tty;
 pub mod watch;

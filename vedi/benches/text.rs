@@ -75,7 +75,7 @@ fn truecolor(n: usize) -> Vec<u8> {
 
 fn buffer(input: &[u8]) -> Buffer {
     let mut ix = Indexer::new();
-    let mut b = Buffer::new(Storage::Memory(Vec::new()), false);
+    let mut b = Buffer::new(Storage::Shared(Vec::new()), false);
     let indexed = ix.feed(input);
     b.apply(Progress::Data {
         chunk: Some(Arc::from(input)),
