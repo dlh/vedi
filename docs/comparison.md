@@ -95,19 +95,39 @@ columns of colored text each, and reports the median of five runs.
 
 | | vedi | less | moor | ov | vim |
 |---|---:|---:|---:|---:|---:|
-| first screen from a file, ms | 4.5 | 5.2 | 38.0 | 64.7 | 541.7 |
-| then to the last line, ms | 86.9 | 237.5 | 111.6 | 2.0 | 4.8 |
-| then back to the first, ms | 0.1 | 0.3 | 0.4 | 0.2 | 4.7 |
-| a search that finds nothing, ms | 29.7 | 1005.2 | 117.2 | 1784.7 | 24.3 |
-| first screen from stdin, ms | 4.2 | 5.5 | 29.6 | 63.9 | 664.7 |
-| that search, from stdin, ms | 12.2 | 976.3 | 122.9 | 1759.7 | 22.5 |
-| peak memory, file, MB | 4.8 | 2.4 | 342.8 | 76.1 | 99.2 |
-| peak memory, stdin, MB | 73.9 | 94.3 | 351.0 | 227.1 | 174.9 |
+| first screen from a file, ms | 4.3 | 5.5 | 29.4 | 63.5 | 552.2 |
+| then to the last line, ms | 55.2 | 235.1 | 109.2 | 1.9 | 4.5 |
+| then back to the first, ms | 0.1 | 0.3 | 0.4 | 0.2 | 4.8 |
+| a search that finds nothing, ms | 15.2 | 996.0 | 121.7 | 1748.3 | 24.7 |
+| a search for a line nine tenths down, ms | 29.5 | 909.3 | 6.6 | 1573.8 | 41.4 |
+| a filter's first screen, ms | 1.0 | 0.9 | 117.2 | 48.4 | 57.0 |
+| then to its last line, ms | 41.4 | 41.9 | 0.9 | 1876.9 | 107.9 |
+| a filter one line matches, ms | 32.0 | 5002.4 | 111.6 | 1598.9 | 40.4 |
+| first screen from stdin, ms | 4.3 | 5.5 | 23.6 | 62.8 | 672.3 |
+| then to the last line, ms | 61.8 | 463.6 | 125.8 | 5.8 | 9.7 |
+| a search that finds nothing, from stdin, ms | 11.2 | 977.8 | 115.5 | 1736.9 | 22.3 |
+| peak memory, file, MB | 5.1 | 2.5 | 350.0 | 77.0 | 99.4 |
+| peak memory, stdin, MB | 37.3 | 94.3 | 358.0 | 227.6 | 175.1 |
 
-- The search covers the whole input, which is read by then.
-- The search's text is sent as a terminal sends a paste: bracketed for the
-  pagers that ask for it, vedi and vim, and as keys to the rest.
-- moor searches as each character is typed, so its time is four searches.
+- Each search covers the whole input, which is read by then, and starts at the
+  first line.
+- A search's text and a filter's are sent as a terminal sends a paste: bracketed
+  for the pagers that ask for it, vedi and vim, and as keys to the rest.
+- moor searches and filters as each character is typed, so each of its times
+  covers one per character: four searches where nothing is found, six searches
+  or filters elsewhere.
+- The search that finds nothing has no letter the text has, so a pager that
+  scans for a letter of it stops nowhere. The search for a line has letters
+  every line has.
+- The search for a line follows the one that finds nothing. moor's first search
+  takes longer than its later ones.
+- The first filter keeps one line in a hundred, ten thousand in all. Each
+  filter runs in a session of its own, so peak memory leaves both out.
+- less filters the lines it draws, not the whole input, so its first two filter
+  times stay the same however long the input is. A filter that fewer lines
+  match takes less longer, since it reads on until a screen is full.
+- vim has no filter. `:g` prints the lines that match, a page at a time, their
+  escapes as text.
 - vim runs with its plugin and no other configuration.
 - neovim's plugins and its terminal color the whole input before their first
   screen, which for a million lines takes seconds, so they are left out. Their
@@ -120,10 +140,10 @@ columns of colored text each, and reports the median of five runs.
 
 | Run | |
 |---|---|
-| Date | 2026-12-13 |
+| Date | 2026-12-21 |
 | Machine | Apple M3 Max, macOS 26.3 |
-| vedi | 2.16.2 |
+| vedi | 2.18.2 |
 | less | 710 |
-| moor | 2.19.9 |
+| moor | 2.19.10 |
 | ov | 0.55.0 |
 | vim | 9.2, AnsiEsc 13i, powerman's fork of 2019-04-07 |
