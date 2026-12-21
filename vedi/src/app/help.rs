@@ -58,7 +58,7 @@ pub(super) fn page_buffer(text: &str) -> Buffer {
 /// Each of `parts` as an input of one buffer, read in full.
 pub(super) fn parts_buffer(parts: &[&str]) -> Buffer {
     let mut ix = Indexer::new();
-    let mut buf = Buffer::new(Storage::Shared(Vec::new()), false);
+    let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     for (k, text) in parts.iter().enumerate() {
         if k > 0 {
             buf.apply(Progress::Part {

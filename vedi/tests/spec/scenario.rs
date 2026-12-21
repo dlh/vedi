@@ -136,7 +136,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
     if a.comment.trim().is_empty() {
         return Err("a scenario starts with prose describing the behavior".into());
     }
-    let mut buf = Buffer::new(Storage::Shared(Vec::new()), false);
+    let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     // The first part, as the reader announces it.
     buf.apply(Progress::Part { offset: 0 });
     let (wake_tx, wake_rx) = mpsc::channel();
@@ -797,7 +797,7 @@ fn names(files: &[OsString]) -> Vec<String> {
 /// The files as a buffer read in full, each a part.
 fn disk_buffer(disks: &[Disk]) -> Buffer {
     let mut ix = Indexer::new();
-    let mut buf = Buffer::new(Storage::Shared(Vec::new()), false);
+    let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     let mut nl = false;
     for d in disks {
         buf.apply(Progress::Part {

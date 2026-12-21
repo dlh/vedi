@@ -54,7 +54,7 @@ fn read_all(i: &mut Input) -> String {
 fn storage(i: &Input) -> &'static str {
     match i.storage {
         Storage::Paged(_) => "paged",
-        Storage::Shared(_) => "kept",
+        Storage::Pieces(_) => "kept",
     }
 }
 
@@ -184,7 +184,7 @@ fn one_page_input() -> (Buffer, io::PipeWriter, Receiver<Event>) {
     let (tx, rx) = mpsc::channel();
     let input = Input {
         src: Concat::new(vec![Box::new(Pipe(r))]),
-        storage: Storage::Shared(Vec::new()),
+        storage: Storage::Pieces(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
     };
@@ -216,7 +216,7 @@ fn wait_one_page_pages_before_eof() {
 #[test]
 fn wait_one_page_resizes() {
     let (tx, rx) = mpsc::channel();
-    let mut buf = Buffer::new(Storage::Shared(Vec::new()), false);
+    let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     let text = "line\n".repeat(8);
     let indexed = Indexer::new().feed(text.as_bytes());
     let chunk = Some(Arc::from(text.as_bytes()));
@@ -304,7 +304,7 @@ fn reload_kills_old_commands_at_its_end() {
     let slow = [cmd(&["sh", "-c", "cat \"$0\"; exec sleep 30", "%s"])];
     let input = open_input(&[f], &slow, Opening::First, &readers.0).unwrap();
     let _old = readers.start(input, ViewStyle::Color, 0, &tx);
-    let came = |p: Progress| matches!(p, Progress::Shared { .. });
+    let came = |p: Progress| matches!(p, Progress::Pieces { .. });
     assert!(
         std::iter::from_fn(|| next_from(&rx, 0)).any(came),
         "the old input's text did not come"
@@ -313,7 +313,7 @@ fn reload_kills_old_commands_at_its_end() {
     let (r, mut w) = io::pipe().unwrap();
     let input = Input {
         src: Concat::new(vec![Box::new(Pipe(r))]),
-        storage: Storage::Shared(Vec::new()),
+        storage: Storage::Pieces(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
     };

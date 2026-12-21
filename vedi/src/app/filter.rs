@@ -563,7 +563,7 @@ impl State {
         if fed.pieces.is_empty() {
             return;
         }
-        apply(Progress::Shared {
+        apply(Progress::Pieces {
             pieces: mem::take(&mut fed.pieces),
             indexed: mem::take(&mut fed.indexed),
         });
@@ -591,7 +591,7 @@ impl State {
         self.last = None;
         (self.behind, self.apart) = (false, false);
         self.parts = 0;
-        let mut buf = Buffer::new(Storage::Shared(Vec::new()), style == ViewStyle::Raw);
+        let mut buf = Buffer::new(Storage::Pieces(Vec::new()), style == ViewStyle::Raw);
         loop {
             self.step(text, style, false, &mut |p| buf.apply(p));
             if !whole || !self.pending(text) {
@@ -643,7 +643,7 @@ impl<T: Terminal> App<T> {
                 let seed = v.highlight() && !v.matcher().is_empty();
                 let query = start.or_else(|| seed.then(|| v.matcher().query().clone()));
                 let literal = self.settings.view_style == ViewStyle::Raw;
-                let buf = Buffer::new(Storage::Shared(Vec::new()), literal);
+                let buf = Buffer::new(Storage::Pieces(Vec::new()), literal);
                 let list = TextView::new(buf, Start::default(), self.geometry());
                 self.views.raise(Aside::List, list);
                 self.filter = Some(Filter {
@@ -967,7 +967,7 @@ mod tests {
         f.write(input.as_bytes());
         f.finish(None);
         let mut state = state();
-        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut list = Buffer::new(Storage::Pieces(Vec::new()), false);
         let lines = (b..2 * b).map(|li| (li, None));
         state.feed(&f.buf, ViewStyle::Color, lines, b..2 * b, &mut |p| {
             list.apply(p)
@@ -994,7 +994,7 @@ mod tests {
         f.write(input.as_bytes());
         f.finish(None);
         let mut state = state();
-        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut list = Buffer::new(Storage::Pieces(Vec::new()), false);
         let first = (b - 5..b).map(|li| (li, None));
         state.feed(&f.buf, ViewStyle::Color, first, 0..0, &mut |p| {
             list.apply(p)
@@ -1035,7 +1035,7 @@ mod tests {
         f.write(input.as_bytes());
         f.finish(None);
         let mut state = state();
-        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut list = Buffer::new(Storage::Pieces(Vec::new()), false);
         let lines = (b..4 * b).map(|li| (li, None));
         state.feed(&f.buf, ViewStyle::Color, lines, b..4 * b, &mut |p| {
             list.apply(p)
@@ -1066,7 +1066,7 @@ mod tests {
             len,
             newline: true,
         });
-        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut list = Buffer::new(Storage::Pieces(Vec::new()), false);
         let lines = stale.into_iter().map(Some).enumerate();
         state.feed(&f.buf, ViewStyle::Color, lines, 0..0, &mut |p| {
             list.apply(p)

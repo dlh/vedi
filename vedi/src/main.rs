@@ -380,7 +380,7 @@ fn open_input(
     }
     let storage = match paged {
         Some(p) if on_disk => Storage::Paged(p),
-        _ => Storage::Shared(Vec::new()),
+        _ => Storage::Pieces(Vec::new()),
     };
     Ok(Input {
         src: Concat::new(parts),

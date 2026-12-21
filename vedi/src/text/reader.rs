@@ -36,7 +36,7 @@ pub const SPILL_AFTER: u64 = 32 << 20;
 pub enum Keep {
     /// In their files, read back in place: none are sent.
     InPlace,
-    /// Each chunk is sent as a piece for a `Shared` buffer: in memory
+    /// Each chunk is sent as a piece for a `Pieces` buffer: in memory
     /// until one would pass `spill` bytes, in a temporary file from
     /// then on.
     Pieces { spill: u64 },
@@ -145,7 +145,7 @@ pub fn spawn(
                             chunk: None,
                             indexed,
                         },
-                        Some(s) => Progress::Shared {
+                        Some(s) => Progress::Pieces {
                             pieces: vec![s.piece(data)],
                             indexed,
                         },
@@ -220,7 +220,7 @@ pub(crate) mod tests {
 
     /// The bytes a message carries, read where they are kept.
     pub(crate) fn sent(p: &Progress) -> Option<Vec<u8>> {
-        let Progress::Shared { pieces, .. } = p else {
+        let Progress::Pieces { pieces, .. } = p else {
             return None;
         };
         let mut out = Vec::new();
@@ -343,7 +343,7 @@ pub(crate) mod tests {
         let lines: usize = ps
             .iter()
             .map(|p| match p {
-                Progress::Data { indexed, .. } | Progress::Shared { indexed, .. } => indexed.lines,
+                Progress::Data { indexed, .. } | Progress::Pieces { indexed, .. } => indexed.lines,
                 _ => 0,
             })
             .sum();
@@ -424,7 +424,7 @@ pub(crate) mod tests {
     // SGR state carries from one input into the next.
     #[test]
     fn reader_fills_a_buffer() {
-        let mut b = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut b = Buffer::new(Storage::Pieces(Vec::new()), false);
         for p in run(vec![mem("\x1b[31mone"), mem("\ntwo\n")], false) {
             b.apply(p);
         }
@@ -435,7 +435,7 @@ pub(crate) mod tests {
     }
 
     fn in_file(p: &Progress) -> bool {
-        matches!(p, Progress::Shared { pieces, .. } if matches!(pieces[..], [Piece::File { .. }]))
+        matches!(p, Progress::Pieces { pieces, .. } if matches!(pieces[..], [Piece::File { .. }]))
     }
 
     // What is read past the bytes kept in memory is written to a file
@@ -452,7 +452,7 @@ pub(crate) mod tests {
             .map(in_file)
             .collect();
         assert_eq!(kinds, [false, true, true]);
-        let mut b = Buffer::new(Storage::Shared(Vec::new()), false);
+        let mut b = Buffer::new(Storage::Pieces(Vec::new()), false);
         ps.into_iter().for_each(|p| b.apply(p));
         assert_eq!(lines(&b), ["one", "two", "three", "", "four"]);
         assert_eq!(b.line(4).runs[0].style, red());

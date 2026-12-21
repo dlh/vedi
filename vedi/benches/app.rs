@@ -86,7 +86,7 @@ fn empty() -> App<TestTerminal> {
 }
 
 fn empty_with(opts: Options) -> App<TestTerminal> {
-    let buf = Buffer::new(Storage::Shared(Vec::new()), false);
+    let buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     App::new(TestTerminal::new(W, H), buf, GEN, opts)
 }
 

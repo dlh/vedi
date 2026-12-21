@@ -533,7 +533,7 @@ mod tests {
             cols: 20,
             ..Geometry::default()
         };
-        let buf = Buffer::new(Storage::Shared(Vec::new()), false);
+        let buf = Buffer::new(Storage::Pieces(Vec::new()), false);
         let mut v = TextView::new(buf, Start::default(), geom);
         let mut ix = Indexer::new();
         let mut read = |v: &mut TextView, s: &str| {
