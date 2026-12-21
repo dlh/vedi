@@ -1,0 +1,31 @@
+A brace choice in an open_cmd glob matches a name any of its alternatives
+match, so O steps a file one alternative names through the line, and no further than
+the file as it is.
+
+-- config --
+open_cmd --no-fallback *.{tar,tar.*,tgz} ls %s
+open_cmd bat %s
+-- args --
+a.tgz
+-- input --
+listing
+-- file --
+raw
+-- keys --
+O
+-- screen --
+raw
+~
+~
+~
+~
+a.tgz  line 1/1  wrap  [open_cmd '']
+-- keys --
+O
+-- screen --
+listing
+~
+~
+~
+~
+a.tgz  line 1/1  wrap  [open_cmd ls %s]

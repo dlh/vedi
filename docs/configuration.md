@@ -293,11 +293,16 @@ else `vi`, run by `sh`. The editor's first word says how it takes the line:
 A glob before the command limits it to files whose name matches, case ignored:
 
     open_cmd *.md mdcat --ansi
+    open_cmd --no-fallback *.{tar,tar.*,tgz} tar -tvf %s
     open_cmd --no-fallback *.json jq -C . %s
     open_cmd bat --color=always --paging=never %s
 
-- A glob is a word with `*`, `?` or `[`. `[!a-c]` excludes, and `[*]` is a
-  literal star.
+- A glob is a word with `*`, `?`, `[` or a brace choice. `[!a-c]` excludes, and
+  `[*]` is a literal star.
+- `{a,b}` stands for each alternative: `*.{tar,tgz}` is `*.tar` and
+  `*.tgz`. Choices nest. A brace with no comma, and any brace in a `[...]`
+  class, is literal. A pattern may make at most 256 alternatives, and the
+  first word may be at most 4096 bytes.
 - A line without a glob is a fallback.
 - A file is read through the first line whose glob matches it, else the first
   fallback.

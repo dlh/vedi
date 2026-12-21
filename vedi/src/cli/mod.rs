@@ -512,7 +512,7 @@ mod tests {
                     argv: vec!["cat".into()],
                 },
                 OpenCmd {
-                    names: Names::Matching(glob::Pattern::new("*.md").unwrap()),
+                    names: Names::Matching(vec![glob::Pattern::new("*.md").unwrap()]),
                     argv: vec!["mdcat".into(), "%s".into()],
                 },
             ],

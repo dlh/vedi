@@ -44,9 +44,9 @@ pub struct OpenCmd {
 pub enum Names {
     /// The fallback: every file, after the pattern lines matching it.
     Rest,
-    Matching(Pattern),
+    Matching(Vec<Pattern>),
     /// `--no-fallback`: a file it matches skips the `Rest` lines.
-    NoFallback(Pattern),
+    NoFallback(Vec<Pattern>),
 }
 
 /// A bad line of a file named `name`.
@@ -95,8 +95,10 @@ impl Config {
         for o in &self.open_cmds {
             match &o.names {
                 Names::Rest => plain.push(&o.argv[..]),
-                Names::Matching(p) if p.matches(&base) => matched.push(&o.argv[..]),
-                Names::NoFallback(p) if p.matches(&base) => {
+                Names::Matching(ps) if ps.iter().any(|p| p.matches(&base)) => {
+                    matched.push(&o.argv[..]);
+                }
+                Names::NoFallback(ps) if ps.iter().any(|p| p.matches(&base)) => {
                     matched.push(&o.argv[..]);
                     fallback = false;
                 }
@@ -273,7 +275,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
 }
 
 /// What follows open_cmd: `--no-fallback` and a pattern, or a pattern, when
-/// the first word has a glob character, then the command.
+/// the first word has a glob character or a brace choice, then the command.
 fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
     let mut argv = words::split(s).map_err(|e| format!("open_cmd: {e}"))?;
     let no_fallback = argv.first().is_some_and(|w| w == "--no-fallback");
@@ -281,14 +283,25 @@ fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
         argv.remove(0);
     }
     let mut names = Names::Rest;
-    if argv.first().is_some_and(|w| w.contains(['*', '?', '['])) {
+    if argv.first().is_some_and(|w| w.len() > MAX_PATTERN) {
+        return Err("open_cmd: first word is too long".to_string());
+    }
+    let alts = match argv.first().map(|w| (w, expand_braces(w))) {
+        Some((w, None)) => return Err(format!("open_cmd: too many alternatives in {w}")),
+        Some((_, alts)) => alts,
+        None => None,
+    };
+    if let Some(alts) = alts.filter(|a| a.len() > 1 || a[0].contains(['*', '?', '['])) {
         let first = argv.remove(0);
-        let p = Pattern::new(&first.to_lowercase())
+        let ps = alts
+            .iter()
+            .map(|a| Pattern::new(&a.to_lowercase()))
+            .collect::<Result<Vec<_>, _>>()
             .map_err(|_| format!("open_cmd: bad pattern {first}"))?;
         names = if no_fallback {
-            Names::NoFallback(p)
+            Names::NoFallback(ps)
         } else {
-            Names::Matching(p)
+            Names::Matching(ps)
         };
     } else if no_fallback {
         return Err("open_cmd: --no-fallback takes a pattern".to_string());
@@ -297,6 +310,79 @@ fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
         return Err("open_cmd takes a command".to_string());
     }
     Ok(OpenCmd { names, argv })
+}
+
+/// The most alternatives a pattern's brace choices may make.
+const MAX_ALTERNATIVES: usize = 256;
+
+/// The longest first word open_cmd scans for a pattern: each unmatched `{`
+/// or `[` rescans the rest of the word, which costs time squared. A path
+/// can be no longer.
+const MAX_PATTERN: usize = 4096;
+
+/// The index of the `]` closing a character class opened at `open`, if any.
+fn class_end(b: &[u8], open: usize) -> Option<usize> {
+    let from = open + if b.get(open + 1) == Some(&b'!') { 2 } else { 1 };
+    // A `]` first is a member of the class.
+    (from + 1..b.len()).find(|&j| b[j] == b']')
+}
+
+/// `w` with its first brace choice `{a,b}` replaced by each alternative in
+/// turn, as a shell does, nested choices too. Braces inside a `[...]` class
+/// are ordinary, and so is a brace with no comma. `None` past
+/// `MAX_ALTERNATIVES`.
+fn expand_braces(w: &str) -> Option<Vec<String>> {
+    expand(w, &mut (MAX_ALTERNATIVES - 1))
+}
+
+/// `expand_braces`, `budget` the alternatives still allowed beyond the one
+/// every pattern makes. Each choice expanded takes its extra alternatives
+/// (its commas) before descending, so the results can never pass the cap and
+/// recursion is at most `MAX_ALTERNATIVES` deep.
+fn expand(w: &str, budget: &mut usize) -> Option<Vec<String>> {
+    let b = w.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'[' => i = class_end(b, i).unwrap_or(i),
+            b'{' => {
+                let (mut depth, mut commas, mut end) = (0, Vec::new(), None);
+                let mut j = i;
+                while j < b.len() {
+                    match b[j] {
+                        b'[' => j = class_end(b, j).unwrap_or(j),
+                        b'{' => depth += 1,
+                        b'}' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                end = Some(j);
+                                break;
+                            }
+                        }
+                        b',' if depth == 1 => commas.push(j),
+                        _ => {}
+                    }
+                    j += 1;
+                }
+                if let Some(end) = end.filter(|_| !commas.is_empty()) {
+                    *budget = budget.checked_sub(commas.len())?;
+                    let (head, tail) = (&w[..i], &w[end + 1..]);
+                    let mut starts = vec![i + 1];
+                    starts.extend(commas.iter().map(|c| c + 1));
+                    let mut stops = commas;
+                    stops.push(end);
+                    let mut out = Vec::new();
+                    for (a, z) in starts.into_iter().zip(stops) {
+                        out.extend(expand(&format!("{head}{}{tail}", &w[a..z]), budget)?);
+                    }
+                    return Some(out);
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    Some(vec![w.to_string()])
 }
 
 /// Where the file is looked for: $XDG_CONFIG_HOME/vedi/vedi.conf, else
@@ -1026,7 +1112,9 @@ keys emacs
     #[test]
     fn open_cmd() {
         let o = |pattern: Option<&str>, argv: &[&str]| OpenCmd {
-            names: pattern.map_or(Names::Rest, |p| Names::Matching(Pattern::new(p).unwrap())),
+            names: pattern.map_or(Names::Rest, |p| {
+                Names::Matching(vec![Pattern::new(p).unwrap()])
+            }),
             argv: strings(argv),
         };
         let tests = [
@@ -1056,7 +1144,7 @@ keys emacs
             (
                 "open_cmd --no-fallback *.json jq %s\n",
                 vec![OpenCmd {
-                    names: Names::NoFallback(Pattern::new("*.json").unwrap()),
+                    names: Names::NoFallback(vec![Pattern::new("*.json").unwrap()]),
                     argv: strings(&["jq", "%s"]),
                 }],
             ),
@@ -1147,11 +1235,52 @@ open_cmd cat %s
             ("[*].md", "*.md", true),
             ("[*].md", "a.md", false),
             ("a*b*c", "axxbyyc", true),
+            ("*.{tar,tar.*,tgz}", "a.tar", true),
+            ("*.{tar,tar.*,tgz}", "a.TAR.gz", true),
+            ("*.{tar,tar.*,tgz}", "a.tgz", true),
+            ("*.{tar,tar.*,tgz}", "a.tar2", false),
+            ("*.{tar,tgz}x", "a.tgzx", true),
+            ("{a,b{c,d}}", "bd", true),
+            ("{a,b{c,d}}", "b", false),
+            ("{Makefile,x}", "makefile", true),
+            ("a{b}*", "a{b}c", true),
+            ("*[{,}].txt", "a{.txt", true),
+            ("*[{,}].txt", "a,.txt", true),
+            ("*[!{,}].txt", "a,.txt", false),
+            ("{a,[}]}x", "}x", true),
         ] {
             let c = parse("vedi.conf", &format!("open_cmd {pattern} cat %s\n")).unwrap();
             assert_eq!(!c.open_cmds_for(name).is_empty(), want, "{pattern} {name}");
         }
-        for pattern in ["[md", "x[!]"] {
+        assert_eq!(
+            parse_err(&format!(
+                "open_cmd {} cat %s\n",
+                "{".repeat(MAX_PATTERN + 1)
+            )),
+            "vedi.conf:1: open_cmd: first word is too long"
+        );
+        let many = "{a,b}".repeat(25);
+        let deep = "{,}".repeat(1300);
+        let nested = "{a,{b,{c,{d,{e,{f,{g,{h,{i,j}}}}}}}}}";
+        let c = parse("vedi.conf", &format!("open_cmd {nested} cat %s\n")).unwrap();
+        assert_eq!(c.open_cmds_for("j").len(), 1);
+        assert_eq!(c.open_cmds_for("k").len(), 0);
+        assert_eq!(
+            parse_err(&format!("open_cmd {deep} cat %s\n")),
+            format!("vedi.conf:1: open_cmd: too many alternatives in {deep}")
+        );
+        assert!(
+            parse(
+                "vedi.conf",
+                &format!("open_cmd {} cat %s\n", "{a,b}".repeat(8))
+            )
+            .is_ok()
+        );
+        assert_eq!(
+            parse_err(&format!("open_cmd {many} cat %s\n")),
+            format!("vedi.conf:1: open_cmd: too many alternatives in {many}")
+        );
+        for pattern in ["[md", "x[!]", "{a,[b}"] {
             assert_eq!(
                 parse_err(&format!("open_cmd {pattern} cat %s\n")),
                 format!("vedi.conf:1: open_cmd: bad pattern {pattern}")
