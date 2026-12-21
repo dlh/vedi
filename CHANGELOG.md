@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.18.2 - 2026-12-21
+
+### Fixes
+
+- a terminal whose locale is not UTF-8 gets ASCII alone; `utf8 yes` overrides the locale ([73dabfa](https://github.com/dlh/vedi/commit/73dabfa))
+- `:write --raw` fails when the file changed since it was read ([a2d4724](https://github.com/dlh/vedi/commit/a2d4724))
+- `:write` past a file-size limit is an error, not vedi's end ([6d680bc](https://github.com/dlh/vedi/commit/6d680bc))
+
+### Performance
+
+- typing at `/` and `&` no longer waits on a large text: matches are counted and listed between keys ([2649849](https://github.com/dlh/vedi/commit/2649849), [533e4bf](https://github.com/dlh/vedi/commit/533e4bf))
+- `&` lists a large text several times faster, in far less memory ([b65551b](https://github.com/dlh/vedi/commit/b65551b), [2244d1d](https://github.com/dlh/vedi/commit/2244d1d), [73fd507](https://github.com/dlh/vedi/commit/73fd507), [085d9bb](https://github.com/dlh/vedi/commit/085d9bb), [04d078a](https://github.com/dlh/vedi/commit/04d078a))
+- piped text takes less memory, and past 32 MiB is kept on disk ([1e30f2a](https://github.com/dlh/vedi/commit/1e30f2a), [b92c998](https://github.com/dlh/vedi/commit/b92c998))
+- a large text loads faster ([dbd494c](https://github.com/dlh/vedi/commit/dbd494c))
+- search is faster in large and colored text ([7f9cb71](https://github.com/dlh/vedi/commit/7f9cb71), [47c0246](https://github.com/dlh/vedi/commit/47c0246), [160562a](https://github.com/dlh/vedi/commit/160562a))
+
+Full diff: [v2.18.1...v2.18.2](https://github.com/dlh/vedi/compare/v2.18.1...v2.18.2)
+
 ## v2.18.1 - 2026-12-19
 
 ### Fixes
