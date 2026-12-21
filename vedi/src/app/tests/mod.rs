@@ -3,7 +3,7 @@
 
 mod copy;
 mod draw;
-mod list;
+pub(crate) mod list;
 mod reload;
 mod selection;
 mod status;

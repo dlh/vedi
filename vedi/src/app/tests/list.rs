@@ -219,6 +219,97 @@ fn list_reads_piped_text_where_it_is_kept() {
     assert_eq!(last, "line 187 of them");
 }
 
+/// The list of every line takes each whole block as the text indexed
+/// it, and reads the text only for the lines after the last of them:
+/// a block's lines are found by reading it, which a block listed whole
+/// needs none of.
+#[test]
+fn list_of_every_line_reads_no_whole_block() {
+    let input: String = (0..3 * BLOCK_LINES + 5)
+        .map(|i| format!("\x1b[3{}mline {i}\n", i % 7))
+        .collect();
+    let mut a = app(30, 4, &input, options());
+    let before = a.views.text().buf().reads();
+    press(&mut a, "&");
+    let (text, list) = (a.views.text().buf(), a.views.shown.buf());
+    assert_eq!(list.len(), 3 * BLOCK_LINES + 5);
+    assert_eq!(text.reads() - before, 1, "the block of the last five lines");
+    assert_eq!(list.pieces().1, 0);
+    reads_as_indexed(list, "all");
+}
+
+/// A block that holds a line setting a title, or the first line of an
+/// input, is read line by line: the list of every line has the text's
+/// titles and inputs where the text has them.
+#[test]
+fn list_of_every_line_keeps_titles_and_inputs() {
+    // A title in the first block and in the fourth.
+    let titled = [40, 3 * BLOCK_LINES + 40];
+    let lines = |from: usize, to: usize| -> String {
+        (from..to)
+            .map(|i| match titled.contains(&i) {
+                true => format!("\x1b]0;title {i}\x07line {i}\n"),
+                false => format!("line {i}\n"),
+            })
+            .collect()
+    };
+    let n = 5 * BLOCK_LINES + 9;
+    // The second input begins in the middle of the third block, the
+    // third at the start of the fifth.
+    let cuts = [0, 2 * BLOCK_LINES + 20, 4 * BLOCK_LINES, n];
+    let mut f = Fill::memory(false);
+    for part in cuts.windows(2) {
+        f.part();
+        f.write(lines(part[0], part[1]).as_bytes());
+    }
+    f.finish(None);
+    let mut a = App::new(TestTerminal::new(30, 4), f.buf, GEN, options());
+    a.draw();
+    press(&mut a, "&");
+    let (text, list) = (a.views.text().buf(), a.views.shown.buf());
+    assert_eq!(list.len(), n);
+    assert_eq!(list.parts(), text.parts());
+    assert_eq!(list.parts(), &cuts[..3]);
+    assert_eq!(list.titles(), text.titles());
+    assert_eq!(list.titles(), titled);
+    for i in [0, 39, 40, 41, BLOCK_LINES, 3 * BLOCK_LINES + 63, n - 1] {
+        assert_eq!(list.line(i).title, text.line(i).title, "line {i}");
+    }
+    reads_as_indexed(list, "all");
+}
+
+/// The list of every line of a text still being read grows with it:
+/// a line that ends a block with no newline yet is listed once the
+/// rest of it comes, and the blocks after it whole.
+#[test]
+fn list_of_every_line_grows_with_the_text() {
+    let lines = |from: usize, to: usize| -> String {
+        (from..to)
+            .map(|i| format!("\x1b[3{}mline {i}\n", i % 7))
+            .collect()
+    };
+    let b = BLOCK_LINES;
+    let (mut a, mut ix) = reading(30, 4, options());
+    feed(&mut a, &mut ix, &lines(0, b + 10));
+    feed(&mut a, &mut ix, "half a ");
+    press(&mut a, "&");
+    feed(&mut a, &mut ix, "line\n");
+    feed(&mut a, &mut ix, &lines(b + 11, 2 * b - 1));
+    feed(&mut a, &mut ix, "the last of a block, ");
+    feed(&mut a, &mut ix, "ended later\n");
+    feed(&mut a, &mut ix, &lines(2 * b, 4 * b + 3));
+    done(&mut a, &mut ix, None);
+    let (text, list) = (a.views.text().buf(), a.views.shown.buf());
+    assert_eq!(text.len(), 4 * b + 3);
+    assert_eq!(list.len(), text.len());
+    for i in [0, b - 1, b, b + 10, 2 * b - 1, 2 * b, 3 * b, 4 * b + 2] {
+        let (want, got) = (text.line(i).clone(), list.line(i).clone());
+        assert_eq!(got.text, want.text, "line {i}");
+        assert_eq!(got.runs, want.runs, "line {i}");
+    }
+    reads_as_indexed(list, "all");
+}
+
 /// A listed line has the chars, styles and links the text shows it in,
 /// whichever lines are listed before it: lines of every block, in
 /// styles and links carried over lines and over block edges.
@@ -316,7 +407,7 @@ fn list_index_is_what_its_bytes_read_to() {
 /// Checks `list`'s index against the one its bytes are given when read
 /// anew: each line's chars, styles, links and title, the lines that
 /// set a title, and that a line it says starts as its block does.
-fn reads_as_indexed(list: &Buffer, case: &str) {
+pub(crate) fn reads_as_indexed(list: &Buffer, case: &str) {
     let mut bytes = Vec::new();
     list.write_to(&mut bytes).unwrap();
     let mut f = Fill::memory(false);

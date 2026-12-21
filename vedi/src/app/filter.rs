@@ -94,6 +94,18 @@ impl Fed {
         }
     }
 
+    /// Takes the `len` bytes of the text at `off`: lines of it.
+    #[inline]
+    fn run(&mut self, text: &Buffer, off: u64, len: usize) {
+        match &mut self.run {
+            Some((start, n)) if *start + *n as u64 == off && *n < RUN_BYTES => *n += len,
+            _ => {
+                self.end_run(text);
+                self.run = Some((off, len));
+            }
+        }
+    }
+
     /// Takes `bytes`, written for the list: a state a line starts in,
     /// or a line that cannot be read.
     fn write(&mut self, text: &Buffer, ix: &mut Indexer, bytes: &[u8]) {
@@ -291,13 +303,14 @@ impl State {
             let all = self.scanned..end;
             self.scanned = end;
             if self.matcher.is_empty() {
-                self.feed(text, style, all.clone().map(|li| (li, None)), apply);
+                let lines = all.clone().map(|li| (li, None));
+                self.feed(text, style, lines, all.clone(), apply);
                 self.lines.extend(all);
             } else {
                 search::lines(text, &self.matcher, all, &mut find);
             }
         }
-        self.feed(text, style, found.iter().copied(), apply);
+        self.feed(text, style, found.iter().copied(), 0..0, apply);
         self.lines.extend(found.iter().map(|&(li, _)| li));
         if let Some(end) = text.finished()
             && !done
@@ -332,11 +345,17 @@ impl State {
     /// block's first. One that sets a title is read, for the title, and
     /// every line of a file written to since it was indexed: its lines
     /// and titles may be others.
+    ///
+    /// Every line of `whole` is among `lines`. A block of the text
+    /// they hold all of is the list's block as the text indexed it,
+    /// none of it read: a list of every line reads the text only at
+    /// its ends.
     fn feed(
         &mut self,
         text: &Buffer,
         style: ViewStyle,
         lines: impl Iterator<Item = (usize, Option<Span>)>,
+        whole: Range<usize>,
         apply: &mut impl FnMut(Progress),
     ) {
         let mut lines = lines.peekable();
@@ -350,7 +369,7 @@ impl State {
         let changed = !blocks.indexed;
         let titles = text.titles();
         let mut titled = 0;
-        for (li, span) in lines {
+        while let Some((li, span)) = lines.next() {
             if text.parts().get(self.parts).is_some_and(|&s| s <= li) {
                 self.flush(text, &mut fed, apply);
                 while text.parts().get(self.parts).is_some_and(|&s| s <= li) {
@@ -371,6 +390,20 @@ impl State {
                 self.behind = false;
             }
             titled += titles[titled..].partition_point(|&t| t < li);
+            let next_title = titles.get(titled).copied();
+            if whole.contains(&li)
+                && li.is_multiple_of(BLOCK_LINES)
+                && li + BLOCK_LINES <= whole.end
+                && !literal
+                && !changed
+                && self.whole_block(text, &mut fed, li, follows, next_title)
+            {
+                lines.nth(BLOCK_LINES - 2);
+                if fed.pieces.len() >= FED_PIECES {
+                    self.flush(text, &mut fed, apply);
+                }
+                continue;
+            }
             // Read, a line leaves the index in the state it ends in: one
             // that sets a title, one with no newline, the text's last,
             // and one after bytes that begin its line.
@@ -441,19 +474,60 @@ impl State {
                 fed.indexed.extend(self.ix.feed(b));
                 self.behind = false;
             }
-            match &mut fed.run {
-                Some((start, n)) if *start + *n as u64 == off && *n < RUN_BYTES => *n += len,
-                _ => {
-                    fed.end_run(text);
-                    fed.run = Some((off, len));
-                }
-            }
+            fed.run(text, off, len);
             self.last = Some(li);
             if fed.pieces.len() >= FED_PIECES {
                 self.flush(text, &mut fed, apply);
             }
         }
         self.flush(text, &mut fed, apply);
+    }
+
+    /// Lists the block of the text that begins at line `li` as the
+    /// text indexed it, none of it read, and says whether it could: as
+    /// when each of its lines would be indexed unread, where the list
+    /// begins a block of its own, and where the list's state is the
+    /// text's with nothing written for it. `next_title` is the first
+    /// line from `li` on to set a title; `follows`, whether `li` comes
+    /// after the last line listed.
+    #[inline(never)]
+    fn whole_block(
+        &mut self,
+        text: &Buffer,
+        fed: &mut Fed,
+        li: usize,
+        follows: bool,
+        next_title: Option<usize>,
+    ) -> bool {
+        let (k, end) = (li / BLOCK_LINES, li + BLOCK_LINES);
+        // A line after the block: the block's last ends in a newline.
+        if end >= text.len()
+            || self.ix.mid_line()
+            || !self.ix.samples()
+            || self.apart && follows
+            || next_title.is_some_and(|t| t < end)
+            || (text.parts().get(self.parts)).is_some_and(|&s| s < end)
+        {
+            return false;
+        }
+        let Some(state) = text.block_state(k) else {
+            return false;
+        };
+        if !follows && (self.behind || state != self.ix.state()) {
+            return false;
+        }
+        let (Some(off), Some(next)) = (text.block_start(k), text.block_start(k + 1)) else {
+            return false;
+        };
+        if self.behind {
+            self.ix.set_state(state);
+        }
+        let len = (next - off) as usize;
+        self.ix.block(&mut fed.indexed, len);
+        (self.behind, self.apart) = (true, false);
+        fed.run(text, off, len);
+        self.last = Some(end - 1);
+        true
     }
 
     /// Replaces `out` with line `li`, which cannot be read, as the view
@@ -841,7 +915,9 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::app::tests::list::reads_as_indexed;
     use crate::text::buffer::tests::{Fill, temp};
+    use crate::view::style::Color;
 
     /// Lines spread over a block are one range, as are those of the
     /// block after it; a block with none between two ends the range.
@@ -859,6 +935,115 @@ mod tests {
         assert_eq!(block_runs(&[]).count(), 0);
     }
 
+    /// A list of nothing yet, with no query.
+    fn state() -> State {
+        State {
+            matcher: Matcher::new(&"".into(), Mode::default()),
+            lines: Vec::new(),
+            scanned: 0,
+            among: None,
+            ix: Indexer::new(),
+            last: None,
+            behind: false,
+            apart: false,
+            parts: 0,
+        }
+    }
+
+    /// A whole block that does not follow the last line listed starts
+    /// in the text's state there, not the list's: the state is written
+    /// before its first line, as before any line listed apart.
+    #[test]
+    fn feed_starts_a_whole_block_in_its_state() {
+        let b = BLOCK_LINES;
+        let input: String = (0..3 * b)
+            .map(|i| match i {
+                3 => "\x1b[31mred from here\n".to_string(),
+                _ => format!("line {i}\n"),
+            })
+            .collect();
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(input.as_bytes());
+        f.finish(None);
+        let mut state = state();
+        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let lines = (b..2 * b).map(|li| (li, None));
+        state.feed(&f.buf, ViewStyle::Color, lines, b..2 * b, &mut |p| {
+            list.apply(p)
+        });
+        assert_eq!(list.len(), b);
+        for i in [0, 1, b - 1] {
+            let (want, got) = (f.buf.line(b + i).clone(), list.line(i).clone());
+            assert_eq!(got.text, want.text, "line {i}");
+            assert_eq!(got.runs, want.runs, "line {i}");
+            assert_eq!(got.runs[0].style.fg, Color::Palette(1), "line {i}");
+        }
+    }
+
+    /// A whole block is the list's block only where the list starts
+    /// one: after the five lines before it, it is listed line by line.
+    #[test]
+    fn feed_lists_a_whole_block_where_its_own_begins() {
+        let b = BLOCK_LINES;
+        let input: String = (0..3 * b)
+            .map(|i| format!("\x1b[3{}mline {i}\n", i % 7))
+            .collect();
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(input.as_bytes());
+        f.finish(None);
+        let mut state = state();
+        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let first = (b - 5..b).map(|li| (li, None));
+        state.feed(&f.buf, ViewStyle::Color, first, 0..0, &mut |p| {
+            list.apply(p)
+        });
+        let block = (b..2 * b).map(|li| (li, None));
+        state.feed(&f.buf, ViewStyle::Color, block, b..2 * b, &mut |p| {
+            list.apply(p)
+        });
+        assert_eq!(list.len(), 5 + b);
+        for (i, li) in [
+            (0, b - 5),
+            (4, b - 1),
+            (5, b),
+            (6, b + 1),
+            (4 + b, 2 * b - 1),
+        ] {
+            let (want, got) = (f.buf.line(li).clone(), list.line(i).clone());
+            assert_eq!(got.text, want.text, "line {i}");
+            assert_eq!(got.runs, want.runs, "line {i}");
+        }
+        reads_as_indexed(&list, "five and a block");
+    }
+
+    /// A link with an id and no URL is none, and the bytes written
+    /// where a run begins hold none: the list is then not in the
+    /// text's state, and the whole blocks that follow are read.
+    #[test]
+    fn feed_reads_whole_blocks_in_a_state_it_cannot_hold() {
+        let b = BLOCK_LINES;
+        let input: String = (0..4 * b)
+            .map(|i| match i {
+                3 => "\x1b]8;id=k;\x1b\\a link of no URL\n".to_string(),
+                _ => format!("line {i}\n"),
+            })
+            .collect();
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(input.as_bytes());
+        f.finish(None);
+        let mut state = state();
+        let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
+        let lines = (b..4 * b).map(|li| (li, None));
+        state.feed(&f.buf, ViewStyle::Color, lines, b..4 * b, &mut |p| {
+            list.apply(p)
+        });
+        assert_eq!(list.len(), 3 * b);
+        reads_as_indexed(&list, "three blocks");
+    }
+
     /// A line the index reads is shared from where that read found it,
     /// not from where the search did: the file may be written to
     /// between the two, here before both, the places given being those
@@ -874,17 +1059,7 @@ mod tests {
         // Past a tick of a coarse clock, which tells the change.
         thread::sleep(Duration::from_millis(20));
         std::fs::write(&path, now).unwrap();
-        let mut state = State {
-            matcher: Matcher::new(&"".into(), Mode::default()),
-            lines: Vec::new(),
-            scanned: 0,
-            among: None,
-            ix: Indexer::new(),
-            last: None,
-            behind: false,
-            apart: false,
-            parts: 0,
-        };
+        let mut state = state();
         // Where the first two lines were.
         let stale = [(0, 3), (3, 6)].map(|(start, len)| Span {
             start,
@@ -893,7 +1068,9 @@ mod tests {
         });
         let mut list = Buffer::new(Storage::Shared(Vec::new()), false);
         let lines = stale.into_iter().map(Some).enumerate();
-        state.feed(&f.buf, ViewStyle::Color, lines, &mut |p| list.apply(p));
+        state.feed(&f.buf, ViewStyle::Color, lines, 0..0, &mut |p| {
+            list.apply(p)
+        });
         let mut bytes = Vec::new();
         list.write_to(&mut bytes).unwrap();
         assert_eq!(String::from_utf8_lossy(&bytes), "a\nhit!!\n");

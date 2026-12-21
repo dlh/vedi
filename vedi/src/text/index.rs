@@ -149,6 +149,20 @@ impl Indexer {
         out.end = self.end;
     }
 
+    /// Indexes a whole block's lines, `len` bytes in all, as `line`
+    /// does each: for where the next line `samples`, so the block is
+    /// one here too.
+    pub fn block(&mut self, out: &mut Indexed, len: usize) {
+        debug_assert!(self.pending.is_empty() && self.samples());
+        self.sample(out);
+        out.unread = true;
+        out.lines += BLOCK_LINES;
+        self.lines += BLOCK_LINES;
+        self.offset += len as u64;
+        self.end = self.offset;
+        out.end = self.end;
+    }
+
     fn add(&mut self, out: &mut Indexed, line: &[u8], end: u64) {
         if self.samples() {
             self.sample(out);

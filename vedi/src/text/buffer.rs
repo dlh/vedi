@@ -227,6 +227,8 @@ pub struct Buffer {
     read_err: RefCell<Option<ReadError>>,
     #[cfg(test)]
     decodes: std::cell::Cell<usize>,
+    #[cfg(test)]
+    reads: std::cell::Cell<usize>,
 }
 
 impl Buffer {
@@ -263,6 +265,8 @@ impl Buffer {
             read_err: RefCell::new(None),
             #[cfg(test)]
             decodes: std::cell::Cell::new(0),
+            #[cfg(test)]
+            reads: std::cell::Cell::new(0),
         }
     }
 
@@ -270,6 +274,12 @@ impl Buffer {
     #[cfg(test)]
     pub fn decodes(&self) -> usize {
         self.decodes.get()
+    }
+
+    /// How many times bytes were copied out of storage.
+    #[cfg(test)]
+    pub(crate) fn reads(&self) -> usize {
+        self.reads.get()
     }
 
     /// How many pieces a `Shared` buffer holds, and how many of its
@@ -692,6 +702,8 @@ impl Buffer {
     /// Replaces `dst` with `len` bytes from `off`, or as many as can be
     /// read.
     fn read_at(&self, off: u64, len: usize, dst: &mut Vec<u8>) -> Result<(), ReadError> {
+        #[cfg(test)]
+        self.reads.set(self.reads.get() + 1);
         dst.clear();
         let want = off + len as u64;
         let mut off = off;
