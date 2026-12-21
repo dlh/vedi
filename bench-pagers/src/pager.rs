@@ -177,8 +177,9 @@ fn openpty() -> io::Result<(File, File)> {
 
 /// The environment with LESS* and VEDI removed and TERM set, so each
 /// pager runs with its defaults and less writes no history. The config
-/// home is `dir`, the pager's directory, which holds only the input:
-/// a vedi.conf of the user's, with an open_cmd say, is not found.
+/// and state homes are `dir`, the pager's directory, which holds only
+/// the input: a vedi.conf of the user's, with an open_cmd say, is not
+/// found, and the search typed is not added to their history.
 pub fn env(
     vars: impl IntoIterator<Item = (OsString, OsString)>,
     dir: Option<&Path>,
@@ -189,13 +190,14 @@ pub fn env(
             !k.as_bytes().starts_with(b"LESS")
                 && k != "VEDI"
                 && k != "TERM"
-                && (dir.is_none() || k != "XDG_CONFIG_HOME")
+                && (dir.is_none() || (k != "XDG_CONFIG_HOME" && k != "XDG_STATE_HOME"))
         })
         .collect();
     e.push(("TERM".into(), "xterm-256color".into()));
     e.push(("LESSHISTFILE".into(), "-".into()));
     if let Some(dir) = dir {
         e.push(("XDG_CONFIG_HOME".into(), dir.into()));
+        e.push(("XDG_STATE_HOME".into(), dir.into()));
     }
     e
 }
@@ -349,7 +351,8 @@ mod tests {
 
     /// Each pager runs with its defaults, so the variables that
     /// configure less and vedi are dropped, TERM is fixed, and the
-    /// config home is the pager's directory, which holds no config.
+    /// config and state homes are the pager's directory, which holds
+    /// no config and no history.
     #[test]
     fn environment() {
         let given = [
@@ -358,6 +361,7 @@ mod tests {
             ("VEDI", "-F -S"),
             ("TERM", "dumb"),
             ("XDG_CONFIG_HOME", "/home/me/.config"),
+            ("XDG_STATE_HOME", "/home/me/.local/state"),
             ("KEEP", "1"),
         ];
         let vars = || given.map(|(k, v)| (k.into(), v.into()));
@@ -370,6 +374,7 @@ mod tests {
         assert_eq!(get("TERM"), Some("xterm-256color"));
         assert_eq!(get("LESSHISTFILE"), Some("-"));
         assert_eq!(get("XDG_CONFIG_HOME"), Some("/work"));
+        assert_eq!(get("XDG_STATE_HOME"), Some("/work"));
         assert_eq!(get("KEEP"), Some("1"));
         let got: HashMap<OsString, OsString> = env(vars(), None).into_iter().collect();
         assert_eq!(
