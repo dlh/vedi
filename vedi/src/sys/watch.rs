@@ -3,10 +3,9 @@
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::thread::{self, JoinHandle};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use notify::event::{EventKind, ModifyKind};
@@ -21,12 +20,23 @@ const EVERY_WITHOUT_NOTIFY: Duration = Duration::from_millis(500);
 /// editor's rename-replace takes its inode away. Without `notify` the
 /// check runs every half second. A file that cannot be statted keeps
 /// its last stamp: one that vanishes fires nothing, one that comes
-/// back fires if it came back different. Drop returns once a check
-/// under way is over: `changed` is not called after it.
+/// back fires if it came back different. Drop returns once a call of
+/// `changed` under way is over: `changed` is not called after it. It
+/// does not wait for the thread, which a named pipe put in a file's
+/// place as the file is watched holds for good.
 pub struct Watch {
-    stop: Arc<AtomicBool>,
+    stop: Stop,
     wake: Sender<Msg>,
-    thread: Option<JoinHandle<()>>,
+}
+
+/// Whether the watch is dropped. A call of `changed` holds the lock.
+#[derive(Clone, Default)]
+struct Stop(Arc<Mutex<bool>>);
+
+impl Stop {
+    fn lock(&self) -> MutexGuard<'_, bool> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 enum Msg {
@@ -68,7 +78,7 @@ impl Stamped {
     ) -> Watch {
         let files = self.0;
         let (tx, rx) = mpsc::channel();
-        let stop = Arc::new(AtomicBool::new(false));
+        let stop = Stop::default();
         let mut w = Checker {
             files,
             changed,
@@ -77,7 +87,7 @@ impl Stamped {
         let events = tx.clone();
         // notify is started on the thread: on kqueue it can take a
         // while.
-        let thread = thread::Builder::new()
+        thread::Builder::new()
             .name("vedi-watch".into())
             .spawn(move || {
                 let fsw = match notify {
@@ -93,21 +103,14 @@ impl Stamped {
                 w.run(fsw, every, rx);
             })
             .expect("spawn watch thread");
-        Watch {
-            stop,
-            wake: tx,
-            thread: Some(thread),
-        }
+        Watch { stop, wake: tx }
     }
 }
 
 impl Drop for Watch {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
+        *self.stop.lock() = true;
         let _ = self.wake.send(Msg::Wake);
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
-        }
     }
 }
 
@@ -153,7 +156,7 @@ impl File {
 struct Checker<F> {
     files: Vec<File>,
     changed: F,
-    stop: Arc<AtomicBool>,
+    stop: Stop,
 }
 
 impl<F: FnMut()> Checker<F> {
@@ -180,7 +183,11 @@ impl<F: FnMut()> Checker<F> {
     }
 
     /// Adds every file whose watch is gone, fresh: an inode renamed
-    /// away may still be watched under the name.
+    /// away may still be watched under the name. A regular file only:
+    /// the watcher opens what it watches, and a named pipe in the
+    /// file's place, with no writer, never opens. A pipe put there
+    /// between the look and the watch holds this thread for good:
+    /// the drop of `Watch` does not wait for it.
     fn rewatch(&mut self, fsw: &mut RecommendedWatcher) {
         if !self.files.iter().any(|f| f.lost) {
             return;
@@ -188,7 +195,8 @@ impl<F: FnMut()> Checker<F> {
         let mut paths = fsw.paths_mut();
         for f in self.files.iter_mut().filter(|f| f.lost) {
             let _ = paths.remove(&f.name);
-            if paths.add(&f.name, RecursiveMode::NonRecursive).is_ok() {
+            let regular = fs::metadata(&f.name).is_ok_and(|md| md.is_file());
+            if regular && paths.add(&f.name, RecursiveMode::NonRecursive).is_ok() {
                 f.lost = false;
             }
         }
@@ -203,7 +211,7 @@ impl<F: FnMut()> Checker<F> {
         let mut next = Instant::now() + every;
         loop {
             let msg = rx.recv_timeout(next.saturating_duration_since(Instant::now()));
-            if self.stop.load(Ordering::SeqCst) {
+            if *self.stop.lock() {
                 return;
             }
             match msg {
@@ -245,7 +253,9 @@ impl<F: FnMut()> Checker<F> {
                 fired = true;
             }
         }
-        if fired {
+        // Held through the call, which a drop then waits for.
+        let stopped = self.stop.lock();
+        if fired && !*stopped {
             (self.changed)();
         }
     }
@@ -391,6 +401,63 @@ mod tests {
         assert!(fired(&rx), "a rename over the file did not fire");
         fs::write(&name, "abcd\n").unwrap();
         assert!(fired(&rx), "a write after the rename did not fire");
+    }
+
+    /// A name that became a named pipe is not watched: the watcher
+    /// opens what it watches, and a pipe with no writer never opens.
+    #[test]
+    fn a_fifo_in_the_files_place_is_not_opened() {
+        let d = Dir::new();
+        let name = d.file("f");
+        fs::write(&name, "a\n").unwrap();
+        let (w, _rx) = start(&[&name], Notify::Try, Some(Duration::from_millis(20)));
+        fs::rename(&name, d.file("f.was")).unwrap();
+        let made = std::process::Command::new("mkfifo").arg(&name).status();
+        assert!(made.unwrap().success());
+        // Longer than a tick, which tries the lost watch again.
+        thread::sleep(Duration::from_millis(200));
+        let (tx, dropped) = mpsc::channel();
+        thread::spawn(move || {
+            drop(w);
+            let _ = tx.send(());
+        });
+        assert!(fired(&dropped), "the watch waits on the pipe");
+    }
+
+    /// A watch held for good, as by a pipe put in a file's place the
+    /// moment it is watched, does not hold the drop, and fires nothing
+    /// once let go.
+    #[test]
+    fn drop_leaves_a_watch_that_is_held() {
+        let d = Dir::new();
+        let name = d.file("f");
+        fs::write(&name, "a\n").unwrap();
+        age(&name);
+        let (tx, rx) = mpsc::channel();
+        let (held_tx, held) = mpsc::channel();
+        let (release_tx, release) = mpsc::channel::<()>();
+        let changed = move || {
+            let _ = tx.send(());
+        };
+        let every = Some(Duration::from_millis(10));
+        let w =
+            Watch::stamp(&[OsString::from(&name)]).spawn(changed, Notify::Skip, every, move || {
+                let _ = held_tx.send(());
+                let _ = release.recv();
+            });
+        assert!(fired(&held), "the watch did not start");
+        let (stopped_tx, stopped) = mpsc::channel();
+        thread::spawn(move || {
+            drop(w);
+            let _ = stopped_tx.send(());
+        });
+        assert!(fired(&stopped), "drop waits on the watch");
+        fs::write(&name, "ab\n").unwrap();
+        drop(release_tx);
+        assert!(
+            rx.recv_timeout(Duration::from_millis(1200)).is_err(),
+            "fired after drop"
+        );
     }
 
     #[test]
