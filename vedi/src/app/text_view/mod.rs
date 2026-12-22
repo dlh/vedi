@@ -972,6 +972,8 @@ impl TextView {
         let before = (self.cur, self.top);
         f(&mut self.buf);
         self.edition += 1;
+        // A +/ still looking searches the new text from its first line.
+        self.start.searched = 0;
         let n = self.buf.len();
         let buf = &self.buf;
         let mut held = self.held.take();

@@ -336,3 +336,19 @@ fn reload_after_vanished_file_still_reloads() {
     finish_reload(&mut a, &gens, 0, "new\n");
     assert_eq!(row(&a, 0), "new");
 }
+
+/// A reload while +/ is still looking searches the new text from its
+/// first line.
+#[test]
+fn reload_searches_the_new_text_for_the_start_search() {
+    let (open, gens) = opener(0);
+    let mut opts = with_opener(open);
+    opts.start_search = Some(StartSearch::Search("needle".into()));
+    let (mut a, mut ix) = reading(30, 5, opts);
+    feed(&mut a, &mut ix, "one\ntwo\nthree\n");
+    a.handle(Event::Changed);
+    finish_reload(&mut a, &gens, 0, "one\nneedle\n");
+    a.settle();
+    a.draw();
+    assert_eq!(a.cursor().line, 1, "{}", row(&a, 4));
+}
