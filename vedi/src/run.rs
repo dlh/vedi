@@ -2,13 +2,13 @@
 //! the app.
 //!
 //! `App::turn` takes an event and draws, and `App::work` goes on with
-//! a list or a count between events. What blocks stays on a thread of
-//! its own and sends its events here: the terminal's input, the
-//! reader, the watch, a copy.
+//! a search between events. What blocks stays on a thread of its own
+//! and sends its events here: the terminal's input, the reader, the
+//! watch, a copy, a worker with a regex search the loop left it.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 
-use crate::app::{App, Event, Flow};
+use crate::app::{App, Event, Flow, Idle};
 use crate::view::screen::Terminal;
 
 /// Draws and gives `app` its events until an action quits or `rx`
@@ -25,10 +25,17 @@ pub fn run<T: Terminal>(app: &mut App<T>, rx: Receiver<Event>) -> Option<Vec<u8>
 
 /// The next event, or a tick when the app's deadline passes first;
 /// `None` once `rx` closes. With no event waiting the app goes on with
-/// what it has under way, a large text's list or count, which so are
-/// made between the keys and not before the next.
+/// what it has under way, a large text's list or count or a slow
+/// search, which so are made between the keys and not before the next.
+/// Once that waits on a worker the loop waits for an event, as the
+/// worker's wake is: a key then is taken at once.
 pub fn next<T: Terminal>(app: &mut App<T>, rx: &Receiver<Event>) -> Option<Event> {
-    while app.busy() {
+    loop {
+        match app.idle() {
+            Idle::Tick => return Some(Event::Tick),
+            Idle::Wait => break,
+            Idle::Work => {}
+        }
         match rx.try_recv() {
             Ok(ev) => return Some(ev),
             Err(TryRecvError::Empty) => {}
@@ -36,6 +43,9 @@ pub fn next<T: Terminal>(app: &mut App<T>, rx: &Receiver<Event>) -> Option<Event
         }
         if app.work() {
             return Some(Event::Tick);
+        }
+        if app.left() {
+            break;
         }
     }
     match app.wait() {

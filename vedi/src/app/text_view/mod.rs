@@ -4,6 +4,7 @@
 //! a new layout keeps the view where it is and only clamps, unless the
 //! cursor was on screen before.
 
+mod matches;
 mod motion;
 mod rows;
 mod search;
@@ -14,7 +15,8 @@ use std::collections::BTreeMap;
 use crate::app::{StartLine, StartScreen};
 use crate::input::setting::Side;
 use crate::text::buffer::{Buffer, Pos, Progress};
-use crate::text::search::Matcher;
+use crate::text::jobs::{Slot, Step};
+use crate::text::search::{Matcher, Stopped};
 use crate::view::charset::{self, Charset};
 use crate::view::layout::{Layout, Mode, WrapStyle};
 use crate::view::screen::Region;
@@ -24,7 +26,7 @@ pub use rows::{At, Row, Shown, TextRow};
 use rows::{Clamp, LaidCache};
 #[cfg(test)]
 pub(crate) use search::COUNT_BYTES;
-use search::{Count, Sought};
+use search::{Count, Seeking, Sought};
 pub use search::{Origin, Outcome};
 pub use selection::Selection;
 
@@ -146,6 +148,10 @@ pub struct Start {
     pub search: Option<Matcher>,
     /// Lines searched for `search` so far.
     pub searched: usize,
+    /// The search ran out of time before the lines read so far.
+    pub stopped: bool,
+    /// The regex search it was waiting on then.
+    pub job: Slot,
 }
 
 /// Which leads: the cursor, the view brought to it; or the view, the
@@ -204,6 +210,8 @@ pub struct TextView {
     highlight: bool,
     count: Option<Count>,
     sought: Option<Sought>,
+    seeking: Option<Seeking>,
+    matches: matches::Matches,
     /// Times the text was changed under the view, as by a reload.
     edition: usize,
     /// Where the cursor and the top were in the cursor's input, since
@@ -244,6 +252,8 @@ impl TextView {
             highlight: false,
             count: None,
             sought: None,
+            seeking: None,
+            matches: matches::Matches::default(),
             edition: 0,
             held: None,
             held_anchor: None,
@@ -667,10 +677,10 @@ impl TextView {
     /// is not a motion: unless one of those moved the cursor, a view
     /// scrolled sideways off it stays put. Returns what a +/ found, once
     /// it is done.
-    pub fn appended(&mut self) -> Option<Outcome> {
+    pub fn appended(&mut self, step: &Step) -> Option<Outcome> {
         // Once for the burst, not for each chunk of it: a count of
         // every chunk would keep the keys waiting behind the reader.
-        self.count_more();
+        self.count_more(step);
         self.undo_press();
         if let Some(pos) = self.tentative.as_ref().map(|t| t.pos) {
             let pos = self.past_old_end(pos);
@@ -706,7 +716,7 @@ impl TextView {
             self.show_screen(s);
             self.start.screen = None;
         }
-        let found = self.start_search(eof);
+        let found = self.start_search(eof, step);
         if shown || self.cur != cur {
             self.scroll_to_cursor();
         }
@@ -719,17 +729,26 @@ impl TextView {
     /// Searches the lines read since for a pending +/, the last one
     /// again while it may grow. On the first line with a match, or at
     /// EOF, the search lands as / would.
-    fn start_search(&mut self, eof: bool) -> Option<Outcome> {
+    fn start_search(&mut self, eof: bool, step: &Step) -> Option<Outcome> {
         let m = self.start.search.as_ref()?;
         let n = self.buf.len();
-        let hit = crate::text::search::first(&self.buf, m, self.start.searched..n);
+        let lines = self.start.searched..n;
+        let hit = crate::text::search::first(&self.buf, m, lines, step, &mut self.start.job);
+        self.start.stopped = false;
+        let hit = match hit {
+            Ok(hit) => hit,
+            Err(Stopped(line)) => {
+                (self.start.searched, self.start.stopped) = (line, true);
+                return None;
+            }
+        };
         if hit.is_none() && !eof {
             self.start.searched = n.saturating_sub(1);
             return None;
         }
         let m = self.start.search.take()?;
         // Every line was searched: at EOF without a hit there is none.
-        Some(self.search_found(m, hit))
+        Some(self.search_found(m, hit, step))
     }
 
     /// `p`, or the start of the line after it when `p` was on the end
@@ -751,11 +770,11 @@ impl TextView {
     }
 
     /// Follows as +G does, until the next key.
-    pub fn follow(&mut self) {
+    pub fn follow(&mut self, step: &Step) {
         let from = self.here();
         self.deselect();
         self.start.follow = true;
-        self.appended();
+        self.appended(step);
         // appended scrolls only to a cursor it moved or one in view.
         self.scroll_to_cursor();
         self.jumped_from(from);
@@ -932,12 +951,12 @@ impl TextView {
     /// Decodes the text as raw or as colored. The lines' text changes
     /// under the view, which keeps its place as over a reload; laid out
     /// anew, a cursor on screen stays on screen.
-    pub fn set_literal(&mut self, raw: bool) {
+    pub fn set_literal(&mut self, raw: bool, step: &Step) {
         if self.buf.literal() == raw {
             return;
         }
         let shown = self.cursor_visible();
-        self.change_text(|b| b.set_literal(raw));
+        self.change_text(|b| b.set_literal(raw), step);
         if shown {
             self.scroll_to_cursor();
         }
@@ -958,7 +977,7 @@ impl TextView {
     /// stays one, which `snap` drops if the line no longer starts an
     /// input. The view scrolls only to a cursor that moved: new text
     /// is not a motion.
-    pub fn change_text(&mut self, f: impl FnOnce(&mut Buffer)) {
+    pub fn change_text(&mut self, f: impl FnOnce(&mut Buffer), step: &Step) {
         self.undo_press();
         let mut cur = self.place(self.cur);
         // Only the cursor and a press follow the text's end.
@@ -974,6 +993,7 @@ impl TextView {
         self.edition += 1;
         // A +/ still looking searches the new text from its first line.
         self.start.searched = 0;
+        self.start.job.clear();
         let n = self.buf.len();
         let buf = &self.buf;
         let mut held = self.held.take();
@@ -1048,7 +1068,7 @@ impl TextView {
             self.scroll_to_cursor();
         }
         if self.count.is_some() {
-            self.recount();
+            self.recount(step);
         }
         (self.held, self.held_anchor) = (held, held_anchor);
     }

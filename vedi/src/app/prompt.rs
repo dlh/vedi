@@ -531,7 +531,7 @@ impl<T: Terminal> App<T> {
                 self.focus(Focus::Viewing);
                 match kind {
                     Kind::Search { back } => self.search_submit(&line, back),
-                    Kind::Command => self.run_command(&line),
+                    Kind::Command => self.enter_command(line),
                     Kind::Filter => unreachable!("handled above"),
                 }
             }

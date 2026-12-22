@@ -338,12 +338,14 @@ mod tests {
         }
         app::Runtime {
             copier: Box::new(NoCopier),
-            wake: Arc::new(|| {}),
+            copied: Arc::new(|| {}),
             open: None,
             open_cmd: None,
             stop: Box::new(|| {}),
             edit: None,
             suspend: None,
+            workers: crate::text::jobs::Pool::new(Arc::new(|| {})),
+            budget: None,
         }
     }
 

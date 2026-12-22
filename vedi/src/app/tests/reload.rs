@@ -198,7 +198,7 @@ fn on_second_input(buf: Buffer) -> TextView {
 #[test]
 fn reload_keeps_separator_top() {
     let mut v = on_second_input(two_parts());
-    v.change_text(|b| *b = two_parts());
+    v.change_text(|b| *b = two_parts(), &Step::default());
     assert_eq!(v.top(), Row::sep(1));
 }
 
@@ -211,7 +211,7 @@ fn reload_separator_top_past_end() {
     f.write(b"a\n");
     f.finish(None);
     let mut v = on_second_input(two_parts());
-    v.change_text(|b| *b = f.buf);
+    v.change_text(|b| *b = f.buf, &Step::default());
     assert_eq!(v.top(), Row::sep(0));
     assert_eq!(v.cursor(), Pos::default());
 }
@@ -338,17 +338,34 @@ fn reload_after_vanished_file_still_reloads() {
 }
 
 /// A reload while +/ is still looking searches the new text from its
-/// first line.
+/// first line: while the first text is read, and once it is read with
+/// a search too slow to have ended.
 #[test]
 fn reload_searches_the_new_text_for_the_start_search() {
-    let (open, gens) = opener(0);
-    let mut opts = with_opener(open);
-    opts.start_search = Some(StartSearch::Search("needle".into()));
-    let (mut a, mut ix) = reading(30, 5, opts);
-    feed(&mut a, &mut ix, "one\ntwo\nthree\n");
-    a.handle(Event::Changed);
-    finish_reload(&mut a, &gens, 0, "one\nneedle\n");
-    a.settle();
-    a.draw();
-    assert_eq!(a.cursor().line, 1, "{}", row(&a, 4));
+    let held = "one\nneedle no\nthree\n";
+    for (pattern, old, read) in [
+        ("needle", "one\ntwo\nthree\n", false),
+        ("needle$", held, false),
+        ("needle$", held, true),
+    ] {
+        let (open, gens) = opener(0);
+        let mut opts = with_opener(open);
+        let slow = pattern.ends_with('$');
+        opts.settings.search_regex = slow;
+        opts.runtime.budget = Some(crate::app::SEARCH_FOR);
+        opts.start_search = Some(StartSearch::Search(pattern.into()));
+        let hold = slow.then(|| opts.runtime.workers.hold());
+        let (mut a, mut ix) = reading(30, 5, opts);
+        feed(&mut a, &mut ix, old);
+        if read {
+            done(&mut a, &mut ix, None);
+        }
+        assert_eq!(a.views.shown.searching(), slow);
+        a.handle(Event::Changed);
+        finish_reload(&mut a, &gens, 0, "one\nneedle\n");
+        drop(hold);
+        a.settle();
+        a.draw();
+        assert_eq!(a.cursor().line, 1, "{pattern}, read {read}: {}", row(&a, 4));
+    }
 }

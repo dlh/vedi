@@ -100,12 +100,12 @@ impl<T: Terminal> App<T> {
         let q = self.search.query();
         let mode = self.settings.search_mode();
         if q.pattern.is_empty() {
-            self.views.shown.back_to(o);
-            self.views.shown.rematch(mode);
+            self.views.shown.stop_search();
+            self.views.shown.back_to(o, &self.step);
+            self.views.shown.rematch(mode, &self.step);
         } else {
-            self.views
-                .shown
-                .search_from(o, Matcher::new(&q, mode), back);
+            let m = Matcher::new(&q, mode);
+            self.views.shown.search_from(o, m, back, &self.step);
         }
     }
 
@@ -120,7 +120,7 @@ impl<T: Terminal> App<T> {
         self.restore(&o);
         let negate = self.search.negated();
         let pattern = if line.is_empty() {
-            self.views.shown.renegate(negate);
+            self.views.shown.renegate(negate, &self.step);
             None
         } else {
             let q = Query {
@@ -130,9 +130,16 @@ impl<T: Terminal> App<T> {
             Some(Matcher::new(&q, self.settings.search_mode()))
         };
         if let Some(bad) = pattern.as_ref().and_then(bad_regex) {
+            // The search made as it was typed would land as this one.
+            self.views.shown.stop_search();
             return bad;
         }
-        let found = self.views.shown.search(pattern, back, typed);
+        // The mode put back may make the list again: the search waits
+        // for it, as a key does.
+        let found = match self.list_unmade() {
+            true => self.views.shown.search_later(pattern, back, typed),
+            false => self.views.shown.search(pattern, back, typed, &self.step),
+        };
         self.report(found)
     }
 
@@ -140,14 +147,26 @@ impl<T: Terminal> App<T> {
     /// opened, or as scrolled since.
     pub(super) fn search_cancel(&mut self) {
         if let Some(o) = self.origin.take() {
+            self.views.shown.stop_search();
             self.restore(&o);
+        }
+    }
+
+    /// Goes on with the search under way; once it lands, says what it
+    /// found, unless it is the one a prompt makes as its line is typed.
+    pub(super) fn seek(&mut self) {
+        if let Some(found) = self.views.shown.seek(&self.step)
+            && self.focus == Focus::Viewing
+        {
+            let flow = self.report(found);
+            self.say(flow);
         }
     }
 
     /// Puts the view back where `o` was, read as the settings now say:
     /// a mode changed at the prompt outlasts it.
     fn restore(&mut self, o: &Origin) {
-        self.views.shown.back_to(o);
+        self.views.shown.back_to(o, &self.step);
         self.follow_mode();
     }
 
@@ -167,9 +186,9 @@ impl<T: Terminal> App<T> {
         let mode = self.settings.search_mode();
         let waiting =
             matches!(self.focus, Focus::Prompting(Kind::Search { .. })).then(|| self.views.role());
-        self.views.rematch_under(mode);
+        self.views.rematch_under(mode, &self.step);
         if waiting.is_none() {
-            self.views.shown.rematch(mode);
+            self.views.shown.rematch(mode, &self.step);
         }
         if waiting != Some(Role::List) {
             self.rematch_filter(mode);
@@ -185,7 +204,7 @@ impl<T: Terminal> App<T> {
                 self.views.shown.matcher().said("")
             )),
             Outcome::Wrapped => Flow::Say("search wrapped".into()),
-            Outcome::Found => Flow::Continue,
+            Outcome::Found | Outcome::Searching => Flow::Continue,
         }
     }
 }

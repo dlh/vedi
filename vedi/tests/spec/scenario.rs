@@ -13,8 +13,8 @@ use std::time::Duration;
 use std::time::Instant;
 
 use vedi::app::{
-    App, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener, Options,
-    Runtime, Sink, Verdict, Wake, one_page,
+    App, Copied, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener,
+    Options, Runtime, Sink, Verdict, one_page,
 };
 use vedi::cli;
 use vedi::input::config::{self, Config};
@@ -26,6 +26,7 @@ use vedi::sys::proc::{Killer, Killers};
 use vedi::text::ansi::ViewStyle;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
+use vedi::text::jobs::{Hold, Pool};
 use vedi::text::reader::Gen;
 use vedi::view::charset::Charset;
 use vedi::view::screen::TestTerminal;
@@ -123,11 +124,14 @@ struct Scenario<'s, 'a> {
     edited: Rc<RefCell<Option<String>>>,
     /// What the history file holds.
     history: String,
-    /// Wakes the app for a copy's result, and where the wake lands.
-    wake: Wake,
-    copied: Receiver<()>,
+    /// Tells of a copy's result, and where the telling lands.
+    copied: Copied,
+    copies: Receiver<()>,
     /// The app's clock.
     now: Rc<Cell<Instant>>,
+    /// Every regex search is out of time at once, and held.
+    slow: bool,
+    held: Option<Hold>,
     quit: bool,
     step: Option<&'s mut Stepper<'a>>,
 }
@@ -142,7 +146,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
     let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     // The first part, as the reader announces it.
     buf.apply(Progress::Part { offset: 0 });
-    let (wake_tx, wake_rx) = mpsc::channel();
+    let (copied_tx, copies) = mpsc::channel();
     let mut s = Scenario {
         w: 40,
         h: 6,
@@ -169,11 +173,13 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         written: Rc::new(RefCell::new(BTreeMap::new())),
         edited: Rc::new(RefCell::new(None)),
         history: String::new(),
-        wake: Arc::new(move || {
-            let _ = wake_tx.send(());
+        copied: Arc::new(move || {
+            let _ = copied_tx.send(());
         }),
-        copied: wake_rx,
+        copies,
         now: Rc::new(Cell::new(Instant::now())),
+        slow: false,
+        held: None,
         pending_opts: None,
         quit: false,
         step,
@@ -226,6 +232,10 @@ impl Scenario<'_, '_> {
             "env" => {
                 setup(self.started)?;
                 self.env = sec.body.trim().to_string();
+            }
+            "out-of-time" => {
+                setup(self.started)?;
+                self.slow = true;
             }
             "config" => {
                 setup(self.started)?;
@@ -609,7 +619,7 @@ impl Scenario<'_, '_> {
     fn settle(&mut self) {
         let app = self.app.as_mut().expect("started");
         while !self.quit && app.copying() {
-            self.copied.recv().expect("copier");
+            self.copies.recv().expect("copier");
             self.quit = app.handle(Event::Copied) == Flow::Quit;
             app.draw();
         }
@@ -648,6 +658,8 @@ impl Scenario<'_, '_> {
         self.file = file;
         self.files = files;
         self.rows_below = rows_below;
+        // Held, so a search out of time stays under way.
+        self.held = self.slow.then(|| opts.runtime.workers.hold());
         self.seps = opts.settings.file_separators;
         self.charset = opts.settings.charset();
         self.keys = opts.maps.keymap(opts.settings.keys);
@@ -699,7 +711,7 @@ impl Scenario<'_, '_> {
                 Some(cmd) => Box::new(CommandCopier::new(cmd, Killers::default())),
                 None => Box::new(Recorder(Rc::clone(&self.clip))),
             },
-            wake: Arc::clone(&self.wake),
+            copied: Arc::clone(&self.copied),
             open: file.then(|| {
                 Box::new(move |_, argvs: &[Option<Vec<String>>]| {
                     let (disks, rendered) = (disks.borrow(), rendered.borrow());
@@ -730,6 +742,9 @@ impl Scenario<'_, '_> {
             }),
             stop: Box::new(|| {}),
             suspend: None,
+            // No step waits on a worker's wake: each key is a turn.
+            workers: Pool::new(Arc::new(|| {})),
+            budget: self.slow.then_some(Duration::ZERO),
         };
         let mut opts = flags.app(&files, cfg, runtime);
         let files = names(&files);

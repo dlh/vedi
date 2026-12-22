@@ -14,6 +14,7 @@ use vedi::sys::history::History;
 use vedi::sys::proc::Killer;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
+use vedi::text::jobs::Pool;
 use vedi::text::reader::Gen;
 use vedi::view::screen::TestTerminal;
 use vedi::view::style::Element;
@@ -66,12 +67,14 @@ fn options() -> Options {
         maps: Maps::default(),
         runtime: Runtime {
             copier: Box::new(NoClip),
-            wake: Arc::new(|| {}),
+            copied: Arc::new(|| {}),
             open: None,
             open_cmd: None,
             stop: Box::new(|| {}),
             edit: None,
             suspend: None,
+            workers: Pool::new(Arc::new(|| {})),
+            budget: None,
         },
         write: Box::new(|_, _| Err(std::io::Error::other("no file"))),
         list: std::rc::Rc::new(|_| Err(std::io::Error::other("no directory"))),

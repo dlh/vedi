@@ -50,12 +50,12 @@ impl<T: Terminal> App<T> {
             k.kill();
         }
         let (tx, rx) = mpsc::channel();
-        let wake = Arc::clone(&self.wake);
+        let copied = Arc::clone(&self.copied);
         let killer = self.copier.copy(
             &text,
             Box::new(move |res| {
                 let _ = tx.send(res);
-                wake();
+                copied();
             }),
         );
         Ok(Copying {
@@ -70,7 +70,7 @@ impl<T: Terminal> App<T> {
     /// Sends the selection to the clipboard and says how it went, then
     /// does `then`. A copier that takes time reports on
     /// `Event::Copied`, the keys working meanwhile; a new copy ends
-    /// one still under way.
+    /// one whose result is yet to be taken up.
     pub(super) fn copy(&mut self, by: By, then: Then) -> Flow {
         let c = match self.start_copy(by, then) {
             Ok(c) => c,
@@ -92,6 +92,7 @@ impl<T: Terminal> App<T> {
         };
         let res = match c.rx.try_recv() {
             Ok(res) => res,
+            // A copy this one took the place of was in.
             Err(TryRecvError::Empty) => return Flow::Continue,
             Err(TryRecvError::Disconnected) => Err("no result".into()),
         };

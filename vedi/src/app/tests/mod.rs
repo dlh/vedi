@@ -5,6 +5,7 @@ mod copy;
 mod draw;
 pub(crate) mod list;
 mod reload;
+mod searching;
 mod selection;
 mod status;
 mod theme;
@@ -15,7 +16,7 @@ use std::io;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::channel;
+use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -37,6 +38,7 @@ use crate::text::ansi::ViewStyle;
 use crate::text::buffer::tests::{Fill, temp};
 use crate::text::buffer::{CACHED_BLOCKS, Progress, ReadError, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
+use crate::text::jobs::{Pool, Step};
 use crate::view::screen::TestTerminal;
 use crate::view::style::{
     Attrs, CUR_MATCH, Color, ERROR, Element, GUIDE, MATCH, NOTE, SELECTION, SEP_NAME, SEP_RULE,
@@ -83,12 +85,14 @@ fn options() -> Options {
 fn runtime() -> Runtime {
     Runtime {
         copier: Box::new(Clip(Rc::default())),
-        wake: Arc::new(|| {}),
+        copied: Arc::new(|| {}),
         open: None,
         open_cmd: None,
         stop: Box::new(|| {}),
         edit: None,
         suspend: None,
+        workers: Pool::new(Arc::new(|| {})),
+        budget: None,
     }
 }
 
@@ -269,17 +273,31 @@ fn finish_reload(a: &mut App<TestTerminal>, gens: &Gens, i: usize, text: &str) {
 
 /// `finish_reload`, with the error the read ended in.
 fn end_reload(a: &mut App<TestTerminal>, gens: &Gens, i: usize, text: &str, err: Option<&str>) {
+    reload_inputs(a, gens, i, &[text], err);
+}
+
+/// `end_reload`, with an input for each of `texts`.
+fn reload_inputs(
+    a: &mut App<TestTerminal>,
+    gens: &Gens,
+    i: usize,
+    texts: &[&str],
+    err: Option<&str>,
+) {
     let g = gens.borrow()[i].0;
     let mut ix = Indexer::new();
     let data = |chunk: Option<&str>, indexed| Progress::Data {
         chunk: chunk.map(|c| Arc::from(c.as_bytes())),
         indexed,
     };
-    a.handle(Event::Progress(g, Progress::Part { offset: 0 }));
-    a.handle(Event::Progress(
-        g,
-        data(Some(text), ix.feed(text.as_bytes())),
-    ));
+    for text in texts {
+        let offset = ix.offset();
+        a.handle(Event::Progress(g, Progress::Part { offset }));
+        a.handle(Event::Progress(
+            g,
+            data(Some(text), ix.feed(text.as_bytes())),
+        ));
+    }
     a.handle(Event::Progress(g, data(None, ix.finish())));
     a.handle(Event::Progress(g, finished(err)));
     a.draw();

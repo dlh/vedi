@@ -215,7 +215,7 @@ impl<T: Terminal> App<T> {
         self.sync_view();
         if self.settings.view_style != old.view_style {
             let raw = self.settings.view_style == ViewStyle::Raw;
-            self.views.text_mut().set_literal(raw);
+            self.views.text_mut().set_literal(raw, &self.step);
             self.refilter();
         }
         if old.search_mode() != self.settings.search_mode() {

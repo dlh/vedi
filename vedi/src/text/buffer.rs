@@ -200,6 +200,35 @@ struct Decoded {
     used: Cell<u64>,
 }
 
+/// How a text numbers its lines: where each input begins, and how
+/// many lines it has. Kept for a list of a text that is gone.
+pub struct Numbers {
+    parts: Vec<usize>,
+    n: usize,
+}
+
+impl Numbers {
+    pub fn lines(&self) -> usize {
+        self.n
+    }
+
+    /// The input line `i` came from, and the lines it holds, as
+    /// `Buffer::part` has them.
+    pub fn part(&self, i: usize) -> (usize, Range<usize>) {
+        part(&self.parts, self.n, i)
+    }
+}
+
+fn part(parts: &[usize], n: usize, i: usize) -> (usize, Range<usize>) {
+    match parts.partition_point(|&s| s <= i) {
+        0 => (0, 0..n),
+        k => {
+            let end = parts.get(k).copied().unwrap_or(n);
+            (k - 1, parts[k - 1]..end)
+        }
+    }
+}
+
 pub struct Buffer {
     storage: Storage,
     /// Where each piece of `Pieces` begins.
@@ -832,12 +861,13 @@ impl Buffer {
     /// The input line `i` came from, and the lines it holds. An empty
     /// input yields to the next.
     pub fn part(&self, i: usize) -> (usize, Range<usize>) {
-        match self.parts.partition_point(|&s| s <= i) {
-            0 => (0, 0..self.n),
-            k => {
-                let end = self.parts.get(k).copied().unwrap_or(self.n);
-                (k - 1, self.parts[k - 1]..end)
-            }
+        part(&self.parts, self.n, i)
+    }
+
+    pub fn numbers(&self) -> Numbers {
+        Numbers {
+            parts: self.parts.clone(),
+            n: self.n,
         }
     }
 

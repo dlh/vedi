@@ -2,13 +2,14 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::input::bindings::Maps;
 use crate::input::setting::Settings;
 use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::buffer::Buffer;
+use crate::text::jobs::Pool;
 use crate::text::reader::Gen;
 use crate::text::search::Query;
 
@@ -32,9 +33,10 @@ pub trait Copier {
     fn copy(&mut self, text: &str, done: Done) -> Option<Killer>;
 }
 
-/// Wakes the loop once a copy's result is in: `Event::Copied` on its
-/// sender.
-pub type Wake = Arc<dyn Fn() + Send + Sync>;
+/// Tells the loop a copy's result is in, from the thread it came in
+/// on: `Event::Copied` on the loop's channel, where it keeps its turn
+/// among the keys.
+pub type Copied = Arc<dyn Fn() + Send + Sync>;
 
 /// Stops vedi, returning once it is continued.
 pub type Stop = Box<dyn Fn()>;
@@ -109,10 +111,11 @@ pub struct Options {
 }
 
 /// What exists once the terminal and the loop do: the copier writes to
-/// the terminal, the wake and the opener send on the loop's channel.
+/// the terminal; `copied`, the workers' wake and the opener send on the
+/// loop's channel.
 pub struct Runtime {
     pub copier: Box<dyn Copier>,
-    pub wake: Wake,
+    pub copied: Copied,
     /// `None` when the input cannot be read again, as a pipe cannot.
     pub open: Option<Opener>,
     /// The command each input was opened through, for the status line.
@@ -124,6 +127,12 @@ pub struct Runtime {
     /// Stops vedi's job, the commands it runs too; `None` without job
     /// control.
     pub suspend: Option<Stop>,
+    /// The workers regex searches are given to; one that ends a search
+    /// the loop stopped waiting on wakes it with `Event::Woken`.
+    pub workers: Pool,
+    /// How long an event and the draw after it wait on a search before
+    /// the loop takes the next event; `None` waits for it to end.
+    pub budget: Option<Duration>,
 }
 
 /// The line to put at the top: +N, or +N% of the text, which waits

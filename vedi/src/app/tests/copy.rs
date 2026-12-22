@@ -11,16 +11,16 @@ impl Copier for Slow {
 }
 
 // A copier that takes time reports on `Event::Copied`, which its done
-// wakes the loop for; keys meanwhile are handled.
+// tells the loop of; keys meanwhile are handled.
 #[test]
 fn copy_reports_when_the_copier_is_done() {
     let done = Rc::new(RefCell::new(Vec::new()));
-    let woke = Arc::new(AtomicUsize::new(0));
+    let told = Arc::new(AtomicUsize::new(0));
     let mut opts = options();
     opts.runtime.copier = Box::new(Slow(Rc::clone(&done)));
-    let w = Arc::clone(&woke);
-    opts.runtime.wake = Arc::new(move || {
-        w.fetch_add(1, Ordering::SeqCst);
+    let t = Arc::clone(&told);
+    opts.runtime.copied = Arc::new(move || {
+        t.fetch_add(1, Ordering::SeqCst);
     });
     let mut a = app(20, 3, "ab\ncd\n", opts);
     press(&mut a, "Shift+Right y");
@@ -31,7 +31,7 @@ fn copy_reports_when_the_copier_is_done() {
     a.handle(Event::Copied);
     assert!(a.copying(), "no result yet");
     done.borrow_mut().remove(0)(Ok(()));
-    assert_eq!(woke.load(Ordering::SeqCst), 1);
+    assert_eq!(told.load(Ordering::SeqCst), 1);
     a.handle(Event::Copied);
     assert_eq!(a.status, note("copied 1 char"));
     assert!(!a.copying());
@@ -56,13 +56,18 @@ fn copy_supersedes_one_under_way() {
     assert_eq!(a.status, error("copy failed: late"));
 }
 
-/// An app over "ab\ncd\n" whose Enter copies and quits, its copier
-/// holding each result for the test to give.
-fn copy_and_quit_app(done: &Rc<RefCell<Vec<Done>>>) -> App<TestTerminal> {
+/// Options whose Enter copies and quits, the copier holding each
+/// result for the test to give.
+fn copy_and_quit(done: &Rc<RefCell<Vec<Done>>>) -> Options {
     let mut opts = options();
     opts.runtime.copier = Box::new(Slow(Rc::clone(done)));
     opts.maps = config::parse("t", "map Enter copy_and_quit").unwrap().maps;
-    app(20, 3, "ab\ncd\n", opts)
+    opts
+}
+
+/// An app over "ab\ncd\n" with `copy_and_quit`'s options.
+fn copy_and_quit_app(done: &Rc<RefCell<Vec<Done>>>) -> App<TestTerminal> {
+    app(20, 3, "ab\ncd\n", copy_and_quit(done))
 }
 
 // Enter quits once the copy is in, and keys work while it is under
@@ -77,6 +82,45 @@ fn copy_and_quit_quits_when_the_copy_is_in() {
     assert_eq!(a.cursor(), Pos { line: 1, col: 1 });
     done.borrow_mut().remove(0)(Ok(()));
     assert_eq!(a.handle(Event::Copied), Flow::Quit);
+}
+
+// The loop takes a copy's result and a key in the order they came: a
+// copy that is in quits before the y after it, and a y before it makes
+// the copy that takes its place.
+#[test]
+fn the_loop_takes_a_copy_and_a_key_as_they_came() {
+    for copy_first in [true, false] {
+        let done = Rc::new(RefCell::new(Vec::new()));
+        let (tx, rx) = channel();
+        let mut opts = copy_and_quit(&done);
+        let copied = tx.clone();
+        opts.runtime.copied = Arc::new(move || {
+            let _ = copied.send(Event::Copied);
+        });
+        let mut a = app(20, 3, "ab\ncd\n", opts);
+        press(&mut a, "Shift+Right Enter");
+        let first = done.borrow_mut().remove(0);
+        let y = Event::Key("y".parse().unwrap());
+        if copy_first {
+            first(Ok(()));
+            tx.send(y).unwrap();
+        } else {
+            tx.send(y).unwrap();
+            first(Ok(()));
+        }
+        let ev = run::next(&mut a, &rx).unwrap();
+        assert_eq!(matches!(ev, Event::Copied), copy_first);
+        let flow = a.handle(ev);
+        if copy_first {
+            assert_eq!(flow, Flow::Quit);
+            continue;
+        }
+        assert_eq!(flow, Flow::Continue);
+        assert_eq!(done.borrow().len(), 1, "y made its copy");
+        let ev = run::next(&mut a, &rx).unwrap();
+        assert_eq!(a.handle(ev), Flow::Continue, "the first copy's result");
+        assert!(a.copying());
+    }
 }
 
 // q quits with the copy still under way.

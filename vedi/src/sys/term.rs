@@ -424,7 +424,8 @@ impl Events {
                         Ok(n @ 1..) => self.parser.feed(&buf[..n], &mut inputs),
                         Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                         // Said, not left to `tx` closing: the copier's
-                        // wake and the watcher hold the channel open.
+                        // `copied`, the workers' wake and the watcher
+                        // hold the channel open.
                         Ok(0) | Err(_) => {
                             let _ = tx.send(Event::Hangup);
                             return;

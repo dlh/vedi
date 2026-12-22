@@ -94,8 +94,11 @@ impl<T: Terminal> App<T> {
                 Shown::End(cell) => cell.filter(|c| c.shown).map(|c| c.x as usize),
                 Shown::Text(r) => {
                     if self.views.shown.highlight() && match_line != Some(r.line) {
-                        let line = self.views.shown.buf().line(r.line);
-                        matches = self.views.shown.matcher().all(&line.text);
+                        // A line out of time is drawn without its
+                        // matches: the worker that finds them wakes the
+                        // loop, which draws again.
+                        let v = &mut self.views.shown;
+                        matches = v.matches_in(r.line, &self.step).unwrap_or_default();
                         // An empty match has nothing to color, though
                         // the glyph it falls in would take it.
                         matches.retain(|m| !m.is_empty());
@@ -305,7 +308,7 @@ impl<T: Terminal> App<T> {
         let Some(line) = line else {
             return;
         };
-        let (_, lines) = self.views.counted(line);
+        let (_, lines) = self.counted(line);
         let n = (line - lines.start + 1).to_string();
         let x = x + (geom.gutter - 1).saturating_sub(n.len());
         let st = self.theme()[Element::LineNumber];

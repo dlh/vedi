@@ -26,6 +26,9 @@ pub enum Event {
     Tick,
     /// A copy's result is in.
     Copied,
+    /// A worker is done with what the loop left it: a regex search's
+    /// matches are in.
+    Woken,
     /// The terminal's input ended: it is gone.
     Hangup,
     /// SIGTSTP: the terminal is to be handed back and vedi stopped.

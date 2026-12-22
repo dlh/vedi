@@ -7,6 +7,7 @@ use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use vedi::text::ansi::{self, Parser};
 use vedi::text::buffer::{Buffer, Pos, Progress, Storage};
 use vedi::text::index::{BLOCK_LINES, Indexer};
+use vedi::text::jobs::{Pool, Slot, Step};
 use vedi::text::search::{self, Case, Matcher, Mode};
 
 const LINES: usize = 100_000;
@@ -184,7 +185,11 @@ fn search(c: &mut Criterion) {
     // Every line holds one match to count.
     let m = Matcher::new(&"sixty".into(), Mode::default());
     g.bench_function("count_every_line", |b| {
-        b.iter(|| assert_eq!(search::count(&buf, &m, 0..LINES, &mut Vec::new()), LINES))
+        b.iter(|| {
+            let (out, here) = (&mut Vec::new(), Step::default());
+            let n = search::count(&buf, &m, 0..LINES, out, &here, &mut Slot::default()).0;
+            assert_eq!(n, LINES)
+        })
     });
     // As miss_every_line, in text with no escapes.
     let buf = buffer(&uncolored(LINES));
@@ -201,6 +206,8 @@ fn search(c: &mut Criterion) {
     });
     // Regexes: "zz" rules every block out by its bytes; "plain text" is
     // on every line, so each is decoded; \d{9} has no literal to check.
+    // Each runs on workers, as in the pager.
+    let workers = Step::new(Pool::new(std::sync::Arc::new(|| {})));
     let buf = buffer(&input(LINES));
     let regex = Mode {
         case: Case::Smart,
@@ -213,7 +220,12 @@ fn search(c: &mut Criterion) {
     ] {
         let m = Matcher::new(&pat.into(), regex);
         g.bench_function(name, |b| {
-            b.iter(|| assert!(search::next(&buf, &m, Pos::default(), false).is_none()))
+            b.iter(|| {
+                let (seek, job) = (&mut search::Seek::default(), &mut Slot::default());
+                let at = Pos::default();
+                let found = search::seek_next(&buf, &m, at, false, seek, &workers, job);
+                assert_eq!(found, Ok(None))
+            })
         });
     }
     // A line of one byte and a pattern of a thousand: each place it
@@ -225,7 +237,15 @@ fn search(c: &mut Criterion) {
     g.bench_function("count_overlapping", |b| {
         b.iter(|| {
             assert_eq!(
-                search::count(&buf, &m, 0..1, &mut Vec::new()),
+                search::count(
+                    &buf,
+                    &m,
+                    0..1,
+                    &mut Vec::new(),
+                    &Step::default(),
+                    &mut Slot::default()
+                )
+                .0,
                 (1 << 20) - 999
             )
         })

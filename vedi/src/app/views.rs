@@ -9,6 +9,7 @@ use crate::app::configs::ConfigFile;
 use crate::app::text_view::{Separators, TextView};
 use crate::input::keymap::{Scope, View};
 use crate::text::buffer::Buffer;
+use crate::text::jobs::Step;
 use crate::text::search::Mode;
 
 /// What a view is.
@@ -246,9 +247,9 @@ impl Views {
     }
 
     /// `TextView::rematch`, for each view under the shown one.
-    pub(super) fn rematch_under(&mut self, mode: Mode) {
+    pub(super) fn rematch_under(&mut self, mode: Mode, step: &Step) {
         for (_, v) in &mut self.under {
-            v.rematch(mode);
+            v.rematch(mode, step);
         }
     }
 
