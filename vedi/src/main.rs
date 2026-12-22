@@ -246,10 +246,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 };
                 let line = match at {
                     EditAt::Line(n) => n,
-                    EditAt::Text { text, near } => fs::read(f)
-                        .ok()
-                        .and_then(|file| edit::find_line(&file, &text, near))
-                        .unwrap_or(1),
+                    EditAt::Text { text, near } => edit::line_in(f, &text, near).unwrap_or(1),
                 };
                 edit::edit(edit_cmd.as_deref(), f, line)
             }) as Editor
