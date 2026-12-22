@@ -370,7 +370,9 @@ impl Events {
 
     /// Reads the terminal's input on a thread, sending keys, pastes,
     /// the mouse and resizes until `tx` closes, or `Event::Hangup` when
-    /// the terminal fails.
+    /// the terminal fails. Read on the loop's thread, an Esc and a key
+    /// pressed after it while a draw blocked would come in one read,
+    /// with nothing to tell them from Alt and the key.
     pub fn spawn(mut self, tx: Sender<Event>) -> JoinHandle<()> {
         thread::Builder::new()
             .name("vedi-events".into())
