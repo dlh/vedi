@@ -336,3 +336,36 @@ fn reload_after_vanished_file_still_reloads() {
     finish_reload(&mut a, &gens, 0, "new\n");
     assert_eq!(row(&a, 0), "new");
 }
+
+/// A reload while +/ is still looking searches the new text from its
+/// first line: while the first text is read, and once it is read with
+/// a search too slow to have ended.
+#[test]
+fn reload_searches_the_new_text_for_the_start_search() {
+    let held = "one\nneedle no\nthree\n";
+    for (pattern, old, read) in [
+        ("needle", "one\ntwo\nthree\n", false),
+        ("needle$", held, false),
+        ("needle$", held, true),
+    ] {
+        let (open, gens) = opener(0);
+        let mut opts = with_opener(open);
+        let slow = pattern.ends_with('$');
+        opts.settings.search_regex = slow;
+        opts.runtime.budget = Some(crate::app::SEARCH_FOR);
+        opts.start_search = Some(StartSearch::Search(pattern.into()));
+        let hold = slow.then(|| opts.runtime.workers.hold());
+        let (mut a, mut ix) = reading(30, 5, opts);
+        feed(&mut a, &mut ix, old);
+        if read {
+            done(&mut a, &mut ix, None);
+        }
+        assert_eq!(a.views.shown.searching(), slow);
+        a.handle(Event::Changed);
+        finish_reload(&mut a, &gens, 0, "one\nneedle\n");
+        drop(hold);
+        a.settle();
+        a.draw();
+        assert_eq!(a.cursor().line, 1, "{pattern}, read {read}: {}", row(&a, 4));
+    }
+}
