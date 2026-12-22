@@ -135,3 +135,28 @@ printf 'edited\n' >"$2"
     let out = on_pty_then(c, Streams::Pty, steps);
     assert_eq!(out.code, 0, "{}", out.stderr);
 }
+
+// A file read through an open_cmd has its line found by reading the
+// name again. One that is a named pipe by then, with no writer, is not
+// opened: the editor starts at once, at line 1.
+#[test]
+fn edit_after_the_name_became_a_fifo() {
+    let d = TempDir::new();
+    let f = d.file("f", "one\ntwo\n");
+    let open = script(
+        &d,
+        "open",
+        r#"text=$(cat "$1")
+mv "$1" "$1.was"
+mkfifo "$1"
+printf '%s\n' "$text"
+"#,
+    );
+    let ed = script(&d, "ed", "echo \"at $1\" >/dev/tty\n");
+    let open = format!("{open} %s");
+    let mut c = vedi(&d.0, &["--no-auto-reload", "--open-cmd", &open, &f]);
+    c.env("VISUAL", &ed);
+    let steps: &[(&[u8], Then)] = &[(b"two", Then::Type(b"jv")), (b"at +1", Then::Type(b"q"))];
+    let out = on_pty_then(c, Streams::Given, steps);
+    assert_eq!((out.code, out.signal), (0, None), "{}", out.stderr);
+}

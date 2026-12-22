@@ -3,7 +3,9 @@
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
+use std::io::{BufRead, BufReader, Read};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
+use std::os::unix::fs::OpenOptionsExt;
 use std::process::Command;
 
 use super::proc;
@@ -51,21 +53,74 @@ fn editor(visual: Option<OsString>, editor: Option<OsString>) -> OsString {
         .unwrap_or_else(|| "vi".into())
 }
 
+/// The most of a file read to find the editor's line, and the most of
+/// one line held: a longer line matches none.
+const FIND_MAX: u64 = 1 << 30;
+const LINE_MAX: u64 = 1 << 20;
+
+/// `find_line` in the file `name`. None unless it is a regular file:
+/// the name is opened again, and one replaced since by a FIFO or a
+/// device would block the open or never end.
+pub fn line_in(name: &OsStr, text: &str, near: usize) -> Option<usize> {
+    let f = File::options()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(name)
+        .ok()?;
+    if !f.metadata().ok()?.is_file() {
+        return None;
+    }
+    find_within(BufReader::new(f), FIND_MAX, text, near)
+}
+
 /// The 1-based line of `file` reading `text`, nearest line `near`, the
 /// earlier on a tie. Runs of whitespace count as one space and ends
 /// are trimmed: a command may expand tabs. A blank line matches none:
 /// through a command that reflows, the nearest blank is a guess.
-pub fn find_line(file: &[u8], text: &str, near: usize) -> Option<usize> {
+pub fn find_line(file: impl BufRead, text: &str, near: usize) -> Option<usize> {
+    find_within(file, u64::MAX, text, near)
+}
+
+/// `find_line` in the first `left` bytes of `file`.
+fn find_within(mut file: impl BufRead, mut left: u64, text: &str, near: usize) -> Option<usize> {
     let want = squeezed(text);
     if want.is_empty() {
         return None;
     }
-    String::from_utf8_lossy(file)
-        .lines()
-        .enumerate()
-        .filter(|(_, l)| squeezed(l) == want)
-        .map(|(i, _)| i + 1)
-        .min_by_key(|&n| n.abs_diff(near))
+    let (mut before, mut line) = (None, Vec::new());
+    for n in 1.. {
+        line.clear();
+        let most = LINE_MAX.min(left);
+        match (&mut file).take(most).read_until(b'\n', &mut line) {
+            Ok(0) | Err(_) => break,
+            Ok(read) => left -= read as u64,
+        }
+        if !line.ends_with(b"\n") && line.len() as u64 == most {
+            // Cut where the reading ends, the line is not whole: what
+            // is left of it may be another line's text.
+            if left == 0 {
+                break;
+            }
+            match (&mut file).take(left).skip_until(b'\n') {
+                Ok(skipped) => left -= skipped as u64,
+                Err(_) => break,
+            }
+            continue;
+        }
+        if squeezed(&String::from_utf8_lossy(&line)) != want {
+            continue;
+        }
+        if n < near {
+            before = Some(n);
+            continue;
+        }
+        // The first at or after `near` is the nearest of those after.
+        return match before {
+            Some(b) if near - b <= n - near => Some(b),
+            _ => Some(n),
+        };
+    }
+    before
 }
 
 fn squeezed(s: &str) -> String {
@@ -206,12 +261,62 @@ mod tests {
 
     #[test]
     fn line_by_text() {
-        let file = b"fn a() {\n\tx  = 1;\n}\n\nfn b() {\n\tx  = 1;\n}\n";
+        let file = &b"fn a() {\n\tx  = 1;\n}\n\nfn b() {\n\tx  = 1;\n}\n"[..];
         assert_eq!(find_line(file, "    x = 1;", 1), Some(2));
         assert_eq!(find_line(file, "    x = 1;", 5), Some(6));
+        assert_eq!(find_line(file, "x = 1;", 4), Some(2));
         assert_eq!(find_line(file, "}", 3), Some(3));
+        assert_eq!(find_line(file, "}", 9), Some(7));
         assert_eq!(find_line(file, "fn b() {", 9), Some(5));
         assert_eq!(find_line(file, "y", 2), None);
         assert_eq!(find_line(file, "  ", 4), None);
+        assert_eq!(find_line(&b"a\r\nb"[..], "b", 1), Some(2));
+    }
+
+    /// A line too long to hold matches none, and counts as one line.
+    #[test]
+    fn line_too_long_to_hold() {
+        let long = "x ".repeat(LINE_MAX as usize);
+        let file = format!("{long}\nx\n{long}");
+        assert_eq!(find_line(file.as_bytes(), "x", 1), Some(2));
+        assert_eq!(find_line(file.as_bytes(), long.trim_end(), 1), None);
+    }
+
+    /// A line cut where the reading ends is not whole, and matches
+    /// none: an earlier match stands.
+    #[test]
+    fn line_cut_where_the_reading_ends() {
+        let file = &b"target\nother\ntarget suffix\n"[..];
+        assert_eq!(find_within(file, 19, "target", 3), Some(1));
+        assert_eq!(find_within(file, 20, "target", 3), Some(1));
+        assert_eq!(find_within(file, 13, "other", 1), Some(2));
+        assert_eq!(find_within(file, 12, "other", 1), None);
+        assert_eq!(find_within(&b"a\ntarget"[..], 8, "target", 1), None);
+        assert_eq!(find_within(&b"a\ntarget"[..], 9, "target", 1), Some(2));
+    }
+
+    /// A name that is no regular file is not read: opening a FIFO with
+    /// no writer would not return.
+    #[test]
+    fn line_in_a_regular_file_alone() {
+        let dir = std::env::temp_dir().join(format!("vedi-edit-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (file, fifo) = (dir.join("file"), dir.join("fifo"));
+        std::fs::write(&file, "one\ntwo\n").unwrap();
+        assert!(
+            Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let found = [&file, &fifo, &dir].map(|p| line_in(p.as_os_str(), "two", 1));
+            let _ = std::fs::remove_dir_all(&dir);
+            let _ = tx.send(found);
+        });
+        let found = rx.recv_timeout(std::time::Duration::from_secs(10));
+        assert_eq!(found, Ok([Some(2), None, None]));
     }
 }
