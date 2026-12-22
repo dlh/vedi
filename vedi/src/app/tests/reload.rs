@@ -198,7 +198,7 @@ fn on_second_input(buf: Buffer) -> TextView {
 #[test]
 fn reload_keeps_separator_top() {
     let mut v = on_second_input(two_parts());
-    v.change_text(|b| *b = two_parts());
+    v.change_text(|b| *b = two_parts(), &Step::default());
     assert_eq!(v.top(), Row::sep(1));
 }
 
@@ -211,7 +211,7 @@ fn reload_separator_top_past_end() {
     f.write(b"a\n");
     f.finish(None);
     let mut v = on_second_input(two_parts());
-    v.change_text(|b| *b = f.buf);
+    v.change_text(|b| *b = f.buf, &Step::default());
     assert_eq!(v.top(), Row::sep(0));
     assert_eq!(v.cursor(), Pos::default());
 }

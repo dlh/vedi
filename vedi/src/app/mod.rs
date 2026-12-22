@@ -44,6 +44,7 @@ mod views;
 mod write;
 
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
@@ -64,6 +65,7 @@ use crate::input::setting::Settings;
 use crate::sys::history::History;
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
+use crate::text::jobs;
 use crate::text::reader::Gen;
 use crate::text::search::Matcher;
 use crate::view::screen::{Grid, Screen, Terminal};
@@ -80,6 +82,9 @@ const REDRAW_EVERY: Duration = Duration::from_millis(50);
 /// How long a tick goes on with a count before the loop looks for an
 /// event again.
 const COUNT_FOR: Duration = Duration::from_millis(8);
+/// How long an event, a draw or a tick goes on with a search before
+/// the loop looks for an event again; the search goes on between them.
+pub const SEARCH_FOR: Duration = Duration::from_millis(20);
 
 /// What a handler says of the loop: go on, go on and show this on
 /// the status line until the next key, or quit.
@@ -130,8 +135,8 @@ pub struct App<T: Terminal> {
     views: Views,
     /// The & filter, while one is open.
     filter: Option<Filter>,
-    /// What was typed of a hint's label, while the labels are up.
-    hint: Option<String>,
+    /// The hints' labels, while they are up.
+    hint: Option<hint::Hints>,
     /// What the next key does to a mark, after m or '.
     marking: Option<Marking>,
     /// The menu, while it is open.
@@ -187,12 +192,32 @@ pub struct App<T: Terminal> {
     last_draw: Option<Instant>,
     /// Progress arrived since the last draw.
     pending: bool,
+    /// The workers regex searches are given to, and until when this
+    /// turn of the loop waits on one; `budget` is how long that is.
+    step: jobs::Step,
+    budget: Option<Duration>,
+    /// What came while the list is made whole, for it.
+    waiting: VecDeque<Waited>,
+    /// When the event being taken came, for one that waited: its clicks
+    /// are as far apart as they were made.
+    came: Option<Instant>,
+}
+
+/// What waits for the list shown to be made whole: it finds every line
+/// there is.
+enum Waited {
+    /// A key or a mouse event, and when it came.
+    Event(Event, Instant),
+    /// A : line entered at a prompt open since before the list grew.
+    Command(String),
 }
 
 impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
+        let mut step = jobs::Step::new(opts.runtime.workers);
+        step.begin(opts.runtime.budget);
         let mode = opts.settings.search_mode();
         let (search, filter) = match opts.start_search {
             Some(StartSearch::Search(q)) => (Some(Matcher::new(&q, mode)), None),
@@ -206,6 +231,8 @@ impl<T: Terminal> App<T> {
             screen: opts.screen,
             search: search.filter(|_| bad.is_none()),
             searched: 0,
+            stopped: false,
+            job: Default::default(),
         };
         let mut a = App {
             screen: Screen::new(term),
@@ -251,9 +278,13 @@ impl<T: Terminal> App<T> {
             scratch: Vec::new(),
             last_draw: None,
             pending: false,
+            step,
+            budget: opts.runtime.budget,
+            waiting: VecDeque::new(),
+            came: None,
         };
         a.sync_view();
-        if let Some(found) = a.views.shown.appended() {
+        if let Some(found) = a.views.shown.appended(&a.step) {
             let flow = a.report(found);
             a.say(flow);
         }
@@ -297,6 +328,9 @@ impl<T: Terminal> App<T> {
         self.draw();
         loop {
             let mut ev = self.next_event(&rx)?;
+            // One wait for the turn: what the event leaves of it, the
+            // draw has.
+            self.step.begin(self.budget);
             // Queued progress is taken up once: a source that writes a
             // line at a time would otherwise decode the last block per
             // line.
@@ -318,7 +352,7 @@ impl<T: Terminal> App<T> {
             }
             match ev {
                 Some(ev) => {
-                    if self.handle(ev) == Flow::Quit {
+                    if self.handle_in_step(ev) == Flow::Quit {
                         return self.kept_view();
                     }
                     self.draw();
@@ -333,11 +367,22 @@ impl<T: Terminal> App<T> {
     }
 
     /// The next event, or a tick when the deadline passes first; `None`
-    /// once `rx` closes. While lines are still to be listed or matches
-    /// counted and no event waits, that goes on: a large text's list
-    /// and count are made between the keys, not before the next.
+    /// once `rx` closes. While a search is under way, or lines are
+    /// still to be listed or matches counted, and no event waits, that
+    /// goes on: a large text's list and count, and a slow search, are
+    /// made between the keys, not before the next. Once it waits on a
+    /// worker the loop waits for an event, as the worker's wake is: a
+    /// key then is taken at once. A key that waited for the list is
+    /// taken with a tick once the list is whole, which progress makes
+    /// it with no event to handle.
     fn next_event(&mut self, rx: &Receiver<Event>) -> Option<Event> {
-        while self.listing() || self.views.shown.counting() {
+        loop {
+            if !self.waiting.is_empty() && !self.waits() {
+                return Some(Event::Tick);
+            }
+            if !self.busy() {
+                break;
+            }
             match rx.try_recv() {
                 Ok(ev) => return Some(ev),
                 Err(TryRecvError::Empty) => {}
@@ -345,6 +390,9 @@ impl<T: Terminal> App<T> {
             }
             if self.work_on() {
                 return Some(Event::Tick);
+            }
+            if self.step.left() {
+                break;
             }
         }
         match self.deadline() {
@@ -360,34 +408,58 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Makes the list and the count whole, as `run` does between keys:
-    /// for one with no keys to wait for.
+    /// Makes the search, the list and the count whole, and takes the
+    /// keys that waited for the list, as `run` does between keys: for
+    /// one with no keys to wait for.
     pub fn settle(&mut self) {
-        while self.listing() || self.views.shown.counting() {
-            self.work_on();
+        let budget = self.budget.take();
+        self.step.begin(None);
+        loop {
+            while self.busy() {
+                self.work_on();
+            }
+            match self.waiting.pop_front() {
+                Some(w) => _ = self.take_waited(w),
+                None => break,
+            }
         }
+        self.budget = budget;
     }
 
-    /// Goes on with the filter's list, then with a count of matches,
-    /// for `COUNT_FOR` or until both are made, and reports whether the
+    /// Whether a search, the filter's list or a count is under way.
+    fn busy(&self) -> bool {
+        self.views.shown.searching() || self.listing() || self.views.shown.counting()
+    }
+
+    /// Goes on with a search, then the filter's list, then a count of
+    /// matches, for `COUNT_FOR` or until all are made or a regex search
+    /// is out of time or left with a worker, and reports whether the
     /// loop is to tick: the deadline passed, or one of them is made,
     /// which is drawn at once unless the hold is on. A count under way
     /// draws nothing; a list's new lines are drawn when the hold ends.
     fn work_on(&mut self) -> bool {
-        let (listing, counting) = (self.listing(), self.views.shown.counting());
+        self.step.begin(self.budget);
+        let (searching, listing) = (self.views.shown.searching(), self.listing());
+        let counting = self.views.shown.counting();
         let until = (self.clock)() + COUNT_FOR;
         let now = loop {
-            if self.listing() {
+            // A search in a list still being made waits for it.
+            if self.views.shown.searching() && !self.list_unmade() {
+                self.seek();
+            } else if self.listing() {
                 self.list_step();
             } else {
-                self.views.shown.count_more();
+                self.views.shown.count_more(&self.step);
             }
             let now = (self.clock)();
-            if now >= until || !(self.listing() || self.views.shown.counting()) {
+            let over = self.step.out_of_time() || self.step.left();
+            if now >= until || over || !self.busy() {
                 break now;
             }
         };
-        let made = listing && !self.listing() || counting && !self.views.shown.counting();
+        let made = searching && !self.views.shown.searching()
+            || listing && !self.listing()
+            || counting && !self.views.shown.counting();
         made && self.hold().is_none() || self.deadline().is_some_and(|d| now >= d)
     }
 
@@ -444,7 +516,7 @@ impl<T: Terminal> App<T> {
     /// the view on the new text.
     fn take_up(&mut self) -> Flow {
         let flow = self.swap_if_done();
-        let found = self.views.text_mut().appended();
+        let found = self.views.text_mut().appended(&self.step);
         self.extend_filter();
         match found {
             Some(found) if flow == Flow::Continue => self.report(found),
@@ -452,8 +524,112 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Processes one event and reports whether to quit.
+    /// Processes one event and reports whether to quit. A search the
+    /// event makes is waited on for the budget, and so is the draw
+    /// after it, with what the event left.
     pub fn handle(&mut self, ev: Event) -> Flow {
+        self.step.begin(self.budget);
+        self.handle_in_step(ev)
+    }
+
+    fn handle_in_step(&mut self, ev: Event) -> Flow {
+        while !self.waiting.is_empty()
+            && !self.waits()
+            && let Some(w) = self.waiting.pop_front()
+        {
+            if self.take_waited(w) == Flow::Quit {
+                return Flow::Quit;
+            }
+        }
+        self.handle_one(ev)
+    }
+
+    /// Takes up what waited for the list, now whole.
+    fn take_waited(&mut self, w: Waited) -> Flow {
+        match w {
+            Waited::Event(ev, came) => {
+                self.came = Some(came);
+                let flow = self.handle_one(ev);
+                self.came = None;
+                flow
+            }
+            Waited::Command(line) => {
+                self.sync_view();
+                let flow = self.run_command(&line);
+                let flow = self.say(flow);
+                self.sync_view();
+                flow
+            }
+        }
+    }
+
+    /// Runs a : line entered, once the list shown is whole: a command
+    /// in a list still being made would miss its lines, as a key would.
+    fn enter_command(&mut self, line: String) -> Flow {
+        if self.list_unmade() {
+            self.waiting.push_back(Waited::Command(line));
+            return Flow::Continue;
+        }
+        self.run_command(&line)
+    }
+
+    /// Whether keys wait for the list shown to be made whole: one in the
+    /// list finds every line there is.
+    fn waits(&self) -> bool {
+        self.focus == Focus::Viewing && self.list_unmade()
+    }
+
+    /// When the event being taken came.
+    fn now(&mut self) -> Instant {
+        self.came.unwrap_or_else(|| (self.clock)())
+    }
+
+    /// Whether `ev` is the drag or the release of a press taken before
+    /// the list grew. It does not wait for the list: a release that
+    /// waited would leave the drag scrolling.
+    fn of_a_press_taken(&self, ev: &Event) -> bool {
+        // Motion with the button up is a press, as the mouse takes it.
+        let held = match ev {
+            Event::Mouse(m) if m.kind == MouseKind::Drag => self.mouse.down_since(),
+            Event::Mouse(m) => m.kind == MouseKind::Release,
+            _ => false,
+        };
+        let press = |w: &Waited| match w {
+            Waited::Event(Event::RightPress, _) => true,
+            Waited::Event(Event::Mouse(m), _) => {
+                matches!(m.kind, MouseKind::Press | MouseKind::Drag)
+            }
+            _ => false,
+        };
+        held && !self.waiting.iter().any(press)
+    }
+
+    /// Whether button 1 is down once the events that wait are taken,
+    /// and button 3.
+    fn waiting_buttons(&self) -> (bool, bool) {
+        let (mut left, mut right) = self.mouse.buttons();
+        for w in &self.waiting {
+            match w {
+                Waited::Event(Event::RightPress, _) => right = true,
+                Waited::Event(Event::Mouse(m), _) => match m.kind {
+                    MouseKind::Press => (left, right) = (true, false),
+                    MouseKind::Drag => left = true,
+                    MouseKind::Release if right => right = false,
+                    MouseKind::Release => left = false,
+                    MouseKind::Wheel { .. } => {}
+                },
+                _ => {}
+            }
+        }
+        (left, right)
+    }
+
+    /// Whether the list shown is still being made.
+    fn list_unmade(&self) -> bool {
+        self.views.role() == Role::List && self.listing()
+    }
+
+    fn handle_one(&mut self, ev: Event) -> Flow {
         self.sync_view();
         let flow = self.dispatch(ev);
         let flow = self.say(flow);
@@ -463,10 +639,8 @@ impl<T: Terminal> App<T> {
 
     /// Gives the keys to `f`; the status line comes or goes with it.
     fn focus(&mut self, f: Focus) {
-        // Only at its prompt is a list still being made: a key in the
-        // list finds every line there is.
         if self.focus == Focus::Prompting(Kind::Filter) && f != self.focus {
-            self.finish_list();
+            self.leave_filter_prompt();
         }
         self.focus = f;
         if f == Focus::Viewing {
@@ -542,6 +716,60 @@ impl<T: Terminal> App<T> {
     }
 
     fn dispatch(&mut self, ev: Event) -> Flow {
+        // A key or the mouse gives the view back from a search under way:
+        // one typed at a prompt is the prompt's.
+        let user = matches!(
+            ev,
+            Event::Key(_)
+                | Event::KeyText(..)
+                | Event::Paste(_)
+                | Event::Mouse(_)
+                | Event::RightPress
+        );
+        if user && self.waits() && !self.of_a_press_taken(&ev) {
+            // Esc, Ctrl+g and Ctrl+c give the text back from a list too
+            // slow to wait on. The keys that waited go with it, and so
+            // does what the list was in the middle of: a drag, and a
+            // key awaited, a mark's letter, a label or a menu's.
+            if let Event::Key(k) | Event::KeyText(k, _) = &ev
+                && Reserved::of(*k) == Some(Reserved::Cancel)
+            {
+                let (left, right) = self.waiting_buttons();
+                self.waiting.clear();
+                self.act();
+                self.end_drag();
+                // A button still down keeps its motion and its release
+                // from the text. One whose release waited is up,
+                // though its press was taken: the next click is new.
+                self.mouse = mouse::State::default();
+                if left {
+                    self.mouse.down();
+                }
+                if right {
+                    self.mouse.right_down();
+                }
+                (self.marking, self.hint, self.menu) = (None, None, None);
+                self.close_filter();
+            } else {
+                // A press held when the event came is told of it now,
+                // as its drag and release are: no long press under a
+                // key or the wheel, and no drag under another press.
+                self.not_long();
+                let press = match &ev {
+                    Event::RightPress => true,
+                    Event::Mouse(m) => m.kind == MouseKind::Press,
+                    _ => false,
+                };
+                if press {
+                    self.end_drag();
+                }
+                self.waiting.push_back(Waited::Event(ev, (self.clock)()));
+            }
+            return Flow::Continue;
+        }
+        if user && self.focus == Focus::Viewing {
+            self.views.shown.stop_search();
+        }
         match ev {
             Event::Progress(g, p) => {
                 if self.apply(g, p) {
@@ -568,7 +796,7 @@ impl<T: Terminal> App<T> {
             }
             Event::RightPress => return self.right_press(),
             Event::Tick => self.tick(),
-            Event::Copied => return self.copy_done(),
+            Event::Woken => return self.copy_done(),
             Event::Hangup => return Flow::Quit,
             Event::Suspend => {
                 self.screen.terminal_mut().suspend(&*self.stop);
@@ -721,7 +949,7 @@ impl<T: Terminal> App<T> {
             Action::PrevMark => return self.step_mark(Step::Prev, e),
             Action::NextMark => return self.step_mark(Step::Next, e),
             Action::MarkClear => return self.mark_clear(&[]).unwrap_or_else(Flow::Fail),
-            Action::Follow => v.follow(),
+            Action::Follow => v.follow(&self.step),
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
             Action::ToggleSelection => v.toggle_selection(),
@@ -735,11 +963,11 @@ impl<T: Terminal> App<T> {
             Action::PrintAndQuit => return self.print_and_quit(),
             Action::Search | Action::SearchBack => self.open_search(c.action == Action::SearchBack),
             Action::SearchNext => {
-                let found = v.find_next();
+                let found = v.find_next(&self.step);
                 return self.report(found);
             }
             Action::SearchPrev => {
-                let found = v.find_prev();
+                let found = v.find_prev(&self.step);
                 return self.report(found);
             }
             Action::Filter => self.open_filter(None),

@@ -23,6 +23,7 @@ use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, edit, history, opencmd, tty};
 use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
+use vedi::text::jobs::Pool;
 use vedi::text::reader::{self, Gen, Keep, SPILL_AFTER};
 use vedi::text::source::{Concat, Source};
 use vedi::view::charset::Charset;
@@ -223,6 +224,9 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         move || continuing.iter().for_each(Killers::continue_all),
     );
     let wake_tx = tx.clone();
+    let wake: vedi::app::Wake = Arc::new(move || {
+        let _ = wake_tx.send(Event::Woken);
+    });
     let runtime = Runtime {
         copier: clipboard::pick(
             opts.clipboard_cmd(&cfg),
@@ -231,9 +235,8 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             term.raw_writer(),
             copies.clone(),
         ),
-        wake: Arc::new(move || {
-            let _ = wake_tx.send(Event::Copied);
-        }),
+        workers: Pool::new(Arc::clone(&wake)),
+        wake,
         open_cmd,
         edit: on_disk.then(|| {
             let files = files.clone();
@@ -259,6 +262,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 proc::stop_job();
             }) as Stop
         }),
+        budget: Some(vedi::app::SEARCH_FOR),
         open: on_disk.then(|| {
             let (files, readers, tx) = (files.clone(), readers.clone(), tx.clone());
             Box::new(move |generation, argvs: &[Option<Vec<String>>]| {

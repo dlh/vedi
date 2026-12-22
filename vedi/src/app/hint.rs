@@ -11,7 +11,6 @@ use crate::app::{App, Flow};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting::HintOrder;
 use crate::text::buffer::{Buffer, Pos};
-use crate::text::search::Matcher;
 use crate::view::layout::Segment;
 use crate::view::screen::{Grid, Terminal};
 use crate::view::style::Element;
@@ -23,6 +22,19 @@ struct Target {
     x: usize,
     pos: Pos,
     on_match: bool,
+}
+
+/// The labels, while they are up.
+pub(super) struct Hints {
+    /// What was typed of a label.
+    typed: String,
+    /// The view's edition these are for.
+    edition: usize,
+    /// Each line's matches as when it was first labelled, none for a
+    /// line out of time then: a label stays where it was drawn, and its
+    /// key goes there, whatever a search finds or runs out of time on
+    /// since.
+    found: Vec<(usize, Vec<usize>)>,
 }
 
 /// Digits first, so the top lines are 1 to 9.
@@ -103,18 +115,18 @@ fn fit(mut targets: Vec<Target>, right: usize, order: HintOrder) -> Vec<Target> 
     }
 }
 
-/// The targets on `rows`, as many as fit: `m`'s matches within the
+/// The targets on `rows`, as many as fit: the matches within the
 /// `right` cells shown, or with none, each line's first row that shows
-/// text.
+/// text. A line's matches are `seen`'s, where each starts.
 fn targets(
     rows: &[Shown],
     buf: &Buffer,
-    m: Option<&Matcher>,
     right: usize,
     order: HintOrder,
+    seen: &[(usize, Vec<usize>)],
 ) -> Vec<Target> {
     let (mut lines, mut matches) = (Vec::new(), Vec::new());
-    let (mut text, mut found) = (Vec::new(), Vec::new());
+    let (mut text, mut found): (_, &[usize]) = (Vec::new(), &[]);
     let mut prev = None;
     for (y, row) in rows.iter().enumerate() {
         let Shown::Text(r) = row else {
@@ -126,7 +138,10 @@ fn targets(
         let shown = r.x0..r.x0 + right;
         if first {
             buf.text(r.line, &mut text);
-            found = m.map_or_else(Vec::new, |m| m.starts(&text).collect());
+            found = match seen.iter().find(|(l, _)| *l == r.line) {
+                Some((_, found)) => found.as_slice(),
+                None => &[],
+            };
             if shows_text(&text, xs, seg, shown.clone()) {
                 let pos = Pos {
                     line: r.line,
@@ -169,45 +184,76 @@ fn targets(
 impl<T: Terminal> App<T> {
     /// Labels the matches or lines shown, unless none is.
     pub(super) fn open_hints(&mut self) -> Flow {
-        if self.hint_targets().is_empty() {
+        let mut h = Hints {
+            typed: String::new(),
+            edition: self.views.shown.edition(),
+            found: Vec::new(),
+        };
+        if self.hint_targets(&mut h).is_empty() {
             return Flow::Fail("no lines to label".to_string());
         }
         self.end_drag();
-        self.hint = Some(String::new());
+        self.hint = Some(h);
         Flow::Continue
     }
 
     /// The highlighted search's matches shown, top down, left to
     /// right; with none, each line's first row shown.
-    fn hint_targets(&mut self) -> Vec<Target> {
+    fn hint_targets(&mut self, h: &mut Hints) -> Vec<Target> {
         let v = &mut self.views.shown;
+        // Another text's lines are not these.
+        if h.edition != v.edition() {
+            h.edition = v.edition();
+            h.found.clear();
+        }
         let mut walk = v.shown_rows();
         let rows: Vec<Shown> = iter::from_fn(|| walk.next(v)).collect();
         let right = v.geometry().wrap_cols();
-        let m = (v.highlight() && !v.matcher().is_empty()).then(|| v.matcher());
-        targets(&rows, v.buf(), m, right, self.settings.hint_order)
+        // A line's matches are those found when its label was first
+        // drawn, none if out of time then: a label stays on its target.
+        if v.highlight() && !v.matcher().is_empty() {
+            let mut text = std::mem::take(&mut self.scratch);
+            for row in &rows {
+                let Shown::Text(r) = row else {
+                    continue;
+                };
+                if h.found.iter().any(|(l, _)| *l == r.line) {
+                    continue;
+                }
+                v.buf().text(r.line, &mut text);
+                let found = match v.hay(r.line, &text, &self.step) {
+                    Ok(hay) => v.matcher().starts_in(&hay),
+                    Err(_) => Vec::new(),
+                };
+                h.found.push((r.line, found));
+            }
+            self.scratch = text;
+        }
+        let order = self.settings.hint_order;
+        targets(&rows, v.buf(), right, order, &h.found)
     }
 
     /// The labels left for what was typed: the part still to type, and
     /// where it goes.
     fn hints(&mut self) -> Vec<(String, Target)> {
-        if self.hint.is_none() {
+        let Some(mut h) = self.hint.take() else {
             return Vec::new();
-        }
-        let targets = self.hint_targets();
-        let typed = self.hint.as_deref().unwrap_or_default();
-        ordered(targets.len(), self.settings.hint_order)
+        };
+        let targets = self.hint_targets(&mut h);
+        let left = ordered(targets.len(), self.settings.hint_order)
             .into_iter()
             .zip(targets)
-            .filter_map(|(l, t)| Some((l?.strip_prefix(typed)?.to_string(), t)))
-            .collect()
+            .filter_map(|(l, t)| Some((l?.strip_prefix(&h.typed)?.to_string(), t)))
+            .collect();
+        self.hint = Some(h);
+        left
     }
 
     /// A key while the labels are up: a label's character narrows them,
     /// and the last goes to its line. Any other key takes them down and
     /// does nothing else.
     pub(super) fn hint_key(&mut self, k: Key) -> Flow {
-        let Some(mut typed) = self.hint.take() else {
+        let Some(mut h) = self.hint.take() else {
             return Flow::Continue;
         };
         let k = k.normalized();
@@ -217,8 +263,8 @@ impl<T: Terminal> App<T> {
         if k.mods != Mods::NONE || !c.is_ascii() || !ALPHABET.contains(&(c as u8)) {
             return Flow::Continue;
         }
-        typed.push(c);
-        self.hint = Some(typed);
+        h.typed.push(c);
+        self.hint = Some(h);
         let left = self.hints();
         match &left[..] {
             [(rest, t)] if rest.is_empty() => {
@@ -238,7 +284,7 @@ impl<T: Terminal> App<T> {
         if self.views.role() == Role::List {
             self.jump();
         } else if t.on_match {
-            self.views.shown.recount();
+            self.views.shown.recount(&self.step);
         }
     }
 

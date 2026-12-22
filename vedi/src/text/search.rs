@@ -1,9 +1,12 @@
 //! Plain substrings or regular expressions in the buffer, ignoring
 //! case or not, or the lines without one.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::ops::Range;
 use std::str::FromStr;
+use std::sync::Arc;
+use std::time::Instant;
 
 use memchr::memmem::Finder;
 use regex::{Regex, RegexBuilder};
@@ -15,6 +18,7 @@ use regex_syntax::hir::literal::{ExtractKind, Extractor};
 use crate::text::ansi;
 use crate::text::buffer::{self, Buffer, Pos};
 use crate::text::index::BLOCK_LINES;
+use crate::text::jobs::{self, OutOfTime, Slot, Step};
 
 /// When a search tells case apart.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
@@ -86,7 +90,7 @@ pub struct Matcher {
 enum Kind {
     Plain(Plain),
     /// `None` when bytes cannot tell, as for `Plain`.
-    Regex(Regex, Option<Prefilter>),
+    Regex(Arc<Regex>, Option<Prefilter>),
     /// A regex that does not compile, and why: it matches nothing.
     Bad(String),
 }
@@ -639,18 +643,14 @@ fn names_upper(pattern: &str) -> bool {
 /// Every match of `re` in `text`, in chars: none overlap, and one may
 /// be empty.
 fn regex_ranges(re: &Regex, text: &[char]) -> Vec<Range<usize>> {
-    let s: String = text.iter().collect();
-    let (mut ci, mut bi) = (0, 0);
-    let mut char_at = |b: usize| {
-        while bi < b {
-            bi += text[ci].len_utf8();
-            ci += 1;
-        }
-        ci
-    };
-    re.find_iter(&s)
-        .map(|m| char_at(m.start())..char_at(m.end()))
-        .collect()
+    jobs::ranges(re, &text.iter().collect::<String>())
+}
+
+/// A line made ready for a matcher: for a regex, its matches, found
+/// on a worker that may run out of time.
+pub enum Hay<'t> {
+    Text(&'t [char]),
+    Found(Vec<Range<usize>>),
 }
 
 impl Default for Matcher {
@@ -675,7 +675,7 @@ impl Matcher {
             Kind::Plain(Plain::new(pattern, fold))
         } else {
             match RegexBuilder::new(pattern).case_insensitive(fold).build() {
-                Ok(re) => Kind::Regex(re, Prefilter::regex(pattern, fold)),
+                Ok(re) => Kind::Regex(Arc::new(re), Prefilter::regex(pattern, fold)),
                 Err(e) => {
                     let e = e.to_string();
                     let why = e.lines().last().unwrap_or_default();
@@ -816,51 +816,86 @@ impl Matcher {
         }
     }
 
-    /// The negated match on `text`, if it is one to negate.
-    fn negated(&self, text: &[char]) -> Option<Option<usize>> {
+    /// `text` made ready for `find_in` and the rest: a regex's matches
+    /// in it are found as `step` says. Out of time, the search is left
+    /// in `job` for the next call to take up.
+    pub fn hay<'t>(
+        &self,
+        text: &'t [char],
+        step: &Step,
+        job: &mut Slot,
+    ) -> Result<Hay<'t>, OutOfTime> {
+        match &self.kind {
+            Kind::Regex(re, _) => {
+                let mut found = step.run(re, vec![text.iter().collect()], job)?;
+                Ok(Hay::Found(found.pop().unwrap_or_default()))
+            }
+            _ => Ok(Hay::Text(text)),
+        }
+    }
+
+    /// A regex's matches in `hay`.
+    fn regex_matches<'h>(re: &Regex, hay: &'h Hay) -> Cow<'h, [Range<usize>]> {
+        match hay {
+            Hay::Text(text) => Cow::Owned(regex_ranges(re, text)),
+            Hay::Found(found) => Cow::Borrowed(found),
+        }
+    }
+
+    /// The negated match on `hay`, if it is one to negate.
+    fn negated(&self, hay: &Hay) -> Option<Option<usize>> {
         self.query.negate.then(|| match self.kind {
             Kind::Bad(_) => None,
-            _ => self.found(text, 0).is_none().then_some(0),
+            _ => self.found(hay, 0).is_none().then_some(0),
         })
     }
 
     /// The first match starting at or after `from`.
     pub fn find(&self, text: &[char], from: usize) -> Option<usize> {
-        match self.negated(text) {
+        self.find_in(&Hay::Text(text), from)
+    }
+
+    pub fn find_in(&self, hay: &Hay, from: usize) -> Option<usize> {
+        match self.negated(hay) {
             Some(m) => m.filter(|_| from == 0),
-            None => self.found(text, from),
+            None => self.found(hay, from),
         }
     }
 
-    fn found(&self, text: &[char], from: usize) -> Option<usize> {
-        match &self.kind {
-            Kind::Plain(p) => p.find(text, from),
-            Kind::Regex(re, _) => regex_ranges(re, text)
-                .into_iter()
+    fn found(&self, hay: &Hay, from: usize) -> Option<usize> {
+        match (&self.kind, hay) {
+            (Kind::Plain(p), Hay::Text(text)) => p.find(text, from),
+            (Kind::Regex(re, _), _) => Self::regex_matches(re, hay)
+                .iter()
                 .map(|r| r.start)
                 .find(|&i| i >= from),
-            Kind::Bad(_) => None,
+            _ => None,
         }
     }
 
     /// The last match starting before `before`.
     pub fn find_last(&self, text: &[char], before: usize) -> Option<usize> {
-        if let Some(m) = self.negated(text) {
+        self.find_last_in(&Hay::Text(text), before)
+    }
+
+    pub fn find_last_in(&self, hay: &Hay, before: usize) -> Option<usize> {
+        if let Some(m) = self.negated(hay) {
             return m.filter(|_| before > 0);
         }
-        match &self.kind {
-            Kind::Plain(p) => p.find_last(text, before),
-            Kind::Regex(re, _) => regex_ranges(re, text)
-                .into_iter()
+        match (&self.kind, hay) {
+            (Kind::Plain(p), Hay::Text(text)) => p.find_last(text, before),
+            (Kind::Regex(re, _), _) => Self::regex_matches(re, hay)
+                .iter()
                 .map(|r| r.start)
                 .rfind(|&i| i < before),
-            Kind::Bad(_) => None,
+            _ => None,
         }
     }
 
     /// Every match's start, ascending; plain matches may overlap.
     pub fn starts<'a>(&'a self, text: &'a [char]) -> impl Iterator<Item = usize> + 'a {
-        let negated = self.negated(text);
+        let hay = Hay::Text(text);
+        let negated = self.negated(&hay);
         let (plain, regex) = match &self.kind {
             _ if negated.is_some() => (None, None),
             Kind::Plain(p) => (Some(p.starts(text)), None),
@@ -877,15 +912,50 @@ impl Matcher {
             .chain(negated.flatten())
     }
 
+    /// `starts` in `hay`.
+    pub fn starts_in(&self, hay: &Hay) -> Vec<usize> {
+        match (&self.kind, hay) {
+            (_, Hay::Text(text)) => self.starts(text).collect(),
+            (Kind::Regex(re, _), _) => match self.negated(hay) {
+                Some(m) => m.into_iter().collect(),
+                None => Self::regex_matches(re, hay)
+                    .iter()
+                    .map(|r| r.start)
+                    .collect(),
+            },
+            _ => Vec::new(),
+        }
+    }
+
     /// Every match, ascending by start, in chars.
     pub fn all(&self, text: &[char]) -> Vec<Range<usize>> {
-        if let Some(m) = self.negated(text) {
+        self.all_in(&Hay::Text(text))
+    }
+
+    pub fn all_in(&self, hay: &Hay) -> Vec<Range<usize>> {
+        if let Some(m) = self.negated(hay) {
             return m.map(|i| i..i).into_iter().collect();
         }
+        match (&self.kind, hay) {
+            (Kind::Plain(p), Hay::Text(text)) => {
+                self.starts(text).map(|i| i..i + p.pat.len()).collect()
+            }
+            (Kind::Regex(re, _), _) => Self::regex_matches(re, hay).into_owned(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Whether a search for it may run on a worker, and so run out of
+    /// time.
+    pub fn on_worker(&self) -> bool {
+        self.regex().is_some()
+    }
+
+    /// The regex, when a search for it runs on a worker.
+    fn regex(&self) -> Option<&Arc<Regex>> {
         match &self.kind {
-            Kind::Plain(p) => self.starts(text).map(|i| i..i + p.pat.len()).collect(),
-            Kind::Regex(re, _) => regex_ranges(re, text),
-            Kind::Bad(_) => Vec::new(),
+            Kind::Regex(re, _) => Some(re),
+            _ => None,
         }
     }
 }
@@ -927,10 +997,10 @@ pub struct Span {
     pub newline: bool,
 }
 
-/// A line as `scan` gives it: decoded, or known by its bytes to hold
-/// matches, as many as `Need::Count` asks.
-enum Seen<'t> {
-    Text(&'t [char]),
+/// A line as `scan` gives it: made ready for the matcher, or known by
+/// its bytes to hold matches, as many as `Need::Count` asks.
+enum Seen<'h, 't> {
+    Text(&'h Hay<'t>),
     Sure(usize),
 }
 
@@ -938,6 +1008,30 @@ enum Seen<'t> {
 enum Dir {
     Forward,
     Back,
+}
+
+/// What `scan` does with a line its bytes did not rule out.
+#[derive(Clone)]
+enum Look {
+    Sure(usize),
+    /// Decoded from these bytes of the block.
+    Decode(Range<usize>),
+    /// Decoded from the buffer: the block's bytes could not be read.
+    Unread,
+}
+
+/// Where a search ran out of time: the first line, in its direction,
+/// not yet looked at.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub struct Stopped(pub usize);
+
+/// How many blocks a walk scans between reads of the clock.
+const CLOCK_BLOCKS: usize = 8;
+
+#[cold]
+#[inline(never)]
+fn past(until: Option<Instant>) -> bool {
+    until.is_some_and(|u| Instant::now() >= u)
 }
 
 /// Searches lines whole, decoding only those whose bytes may match;
@@ -948,48 +1042,67 @@ struct Walk<'a> {
     text: Vec<char>,
     raw: Vec<u8>,
     plain: Vec<u8>,
+    plan: Vec<(usize, Look, Option<Span>)>,
+    /// Blocks scanned: past the first, one is scanned only while the
+    /// step has time, so a step makes progress and a large text ends
+    /// none.
+    blocks: usize,
+    /// The step's deadline, when the walk began.
+    until: Option<Instant>,
+    step: &'a Step,
+    /// Where a regex search out of time is left: a walk made again
+    /// with it takes the search up.
+    job: &'a mut Slot,
     /// `buf`'s, when the walk began.
     literal: bool,
 }
 
 impl<'a> Walk<'a> {
-    fn new(buf: &'a Buffer, m: &'a Matcher) -> Walk<'a> {
+    fn new(buf: &'a Buffer, m: &'a Matcher, step: &'a Step, job: &'a mut Slot) -> Walk<'a> {
         Walk {
             buf,
             m,
+            step,
+            job,
             text: Vec::new(),
             raw: Vec::new(),
             plain: Vec::new(),
+            plan: Vec::new(),
+            blocks: 0,
+            until: step.deadline(),
             literal: buf.literal(),
         }
     }
 
-    fn line(&mut self, i: usize) -> &[char] {
+    /// Line `i` made ready for the matcher.
+    fn hay(&mut self, i: usize) -> Result<Hay<'_>, OutOfTime> {
         self.buf.text(i, &mut self.text);
-        &self.text
+        self.m.hay(&self.text, self.step, self.job)
     }
 
     /// The first match on the first line of `lines` to hold one, or
     /// going back the last match on the last.
-    fn find(&mut self, lines: Range<usize>, dir: Dir) -> Option<Pos> {
+    fn find(&mut self, lines: Range<usize>, dir: Dir) -> Result<Option<Pos>, Stopped> {
         if lines.is_empty() {
-            return None;
+            return Ok(None);
         }
         let blocks = lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES;
+        let mut each = |k| self.block(k, &lines, dir).transpose();
         match dir {
-            Dir::Forward => blocks.into_iter().find_map(|k| self.block(k, &lines, dir)),
-            Dir::Back => blocks.rev().find_map(|k| self.block(k, &lines, dir)),
+            Dir::Forward => blocks.into_iter().find_map(&mut each),
+            Dir::Back => blocks.rev().find_map(&mut each),
         }
+        .transpose()
     }
 
     /// `find` within block `k`.
-    fn block(&mut self, k: usize, lines: &Range<usize>, dir: Dir) -> Option<Pos> {
+    fn block(&mut self, k: usize, lines: &Range<usize>, dir: Dir) -> Result<Option<Pos>, Stopped> {
         let m = self.m;
         self.scan(k, lines, dir, Need::Places, |li, seen, _| {
             let col = match (seen, dir) {
                 (Seen::Sure(_), _) => Some(0),
-                (Seen::Text(text), Dir::Forward) => m.find(text, 0),
-                (Seen::Text(text), Dir::Back) => m.find_last(text, usize::MAX),
+                (Seen::Text(hay), Dir::Forward) => m.find_in(hay, 0),
+                (Seen::Text(hay), Dir::Back) => m.find_last_in(hay, usize::MAX),
             };
             col.map(|col| Pos { line: li, col })
         })
@@ -998,7 +1111,9 @@ impl<'a> Walk<'a> {
     /// Gives `f` the lines of `lines` in block `k` that may match, in
     /// `dir`'s order, until it returns `Some`: undecoded when their bytes
     /// tell what `need` asks, else decoded. Each comes with where its
-    /// bytes are, when the block's were read.
+    /// bytes are, when the block's were read. A regex searches the
+    /// lines to decode together, on a worker; out of time, `f` has had
+    /// the lines before the one that stopped it.
     fn scan<R>(
         &mut self,
         k: usize,
@@ -1006,16 +1121,30 @@ impl<'a> Walk<'a> {
         dir: Dir,
         need: Need,
         mut f: impl FnMut(usize, Seen, Option<Span>) -> Option<R>,
-    ) -> Option<R> {
+    ) -> Result<Option<R>, Stopped> {
         let Walk {
             buf,
             m,
             text,
             raw,
             plain,
+            plan,
             literal,
+            blocks,
+            until,
+            step,
+            job,
         } = self;
         let base = k * BLOCK_LINES;
+        // The clock is read every few blocks: a block a byte search
+        // rules out takes less time than reading it.
+        *blocks += 1;
+        if until.is_some() && *blocks % CLOCK_BLOCKS == 0 && past(*until) {
+            return Err(Stopped(match dir {
+                Dir::Forward => lines.start.max(base),
+                Dir::Back => lines.end.min(base + BLOCK_LINES) - 1,
+            }));
+        }
         let origin = buf.block_start(k).unwrap_or(0);
         let mut starts = [0; BLOCK_LINES + 1];
         let mut n = BLOCK_LINES;
@@ -1037,7 +1166,7 @@ impl<'a> Walk<'a> {
                     anchored = hits.as_ref().is_none_or(|h| h.any);
                 }
                 if !anchored && !negate {
-                    return None;
+                    return Ok(None);
                 }
             }
             n = 0;
@@ -1048,6 +1177,22 @@ impl<'a> Walk<'a> {
                 starts[n] = at;
             }
         }
+        plan.clear();
+        let re = m.regex();
+        let decode = |look: &Look, li: usize, text: &mut Vec<char>| match (look, raw) {
+            // Decoding the block would also evict the one on screen.
+            (Look::Decode(r), Some(raw)) => buf.raw_text(&raw[r.clone()], text),
+            _ => buf.text(li, text),
+        };
+        // A plain search looks at each line as it comes; a regex one
+        // gathers the block's lines for a worker.
+        let mut look_at = |li: usize, look: Look, span: Option<Span>| match look {
+            Look::Sure(n) => f(li, Seen::Sure(n), span),
+            look => {
+                decode(&look, li, text);
+                f(li, Seen::Text(&Hay::Text(text)), span)
+            }
+        };
         for step in 0..n {
             let j = match dir {
                 Dir::Forward => step,
@@ -1057,99 +1202,172 @@ impl<'a> Walk<'a> {
             if !lines.contains(&li) {
                 continue;
             }
-            let mut span = None;
-            match raw {
-                Some(raw) => {
-                    let whole = &raw[starts[j]..starts[j + 1].min(raw.len())];
-                    span = Some(Span {
-                        start: origin + starts[j] as u64,
-                        len: whole.len(),
-                        newline: starts[j + 1] <= raw.len(),
-                    });
-                    let line = buffer::body(whole);
-                    if pre.is_some() {
-                        let bytes = match (&hits, anchored) {
-                            (_, false) => Bytes::Miss,
-                            (Some(h), true) => h.line(j),
-                            (None, true) => m.by_bytes(line, plain, *literal, ask),
-                        };
-                        // A negated query matches where the pattern cannot.
-                        let bytes = match (bytes, negate) {
-                            (Bytes::Miss, true) => Bytes::Match(1),
-                            (Bytes::Match(_), true) => Bytes::Miss,
-                            (b, _) => b,
-                        };
-                        match bytes {
-                            Bytes::Miss => continue,
-                            Bytes::Match(n) if negate || need != Need::Places => {
-                                if let Some(r) = f(li, Seen::Sure(n), span) {
-                                    return Some(r);
-                                }
-                                continue;
-                            }
-                            _ => {}
+            let Some(raw) = raw else {
+                match re {
+                    Some(_) => plan.push((li, Look::Unread, None)),
+                    None => {
+                        if let Some(r) = look_at(li, Look::Unread, None) {
+                            return Ok(Some(r));
                         }
                     }
-                    // Decoding the block would also evict the one on screen.
-                    buf.raw_text(line, text);
                 }
-                None => buf.text(li, text),
+                continue;
+            };
+            let whole = &raw[starts[j]..starts[j + 1].min(raw.len())];
+            let span = Some(Span {
+                start: origin + starts[j] as u64,
+                len: whole.len(),
+                newline: starts[j + 1] <= raw.len(),
+            });
+            let line = buffer::body(whole);
+            if pre.is_some() {
+                let bytes = match (&hits, anchored) {
+                    (_, false) => Bytes::Miss,
+                    (Some(h), true) => h.line(j),
+                    (None, true) => m.by_bytes(line, plain, *literal, ask),
+                };
+                // A negated query matches where the pattern cannot.
+                let bytes = match (bytes, negate) {
+                    (Bytes::Miss, true) => Bytes::Match(1),
+                    (Bytes::Match(_), true) => Bytes::Miss,
+                    (b, _) => b,
+                };
+                match bytes {
+                    Bytes::Miss => continue,
+                    Bytes::Match(n) if negate || need != Need::Places => {
+                        match re {
+                            Some(_) => plan.push((li, Look::Sure(n), span)),
+                            None => {
+                                if let Some(r) = look_at(li, Look::Sure(n), span) {
+                                    return Ok(Some(r));
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    _ => {}
+                }
             }
-            if let Some(r) = f(li, Seen::Text(text), span) {
-                return Some(r);
+            let look = Look::Decode(starts[j]..starts[j] + line.len());
+            match re {
+                Some(_) => plan.push((li, look, span)),
+                None => {
+                    if let Some(r) = look_at(li, look, span) {
+                        return Ok(Some(r));
+                    }
+                }
             }
         }
-        None
+        let Some(re) = re else {
+            return Ok(None);
+        };
+        let mut found = std::collections::VecDeque::new();
+        for i in 0..plan.len() {
+            let (li, look, span) = plan[i].clone();
+            if let Look::Sure(n) = look {
+                if let Some(r) = f(li, Seen::Sure(n), span) {
+                    return Ok(Some(r));
+                }
+                continue;
+            }
+            if found.is_empty() {
+                let mut batch = Vec::new();
+                let mut bytes = 0;
+                for (li, look, _) in &plan[i..] {
+                    if matches!(look, Look::Sure(_)) {
+                        continue;
+                    }
+                    if bytes >= WHOLE_BLOCK {
+                        break;
+                    }
+                    decode(look, *li, text);
+                    let s: String = text.iter().collect();
+                    bytes += s.len();
+                    batch.push(s);
+                }
+                found = step.run(re, batch, job).map_err(|_| Stopped(li))?.into();
+            }
+            let hay = Hay::Found(found.pop_front().unwrap_or_default());
+            if let Some(r) = f(li, Seen::Text(&hay), span) {
+                return Ok(Some(r));
+            }
+        }
+        Ok(None)
     }
 }
 
-/// The first match in `lines`, not wrapping.
-pub fn first(buf: &Buffer, m: &Matcher, lines: Range<usize>) -> Option<Pos> {
-    Walk::new(buf, m).find(lines.start..lines.end.min(buf.len()), Dir::Forward)
+/// The first match in `lines`, not wrapping. The search is made as
+/// `step` says, as each search here is: out of time, a regex search is
+/// left in `job`, and made again from where it stopped, with that slot,
+/// it takes that search up.
+pub fn first(
+    buf: &Buffer,
+    m: &Matcher,
+    lines: Range<usize>,
+    step: &Step,
+    job: &mut Slot,
+) -> Result<Option<Pos>, Stopped> {
+    let lines = lines.start..lines.end.min(buf.len());
+    Walk::new(buf, m, step, job).find(lines, Dir::Forward)
 }
 
 /// Gives `found` the lines of `lines` that hold a match, ascending,
 /// each with where its bytes are when the search read them: one who
-/// lists the lines need not read them again to know.
+/// lists the lines need not read them again to know. Returns where it
+/// stopped: `lines`' end, or before it when out of time.
 pub fn lines(
     buf: &Buffer,
     m: &Matcher,
     lines: Range<usize>,
+    step: &Step,
+    job: &mut Slot,
     mut found: impl FnMut(usize, Option<Span>),
-) {
+) -> usize {
     let lines = lines.start..lines.end.min(buf.len());
     if lines.is_empty() || m.is_empty() {
-        return;
+        return lines.end;
     }
-    let mut w = Walk::new(buf, m);
+    let mut w = Walk::new(buf, m, step, job);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen, span| {
+        let scanned = w.scan(k, &lines, Dir::Forward, Need::Line, |li, seen, span| {
             let hit = match seen {
                 Seen::Sure(_) => true,
-                Seen::Text(text) => m.find(text, 0).is_some(),
+                Seen::Text(hay) => m.find_in(hay, 0).is_some(),
             };
             if hit {
                 found(li, span);
             }
             None::<()>
         });
+        if let Err(Stopped(li)) = scanned {
+            return li;
+        }
     }
+    lines.end
 }
 
 /// How many matches `lines` hold, each one n would visit; appends to
-/// `out` the lines holding one, ascending.
-pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize>) -> usize {
+/// `out` the lines holding one, ascending. Returns them with where it
+/// stopped: `lines`' end, or before it when out of time.
+pub fn count(
+    buf: &Buffer,
+    m: &Matcher,
+    lines: Range<usize>,
+    out: &mut Vec<usize>,
+    step: &Step,
+    job: &mut Slot,
+) -> (usize, usize) {
     let lines = lines.start..lines.end.min(buf.len());
     if lines.is_empty() || m.is_empty() {
-        return 0;
+        return (0, lines.end.max(lines.start));
     }
     let mut n = 0;
-    let mut w = Walk::new(buf, m);
+    let mut w = Walk::new(buf, m, step, job);
     for k in lines.start / BLOCK_LINES..=(lines.end - 1) / BLOCK_LINES {
-        w.scan(k, &lines, Dir::Forward, Need::Count, |li, seen, _| {
+        let scanned = w.scan(k, &lines, Dir::Forward, Need::Count, |li, seen, _| {
             let k = match seen {
                 Seen::Sure(k) => k,
-                Seen::Text(text) => m.starts(text).count(),
+                Seen::Text(hay) => m.starts_in(hay).len(),
             };
             if k > 0 {
                 out.push(li);
@@ -1157,86 +1375,209 @@ pub fn count(buf: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize
             n += k;
             None::<()>
         });
+        if let Err(Stopped(li)) = scanned {
+            return (n, li);
+        }
     }
-    n
+    (n, lines.end)
 }
 
 /// How many of the matches in `lines` start at or before `at`, and how
 /// many `lines` hold; appends to `out` the lines holding one, ascending.
+/// Returns them with where it stopped, as `count` does.
 pub fn position(
     buf: &Buffer,
     m: &Matcher,
     at: Pos,
     lines: Range<usize>,
     out: &mut Vec<usize>,
-) -> (usize, usize) {
+    step: &Step,
+    job: &mut Slot,
+) -> (usize, usize, usize) {
     let lines = lines.start..lines.end.min(buf.len());
     if !lines.contains(&at.line) {
-        let all = count(buf, m, lines.clone(), out);
-        let upto = if lines.end <= at.line { all } else { 0 };
-        return (upto, all);
+        let (all, end) = count(buf, m, lines.clone(), out, step, job);
+        let upto = if lines.start > at.line { 0 } else { all };
+        return (upto, all, end);
     }
-    let before = count(buf, m, lines.start..at.line, out);
-    let mut w = Walk::new(buf, m);
-    let (upto, on) = m
-        .starts(w.line(at.line))
-        .fold((0, 0), |(u, o), i| (u + usize::from(i <= at.col), o + 1));
+    let (before, end) = count(buf, m, lines.start..at.line, out, step, job);
+    if end < at.line {
+        return (before, before, end);
+    }
+    let (upto, on) = {
+        let mut w = Walk::new(buf, m, step, job);
+        let Ok(hay) = w.hay(at.line) else {
+            return (before, before, at.line);
+        };
+        (m.starts_in(&hay).into_iter())
+            .fold((0, 0), |(u, o), i| (u + usize::from(i <= at.col), o + 1))
+    };
     if on > 0 {
         out.push(at.line);
     }
-    let after = count(buf, m, at.line + 1..lines.end, out);
-    (before + upto, before + on + after)
+    let (after, end) = count(buf, m, at.line + 1..lines.end, out, step, job);
+    (before + upto, before + on + after, end)
+}
+
+/// How far a search has got: one made again from the same place goes
+/// on from there.
+#[derive(Copy, Clone, Default, PartialEq, Eq, Debug)]
+pub struct Seek {
+    /// The cursor's line from the cursor, the lines one way, then the
+    /// other, then the cursor's line whole.
+    phase: u8,
+    /// Where the lines of the phase still to search begin, or going
+    /// back end.
+    line: usize,
+    /// How many lines the text had when the search passed its end.
+    end: usize,
+}
+
+impl Seek {
+    /// How many lines the text had when the search passed its end, if
+    /// it has: lines read since are not searched.
+    pub fn passed(&self) -> Option<usize> {
+        (self.phase >= 2).then_some(self.end)
+    }
 }
 
 /// The first match at or after `from` (strictly after when `after`),
 /// wrapping around the end.
 pub fn next(buf: &Buffer, m: &Matcher, from: Pos, after: bool) -> Option<Found> {
+    let (step, mut job) = (Step::default(), Slot::default());
+    seek_next(buf, m, from, after, &mut Seek::default(), &step, &mut job)
+        .ok()
+        .flatten()
+}
+
+/// `next`, going on from `seek` and leaving it where it stopped when
+/// out of time, with the regex search it waited on in `job`.
+pub fn seek_next(
+    buf: &Buffer,
+    m: &Matcher,
+    from: Pos,
+    after: bool,
+    seek: &mut Seek,
+    step: &Step,
+    job: &mut Slot,
+) -> Result<Option<Found>, OutOfTime> {
     let n = buf.len();
     if n == 0 || m.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let found = |pos, wrapped| Some(Found { pos, wrapped });
+    let found = |pos, wrapped| Ok(Some(Found { pos, wrapped }));
     let at = |col| Pos {
         line: from.line,
         col,
     };
-    let mut w = Walk::new(buf, m);
-    if let Some(i) = m.find(w.line(from.line), from.col + usize::from(after)) {
-        return found(at(i), false);
+    let mut w = Walk::new(buf, m, step, job);
+    loop {
+        let (lines, wrapped) = match seek.phase {
+            0 => {
+                let hay = w.hay(from.line)?;
+                if let Some(i) = m.find_in(&hay, from.col + usize::from(after)) {
+                    return found(at(i), false);
+                }
+                *seek = Seek {
+                    phase: 1,
+                    line: from.line + 1,
+                    end: 0,
+                };
+                continue;
+            }
+            1 => (seek.line..n, false),
+            2 => (seek.line..from.line, true),
+            _ => {
+                let hay = w.hay(from.line)?;
+                return match m.find_in(&hay, 0) {
+                    Some(i) => found(at(i), true),
+                    None => Ok(None),
+                };
+            }
+        };
+        match w.find(lines, Dir::Forward) {
+            Ok(Some(pos)) => return found(pos, wrapped),
+            Ok(None) => {
+                *seek = Seek {
+                    phase: seek.phase + 1,
+                    line: 0,
+                    end: if seek.phase == 1 { n } else { seek.end },
+                }
+            }
+            Err(Stopped(li)) => {
+                seek.line = li;
+                return Err(OutOfTime);
+            }
+        }
     }
-    if let Some(pos) = w.find(from.line + 1..n, Dir::Forward) {
-        return found(pos, false);
-    }
-    if let Some(pos) = w.find(0..from.line, Dir::Forward) {
-        return found(pos, true);
-    }
-    m.find(w.line(from.line), 0)
-        .and_then(|i| found(at(i), true))
 }
 
 /// The last match before `from`, wrapping around the start.
 pub fn prev(buf: &Buffer, m: &Matcher, from: Pos) -> Option<Found> {
+    let (step, mut job) = (Step::default(), Slot::default());
+    seek_prev(buf, m, from, &mut Seek::default(), &step, &mut job)
+        .ok()
+        .flatten()
+}
+
+/// `prev`, going on from `seek` as `seek_next` does.
+pub fn seek_prev(
+    buf: &Buffer,
+    m: &Matcher,
+    from: Pos,
+    seek: &mut Seek,
+    step: &Step,
+    job: &mut Slot,
+) -> Result<Option<Found>, OutOfTime> {
     let n = buf.len();
     if n == 0 || m.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let found = |pos, wrapped| Some(Found { pos, wrapped });
+    let found = |pos, wrapped| Ok(Some(Found { pos, wrapped }));
     let at = |col| Pos {
         line: from.line,
         col,
     };
-    let mut w = Walk::new(buf, m);
-    if let Some(i) = m.find_last(w.line(from.line), from.col) {
-        return found(at(i), false);
+    let mut w = Walk::new(buf, m, step, job);
+    loop {
+        let (lines, wrapped) = match seek.phase {
+            0 => {
+                let hay = w.hay(from.line)?;
+                if let Some(i) = m.find_last_in(&hay, from.col) {
+                    return found(at(i), false);
+                }
+                *seek = Seek {
+                    phase: 1,
+                    line: from.line,
+                    end: 0,
+                };
+                continue;
+            }
+            1 => (0..seek.line, false),
+            2 => (from.line + 1..seek.line, true),
+            _ => {
+                let hay = w.hay(from.line)?;
+                return match m.find_last_in(&hay, usize::MAX) {
+                    Some(i) => found(at(i), true),
+                    None => Ok(None),
+                };
+            }
+        };
+        match w.find(lines, Dir::Back) {
+            Ok(Some(pos)) => return found(pos, wrapped),
+            Ok(None) => {
+                *seek = Seek {
+                    phase: seek.phase + 1,
+                    line: if seek.phase == 1 { n } else { seek.line },
+                    end: if seek.phase == 1 { n } else { seek.end },
+                }
+            }
+            Err(Stopped(li)) => {
+                seek.line = li + 1;
+                return Err(OutOfTime);
+            }
+        }
     }
-    if let Some(pos) = w.find(0..from.line, Dir::Back) {
-        return found(pos, false);
-    }
-    if let Some(pos) = w.find(from.line + 1..n, Dir::Back) {
-        return found(pos, true);
-    }
-    m.find_last(w.line(from.line), usize::MAX)
-        .and_then(|i| found(at(i), true))
 }
 
 #[cfg(test)]
@@ -1272,6 +1613,36 @@ mod tests {
 
     fn at(line: usize, col: usize) -> Pos {
         Pos { line, col }
+    }
+
+    /// `count` and `position` that ran to the end.
+    fn count(b: &Buffer, m: &Matcher, lines: Range<usize>, out: &mut Vec<usize>) -> usize {
+        super::count(b, m, lines, out, &Step::default(), &mut Slot::default()).0
+    }
+
+    fn position(
+        b: &Buffer,
+        m: &Matcher,
+        at: Pos,
+        lines: Range<usize>,
+        out: &mut Vec<usize>,
+    ) -> (usize, usize) {
+        let (upto, all, _) =
+            super::position(b, m, at, lines, out, &Step::default(), &mut Slot::default());
+        (upto, all)
+    }
+
+    fn lines(
+        b: &Buffer,
+        m: &Matcher,
+        range: Range<usize>,
+        found: impl FnMut(usize, Option<Span>),
+    ) -> usize {
+        super::lines(b, m, range, &Step::default(), &mut Slot::default(), found)
+    }
+
+    fn first(b: &Buffer, m: &Matcher, lines: Range<usize>) -> Result<Option<Pos>, Stopped> {
+        super::first(b, m, lines, &Step::default(), &mut Slot::default())
     }
 
     fn chars(s: &str) -> Vec<char> {
@@ -2104,7 +2475,7 @@ mod tests {
                     });
                     assert_eq!(
                         first(&buf, &m, start..buf.len() + 5),
-                        want,
+                        Ok(want),
                         "first({pat}, {start}..)"
                     );
                     let want: usize = (start..buf.len())

@@ -26,6 +26,7 @@ use vedi::sys::proc::{Killer, Killers};
 use vedi::text::ansi::ViewStyle;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
+use vedi::text::jobs::{Hold, Pool};
 use vedi::text::reader::Gen;
 use vedi::view::charset::Charset;
 use vedi::view::screen::TestTerminal;
@@ -128,6 +129,9 @@ struct Scenario<'s, 'a> {
     copied: Receiver<()>,
     /// The app's clock.
     now: Rc<Cell<Instant>>,
+    /// Every regex search is out of time at once, and held.
+    slow: bool,
+    held: Option<Hold>,
     quit: bool,
     step: Option<&'s mut Stepper<'a>>,
 }
@@ -174,6 +178,8 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         }),
         copied: wake_rx,
         now: Rc::new(Cell::new(Instant::now())),
+        slow: false,
+        held: None,
         pending_opts: None,
         quit: false,
         step,
@@ -226,6 +232,10 @@ impl Scenario<'_, '_> {
             "env" => {
                 setup(self.started)?;
                 self.env = sec.body.trim().to_string();
+            }
+            "out-of-time" => {
+                setup(self.started)?;
+                self.slow = true;
             }
             "config" => {
                 setup(self.started)?;
@@ -610,7 +620,7 @@ impl Scenario<'_, '_> {
         let app = self.app.as_mut().expect("started");
         while !self.quit && app.copying() {
             self.copied.recv().expect("copier");
-            self.quit = app.handle(Event::Copied) == Flow::Quit;
+            self.quit = app.handle(Event::Woken) == Flow::Quit;
             app.draw();
         }
     }
@@ -648,6 +658,8 @@ impl Scenario<'_, '_> {
         self.file = file;
         self.files = files;
         self.rows_below = rows_below;
+        // Held, so a search out of time stays under way.
+        self.held = self.slow.then(|| opts.runtime.workers.hold());
         self.seps = opts.settings.file_separators;
         self.charset = opts.settings.charset();
         self.keys = opts.maps.keymap(opts.settings.keys);
@@ -730,6 +742,9 @@ impl Scenario<'_, '_> {
             }),
             stop: Box::new(|| {}),
             suspend: None,
+            // No step waits on a worker's wake: each key is a turn.
+            workers: Pool::new(Arc::new(|| {})),
+            budget: self.slow.then_some(Duration::ZERO),
         };
         let mut opts = flags.app(&files, cfg, runtime);
         let files = names(&files);

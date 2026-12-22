@@ -303,6 +303,16 @@ impl State {
         }
     }
 
+    /// Whether button 1 is down, and button 3.
+    pub fn buttons(&self) -> (bool, bool) {
+        (self.down_since(), self.right)
+    }
+
+    /// Whether button 1 is down since a press or motion taken.
+    pub fn down_since(&self) -> bool {
+        self.button != Button::Up
+    }
+
     /// Whether button 1 is down on the text, so motion selects.
     #[inline]
     pub fn dragging(&self) -> bool {
@@ -400,7 +410,8 @@ impl<T: Terminal> App<T> {
                 }
             }
             MouseKind::Release => {
-                let long = self.mouse.long_press(m.x, m.y, (self.clock)());
+                let now = self.now();
+                let long = self.mouse.long_press(m.x, m.y, now);
                 let dragged = self.mouse.dragging();
                 self.mouse.release();
                 let v = &mut self.views.shown;
@@ -471,7 +482,7 @@ impl<T: Terminal> App<T> {
             self.mouse.press_status();
             return;
         }
-        let now = (self.clock)();
+        let now = self.now();
         let v = &mut self.views.shown;
         let pos = v.cell_pos(x, y);
         let press = self.mouse.press(x, y, pos, now, shift);

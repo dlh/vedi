@@ -80,10 +80,10 @@ impl<T: Terminal> App<T> {
         let col = (c.col + line_col(VERSION, cols, c.line))
             .saturating_sub(line_col(VERSION, old, c.line));
         v.set_cursor(Pos { col: 0, ..c });
-        v.change_text(|b| *b = buf);
+        v.change_text(|b| *b = buf, &self.step);
         v.set_cursor(Pos { col, ..v.cursor() });
         if v.counts() {
-            v.recount();
+            v.recount(&self.step);
         }
     }
 

@@ -42,9 +42,9 @@ impl<T: Terminal> App<T> {
             &self.drawable(self.settings.theme),
         );
         if let Some(v) = self.views.held_mut(Role::Help) {
-            v.change_text(|b| *b = page_buffer(&text));
+            v.change_text(|b| *b = page_buffer(&text), &self.step);
             if v.counts() {
-                v.recount();
+                v.recount(&self.step);
             }
         }
     }
