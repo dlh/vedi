@@ -17,6 +17,7 @@ use vedi::app::{
 };
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
+use vedi::run;
 use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
@@ -282,7 +283,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         })
     });
     drop(tx);
-    let kept = app.run(rx);
+    let kept = run::run(&mut app, rx);
     // The watch ends before the terminal is put back.
     drop(watch);
     let (added, size) = app.added_history();

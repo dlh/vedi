@@ -4,6 +4,7 @@
 //! - `view` lays those lines out on the screen.
 //! - `input` holds what a user can configure: keys, settings, themes.
 //! - `app` is the pager: what each key, command and click does.
+//! - `run` is the loop that gives the app its events.
 //! - `cli` reads the command line.
 //! - `sys` talks to the operating system and the terminal.
 //!
@@ -14,6 +15,7 @@
 pub mod app;
 pub mod cli;
 pub mod input;
+pub mod run;
 pub mod sys;
 pub mod text;
 pub mod view;

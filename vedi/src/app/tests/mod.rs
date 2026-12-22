@@ -30,6 +30,7 @@ use crate::input::builtin::{self, THEMES};
 use crate::input::config;
 use crate::input::key::Key;
 use crate::input::setting::ColorOnQuit;
+use crate::run;
 use crate::sys::history::History;
 use crate::sys::proc::Killer;
 use crate::text::ansi::ViewStyle;

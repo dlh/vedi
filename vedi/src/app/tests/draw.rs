@@ -201,7 +201,7 @@ fn run_ends_with_screen() {
         let mut a = app(10, 4, "x", options());
         let (tx, rx) = channel::<Event>();
         drop(tx);
-        a.run(rx);
+        run::run(&mut a, rx);
         let _ = done_tx.send(());
     });
     done_rx
@@ -267,7 +267,7 @@ fn run_counts_between_events() {
         for k in ["/", "x", "Enter"] {
             tx.send(Event::Key(k.parse().unwrap())).unwrap();
         }
-        a.run(rx);
+        run::run(&mut a, rx);
         let _ = done_tx.send(a.views.shown.count());
     });
     let count = done_rx
@@ -283,7 +283,7 @@ fn count_made_is_drawn() {
     let mut a = app(60, 4, &large(), opts);
     press(&mut a, "/ x Enter");
     assert!(a.views.shown.counting());
-    assert!(a.work_on());
+    assert!(a.work());
     assert!(!a.views.shown.counting());
 }
 
@@ -299,7 +299,7 @@ fn count_keeps_the_redraw_hold() {
     let t0 = now.get();
     feed(&mut a, &mut ix, "x\n");
     assert!(a.views.shown.counting());
-    assert!(!a.work_on(), "held");
+    assert!(!a.work(), "held");
     assert!(!a.views.shown.counting());
     assert_eq!(a.deadline(), Some(t0 + REDRAW_EVERY));
 }
@@ -320,10 +320,10 @@ fn hold_ends_during_a_count() {
     feed(&mut a, &mut ix, &large());
     press(&mut a, "/ x Enter");
     feed(&mut a, &mut ix, "x\n");
-    assert!(!a.work_on(), "held");
+    assert!(!a.work(), "held");
     assert!(a.views.shown.counting());
     now.set(now.get() + REDRAW_EVERY);
-    assert!(a.work_on(), "the hold ended");
+    assert!(a.work(), "the hold ended");
     assert!(a.views.shown.counting());
 }
 
@@ -341,15 +341,15 @@ fn list_keeps_the_redraw_hold() {
     let mut a = app(60, 4, &long(), opts);
     press(&mut a, "&");
     let drawn = now.get();
-    assert!(!a.work_on(), "held");
+    assert!(!a.work(), "held");
     assert!(a.listing());
     now.set(drawn + REDRAW_EVERY);
-    assert!(a.work_on(), "the hold ended");
+    assert!(a.work(), "the hold ended");
     assert!(a.listing());
     a.draw();
     let mut ticks = 0;
     while a.listing() {
-        ticks += usize::from(a.work_on());
+        ticks += usize::from(a.work());
     }
     assert_eq!(ticks, 1, "the last lines");
 }
@@ -375,7 +375,7 @@ fn queued_progress_decodes_once() {
             tx.send(Event::Progress(GEN, p)).unwrap();
         }
         drop(tx);
-        a.run(rx);
+        run::run(&mut a, rx);
         let _ = done_tx.send((a.views.shown.buf().decodes(), a.cursor().line));
     });
     let (decodes, line) = done_rx

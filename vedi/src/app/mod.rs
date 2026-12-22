@@ -1,6 +1,7 @@
-//! The pager: its state, and the loop that drives it from events.
+//! The pager: its state, and what each event does to it.
 //!
-//! - `App::handle` takes each event; `draw` paints the screen.
+//! - `App::handle` takes each event; `draw` paints the screen. `turn`
+//!   is both, as the loop in `run` asks for them.
 //! - `text_view` holds a text with its cursor, selection and scroll
 //!   position. It knows nothing about keys.
 //! - Each feature has its own module: `search`, `filter`, `marks`,
@@ -45,7 +46,6 @@ mod write;
 
 use std::cell::Cell;
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
 pub use event::{Event, Mouse, MouseKind};
@@ -289,83 +289,65 @@ impl<T: Terminal> App<T> {
         (h, self.settings.history_size)
     }
 
-    /// Draws and handles events until an action quits or `rx` closes,
-    /// and returns `kept_view` on a quit. The reader's data is drawn at
-    /// most every `REDRAW_EVERY` until EOF, so a fast reader does not
-    /// starve the keys.
-    pub fn run(&mut self, rx: Receiver<Event>) -> Option<Vec<u8>> {
-        self.draw();
-        loop {
-            let mut ev = self.next_event(&rx)?;
-            // Queued progress is taken up once: a source that writes a
-            // line at a time would otherwise decode the last block per
-            // line.
-            let mut applied = false;
-            let ev = loop {
-                let Event::Progress(g, p) = ev else {
-                    break Some(ev);
-                };
-                applied |= self.apply(g, p);
-                match rx.try_recv() {
-                    Ok(next) => ev = next,
-                    Err(_) => break None,
-                }
+    /// A turn of the loop: takes `ev`, and the progress `more` has
+    /// queued behind it, and draws. The reader's data is drawn at most
+    /// every `REDRAW_EVERY` until EOF, so a fast reader does not starve
+    /// the keys. On a quit the loop returns `kept_view`.
+    pub fn turn(&mut self, mut ev: Event, mut more: impl FnMut() -> Option<Event>) -> Flow {
+        // Queued progress is taken up once: a source that writes a
+        // line at a time would otherwise decode the last block per
+        // line.
+        let mut applied = false;
+        let ev = loop {
+            let Event::Progress(g, p) = ev else {
+                break Some(ev);
             };
-            if applied {
-                let flow = self.take_up();
-                self.say(flow);
-                self.sync_view();
+            applied |= self.apply(g, p);
+            match more() {
+                Some(next) => ev = next,
+                None => break None,
             }
-            match ev {
-                Some(ev) => {
-                    if self.handle(ev) == Flow::Quit {
-                        return self.kept_view();
-                    }
+        };
+        if applied {
+            let flow = self.take_up();
+            self.say(flow);
+            self.sync_view();
+        }
+        match ev {
+            Some(ev) => {
+                if self.handle(ev) == Flow::Quit {
+                    return Flow::Quit;
+                }
+                self.draw();
+            }
+            None => {
+                if self.redraw_due() {
                     self.draw();
                 }
-                None => {
-                    if self.redraw_due() {
-                        self.draw();
-                    }
-                }
             }
         }
+        Flow::Continue
     }
 
-    /// The next event, or a tick when the deadline passes first; `None`
-    /// once `rx` closes. While lines are still to be listed or matches
-    /// counted and no event waits, that goes on: a large text's list
-    /// and count are made between the keys, not before the next.
-    fn next_event(&mut self, rx: &Receiver<Event>) -> Option<Event> {
-        while self.listing() || self.views.shown.counting() {
-            match rx.try_recv() {
-                Ok(ev) => return Some(ev),
-                Err(TryRecvError::Empty) => {}
-                Err(TryRecvError::Disconnected) => return None,
-            }
-            if self.work_on() {
-                return Some(Event::Tick);
-            }
-        }
-        match self.deadline() {
-            Some(d) => {
-                let now = (self.clock)();
-                match rx.recv_timeout(d.saturating_duration_since(now)) {
-                    Ok(ev) => Some(ev),
-                    Err(RecvTimeoutError::Timeout) => Some(Event::Tick),
-                    Err(RecvTimeoutError::Disconnected) => None,
-                }
-            }
-            None => rx.recv().ok(),
-        }
+    /// How long the loop waits for an event before a tick is due;
+    /// `None` when none is.
+    pub fn wait(&mut self) -> Option<Duration> {
+        let d = self.deadline()?;
+        Some(d.saturating_duration_since((self.clock)()))
     }
 
-    /// Makes the list and the count whole, as `run` does between keys:
-    /// for one with no keys to wait for.
+    /// Makes the list and the count whole, as the loop does between
+    /// keys: for one with no keys to wait for.
     pub fn settle(&mut self) {
-        while self.listing() || self.views.shown.counting() {
-            self.work_on();
+        while self.busy() {
+            self.work();
         }
+    }
+
+    /// Whether the filter's list or a count is under way: the loop
+    /// goes on with `work` while no event waits.
+    pub fn busy(&self) -> bool {
+        self.listing() || self.views.shown.counting()
     }
 
     /// Goes on with the filter's list, then with a count of matches,
@@ -373,7 +355,7 @@ impl<T: Terminal> App<T> {
     /// loop is to tick: the deadline passed, or one of them is made,
     /// which is drawn at once unless the hold is on. A count under way
     /// draws nothing; a list's new lines are drawn when the hold ends.
-    fn work_on(&mut self) -> bool {
+    pub fn work(&mut self) -> bool {
         let (listing, counting) = (self.listing(), self.views.shown.counting());
         let until = (self.clock)() + COUNT_FOR;
         let now = loop {
@@ -383,7 +365,7 @@ impl<T: Terminal> App<T> {
                 self.views.shown.count_more();
             }
             let now = (self.clock)();
-            if now >= until || !(self.listing() || self.views.shown.counting()) {
+            if now >= until || !self.busy() {
                 break now;
             }
         };
