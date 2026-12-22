@@ -91,7 +91,8 @@ fn title_spelled() {
     let f = d.file("t", "\x1b]2;t\u{db}6nz\x07line\n");
     let mut c = in_locale(&d.0, &[], &[("LC_ALL", "C")]);
     c.stdin(fs::File::open(&f).unwrap());
-    let out = on_pty(c, &[(b"line", b"q")]);
+    // Not "line", which the status says before the text is read.
+    let out = on_pty(c, &[(b"6nz", b"q")]);
     assert_eq!(out.code, 0, "{}", out.stderr);
     let pty = String::from_utf8_lossy(&out.pty);
     assert!(out.pty.is_ascii(), "{pty:?}");
