@@ -69,7 +69,7 @@ impl<T: Terminal> App<T> {
 
     /// Sends the selection to the clipboard and says how it went, then
     /// does `then`. A copier that takes time reports on
-    /// `Event::Copied`, the keys working meanwhile; a new copy ends
+    /// `Event::Woken`, the keys working meanwhile; a new copy ends
     /// one still under way.
     pub(super) fn copy(&mut self, by: By, then: Then) -> Flow {
         let c = match self.start_copy(by, then) {

@@ -5,6 +5,7 @@ mod copy;
 mod draw;
 pub(crate) mod list;
 mod reload;
+mod searching;
 mod selection;
 mod status;
 mod theme;
@@ -36,6 +37,7 @@ use crate::text::ansi::ViewStyle;
 use crate::text::buffer::tests::{Fill, temp};
 use crate::text::buffer::{CACHED_BLOCKS, Progress, ReadError, Storage};
 use crate::text::index::{BLOCK_LINES, Indexer};
+use crate::text::jobs::{Pool, Step};
 use crate::view::screen::TestTerminal;
 use crate::view::style::{
     Attrs, CUR_MATCH, Color, ERROR, Element, GUIDE, MATCH, NOTE, SELECTION, SEP_NAME, SEP_RULE,
@@ -88,6 +90,8 @@ fn runtime() -> Runtime {
         stop: Box::new(|| {}),
         edit: None,
         suspend: None,
+        workers: Pool::new(Arc::new(|| {})),
+        budget: None,
     }
 }
 

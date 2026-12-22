@@ -1,0 +1,40 @@
+While a slow list is being made after Enter at &, the status line says
+searching…. A key typed meanwhile waits for the list to be complete.
+Esc, Ctrl+g or Ctrl+c close the list without waiting, and drop the keys
+that waited.
+
+-- config --
+search_regex yes
+-- out-of-time --
+-- input --
+a1
+b2
+a3
+-- keys --
+& "a." Enter j
+-- screen --
+~
+~
+~
+~
+~
+&a.  0/0  searching…  wrap        h help
+-- keys --
+Esc
+-- screen --
+a1
+b2
+a3
+~
+~
+<stdin>  line 1/3  wrap           h help
+-- cursor --
+0 0
+-- keys --
+& "a." Enter j Ctrl+g
+-- cursor --
+0 0
+-- keys --
+& "a." Enter j Ctrl+c
+-- cursor --
+0 0

@@ -1,0 +1,45 @@
+A slow search, here a regex, doesn't hold up the keys, and the view
+stays as it was until the search finishes. The prompt says searching… in
+place of the count, and after Enter, n or N the status line says it.
+Esc, Ctrl+g or Ctrl+c stop the search at the prompt; after Enter, n or
+N, any key does.
+
+-- size --
+40x4
+-- config --
+search_regex yes
+-- out-of-time --
+-- input --
+alpha
+beta
+gamma
+-- keys --
+j / "a$"
+-- screen --
+alpha
+beta
+gamma
+/a$   searching… smart   [regex]  not  [ ✕ ]
+-- keys --
+Esc
+-- screen --
+alpha
+beta
+gamma
+<stdin>  line 2/3  wrap           h help
+-- keys --
+/ "a$" Enter
+-- screen --
+alpha
+beta
+gamma
+<stdin>  line 2/3  searching…  wrap
+-- keys --
+k
+-- screen --
+alpha
+beta
+gamma
+<stdin>  line 1/3  wrap           h help
+-- cursor --
+0 0

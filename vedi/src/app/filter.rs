@@ -5,6 +5,7 @@
 //! text is listed a step at a time, the first with the key and the
 //! rest between keys, as its matches are counted; Enter lists the rest.
 
+use std::collections::VecDeque;
 use std::mem;
 use std::ops::Range;
 
@@ -16,6 +17,7 @@ use crate::input::key::Key;
 use crate::text::ansi::{Link, Parser, ViewStyle};
 use crate::text::buffer::{self, Buffer, Piece, Pos, Progress, Storage};
 use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
+use crate::text::jobs::{Slot, Step};
 use crate::text::search::{self, Matcher, Mode, Query, Span};
 use crate::view::charset::Charset;
 use crate::view::render::{osc8, sgr};
@@ -28,6 +30,13 @@ pub(super) struct Filter {
     parked: Option<TextView>,
     /// The pointer was moved at this prompt, so is drawn with no query.
     moved: bool,
+    /// The pointer's motions to lines not yet listed, made once they
+    /// are, each with the rows it moves by: a page as the screen had
+    /// it when its key came.
+    late: VecDeque<(Motion, isize)>,
+    /// Enter left the list still being made: until it is whole it is
+    /// the prompt's, whose first line has the pointer.
+    unmade: bool,
     /// The list was scrolled at this prompt, so Esc leaves the text
     /// there.
     pub(super) scrolled: bool,
@@ -61,6 +70,15 @@ struct State {
     /// in the list where its first listed line is, so the list's parts
     /// are the text's.
     parts: usize,
+    /// A list made whole that ran out of time: made here between keys,
+    /// it takes the shown one's place once whole. With a mode, the
+    /// list's search then is put back in it, read that way.
+    next: Option<(Buffer, Option<Mode>)>,
+    /// The pointer's line, when its match was not found in time: looked
+    /// for again between keys.
+    unpointed: Option<usize>,
+    /// The regex search the list is waiting on, when out of time.
+    job: Slot,
 }
 
 /// How much of the text a step looks at: what a key lists before it
@@ -280,6 +298,7 @@ impl State {
         text: &Buffer,
         style: ViewStyle,
         done: bool,
+        time: &Step,
         apply: &mut impl FnMut(Progress),
     ) {
         let n = text.len();
@@ -291,9 +310,14 @@ impl State {
             // narrower query matches is one of these, so the ranges
             // hold every match.
             let end = among.get(*at).map_or(0, |&l| text.scan_end(l, STEP_BYTES));
-            let to = *at + among[*at..].partition_point(|&l| l < end);
+            let mut to = *at + among[*at..].partition_point(|&l| l < end);
             for range in block_runs(&among[*at..to]) {
-                search::lines(text, &self.matcher, range, &mut find);
+                let (m, job) = (&self.matcher, &mut self.job);
+                let stop = search::lines(text, m, range.clone(), time, job, &mut find);
+                if stop < range.end {
+                    to = *at + among[*at..].partition_point(|&l| l < stop);
+                    break;
+                }
             }
             *at = to;
             if to == among.len() {
@@ -308,7 +332,8 @@ impl State {
                 self.feed(text, style, lines, all.clone(), apply);
                 self.lines.extend(all);
             } else {
-                search::lines(text, &self.matcher, all, &mut find);
+                let (m, job) = (&self.matcher, &mut self.job);
+                self.scanned = search::lines(text, m, all, time, job, &mut find);
             }
         }
         self.feed(text, style, found.iter().copied(), 0..0, apply);
@@ -574,7 +599,8 @@ impl State {
     /// first line, or with `among`, the lines the query before listed,
     /// when it matches no others of those looked at. `whole` lists all
     /// the text before the list shows, which keeps its place as a view
-    /// does over a reload; else a step of it, the rest left to `step`.
+    /// does over a reload, out of time in `next`; else a step of it, the
+    /// rest left to `step`.
     fn relist(
         &mut self,
         text: &Buffer,
@@ -582,6 +608,7 @@ impl State {
         style: ViewStyle,
         among: Option<Vec<usize>>,
         whole: bool,
+        time: &Step,
     ) {
         self.lines.clear();
         if among.is_none() {
@@ -592,27 +619,56 @@ impl State {
         self.last = None;
         (self.behind, self.apart) = (false, false);
         self.parts = 0;
+        self.next = None;
+        self.unpointed = None;
+        self.job.clear();
         let mut buf = Buffer::new(Storage::Pieces(Vec::new()), style == ViewStyle::Raw);
         loop {
-            self.step(text, style, false, &mut |p| buf.apply(p));
+            self.step(text, style, false, time, &mut |p| buf.apply(p));
             if !whole || !self.pending(text) {
                 break;
             }
+            if time.out_of_time() || time.left() {
+                self.next = Some((buf, None));
+                return;
+            }
         }
-        list.change_text(|b| *b = buf);
+        self.show(list, buf, time);
+    }
+
+    fn show(&self, list: &mut TextView, buf: Buffer, time: &Step) {
+        list.change_text(|b| *b = buf, time);
         list.set_matcher(self.matcher.clone());
     }
 
-    /// Puts the cursor on listed line `line`, at its first match.
-    fn point(&self, list: &mut TextView, line: usize, scratch: &mut Vec<char>) {
+    /// Puts the cursor on listed line `line`, at its first match; out
+    /// of time, at its start until `repoint` finds the match.
+    fn point(&mut self, list: &mut TextView, line: usize, scratch: &mut Vec<char>, time: &Step) {
+        self.unpointed = None;
         let n = list.buf().len();
         if n == 0 {
             return;
         }
         let line = line.min(n - 1);
         list.buf().text(line, scratch);
-        let col = self.matcher.find(scratch, 0).unwrap_or(0);
+        let col = match list.hay_for(&self.matcher, line, scratch, time) {
+            Ok(hay) => self.matcher.find_in(&hay, 0).unwrap_or(0),
+            Err(_) => {
+                self.unpointed = Some(line);
+                0
+            }
+        };
         list.go(Motion::To(Pos { line, col }), false);
+    }
+
+    /// Looks again for the pointer's match, unless the pointer has left
+    /// its line.
+    fn repoint(&mut self, list: &mut TextView, scratch: &mut Vec<char>, time: &Step) {
+        if let Some(line) = self.unpointed.take()
+            && list.cursor().line == line
+        {
+            self.point(list, line, scratch, time);
+        }
     }
 }
 
@@ -658,9 +714,14 @@ impl<T: Terminal> App<T> {
                         behind: false,
                         apart: false,
                         parts: 0,
+                        next: None,
+                        unpointed: None,
+                        job: Slot::default(),
                     },
                     parked: None,
                     moved: false,
+                    late: VecDeque::new(),
+                    unmade: false,
                     scrolled: false,
                 });
                 self.relist(None, false);
@@ -669,6 +730,7 @@ impl<T: Terminal> App<T> {
             }
             Some(f) => {
                 f.moved = false;
+                f.late.clear();
                 f.scrolled = false;
                 if let Some(list) = f.parked.take() {
                     self.views.raise(Aside::List, list);
@@ -699,7 +761,7 @@ impl<T: Terminal> App<T> {
         };
         let m = f.state.matcher.clone();
         self.park_list();
-        self.views.shown.land(m, p);
+        self.views.shown.land(m, p, &self.step);
     }
 
     /// Shows the text, the list set aside for & to bring back.
@@ -759,7 +821,8 @@ impl<T: Terminal> App<T> {
     /// Moves the pointer a line, a page or half by `m`, so it shows
     /// even with no query. A list still being made is first made as
     /// far as the pointer goes: a line or a page down is where it
-    /// would be in the list whole.
+    /// would be in the list whole. Out of time, the motion waits for
+    /// its lines, and those after it wait behind it.
     pub(super) fn move_pointer(&mut self, m: Motion) {
         let v = &mut self.views.shown;
         let rows = match m {
@@ -769,16 +832,38 @@ impl<T: Terminal> App<T> {
             Motion::HalfPageDown => v.half_page_rows(Paging::Cursor) as isize,
             _ => 0,
         };
-        // A line fills a row or more, so `rows` lines reach as far.
+        while self.listing()
+            && !self.reaches(m, rows)
+            && !self.step.out_of_time()
+            && !self.step.left()
+        {
+            self.list_step();
+        }
+        let reaches = self.reaches(m, rows);
+        let Some(f) = &mut self.filter else {
+            return;
+        };
+        f.moved = true;
+        if !f.late.is_empty() || !reaches {
+            f.late.push_back((m, rows));
+            return;
+        }
+        self.move_pointer_now(m, rows);
+    }
+
+    /// Whether the lines `m` moves the pointer to, `rows` away for a
+    /// page or half of one, are listed: all are in a list made whole.
+    fn reaches(&self, m: Motion, rows: isize) -> bool {
+        // A line fills a row or more, so as many lines reach as far.
         let ahead = match m {
             Motion::Down => 1,
             _ => rows.max(0) as usize,
         };
-        while self.listing()
-            && self.views.shown.buf().len() <= self.views.shown.cursor().line + ahead
-        {
-            self.list_step();
-        }
+        let v = &self.views.shown;
+        !self.listing() || v.buf().len() > v.cursor().line + ahead
+    }
+
+    fn move_pointer_now(&mut self, m: Motion, rows: isize) {
         let v = &mut self.views.shown;
         let at = v.cursor().line;
         let line = match m {
@@ -788,8 +873,18 @@ impl<T: Terminal> App<T> {
             _ => return,
         };
         self.scroll_view(|a| a.point(line));
-        if let Some(f) = &mut self.filter {
-            f.moved = true;
+    }
+
+    /// Makes the pointer's motions that waited, as far as their lines
+    /// are listed.
+    fn move_pointer_late(&mut self) {
+        while let Some((m, rows)) = self.filter.as_ref().and_then(|f| f.late.front().copied())
+            && self.reaches(m, rows)
+        {
+            if let Some(f) = &mut self.filter {
+                f.late.pop_front();
+            }
+            self.move_pointer_now(m, rows);
         }
     }
 
@@ -808,8 +903,10 @@ impl<T: Terminal> App<T> {
             return;
         }
         f.moved = false;
+        f.late.clear();
         f.scrolled = false;
         let style = self.settings.view_style;
+        let step = self.step.clone();
         let Some((text, list, state)) = self.filter_parts() else {
             return;
         };
@@ -821,32 +918,26 @@ impl<T: Terminal> App<T> {
             }
             lines
         });
-        state.relist(text, list, style, among, false);
+        state.relist(text, list, style, among, false, &step);
         self.point(0);
         self.pending |= self.listing();
     }
 
     fn relist(&mut self, among: Option<Vec<usize>>, whole: bool) {
-        let style = self.settings.view_style;
+        let (style, step) = (self.settings.view_style, self.step.clone());
         if let Some((text, list, state)) = self.filter_parts() {
-            state.relist(text, list, style, among, whole);
+            state.relist(text, list, style, among, whole, &step);
         }
         // Drawn with the clock read, for the list's next draw to wait
         // on.
         self.pending |= self.listing();
     }
 
-    /// Whether lines of the text are yet to be looked at for the list.
+    /// Whether lines of the text are yet to be looked at for the list,
+    /// or the pointer's match is yet to be found.
     pub(super) fn listing(&self) -> bool {
         let text = self.views.text().buf();
-        self.filter.as_ref().is_some_and(|f| f.state.pending(text))
-    }
-
-    /// Lists the rest of the text, as the prompt's end does.
-    pub(super) fn finish_list(&mut self) {
-        while self.listing() {
-            self.list_step();
-        }
+        (self.filter.as_ref()).is_some_and(|f| f.state.pending(text) || f.state.unpointed.is_some())
     }
 
     /// Lists for the query read as `mode` says, the list keeping its
@@ -861,8 +952,13 @@ impl<T: Terminal> App<T> {
         state.matcher = Matcher::new(state.matcher.query(), mode);
         let searched = list.searched();
         self.refilter();
-        if let Some((_, list, _)) = self.filter_parts() {
-            list.resume(searched, mode);
+        let step = self.step.clone();
+        if let Some((_, list, state)) = self.filter_parts() {
+            // A search may land in the list before a late one is shown.
+            match &mut state.next {
+                Some((_, resume)) => *resume = Some(mode),
+                None => list.resume(searched, mode, &step),
+            }
         }
     }
 
@@ -871,39 +967,80 @@ impl<T: Terminal> App<T> {
         self.relist(None, true);
     }
 
-    /// Lists the text's new lines: all of them, or at the prompt a
-    /// step's, the rest between keys.
+    /// Lists a step of the text's new lines, the rest between keys.
     pub(super) fn extend_filter(&mut self) {
         self.list_step();
-        if self.focus != Focus::Prompting(Kind::Filter) {
-            self.finish_list();
-        }
     }
 
-    /// Lists a step more of the text. At the prompt a first line listed
-    /// has the pointer, as a first list does, unless the list follows
-    /// its end.
+    /// Lists a step more of the text. At the prompt, and until the list
+    /// Enter left is whole, a first line listed has the pointer, as a
+    /// first list does, unless the list follows its end.
     pub(super) fn list_step(&mut self) {
         let style = self.settings.view_style;
-        let prompting = self.focus == Focus::Prompting(Kind::Filter);
+        let prompts = self.focus == Focus::Prompting(Kind::Filter)
+            || self.filter.as_ref().is_some_and(|f| f.unmade);
+        let step = self.step.clone();
+        let mut scratch = mem::take(&mut self.scratch);
+        if let Some((text, list, state)) = self.filter_parts() {
+            // The pointer's match does not keep the lines waiting: left
+            // with a worker, it does not say the step was.
+            let time = match state.pending(text) {
+                true => step.aside(),
+                false => step.clone(),
+            };
+            state.repoint(list, &mut scratch, &time);
+        }
+        self.scratch = scratch;
         let Some((text, list, state)) = self.filter_parts() else {
             return;
         };
+        if let Some((mut next, resume)) = state.next.take() {
+            let done = next.finished().is_some();
+            state.step(text, style, done, &step, &mut |p| next.apply(p));
+            if state.pending(text) {
+                state.next = Some((next, resume));
+            } else {
+                let searched = list.searched();
+                state.show(list, next, &step);
+                if let Some(mode) = resume {
+                    list.resume(searched, mode, &step);
+                }
+            }
+            self.pending = true;
+            self.move_pointer_late();
+            return;
+        }
         let (done, had) = (list.buf().finished().is_some(), list.buf().len());
-        state.step(text, style, done, &mut |p| list.apply(p));
-        list.appended();
+        state.step(text, style, done, &step, &mut |p| list.apply(p));
+        list.appended(&step);
         let has = list.buf().len();
-        let point = prompting && had == 0 && has > 0 && !list.following();
+        let point = prompts && had == 0 && has > 0 && !list.following();
         if point {
             self.point(0);
         }
+        self.move_pointer_late();
         self.pending |= has > had;
+        if !self.listing()
+            && let Some(f) = &mut self.filter
+        {
+            f.unmade = false;
+        }
+    }
+
+    /// The prompt closes with its list as made so far: the rest is made
+    /// between keys.
+    pub(super) fn leave_filter_prompt(&mut self) {
+        let unmade = self.listing();
+        if let Some(f) = &mut self.filter {
+            f.unmade = unmade;
+        }
     }
 
     fn point(&mut self, line: usize) {
+        let step = self.step.clone();
         let mut scratch = mem::take(&mut self.scratch);
         if let Some((_, list, state)) = self.filter_parts() {
-            state.point(list, line, &mut scratch);
+            state.point(list, line, &mut scratch, &step);
         }
         self.scratch = scratch;
     }
@@ -948,6 +1085,9 @@ mod tests {
             behind: false,
             apart: false,
             parts: 0,
+            next: None,
+            unpointed: None,
+            job: Slot::default(),
         }
     }
 

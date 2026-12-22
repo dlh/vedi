@@ -24,8 +24,9 @@ pub enum Event {
     Changed,
     /// A deadline passed: the redraw hold, or the auto-scroll tick.
     Tick,
-    /// A copy's result is in.
-    Copied,
+    /// Another thread is done with what the loop left it: a copy's
+    /// result is in, or a regex search's matches are.
+    Woken,
     /// The terminal's input ended: it is gone.
     Hangup,
     /// SIGTSTP: the terminal is to be handed back and vedi stopped.

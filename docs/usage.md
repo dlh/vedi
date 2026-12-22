@@ -144,6 +144,11 @@ After Enter:
 - Esc clears the highlight and keeps the pattern: `n` and `N` bring the
   highlight back.
 
+A slow search doesn't hold up the keys. `searching…` shows until it finishes: at
+the prompt while typing, and in the status line after Enter, `n`, `N` or `+/`.
+Esc stops it at the prompt, and any key stops it after. Highlights appear as the
+matches are found.
+
 Matches are highlighted over the text's own colors, and the one the cursor is in
 has a color of its own.
 
@@ -256,6 +261,10 @@ Once Enter has gone to a line, the query is the search pattern for `n` and `N`,
 and `&` brings the list back as it was. Esc forgets the query.
 
 Lines still being read join the list as they come, and a reload rebuilds it.
+
+While a slow list is being made, the status line says `searching…`. Keys and `:`
+commands typed meanwhile run once the list is complete, so they act on every
+matching line. Esc, Ctrl+g or Ctrl+c close the list without waiting.
 
 ## History
 

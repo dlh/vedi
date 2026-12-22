@@ -550,31 +550,34 @@ fn line_listed_late_has_the_pointer() {
     assert_eq!(a.views.shown.cursor(), Pos { line: 0, col: 4 });
 }
 
-/// Enter lists the rest of the text: a key in the list finds every
-/// line, as a copy of them all and a search do.
+/// After Enter the rest of the text is listed between keys, and a key
+/// in the list waits for it: it finds every line, as a copy of them all
+/// and a search do.
 #[test]
 fn enter_lists_the_rest() {
     let text = long();
     let n = text.lines().count();
     let mut a = app(40, 6, &text, options());
-    press(&mut a, "& z");
+    press(&mut a, "& z Enter G");
     assert!(a.listing());
-    press(&mut a, "Enter");
-    assert!(!a.listing());
-    assert_eq!(listed(&a), (2..n).step_by(3).collect::<Vec<_>>());
+    assert_eq!(a.views.shown.cursor().line, 0, "G waits");
+    a.settle();
+    let all = (2..n).step_by(3).collect::<Vec<_>>();
+    assert_eq!(listed(&a), all);
     assert!(a.views.shown.buf().finished().is_some());
+    assert_eq!(a.views.shown.cursor().line, all.len() - 1);
 }
 
-/// Out of the prompt, lines the text gains are all listed as they
-/// come, and a list that follows its end keeps the cursor on the last:
-/// only at the prompt has a first line the pointer.
+/// Out of the prompt, lines the text gains are listed as they come, and
+/// a list that follows its end keeps the cursor on the last: only at
+/// the prompt has a first line the pointer.
 #[test]
 fn list_follows_its_late_lines() {
     let (mut a, mut ix) = reading(40, 6, options());
     feed(&mut a, &mut ix, "skip\n");
     press(&mut a, "& n e e d Enter F");
     feed(&mut a, &mut ix, &format!("{}need a\nneed b\n", long()));
-    assert!(!a.listing());
+    a.settle();
     assert_eq!(listed(&a).len(), 2);
     assert_eq!(a.views.shown.cursor().line, 1);
 }

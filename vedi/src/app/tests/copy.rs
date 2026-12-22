@@ -10,7 +10,7 @@ impl Copier for Slow {
     }
 }
 
-// A copier that takes time reports on `Event::Copied`, which its done
+// A copier that takes time reports on `Event::Woken`, which its done
 // wakes the loop for; keys meanwhile are handled.
 #[test]
 fn copy_reports_when_the_copier_is_done() {
@@ -28,11 +28,11 @@ fn copy_reports_when_the_copier_is_done() {
     assert!(a.copying());
     press(&mut a, "Down");
     assert_eq!(a.status, None, "a key clears the status");
-    a.handle(Event::Copied);
+    a.handle(Event::Woken);
     assert!(a.copying(), "no result yet");
     done.borrow_mut().remove(0)(Ok(()));
     assert_eq!(woke.load(Ordering::SeqCst), 1);
-    a.handle(Event::Copied);
+    a.handle(Event::Woken);
     assert_eq!(a.status, note("copied 1 char"));
     assert!(!a.copying());
 }
@@ -48,11 +48,11 @@ fn copy_supersedes_one_under_way() {
     press(&mut a, "Shift+Right y Shift+Down y");
     assert_eq!(done.borrow().len(), 2);
     done.borrow_mut().remove(0)(Ok(()));
-    a.handle(Event::Copied);
+    a.handle(Event::Woken);
     assert!(a.copying(), "the first copy's result is dropped");
     assert_eq!(a.status, note("copying"));
     done.borrow_mut().remove(0)(Err("late".into()));
-    a.handle(Event::Copied);
+    a.handle(Event::Woken);
     assert_eq!(a.status, error("copy failed: late"));
 }
 
@@ -76,7 +76,7 @@ fn copy_and_quit_quits_when_the_copy_is_in() {
     assert_eq!(press(&mut a, "Down"), Flow::Continue);
     assert_eq!(a.cursor(), Pos { line: 1, col: 1 });
     done.borrow_mut().remove(0)(Ok(()));
-    assert_eq!(a.handle(Event::Copied), Flow::Quit);
+    assert_eq!(a.handle(Event::Woken), Flow::Quit);
 }
 
 // q quits with the copy still under way.
@@ -95,7 +95,7 @@ fn copy_and_quit_stays_on_failure() {
     let mut a = copy_and_quit_app(&done);
     press(&mut a, "Shift+Right Enter");
     done.borrow_mut().remove(0)(Err("late".into()));
-    assert_eq!(a.handle(Event::Copied), Flow::Continue);
+    assert_eq!(a.handle(Event::Woken), Flow::Continue);
     assert_eq!(a.status, error("copy failed: late"));
 }
 

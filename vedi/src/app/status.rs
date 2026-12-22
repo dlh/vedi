@@ -320,7 +320,8 @@ impl<T: Terminal> App<T> {
 
     /// What the open / ? or & prompt found: which match of how many,
     /// how many lines listed of the text's, or that the regex does not
-    /// compile. Nothing for an empty / or ? line.
+    /// compile; or that the search is under way. Nothing for an empty
+    /// / or ? line.
     pub(super) fn prompt_found(&self, p: &Prompt) -> Option<String> {
         match self.focus {
             Focus::Prompting(Kind::Filter) => {
@@ -334,6 +335,7 @@ impl<T: Terminal> App<T> {
             Focus::Prompting(Kind::Search { .. }) if !p.text().is_empty() => {
                 let v = &self.views.shown;
                 match v.matcher().error() {
+                    _ if v.searching() => Some("searching…".to_string()),
                     Some(_) => Some("bad regex".to_string()),
                     None => v.count().map(|(at, of)| format!("{at}/{of}")),
                 }
@@ -510,7 +512,8 @@ impl<T: Terminal> App<T> {
             && let Some(f) = &self.filter
         {
             let Some(li) = f.line(at) else {
-                return format!("{}  0/0  {tail}", f.said());
+                let wait = if self.waits() { "  searching…" } else { "" };
+                return format!("{}  0/0{wait}  {tail}", f.said());
             };
             let (_, lines) = buf.part(li);
             let mut name = String::new();
@@ -549,9 +552,12 @@ impl<T: Terminal> App<T> {
 
     /// The search, while its highlight is on: the pattern after / or ?
     /// for the direction n goes, and which match of how many, once
-    /// they are counted.
+    /// they are counted; or that a search is under way.
     fn search_part(&self) -> String {
         let v = &self.views.shown;
+        if v.searching() || self.waits() {
+            return "  searching…".to_string();
+        }
         if !v.counts() {
             return String::new();
         }

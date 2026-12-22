@@ -299,7 +299,7 @@ impl<T: Terminal> App<T> {
     /// list is made again from it. The old buffer's files close with
     /// it.
     fn put(&mut self, buf: Buffer) {
-        self.views.text_mut().change_text(|b| *b = buf);
+        self.views.text_mut().change_text(|b| *b = buf, &self.step);
         self.refilter();
     }
 }

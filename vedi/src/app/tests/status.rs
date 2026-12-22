@@ -20,7 +20,7 @@ fn large_text_is_counted_in_steps() {
     assert!(row(&a, 3).contains("  /x  wrap"), "{:?}", row(&a, 3));
     let mut steps = 0;
     while a.views.shown.counting() {
-        a.views.shown.count_more();
+        a.views.shown.count_more(&Step::default());
         steps += 1;
     }
     a.draw();
@@ -48,8 +48,8 @@ fn stepping_keeps_a_count_going() {
         let v = &mut a.views.shown;
         assert!(v.counting(), "{keys}");
         // Two goes were made, and the text takes four.
-        v.count_more();
-        v.count_more();
+        v.count_more(&Step::default());
+        v.count_more(&Step::default());
         assert_eq!(v.count(), Some(want), "{keys}");
     }
 }
@@ -64,7 +64,7 @@ fn lines_read_join_a_count() {
     feed(&mut a, &mut ix, "x\n");
     assert_eq!(a.views.shown.count(), None);
     while a.views.shown.counting() {
-        a.views.shown.count_more();
+        a.views.shown.count_more(&Step::default());
     }
     assert_eq!(a.views.shown.count(), Some((1, 3)));
     feed(&mut a, &mut ix, "x\n");
@@ -86,7 +86,7 @@ fn count_waits_for_lines_read() {
     assert_eq!(a.views.shown.count(), None);
     assert!(row(&a, 3).contains("  /x  wrap"), "{:?}", row(&a, 3));
     while a.views.shown.counting() {
-        a.views.shown.count_more();
+        a.views.shown.count_more(&Step::default());
     }
     assert_eq!(a.views.shown.count(), Some((2, 3)));
 }
@@ -99,7 +99,7 @@ fn enter_keeps_the_typed_count() {
     assert!(a.views.shown.counting());
     assert_eq!(a.views.shown.count(), None);
     while a.views.shown.counting() {
-        a.views.shown.count_more();
+        a.views.shown.count_more(&Step::default());
     }
     assert_eq!(a.views.shown.count(), Some((1, 2)));
     press(&mut a, "Enter");
@@ -112,7 +112,7 @@ fn typing_starts_the_count_over() {
     let mut a = app(40, 4, &large(), options());
     press(&mut a, "/ x");
     while a.views.shown.counting() {
-        a.views.shown.count_more();
+        a.views.shown.count_more(&Step::default());
     }
     press(&mut a, "Backspace a");
     assert!(a.views.shown.counting());
