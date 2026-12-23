@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.3 - 2026-12-22
+
+### Fixes
+
+- keys work during a slow search ([528db69](https://github.com/dlh/vedi/commit/528db69))
+- an open_cmd glob takes brace choices like `*.{tar,tgz}` ([c7bae27](https://github.com/dlh/vedi/commit/c7bae27))
+- a reload during `+/` searches the new text from its start ([6df9c9a](https://github.com/dlh/vedi/commit/6df9c9a))
+- `v` and quitting do not wait on a file replaced by a named pipe ([a9a50b7](https://github.com/dlh/vedi/commit/a9a50b7), [ac9594c](https://github.com/dlh/vedi/commit/ac9594c))
+- a prompt line holding a line break is not saved to the history ([9d26b73](https://github.com/dlh/vedi/commit/9d26b73))
+
+### Performance
+
+- a slow input's first screen draws as it arrives ([45b488c](https://github.com/dlh/vedi/commit/45b488c))
+
+Full diff: [v2.18.2...v2.18.3](https://github.com/dlh/vedi/compare/v2.18.2...v2.18.3)
+
 ## v2.18.2 - 2026-12-21
 
 ### Fixes
