@@ -1,6 +1,6 @@
 [tools]
 "github:EmbarkStudios/cargo-about" = "0.9.3"
-cosign = "3.1.4"
+cosign = "3.1.7"
 goreleaser = "2.20.7"
 vhs = "2.0.0"
 bat = "0.26.1"
