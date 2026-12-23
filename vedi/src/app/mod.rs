@@ -145,6 +145,8 @@ pub struct App<T: Terminal> {
     frame: Grid,
     /// The text, and the list or the bindings when one is shown over it.
     views: Views,
+    /// The about page is all there is: leaving it quits.
+    about_only: bool,
     /// The & filter, while one is open.
     filter: Option<Filter>,
     /// The hints' labels, while they are up.
@@ -258,6 +260,7 @@ impl<T: Terminal> App<T> {
             screen: Screen::new(term),
             frame: Grid::new(0, 0),
             views: Views::new(TextView::new(buffer, start, Geometry::default())),
+            about_only: opts.about,
             filter: None,
             hint: None,
             marking: None,
@@ -318,6 +321,9 @@ impl<T: Terminal> App<T> {
         }
         if let Some(q) = filter {
             a.open_filter(Some(q));
+        }
+        if a.about_only {
+            a.show_about();
         }
         a
     }
@@ -681,6 +687,9 @@ impl<T: Terminal> App<T> {
     fn handle_one(&mut self, ev: Event) -> Flow {
         self.sync_view();
         let flow = self.dispatch(ev);
+        if self.about_only && !self.views.role().is_page() {
+            return Flow::Quit;
+        }
         let flow = self.say(flow);
         self.sync_view();
         flow

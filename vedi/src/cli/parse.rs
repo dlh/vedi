@@ -26,6 +26,13 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
         std::mem::take(&mut o.search_negate),
     );
     let files = o.parse(args, false)?;
+    if o.about {
+        // No text to start in or print, whatever $VEDI says.
+        o.quit_if_one_page = false;
+        (o.start_line, o.follow, o.screen, o.start_search) = Default::default();
+        o.search_negate = false;
+        return Ok((o, Vec::new()));
+    }
     if !o.starts() {
         let negate;
         (o.start_line, o.follow, o.screen, o.start_search, negate) = from_env;
@@ -110,8 +117,8 @@ fn value<'a>(
 
 impl Options {
     /// Lays `args` over `self` and returns the files. `env` is for the
-    /// words of `$VEDI`, which may only be flags, and not -h, -v or
-    /// --completion.
+    /// words of `$VEDI`, which may only be flags, and not -h, -v,
+    /// --about or --completion.
     fn parse(&mut self, args: &[OsString], env: bool) -> Result<Vec<OsString>, String> {
         let mut files = Vec::new();
         let mut i = 0;
@@ -168,11 +175,12 @@ impl Options {
                     };
                     self.start_line = Some(line.ok_or_else(|| format!("bad line number {a:?}"))?);
                 }
-                "-h" | "--help" | "-v" | "--version" if env => {
+                "-h" | "--help" | "-v" | "--version" | "--about" if env => {
                     return Err(format!("{a:?} is not allowed"));
                 }
                 "-h" | "--help" => self.help = true,
                 "-v" | "--version" => self.version = true,
+                "--about" => self.about = true,
                 _ if env && (a == "--" || a == "-" || !a.starts_with('-')) => {
                     return Err(format!("{a:?} is not a flag"));
                 }
@@ -534,6 +542,13 @@ mod tests {
             ("help", &["-h"], |o| o.help = true, &[]),
             ("version short", &["-v"], |o| o.version = true, &[]),
             ("version long", &["--version"], |o| o.version = true, &[]),
+            ("about", &["--about"], |o| o.about = true, &[]),
+            (
+                "about drops the text's",
+                &["-F", "+/x", "--search-negate", "--about", "a"],
+                |o| o.about = true,
+                &[],
+            ),
             ("dash dash", &["--", "-S"], |_| {}, &["-S"]),
             ("stdin dash", &["-"], |_| {}, &["-"]),
             (
@@ -1002,6 +1017,7 @@ mod tests {
                 "--version",
                 r#"VEDI: "--version" is not allowed"#,
             ),
+            ("about", "--about", r#"VEDI: "--about" is not allowed"#),
             (
                 "completion",
                 "--completion bash",

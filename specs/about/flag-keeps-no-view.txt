@@ -1,0 +1,11 @@
+With --about, keep_view_on_quit prints nothing: Ctrl+q quits with the
+about page still shown, which is not text to keep.
+
+-- size --
+80x15
+-- args --
+--about --keep-view-on-quit
+-- keys --
+Ctrl+q
+-- quit --
+-- kept --

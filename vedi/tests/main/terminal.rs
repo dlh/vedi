@@ -9,6 +9,14 @@ fn terminal_queries_skip_stdout() {
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 
+// With no file, and standard input not one to page.
+#[test]
+fn about_needs_no_input() {
+    let d = TempDir::new();
+    let out = on_pty(vedi(&d.0, &["--about"]), &[(b"motion scrolls", b"q")]);
+    assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+}
+
 /// `c` with no file allowed a byte: any write to one is past the limit
 /// on its size.
 fn no_file_bytes(mut c: Command) -> Command {

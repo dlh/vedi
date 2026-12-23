@@ -159,13 +159,14 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);
-    let input =
-        open_input(&files, &first, &highlights, Opening::First, &readers.0).map_err(|msg| {
-            Fail {
-                msg,
-                usage: files.iter().all(|f| f == "-"),
-            }
-        })?;
+    let input = if opts.about {
+        Input::empty()
+    } else {
+        open_input(&files, &first, &highlights, Opening::First, &readers.0).map_err(|msg| Fail {
+            msg,
+            usage: files.iter().all(|f| f == "-"),
+        })?
+    };
     let on_disk = input.on_disk;
     let mut buf = readers.start(input, view, 0, &tx);
     if opts.quit_if_one_page {
@@ -376,6 +377,19 @@ impl Source for Unstarted {
 
     fn read_error(&mut self) -> Option<ReadError> {
         self.0.take()
+    }
+}
+
+impl Input {
+    /// No text, for --about: stdin is left unread.
+    fn empty() -> Input {
+        Input {
+            src: Concat::new(vec![Box::new(io::empty())]),
+            storage: Storage::Pieces(Vec::new()),
+            on_disk: false,
+            killers: Vec::new(),
+            colors: Vec::new(),
+        }
     }
 }
 

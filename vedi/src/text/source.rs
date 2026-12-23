@@ -46,6 +46,12 @@ impl Source for File {
     }
 }
 
+impl Source for io::Empty {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        Ok(0)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Chunk {
     Data(usize),

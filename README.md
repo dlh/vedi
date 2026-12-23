@@ -174,6 +174,7 @@ however it is started.
       --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
     Other:
+      --about                           show the version, license and changelog
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help
       -v, --version                     print the version

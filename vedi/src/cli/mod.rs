@@ -96,6 +96,7 @@ Config:
   --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
 Other:
+  --about                           show the version, license and changelog
   --completion bash|zsh|fish        print the shell's completion script
   -h, --help                        show this help
   -v, --version                     print the version
@@ -129,6 +130,9 @@ pub struct Options {
     pub config: Option<PathBuf>,
     /// The shell to print the completion script for.
     pub completion: Option<String>,
+    /// Show the about page alone, over no text: `parse` then returns no
+    /// files or start position.
+    pub about: bool,
     pub help: bool,
     pub version: bool,
 }
@@ -176,6 +180,7 @@ impl Options {
             follow: self.follow,
             screen: self.screen,
             start_search: self.start_search.clone(),
+            about: self.about,
             clock: Box::new(Instant::now),
             maps: cfg.maps.clone(),
             runtime,

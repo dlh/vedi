@@ -19,7 +19,8 @@ impl<T: Terminal> App<T> {
         if let Some(text) = self.printing.take() {
             return Some(text);
         }
-        self.settings.keep_view_on_quit.then(|| self.view_text())
+        // With --about there is no text to keep.
+        (self.settings.keep_view_on_quit && !self.about_only).then(|| self.view_text())
     }
 
     /// Quits to print the selection, or with none the view.
