@@ -3,7 +3,7 @@
 cosign = "3.1.7"
 goreleaser = "2.20.7"
 vhs = "2.0.1"
-bat = "0.26.1"
+bat = "0.27.0"
 "github:rustsec/rustsec" = { version = "0.23.0", version_prefix = "cargo-audit/v" }
 
 [settings]
