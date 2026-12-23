@@ -201,6 +201,9 @@ pub struct App<T: Terminal> {
     /// When a draw last took up the reader's data, which the hold runs
     /// from: a frame drawn before any, as the first, holds nothing back.
     last_draw: Option<Instant>,
+    /// The text's lines at the last draw, when it left a row for the
+    /// next.
+    room: Option<usize>,
     /// Progress arrived since the last draw.
     pending: bool,
     /// The workers regex searches are given to, and until when this
@@ -288,6 +291,7 @@ impl<T: Terminal> App<T> {
             printing: None,
             scratch: Vec::new(),
             last_draw: None,
+            room: None,
             pending: false,
             step,
             budget: opts.runtime.budget,
@@ -332,9 +336,10 @@ impl<T: Terminal> App<T> {
     }
 
     /// A turn of the loop: takes `ev`, and the progress `more` has
-    /// queued behind it, and draws. The reader's data is drawn at most
-    /// every `REDRAW_EVERY` until EOF, so a fast reader does not starve
-    /// the keys. On a quit the loop returns `kept_view`.
+    /// queued behind it, and draws. Once the screen is full the reader's
+    /// data is drawn at most every `REDRAW_EVERY` until EOF, so a fast
+    /// reader does not starve the keys. On a quit the loop returns
+    /// `kept_view`.
     pub fn turn(&mut self, mut ev: Event, mut more: impl FnMut() -> Option<Event>) -> Flow {
         // One wait for the turn: what the event leaves of it, the
         // draw has.
@@ -467,9 +472,12 @@ impl<T: Terminal> App<T> {
     }
 
     /// When the redraw hold ends, while the reader's data or a list's
-    /// new lines wait to be drawn.
+    /// new lines wait to be drawn. Lines that came for rows the last
+    /// draw left the text are not held: the first screen is drawn as
+    /// it comes, however little of it the draw before had.
     fn hold(&self) -> Option<Instant> {
-        if self.pending && (self.reading_buf().finished().is_none() || self.listing()) {
+        let fits = (self.room).is_some_and(|n| self.views.text().buf().len() > n);
+        if self.pending && !fits && (self.reading_buf().finished().is_none() || self.listing()) {
             self.last_draw.map(|t| t + REDRAW_EVERY)
         } else {
             None

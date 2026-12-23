@@ -33,9 +33,10 @@ impl<T: Terminal> App<T> {
             g = Grid::new(w, h);
         }
         let mut cur = None;
+        let mut left = false;
         if !self.views.shown.start_pending() {
             let end;
-            (cur, end) = self.draw_text(&mut g);
+            (cur, end, left) = self.draw_text(&mut g);
             self.draw_hints(&mut g);
             self.draw_shine(&mut g);
             self.draw_scrollbar(&mut g, end);
@@ -56,6 +57,10 @@ impl<T: Terminal> App<T> {
         let cur = cur.filter(|&(x, _)| x < w);
         self.screen.present(&g, cur);
         self.frame = g;
+        // Only the text's own rows show its new lines as they come: a
+        // page shows none, and a list those it takes.
+        let own = left && self.views.role() == Role::Text;
+        self.room = own.then(|| self.views.text().buf().len());
         if self.pending {
             self.last_draw = Some((self.clock)());
         }
@@ -63,11 +68,14 @@ impl<T: Terminal> App<T> {
     }
 
     /// Draws the visible rows and returns the cursor's cell, if shown,
-    /// and the place after the last text row drawn, if any. A row below
-    /// the text starts with a ~, as in less, unless end_markers is off.
-    /// Every row carries the wrap_width bar when there is one, and a
-    /// line's first row its number when they are on.
-    fn draw_text(&mut self, g: &mut Grid) -> (Option<(usize, usize)>, Option<Pos>) {
+    /// the place after the last text row drawn, if any, and whether a
+    /// row is left for the text's next line: one below the text, or
+    /// the end row, unless the view follows the end and keeps it. A
+    /// row below the text starts with a ~, as in less, unless
+    /// end_markers is off. Every row carries the wrap_width bar when
+    /// there is one, and a line's first row its number when they are
+    /// on.
+    fn draw_text(&mut self, g: &mut Grid) -> (Option<(usize, usize)>, Option<Pos>, bool) {
         let rows = self.views.shown.rows();
         let geom = self.views.shown.geometry();
         let area = geom.text_area();
@@ -76,6 +84,7 @@ impl<T: Terminal> App<T> {
         let mut shown = self.views.shown.shown_rows();
         let mut cur = None;
         let mut end = None;
+        let mut end_row = false;
         let mut y = 0;
         let mut matches = Vec::new();
         let mut match_line = None;
@@ -91,7 +100,10 @@ impl<T: Terminal> App<T> {
                     None
                 }
                 // Nothing but the cursor.
-                Shown::End(cell) => cell.filter(|c| c.shown).map(|c| c.x as usize),
+                Shown::End(cell) => {
+                    end_row = true;
+                    cell.filter(|c| c.shown).map(|c| c.x as usize)
+                }
                 Shown::Text(r) => {
                     if self.views.shown.highlight() && match_line != Some(r.line) {
                         // A line out of time is drawn without its
@@ -128,6 +140,7 @@ impl<T: Terminal> App<T> {
             }
             y += 1;
         }
+        let left = y < rows || (end_row && !self.views.shown.following());
         for y in y..rows {
             if geom.end_markers {
                 area.put(g, 0, y, "~", guide_st, None);
@@ -136,7 +149,7 @@ impl<T: Terminal> App<T> {
                 g.put(x, y, "│", guide_st, None);
             }
         }
-        (cur, end)
+        (cur, end, left)
     }
 
     /// Draws text row `r` on screen row `y`, with `matches` the line's

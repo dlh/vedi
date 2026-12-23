@@ -3,10 +3,11 @@ use std::sync::mpsc::Sender;
 use super::*;
 use crate::view::screen::{self, Terminal};
 
-/// `reading`, with a first line drawn: the hold runs from that draw.
+/// `reading`, with a screen of lines drawn: the hold runs from that
+/// draw.
 fn reading_drawn(w: usize, h: usize, opts: Options) -> (App<TestTerminal>, Indexer) {
     let (mut a, mut ix) = reading(w, h, opts);
-    feed(&mut a, &mut ix, "w\n");
+    feed(&mut a, &mut ix, &"w\n".repeat(h));
     a.draw();
     (a, ix)
 }
@@ -440,6 +441,62 @@ fn first_data_is_not_held() {
     assert!(a.redraw_due());
 }
 
+/// Lines that come for rows left below the text are drawn as they
+/// come, though a draw took data up just before: the input announced
+/// before its first byte, or a line. The end row is the next line's.
+/// Once no row is left the hold is on.
+#[test]
+fn first_screen_is_not_held() {
+    let (opts, now) = clocked();
+    let f = Fill::memory(false);
+    let mut a = App::new(TestTerminal::new(10, 4), f.buf, GEN, opts);
+    let mut ix = Indexer::new();
+    a.draw();
+    a.handle(Event::Progress(GEN, Progress::Part { offset: 0 }));
+    a.draw();
+    for (line, left) in [
+        ("x\n", "every row"),
+        ("y\n", "a row"),
+        ("z\n", "the end row"),
+    ] {
+        feed(&mut a, &mut ix, line);
+        assert_eq!(a.deadline(), None, "{left} was left");
+        a.draw();
+    }
+    assert_eq!(row(&a, 2), "z");
+    feed(&mut a, &mut ix, "w\n");
+    assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY), "none is left");
+}
+
+/// Rows left below a page show none of the text: lines read under it
+/// are held.
+#[test]
+fn page_holds_the_text_read_under_it() {
+    let (opts, now) = clocked();
+    let (mut a, mut ix) = reading(40, 60, opts);
+    a.run_command("configs");
+    a.draw();
+    assert_eq!(row(&a, 58), "~", "the index leaves rows");
+    feed(&mut a, &mut ix, "x\n");
+    a.draw();
+    feed(&mut a, &mut ix, "y\n");
+    assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY));
+}
+
+/// A line still open shows nothing, so its bytes are held though rows
+/// are left; its newline brings it at once.
+#[test]
+fn open_line_is_held() {
+    let (opts, now) = clocked();
+    let (mut a, mut ix) = reading(10, 4, opts);
+    feed(&mut a, &mut ix, "x");
+    a.draw();
+    feed(&mut a, &mut ix, "y");
+    assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY));
+    feed(&mut a, &mut ix, "\n");
+    assert_eq!(a.deadline(), None);
+}
+
 /// The end of input is not held back, even over a held progress.
 #[test]
 fn eof_is_drawn_at_once() {
@@ -470,5 +527,18 @@ fn held_progress_draws_once_after_key() {
     press(&mut a, "j");
     assert_eq!(a.deadline(), None, "the key's draw took the data up");
     feed(&mut a, &mut ix, "y\n");
+    assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY));
+}
+
+/// Following the end keeps the end row on screen as lines come: it is
+/// no room for them, and the hold is on once the screen is full.
+#[test]
+fn follow_holds_after_first_screen() {
+    let (mut opts, now) = clocked();
+    opts.follow = true;
+    let (mut a, mut ix) = reading_drawn(10, 4, opts);
+    assert!(a.views.shown.following());
+    assert_eq!(a.views.shown.rows(), 3);
+    feed(&mut a, &mut ix, "x\n");
     assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY));
 }
