@@ -58,6 +58,7 @@ _arguments -S \
     '--pin=[pin line N, or lines N-M, to the top]:lines:' \
     '--header=[pin the first N lines]:lines:' \
     '--config=[read the config from this file]:file:_files' \
+    '(- *)--about[show the version, license and changelog]' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \
     '(- *)'{-h,--help}'[show the help]' \
     '(- *)'{-v,--version}'[print the version]' \

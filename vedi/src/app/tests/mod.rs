@@ -71,6 +71,7 @@ fn options() -> Options {
         follow: false,
         screen: None,
         start_search: None,
+        about: false,
         clock: Box::new(Instant::now),
         maps: Maps::default(),
         runtime: runtime(),

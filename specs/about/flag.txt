@@ -1,0 +1,45 @@
+--about opens on the about page with no text under it, so the keys that
+would return to the text quit, and the status line says so. A file, -F
+and a start position are passed over.
+
+-- size --
+80x15
+-- args --
+--about -F +G a.txt
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+                          ██║   ██║█████╗  ██║  ██║██║
+                          ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                           ╚████╔╝ ███████╗██████╔╝██║
+                            ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                          vedi VERSION
+
+                          https://github.com/dlh/vedi
+
+                          Copyright (C) 2026 Daniel Lee Harple
+                          GNU General Public License, version 3 only
+about  motion scrolls, / searches, any other key quits
+-- keys --
+/ "GNU" Enter
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+                          ██║   ██║█████╗  ██║  ██║██║
+                          ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
+                           ╚████╔╝ ███████╗██████╔╝██║
+                            ╚═══╝  ╚══════╝╚═════╝ ╚═╝
+
+                          vedi VERSION
+
+                          https://github.com/dlh/vedi
+
+                          Copyright (C) 2026 Daniel Lee Harple
+                          {{GNU}} General Public License, version 3 only
+about  Esc clears the search, q quits
+-- keys --
+Esc q
+-- quit --

@@ -97,6 +97,8 @@ pub struct Options {
     pub follow: bool,
     pub screen: Option<StartScreen>,
     pub start_search: Option<StartSearch>,
+    /// The about page is all there is: leaving it quits.
+    pub about: bool,
     pub clock: Clock,
     pub maps: Maps,
     pub runtime: Runtime,

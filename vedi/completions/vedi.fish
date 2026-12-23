@@ -57,6 +57,7 @@ complete -c vedi -l line-numbers-side -x -a 'left right' -d 'Number the lines at
 complete -c vedi -l pin -x -d 'Pin line N, or lines N-M, to the top'
 complete -c vedi -l header -x -d 'Pin the first N lines'
 complete -c vedi -l config -r -F -d 'Read the config from a file'
+complete -c vedi -l about -d 'Show the version, license and changelog'
 complete -c vedi -l completion -x -a 'bash zsh fish' -d 'Print the completion script for a shell'
 complete -c vedi -s h -l help -d 'Show the help'
 complete -c vedi -s v -l version -d 'Print the version'

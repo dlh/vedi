@@ -466,13 +466,15 @@ impl<T: Terminal> App<T> {
             .collect();
         // Without the motion, to fit 60 columns.
         let rest = if pages.is_empty() {
-            "motion scrolls, / searches, any other key returns".to_string()
+            let leaves = if self.about_only { "quits" } else { "returns" };
+            format!("motion scrolls, / searches, any other key {leaves}")
         } else {
             format!("/ searches, {}other keys return", pages.concat())
         };
         match (key(Action::ClearSelection), key(Action::Quit)) {
             (Some(clear), Some(quit)) if self.views.shown.highlight() => {
-                format!("{page}  {clear} clears the search, {quit} closes")
+                let closes = if self.about_only { "quits" } else { "closes" };
+                format!("{page}  {clear} clears the search, {quit} {closes}")
             }
             _ => format!("{page}  {rest}"),
         }

@@ -103,7 +103,7 @@ _vedi() {
             --search-case --search-regex --no-search-regex
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header
-            --config --completion
+            --config --about --completion
             -h --help -v --version' -- "$cur"))
         return
     fi
