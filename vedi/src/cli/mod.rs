@@ -234,6 +234,7 @@ impl Options {
                     let step = |o: &OpenCmd| OpenStep {
                         argv: o.argv.clone(),
                         highlight: o.highlight,
+                        no_raw: o.no_raw,
                     };
                     cfg.open_cmds_for(name).into_iter().map(step).collect()
                 })));
@@ -249,7 +250,11 @@ impl Options {
         if argv.is_empty() {
             return Ok(None);
         }
-        let step = OpenStep { argv, highlight };
+        let step = OpenStep {
+            argv,
+            highlight,
+            no_raw: false,
+        };
         Ok(Some(Box::new(move |_| vec![step.clone()])))
     }
 
@@ -512,8 +517,8 @@ mod tests {
     /// The flag decides the one open command for every file,
     /// --no-open-cmd included, and --highlight first in it makes it one
     /// that colors; without one the config does, by name,
-    /// each matching line; without either there is none. A flag that
-    /// cannot be split is an error.
+    /// each matching line, with its `--no-raw`; without either there
+    /// is none. A flag that cannot be split is an error.
     #[test]
     fn open_cmd() {
         let c = Config {
@@ -522,11 +527,13 @@ mod tests {
                     names: Names::Rest,
                     argv: vec!["cat".into()],
                     highlight: true,
+                    no_raw: false,
                 },
                 OpenCmd {
                     names: Names::Matching(vec![glob::Pattern::new("*.md").unwrap()]),
                     argv: vec!["mdcat".into(), "%s".into()],
                     highlight: false,
+                    no_raw: true,
                 },
             ],
             ..Config::default()
@@ -537,22 +544,25 @@ mod tests {
             (
                 CmdFlag::Unset,
                 c.clone(),
-                Some(vec![(&["mdcat", "%s"][..], false), (&["cat"], true)]),
+                Some(vec![
+                    (&["mdcat", "%s"][..], false, true),
+                    (&["cat"], true, false),
+                ]),
             ),
             (
                 cmd("bat %s"),
                 c.clone(),
-                Some(vec![(&["bat", "%s"][..], false)]),
+                Some(vec![(&["bat", "%s"][..], false, false)]),
             ),
             (
                 cmd("bat '%s'"),
                 cfg(""),
-                Some(vec![(&["bat", "%s"][..], false)]),
+                Some(vec![(&["bat", "%s"][..], false, false)]),
             ),
             (
                 cmd("--highlight bat -"),
                 c.clone(),
-                Some(vec![(&["bat", "-"][..], true)]),
+                Some(vec![(&["bat", "-"][..], true, false)]),
             ),
             (cmd(""), c.clone(), None),
             (cmd("--highlight"), c.clone(), None),
@@ -565,9 +575,10 @@ mod tests {
             let open = o.open_cmd(&c).unwrap();
             let got = open.map(|f| f("a.md"));
             let want = want.map(|w| {
-                let step = |(a, highlight): (&[&str], bool)| OpenStep {
+                let step = |(a, highlight, no_raw): (&[&str], bool, bool)| OpenStep {
                     argv: a.iter().map(|s| s.to_string()).collect(),
                     highlight,
+                    no_raw,
                 };
                 w.into_iter().map(step).collect::<Vec<_>>()
             });

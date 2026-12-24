@@ -1,0 +1,37 @@
+While O reads the other files as they are, a file a --no-raw line matches
+stays on its last command.
+
+-- size --
+40x6
+-- config --
+open_cmd --no-raw *.tar tar %s
+open_cmd *.md mdcat %s
+-- args --
+a.tar b.md
+-- input --
+listing
+-- next-file --
+-- input --
+# B
+-- file a.tar --
+raw
+-- file b.md --
+B
+-- keys --
+O
+-- screen --
+━━ a.tar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+listing
+━━ b.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B
+~
+[open_cmd tar %s]                   h help
+-- keys --
+O
+-- screen --
+━━ a.tar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+listing
+━━ b.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# B
+~
+[open_cmd tar %s]                   h help

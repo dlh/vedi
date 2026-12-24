@@ -39,6 +39,8 @@ pub struct OpenCmd {
     /// `--highlight`: the files are read as they are, and take only
     /// the colors of what `argv` prints.
     pub highlight: bool,
+    /// `--no-raw`: `O` has no step without a command for the files.
+    pub no_raw: bool,
 }
 
 /// The files an open_cmd line is for, by base name, both sides
@@ -276,17 +278,18 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     Ok(Some(verb))
 }
 
-/// What follows open_cmd: `--highlight` and `--no-fallback`, either or
-/// both, in any order; a pattern, when the next word has a glob
-/// character or a brace choice, which `--no-fallback` must have; then
-/// the command.
+/// What follows open_cmd: `--highlight`, `--no-fallback` and
+/// `--no-raw`, any of them, in any order; a pattern, when the next
+/// word has a glob character or a brace choice, which `--no-fallback`
+/// must have; then the command.
 fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
     let mut argv = words::split(s).map_err(|e| format!("open_cmd: {e}"))?;
-    let (mut no_fallback, mut highlight) = (false, false);
+    let (mut no_fallback, mut highlight, mut no_raw) = (false, false, false);
     loop {
         match argv.first().map(String::as_str) {
             Some("--no-fallback") if !no_fallback => no_fallback = true,
             Some("--highlight") if !highlight => highlight = true,
+            Some("--no-raw") if !no_raw => no_raw = true,
             _ => break,
         }
         argv.remove(0);
@@ -322,6 +325,7 @@ fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
         names,
         argv,
         highlight,
+        no_raw,
     })
 }
 
@@ -1130,15 +1134,18 @@ keys emacs
             }),
             argv: strings(argv),
             highlight: false,
+            no_raw: false,
         };
         let highlight = |o: OpenCmd| OpenCmd {
             highlight: true,
             ..o
         };
+        let no_raw = |o: OpenCmd| OpenCmd { no_raw: true, ..o };
         let no_fallback = |pattern: &str, argv: &[&str]| OpenCmd {
             names: Names::NoFallback(vec![Pattern::new(pattern).unwrap()]),
             argv: strings(argv),
             highlight: false,
+            no_raw: false,
         };
         let tests = [
             ("", vec![]),
@@ -1175,11 +1182,23 @@ keys emacs
                     highlight(o(Some("*.rs"), &["bat", "-"])),
                 ],
             ),
-            // The two options in either order.
+            // The options in any order.
             (
                 "open_cmd --highlight --no-fallback *.rs bat\n\
                  open_cmd --no-fallback --highlight *.rs bat\n",
                 vec![highlight(no_fallback("*.rs", &["bat"])); 2],
+            ),
+            (
+                "open_cmd --no-raw *.tar tar -tf\nopen_cmd --no-raw xxd\n",
+                vec![
+                    no_raw(o(Some("*.tar"), &["tar", "-tf"])),
+                    no_raw(o(None, &["xxd"])),
+                ],
+            ),
+            (
+                "open_cmd --no-raw --no-fallback --highlight *.rs bat\n\
+                 open_cmd --highlight --no-raw --no-fallback *.rs bat\n",
+                vec![no_raw(highlight(no_fallback("*.rs", &["bat"]))); 2],
             ),
             // Given twice, the second is the command.
             (

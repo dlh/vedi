@@ -287,6 +287,7 @@ come first, in any order:
 | --- | --- |
 | [`--highlight`](#colors-only) | The command only colors the file, which vedi reads itself. |
 | [`--no-fallback`](#by-file-type) | The files the glob matches use no line without a glob. |
+| [`--no-raw`](#by-file-type) | `O` never reads the files the line matches as they are. |
 
 - The file is the command's stdin, and `%s` stands for the file's name, so a
   command can read either. With no `%s`, the command is not given the name.
@@ -304,7 +305,7 @@ come first, in any order:
 A glob before the command limits it to files whose name matches, case ignored:
 
     open_cmd *.md mdcat --ansi
-    open_cmd --no-fallback *.{tar,tar.*,tgz} tar -tvf %s
+    open_cmd --no-fallback --no-raw *.{tar,tar.*,tgz} tar -tvf %s
     open_cmd --no-fallback *.json jq -C .
     open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -
 
@@ -320,6 +321,10 @@ A glob before the command limits it to files whose name matches, case ignored:
   fallback.
 - With `--no-fallback` before a glob, the files it matches use no fallback
   line.
+- With `--no-raw` before the glob or the command, `O` never reads the files the
+  line matches as they are, which suits an archive. A `--highlight` line that
+  matches such a file still shows its text, and `--no-open-cmd` reads it as it
+  is.
 
 ### Cycling
 
@@ -329,11 +334,14 @@ order with glob lines first, then reads it as it is. With the lines above:
 | File | `O` steps through |
 | --- | --- |
 | `a.md` | mdcat, bat, as it is |
+| `a.tar` | tar |
 | `a.json` | jq, as it is |
 
 - The status line names the command for the file at the cursor, or `''` for
   none.
 - The selection is cleared.
+- Several files step together. A file past its last command is read as it is
+  until the others come round; a `--no-raw` file stays on that command.
 
 ### Pipelines
 

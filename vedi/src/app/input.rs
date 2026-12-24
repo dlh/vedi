@@ -154,19 +154,23 @@ impl Input {
 
     /// Reads the files through their next open_cmd, or colored by it,
     /// as they are after the last step any has, and
-    /// from the first step after that. A reload
+    /// from the first step after that. The step as they are is left
+    /// out when no file with the most steps takes it: a `--no-raw`
+    /// file has none, and one with fewer is read so by the last. A reload
     /// still being read is dropped: it may be waiting on a command that
     /// never ends.
     pub(super) fn cycle_open_cmd(&mut self) -> Result<(), Refused> {
         if self.open.is_none() {
             return Err(Refused::NotAFile);
         }
-        let steps = |n: &String| self.open_cmd.as_ref().map_or(0, |f| f(n).len());
-        let count = self.names.iter().map(steps).max();
+        let steps = |n: &String| self.open_cmd.as_ref().map_or_else(Vec::new, |f| f(n));
+        let cycles: Vec<_> = self.names.iter().map(steps).collect();
+        let count = cycles.iter().map(Vec::len).max().unwrap_or(0);
+        let raw = cycles.iter().any(|c| c.len() == count && raw_step(c));
         self.cmd_index = match self.cmd_index {
-            Some(i) if i + 1 < count.unwrap_or(0) => Some(i + 1),
-            Some(_) => None,
-            None => Some(0),
+            Some(i) if i + 1 < count => Some(i + 1),
+            Some(_) if raw => None,
+            _ => Some(0),
         };
         self.next = None;
         self.dirty = false;
@@ -261,9 +265,16 @@ impl Input {
     }
 }
 
+/// Whether a file with these steps has one without a command after
+/// them: no `--no-raw` line matches it.
+fn raw_step(steps: &[OpenStep]) -> bool {
+    !steps.iter().any(|s| s.no_raw)
+}
+
 /// The step each file takes at `index` of its open_cmds, or `None` to
-/// read it as it is, when `index` is or the file has fewer. Stdin, by
-/// `stdin`, is read as it is: no command can open it again.
+/// read it as it is, when `index` is or the file has fewer. A
+/// `--no-raw` file takes its last step instead. Stdin, by `stdin`,
+/// is read as it is: no command can open it again.
 fn pick(
     open_cmd: Option<&OpenCmdFor>,
     names: &[String],
@@ -275,9 +286,14 @@ fn pick(
             if stdin.get(i).copied().unwrap_or(false) {
                 return None;
             }
-            open_cmd
-                .zip(index)
-                .and_then(|(f, i)| f(n).into_iter().nth(i))
+            let steps = open_cmd?(n);
+            let last = steps.len().checked_sub(1)?;
+            let at = if raw_step(&steps) {
+                index?
+            } else {
+                index.map_or(last, |i| i.min(last))
+            };
+            steps.into_iter().nth(at)
         })
         .collect()
 }

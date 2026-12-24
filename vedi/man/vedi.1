@@ -810,6 +810,11 @@ in the glob stands for each alternative;
 with
 .Fl \-no\-fallback
 before the glob, those files use no line without a glob.
+With
+.Fl \-no\-raw
+before the glob or the command,
+.Ic O
+never reads the files the line matches as they are.
 A file is read through the first line that matches it, one with a glob before
 one without.
 The file is the command's stdin, and

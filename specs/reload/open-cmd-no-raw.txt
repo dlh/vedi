@@ -1,0 +1,30 @@
+O has no step without a command for a file a --no-raw line matches:
+after the file's last command comes its first.
+
+-- config --
+open_cmd --no-raw *.tar tar %s
+open_cmd xxd %s
+-- args --
+f.tar
+-- input --
+listing
+-- file --
+raw
+-- keys --
+O
+-- screen --
+listing
+~
+~
+~
+~
+f.tar  line 1/1  wrap  [open_cmd xxd %s]
+-- keys --
+O
+-- screen --
+listing
+~
+~
+~
+~
+f.tar  line 1/1  wrap  [open_cmd tar %s]

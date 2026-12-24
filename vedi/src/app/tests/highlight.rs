@@ -103,6 +103,7 @@ fn mdcat() -> Options {
         vec![OpenStep {
             argv: vec!["mdcat".into(), "--ansi".into()],
             highlight: true,
+            no_raw: false,
         }]
     }));
     opts
@@ -290,6 +291,7 @@ fn colors_are_a_step_of_the_cycle() {
         vec![OpenStep {
             argv: vec!["bat".into()],
             highlight: true,
+            no_raw: false,
         }]
     }));
     let mut a = colored_app(opts);
@@ -358,6 +360,7 @@ fn slicing_through(
             vec![OpenStep {
                 argv: argv.clone(),
                 highlight: true,
+                no_raw: false,
             }]
         }
     }));

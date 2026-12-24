@@ -17,6 +17,7 @@ fn open_cmd_options(open: Opener) -> Options {
         let step = |c: &&str| OpenStep {
             argv: vec![c.to_string(), name.into()],
             highlight: false,
+            no_raw: false,
         };
         cmds.iter().map(step).collect()
     }));

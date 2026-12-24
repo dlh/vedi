@@ -1,0 +1,39 @@
+O has no step reading the files as they are when the file with the most
+commands is a --no-raw one: a file with fewer is read as it is by the
+last of them.
+
+-- size --
+40x6
+-- config --
+open_cmd --no-raw *.tar tar %s
+open_cmd --no-raw *.tar xxd %s
+open_cmd *.md mdcat %s
+-- args --
+a.tar b.md
+-- input --
+listing
+-- next-file --
+-- input --
+# B
+-- file a.tar --
+raw
+-- file b.md --
+B
+-- keys --
+O
+-- screen --
+━━ a.tar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+listing
+━━ b.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B
+~
+[open_cmd xxd %s]                   h help
+-- keys --
+O
+-- screen --
+━━ a.tar ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+listing
+━━ b.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# B
+~
+[open_cmd tar %s]                   h help

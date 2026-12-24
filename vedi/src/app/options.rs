@@ -70,6 +70,9 @@ pub type Opener =
 pub struct OpenStep {
     pub argv: Vec<String>,
     pub highlight: bool,
+    /// From a `--no-raw` line: the file's cycle has no step without a
+    /// command.
+    pub no_raw: bool,
 }
 
 /// The steps a file has, by name, the one it opens with first. None to
