@@ -60,10 +60,13 @@ pub fn filter(argv: &[String], name: &OsStr, input: File) -> io::Result<Cmd> {
     start(&args, input.into())
 }
 
-/// `name`, or `./name` for one starting with -, which would be an
-/// option to the command.
+/// `name`, or `./name` for one the command could take for something
+/// else: an option, as `-x`, or a file on another host, as `host:x` is
+/// to tar.
 fn path_like(name: &OsStr) -> OsString {
-    if name.as_bytes().starts_with(b"-") {
+    let bytes = name.as_bytes();
+    let remote = bytes.iter().find(|b| matches!(b, b':' | b'/')) == Some(&b':');
+    if bytes.starts_with(b"-") || remote {
         subst("./%s", name)
     } else {
         name.to_os_string()
@@ -174,6 +177,25 @@ mod tests {
         assert_eq!(read_all(&mut c), ("./-n\n".into(), None));
         let mut c = open(&args(&["echo"]), OsStr::new("--version")).unwrap();
         assert_eq!(read_all(&mut c), ("./--version\n".into(), None));
+    }
+
+    // A name with a : before any / reaches the command as a path, not a
+    // file on another host, whether it is opened or read on stdin.
+    #[test]
+    fn colon_name() {
+        for (name, want) in [
+            ("host:a.tar", "./host:a.tar\n"),
+            (":a.tar", "./:a.tar\n"),
+            ("dir/a:b.tar", "dir/a:b.tar\n"),
+            ("/a:b.tar", "/a:b.tar\n"),
+        ] {
+            let argv = args(&["echo", "%s"]);
+            let mut c = open(&argv, OsStr::new(name)).unwrap();
+            assert_eq!(read_all(&mut c), (want.into(), None));
+            let input = File::open("/dev/null").unwrap();
+            let mut c = filter(&argv, OsStr::new(name), input).unwrap();
+            assert_eq!(read_all(&mut c), (want.into(), None));
+        }
     }
 
     #[test]

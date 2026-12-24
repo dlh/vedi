@@ -1,4 +1,4 @@
-.Dd December 23, 2026
+.Dd December 24, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -825,6 +825,15 @@ one without.
 The file is the command's stdin, and
 .Ql %s
 stands for the file's name.
+A name starting with
+.Ql \- ,
+or with a
+.Ql \&:
+before any
+.Ql / ,
+is passed as
+.Pa ./name ,
+so the command does not take it for an option or a file on another host.
 A named pipe is not opened by vedi: the command opens it by name, which is
 appended when there is no
 .Ql %s .
