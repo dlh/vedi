@@ -1,7 +1,7 @@
 //! vedi is a pager: view ANSI-colored text, select, copy.
 
 use std::env;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::OpenOptionsExt;
@@ -357,11 +357,22 @@ enum Opening {
     Again,
 }
 
+/// Opens `name` for a command to read, when it is a regular file.
+/// Without blocking: a name that is a FIFO by now would wait for a
+/// writer.
+fn open_regular(name: &OsStr) -> io::Result<Option<File>> {
+    let mut how = OpenOptions::new();
+    how.read(true).custom_flags(libc::O_NONBLOCK);
+    let f = how.open(name)?;
+    Ok(f.metadata()?.is_file().then_some(f))
+}
+
 /// Opens the files, each a part, or stdin when there are none; "-"
 /// names stdin. A file given a command in `argvs`, by its place, is
-/// read through it and left for the command to open: a named pipe opened
-/// twice waits for a second writer. Each command joins `running` as it
-/// starts: a later open may block, and a signal must still reach it.
+/// read through it: a regular file is the command's stdin, and any
+/// other is left for the command to open by name. Each command joins
+/// `running` as it starts: a later open may block, and a signal must
+/// still reach it.
 /// The text is paged from disk only when
 /// every input is a regular file read as it is; a command's output
 /// and a pipe can be read only once.
@@ -394,7 +405,18 @@ fn open_input(
                     return Err(format!("{shown}: not a regular file"));
                 }
                 on_disk &= md.is_file();
-                let c = opencmd::open(argv, name).map_err(|e| format!("exec {}: {e}", argv[0]))?;
+                let c = if md.is_file() {
+                    match open_regular(name).map_err(|e| format!("open {shown}: {e}"))? {
+                        Some(f) => opencmd::filter(argv, name, f),
+                        None => return Err(format!("{shown}: not a regular file")),
+                    }
+                } else {
+                    // A named pipe is the command's to open: opened
+                    // here too, the second reader would wait for a
+                    // writer that has been and gone.
+                    opencmd::open(argv, name)
+                };
+                let c = c.map_err(|e| format!("exec {}: {e}", argv[0]))?;
                 running.add(c.killer());
                 killers.push(c.killer());
                 parts.push(Box::new(c));

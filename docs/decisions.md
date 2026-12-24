@@ -18,3 +18,9 @@ Decided 2026-12-21. Where the locale's codeset is not UTF-8, vedi writes ASCII
 alone and spells any other char as its bytes. Selecting UTF-8 with `ESC % G` on
 entering would not reach `-F` or the quit print, some terminals ignore it, and
 vedi could not put back the mode it found.
+
+## Files on an open_cmd's stdin
+
+Decided 2026-12-23. An `open_cmd` gets the file on stdin, and its name only
+where `%s` asks. The name is no longer appended, so `jq -C .` works as written.
+A command that relied on the appended name needs `%s` added.

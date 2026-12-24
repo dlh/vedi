@@ -280,10 +280,13 @@ else `vi`, run by `sh`. The editor's first word says how it takes the line:
 
     open_cmd bat --color=always --paging=never %s
 
-- `%s` stands for the file name; with no `%s`, the name is appended.
+- The file is the command's stdin, and `%s` stands for the file's name, so a
+  command can read either. With no `%s`, the command is not given the name.
 - A name starting with `-` is passed as `./-name`, so the command does not take
   it for an option.
-- Text on stdin is read as it is.
+- vedi does not open a named pipe. The command gets nothing on stdin and opens
+  the pipe by name, which is appended when there is no `%s`.
+- Text piped to vedi is read as it is.
 - A command that fails ends the text with a read error naming its exit status
   and stderr.
 - `R` and auto-reload run the command again.
@@ -294,7 +297,7 @@ A glob before the command limits it to files whose name matches, case ignored:
 
     open_cmd *.md mdcat --ansi
     open_cmd --no-fallback *.{tar,tar.*,tgz} tar -tvf %s
-    open_cmd --no-fallback *.json jq -C . %s
+    open_cmd --no-fallback *.json jq -C .
     open_cmd bat --color=always --paging=never %s
 
 - A glob is a word with `*`, `?`, `[` or a brace choice. `[!a-c]` excludes, and
@@ -326,9 +329,9 @@ order with glob lines first, then reads it as it is. With the lines above:
 ### Pipelines
 
 The command is split into words as a shell would, but runs without a shell. For
-a pipeline, run a shell yourself and pass the file name as `$1`:
+a pipeline, run a shell yourself; the file is the pipeline's stdin:
 
-    open_cmd *.xml bash -o pipefail -c 'xmllint --format "$1" | bat --color=always --paging=never -l xml' bash %s
+    open_cmd *.xml bash -o pipefail -c 'xmllint --format - | bat --color=always --paging=never -l xml'
 
 ## Colors
 

@@ -39,6 +39,21 @@ fn open_cmd_by_name() {
     assert_eq!(printed(&out), "heLLo\nhello\n");
 }
 
+// A file is the command's stdin, and the command gets its name only
+// where %s asks.
+#[test]
+fn open_cmd_reads_the_file_on_stdin() {
+    let d = TempDir::new();
+    let f = d.file("f", "hello\n");
+    for (cmd, want) in [
+        ("sh -c 'echo $#; cat' sh", "0\nhello\n".to_string()),
+        ("sh -c 'echo $1; cat' sh %s", format!("{f}\nhello\n")),
+    ] {
+        let out = run(vedi(&d.0, &["--open-cmd", cmd, "-F", &f]), None);
+        assert_eq!(printed(&out), want, "{cmd}");
+    }
+}
+
 #[test]
 fn open_cmd_leaves_stdin() {
     let d = TempDir::new();
@@ -49,14 +64,17 @@ fn open_cmd_leaves_stdin() {
     assert_eq!(printed(&out), "hello\n");
 }
 
-// Left for the command to open: opened twice, the second reader would
-// wait for a writer that has been and gone.
+// Left for the command to open, by the name it is given even without
+// %s: opened twice, the second reader would wait for a writer that has
+// been and gone.
 #[test]
 fn open_cmd_reads_a_fifo() {
-    let d = TempDir::new();
-    let p = fifo(&d, "pipe");
-    let out = run(vedi(&d.0, &["--open-cmd", "cat %s", "-F", &p]), None);
-    assert_eq!(printed(&out), "hello\n");
+    for cmd in ["cat %s", "cat"] {
+        let d = TempDir::new();
+        let p = fifo(&d, "pipe");
+        let out = run(vedi(&d.0, &["--open-cmd", cmd, "-F", &p]), None);
+        assert_eq!(printed(&out), "hello\n", "{cmd}");
+    }
 }
 
 // The missing file is the error, before any command runs.

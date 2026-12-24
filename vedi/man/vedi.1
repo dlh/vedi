@@ -1,4 +1,4 @@
-.Dd December 21, 2026
+.Dd December 23, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -244,10 +244,10 @@ Default: off.
 .Bl -tag -width Ds
 .It Fl \-open\-cmd Ar cmd
 Read each file by running
-.Ar cmd ,
-with
+.Ar cmd .
+The file is the command's stdin, and
 .Ql %s
-replaced by the file's name, or the name as the last argument.
+is replaced by the file's name.
 .It Fl \-no\-open\-cmd
 Read each file as it is.
 .It Fl \-auto\-reload , Fl \-no\-auto\-reload
@@ -805,6 +805,12 @@ with
 before the glob, those files use no line without a glob.
 A file is read through the first line that matches it, one with a glob before
 one without.
+The file is the command's stdin, and
+.Ql %s
+stands for the file's name.
+A named pipe is not opened by vedi: the command opens it by name, which is
+appended when there is no
+.Ql %s .
 .It Cm map Oo Ar flags Oc Ar key action
 Bind a key; the action
 .Cm none

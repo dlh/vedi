@@ -1,6 +1,7 @@
 //! Reads an input by running a command on it.
 
 use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::io::{self, Read};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::process::{ChildStdout, Command, Stdio};
@@ -37,27 +38,44 @@ fn subst(arg: &str, name: &OsStr) -> OsString {
     OsString::from_vec(out)
 }
 
-/// Runs `argv` with each `%s` replaced by `name`, or `name` appended
-/// when there is none. The command reads nothing. The error is one of
+/// Runs `argv` for an input vedi does not read itself, as a named
+/// pipe, with each `%s` replaced by `name`, or `name` appended when
+/// there is none. The command's stdin is empty. The error is one of
 /// starting it; a failure after that is the read error.
 pub fn open(argv: &[String], name: &OsStr) -> io::Result<Cmd> {
-    // A name starting with - would be an option to the command.
-    let dotted;
-    let name = if name.as_bytes().starts_with(b"-") {
-        dotted = subst("./%s", name);
-        dotted.as_os_str()
-    } else {
-        name
-    };
-    let mut args: Vec<OsString> = argv.iter().map(|a| subst(a, name)).collect();
+    let name = path_like(name);
+    let mut args: Vec<OsString> = argv.iter().map(|a| subst(a, &name)).collect();
     if !argv.iter().any(|a| a.contains("%s")) {
-        args.push(name.to_os_string());
+        args.push(name);
     }
+    start(&args, Stdio::null())
+}
+
+/// Runs `argv` on `input`, its stdin, with each `%s` replaced by
+/// `name`, which the command may tell the input's kind by or read
+/// instead. The error is one of starting it.
+pub fn filter(argv: &[String], name: &OsStr, input: File) -> io::Result<Cmd> {
+    let name = path_like(name);
+    let args: Vec<OsString> = argv.iter().map(|a| subst(a, &name)).collect();
+    start(&args, input.into())
+}
+
+/// `name`, or `./name` for one starting with -, which would be an
+/// option to the command.
+fn path_like(name: &OsStr) -> OsString {
+    if name.as_bytes().starts_with(b"-") {
+        subst("./%s", name)
+    } else {
+        name.to_os_string()
+    }
+}
+
+fn start(args: &[OsString], stdin: Stdio) -> io::Result<Cmd> {
     let Some((prog, rest)) = args.split_first() else {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "no command"));
     };
     let mut cmd = Command::new(prog);
-    cmd.args(rest).stdin(Stdio::null()).stdout(Stdio::piped());
+    cmd.args(rest).stdin(stdin).stdout(Stdio::piped());
     let mut group = Group::spawn(&mut cmd)?;
     let out = group.stdout().expect("stdout piped");
     Ok(Cmd {
@@ -172,6 +190,25 @@ mod tests {
         assert_eq!(read_all(&mut c), ("f.rs".into(), None));
         let mut c = open(&args(&["sh", "-c", "cat; echo \"$0\""]), OsStr::new("f.rs")).unwrap();
         assert_eq!(read_all(&mut c), ("f.rs\n".into(), None));
+    }
+
+    // A filter reads the input on stdin and gets the name only where %s
+    // asks.
+    #[test]
+    fn filter_reads_stdin() {
+        let name = std::env::temp_dir().join(format!("vedi-filter-{}", std::process::id()));
+        fs::write(&name, "hello\n").unwrap();
+        let run = |argv: &[&str]| {
+            let input = File::open(&name).unwrap();
+            read_all(&mut filter(&args(argv), OsStr::new("f.rs"), input).unwrap())
+        };
+        let got = [
+            run(&["sh", "-c", "echo $#; cat", "sh"]),
+            run(&["sh", "-c", "echo $1; cat", "sh", "%s"]),
+        ];
+        let _ = fs::remove_file(&name);
+        assert_eq!(got[0], ("0\nhello\n".into(), None));
+        assert_eq!(got[1], ("f.rs\nhello\n".into(), None));
     }
 
     // A non-zero exit is the read error once the output ends, with what

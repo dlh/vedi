@@ -108,6 +108,26 @@ fn open_input_again_refuses_non_files() {
     }
 }
 
+// A name that is a FIFO by the time a command's input is opened is not
+// waited on for a writer. On a thread, as above.
+#[test]
+fn open_regular_passes_a_fifo_by() {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let d = TempDir::new();
+        let fifo = d.0.join("fifo");
+        let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+        assert!(made.unwrap().success());
+        let file = d.file("f", "hello\n");
+        let got = [fifo.as_os_str(), file.as_os_str()].map(|n| open_regular(n).unwrap().is_some());
+        let _ = tx.send(got);
+    });
+    match rx.recv_timeout(Duration::from_secs(5)) {
+        Err(mpsc::RecvTimeoutError::Timeout) => panic!("open blocked"),
+        r => assert_eq!(r.expect("open_regular panicked"), [false, true]),
+    }
+}
+
 fn refuses_non_files() {
     let d = TempDir::new();
     let fifo = d.0.join("fifo");
