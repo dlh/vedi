@@ -12,12 +12,12 @@ wheel right 2
 -- screen --
                     SUMMARY OF VEDI COMM
 
-⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f
+⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F i
 help  / searches, a about, c configs, ot
 -- mouse --
 wheel Shift+up
 -- screen --
                         SUMMARY OF VEDI
 
-  ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctr
+  ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd:
 help  / searches, a about, c configs, ot

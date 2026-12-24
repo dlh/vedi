@@ -102,7 +102,9 @@ fn help_text(secs: &[Section], theme: &Theme) -> String {
     let docw = HELP_COLS - 4 - keyw;
     let rule = rule(theme);
     let mut out = format!("{}\n\n", help_center("SUMMARY OF VEDI COMMANDS"));
-    out.push_str("      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\n");
+    out.push_str(
+        "      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.\n\n",
+    );
     for (i, s) in secs.iter().enumerate() {
         if i > 0 {
             out.push_str(&rule);
@@ -164,30 +166,37 @@ pub(super) fn help_center(text: &str) -> String {
     format!("{}{text}", " ".repeat(pad))
 }
 
-/// A key's help name: Ctrl+, Alt+ and Cmd+ as ⌃ ⌥ ⌘, and a letter
-/// under them a capital, as ⌃F.
+/// The modifiers in the order macOS writes them.
+const MOD_GLYPHS: [(&str, &str); 4] = [
+    ("Ctrl+", "⌃"),
+    ("Alt+", "⌥"),
+    ("Shift+", "⇧"),
+    ("Cmd+", "⌘"),
+];
+
+/// A key's help name: its modifiers as [`MOD_GLYPHS`], in that order,
+/// and a letter under them a capital, as ⌃F. An arrow key stays a word:
+/// ← is a character a config can bind, and hard to type in a search.
 pub(super) fn help_glyphs(name: &str) -> String {
-    let mut glyphs = String::new();
-    let mut name = name;
-    let mut again = true;
-    while again {
-        again = false;
-        for (word, glyph) in [("Ctrl+", "⌃"), ("Alt+", "⌥"), ("Cmd+", "⌘")] {
-            if let Some(rest) = name.strip_prefix(word) {
-                glyphs.push_str(glyph);
-                name = rest;
-                again = true;
-            }
-        }
+    let mut key = name;
+    let mut held = [false; MOD_GLYPHS.len()];
+    while let Some((i, rest)) = MOD_GLYPHS
+        .iter()
+        .enumerate()
+        .find_map(|(i, (word, _))| key.strip_prefix(word).map(|rest| (i, rest)))
+    {
+        held[i] = true;
+        key = rest;
     }
-    let key = name.strip_prefix("Shift+").unwrap_or(name);
+    let glyphs: String = MOD_GLYPHS
+        .iter()
+        .zip(held)
+        .filter_map(|(&(_, glyph), held)| held.then_some(glyph))
+        .collect();
     if !glyphs.is_empty() && key.chars().count() == 1 {
-        return format!(
-            "{glyphs}{}",
-            name.to_uppercase().replacen("SHIFT+", "Shift+", 1)
-        );
+        return glyphs + &key.to_uppercase();
     }
-    format!("{glyphs}{name}")
+    glyphs + key
 }
 
 /// Joins `words` with `sep` into lines of at most `width` chars; a word
@@ -238,7 +247,7 @@ mod tests {
                     row(&["Up", "Down", "j"], "Move the cursor"),
                     row(
                         &["Ctrl+f", "Alt+Shift+Left", "Cmd+Shift+g", "Alt+<"],
-                        "Copy the selection and quit; with none, down a line",
+                        "Copy the selection and quit; with none, down a line, then on",
                     ),
                 ],
             },
@@ -247,8 +256,9 @@ mod tests {
         let rule = format!(" \x1b[0;36m{}\x1b[0m\n", "━".repeat(78));
         let want = [
             format!("{}SUMMARY OF VEDI COMMANDS\n\n", " ".repeat(28)),
-            "      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.\n\n".into(),
-            format!("  {}{}Show the key bindings.\n", k("h"), " ".repeat(30)),
+            "      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.\n\n"
+                .into(),
+            format!("  {}{}Show the key bindings.\n", k("h"), " ".repeat(20)),
             rule.clone(),
             format!("\n{}\x1b[0;1mMoving\x1b[0m\n\n", " ".repeat(37)),
             format!(
@@ -256,16 +266,16 @@ mod tests {
                 k("Up"),
                 k("Down"),
                 k("j"),
-                " ".repeat(20)
+                " ".repeat(10)
             ),
             format!(
-                "  {}  {}  {}  {}  Copy the selection and quit; with none, down a\n",
+                "  {}  {}  {}  {}  Copy the selection and quit; with none, down a line, then\n",
                 k("⌃F"),
-                k("⌥Shift+Left"),
-                k("⌘Shift+G"),
+                k("⌥⇧Left"),
+                k("⇧⌘G"),
                 k("⌥<")
             ),
-            format!("{}line.\n", " ".repeat(33)),
+            format!("{}on.\n", " ".repeat(23)),
         ]
         .concat();
         assert_eq!(help_text(&secs, &Theme::default()), want);
@@ -277,16 +287,19 @@ mod tests {
             ("j", "j"),
             ("G", "G"),
             ("Space", "Space"),
-            ("Shift+Left", "Shift+Left"),
+            ("Left", "Left"),
+            ("←", "←"),
+            ("Shift+Left", "⇧Left"),
+            ("Shift+Tab", "⇧Tab"),
             ("Ctrl+f", "⌃F"),
             ("Ctrl+Left", "⌃Left"),
             ("Ctrl+Space", "⌃Space"),
             ("Alt+v", "⌥V"),
             ("Alt+<", "⌥<"),
             ("Cmd+c", "⌘C"),
-            ("Cmd+Shift+g", "⌘Shift+G"),
-            ("Ctrl+Shift+Left", "⌃Shift+Left"),
-            ("Ctrl+Alt+Cmd+Shift+Up", "⌃⌥⌘Shift+Up"),
+            ("Cmd+Shift+g", "⇧⌘G"),
+            ("Ctrl+Shift+Left", "⌃⇧Left"),
+            ("Ctrl+Alt+Cmd+Shift+Up", "⌃⌥⇧⌘Up"),
             ("Up, Down at the prompt", "Up, Down at the prompt"),
         ];
         for (name, want) in tests {

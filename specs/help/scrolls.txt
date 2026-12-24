@@ -9,7 +9,7 @@ abc
 h Down
 -- screen --
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h                                       Show the key bindi
   q                                       Quit.
@@ -28,7 +28,7 @@ G
 -- screen --
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
-  Shift+Tab                               At the : prompt, c
+  ⇧Tab                                    At the : prompt, c
                                           match before.
   Esc  ⌃G  ⌃C                             Cancel.
 help  / searches, a about, c configs, other keys return
@@ -37,7 +37,7 @@ Down
 -- screen --
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
-  Shift+Tab                               At the : prompt, c
+  ⇧Tab                                    At the : prompt, c
                                           match before.
   Esc  ⌃G  ⌃C                             Cancel.
 help  / searches, a about, c configs, other keys return
@@ -48,14 +48,14 @@ u
   ⌥N                                      At / ? &: toggle n
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
-  Shift+Tab                               At the : prompt, c
+  ⇧Tab                                    At the : prompt, c
 help  / searches, a about, c configs, other keys return
 -- keys --
 g k
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h                                       Show the key bindi
 help  / searches, a about, c configs, other keys return

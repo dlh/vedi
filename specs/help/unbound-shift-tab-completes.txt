@@ -13,7 +13,7 @@ h G
 -- screen --
   ⌃N  ⌃P                                  At &: move the poi
   Tab                                     Complete; again, t
-  Shift+Tab                               At the : prompt, c
+  ⇧Tab                                    At the : prompt, c
                                           match before.
   Esc  ⌃G  ⌃C                             Cancel.
 help  / searches, a about, c configs, other keys return

@@ -12,7 +12,7 @@ h Right
 -- screen --
                     SUMMARY OF VEDI COMM
 
-⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f
+⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F i
 
                                   Show t
 help  / searches, a about, c configs, ot
@@ -21,7 +21,7 @@ End
 -- screen --
 EDI COMMANDS
 
- Ctrl+f in the config file.
+md: ⌃F is Ctrl+f in the config file.
 
   Show the key bindings.
 help  / searches, a about, c configs, ot
@@ -30,7 +30,7 @@ Left
 -- screen --
 ARY OF VEDI COMMANDS
 
-d: ⌃F is Ctrl+f in the config file.
+ft and Cmd: ⌃F is Ctrl+f in the config f
 
           Show the key bindings.
 help  / searches, a about, c configs, ot
@@ -39,7 +39,7 @@ help  / searches, a about, c configs, ot
 -- screen --
         SUMMARY OF VEDI COMMANDS
 
-, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+rl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
                       Show the key bindings.
 help  / searches, a about, c configs, other keys return
@@ -48,7 +48,7 @@ Home
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h                                       Show the key bindi
 help  / searches, a about, c configs, other keys return
@@ -59,7 +59,7 @@ Right End
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
 help  / searches, a about, c configs, other keys return

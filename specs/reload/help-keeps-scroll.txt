@@ -12,7 +12,7 @@ two
 h Down Right
 -- screen --
 
-⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f
+⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F i
 
                                   Show t
                                   Quit.
@@ -22,7 +22,7 @@ uno
 dos
 -- screen --
 
-⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f
+⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F i
 
                                   Show t
                                   Quit.

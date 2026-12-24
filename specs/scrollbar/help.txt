@@ -23,5 +23,5 @@ release 0 39
 -- screen --
                             SUMMARY OF [ ]
                                        [ ]
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F i
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and
 help  / searches, a about, c configs, ot

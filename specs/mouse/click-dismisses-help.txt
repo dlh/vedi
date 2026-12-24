@@ -11,7 +11,7 @@ Down h
 -- screen --
                             SUMMARY OF V
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and C
 help  / searches, a about, c configs, ot
 -- mouse --
 click 0 0

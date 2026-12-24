@@ -129,7 +129,7 @@ h
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
   q                                       Quit.

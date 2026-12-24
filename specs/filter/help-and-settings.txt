@@ -11,7 +11,7 @@ b
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 help  / searches, a about, c configs, other keys return
 -- keys --
 q

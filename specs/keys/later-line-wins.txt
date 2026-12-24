@@ -12,7 +12,7 @@ x
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h  x                                    Show the key bindi
 help  / searches, a about, c configs, other keys return

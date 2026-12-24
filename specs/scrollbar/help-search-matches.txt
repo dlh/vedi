@@ -11,7 +11,7 @@ h / "Cancel" Enter g
 -- screen --
                             SUMMARY OF VEDI COMMANDS        [ ]
                                                             [ ]
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the confi
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h                                       Show the key bindi•
 help  Esc clears the search, q closes

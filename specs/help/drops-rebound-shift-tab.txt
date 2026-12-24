@@ -12,7 +12,7 @@ abc
 h G
 -- screen --
   ⌃N  ⌃P                                  At &: move the poi
-  Shift+Tab                               At the : prompt, d
+  ⇧Tab                                    At the : prompt, d
                                           end of the line.
   Tab                                     Complete; again, t
   Esc  ⌃G  ⌃C                             Cancel.

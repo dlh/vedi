@@ -22,7 +22,7 @@ F1
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                     Show the key bindings.
   q                                     Quit.
@@ -67,7 +67,7 @@ F1
 
   ⌃N                                    At &: move the pointer a line.
   Tab                                   Complete; again, the next match.
-  Shift+Tab                             At the : prompt, complete; again, the
+  ⇧Tab                                  At the : prompt, complete; again, the
                                         match before.
   Esc  ⌃G  ⌃C                           Cancel.
 help  motion scrolls, / searches, any other key returns

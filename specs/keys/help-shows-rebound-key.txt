@@ -6,7 +6,7 @@ as a capital.
 map h left
 map Alt+h help
 -- size --
-80x83
+80x81
 -- input --
 abc
 -- keys --
@@ -14,7 +14,7 @@ Alt+h
 -- screen --
                             SUMMARY OF VEDI COMMANDS
 
-      ⌃ ⌥ ⌘ are Ctrl, Alt and Cmd: ⌃F is Ctrl+f in the config file.
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   ⌥H                                      Show the key bindings.
   q                                       Quit.
@@ -38,7 +38,7 @@ Alt+h
   Up  Down  Left  Right  Home  End  j  k  Move the cursor.
   0  $  Enter  ⌘Left  ⌘Right  h
   PgDn  Space  f  ⌃F  ⌃V                  Down a page.
-  PgUp  b  ⌃B  ⌥V  Shift+Space            Up a page.
+  PgUp  b  ⌃B  ⌥V  ⇧Space                 Up a page.
   d  ⌃D                                   Down half a page.
   u  ⌃U                                   Up half a page.
   ⌃Left  ⌃Right  ⌥Left  ⌥Right  ⌥B  ⌥F    Move by word.
@@ -59,14 +59,12 @@ Alt+h
 
                                    Selecting
 
-  J  K  Shift+Up  Shift+Down  Shift+Left  Extend the selection.
-  Shift+Right  Shift+Home  Shift+End
-  ⌃Shift+Home  ⌃Shift+End  ⌘Shift+Left
-  ⌘Shift+Right  ⌘Shift+Up  ⌘Shift+Down
-  Shift+PgUp  Shift+PgDn                  Extend by a page.
-  ⌃Shift+Left  ⌃Shift+Right  ⌥Shift+Left  Extend by word.
-  ⌥Shift+Right
-  ⌥Shift+Up  ⌥Shift+Down                  Extend by paragraph.
+  J  K  ⇧Up  ⇧Down  ⇧Left  ⇧Right  ⇧Home  Extend the selection.
+  ⇧End  ⌃⇧Home  ⌃⇧End  ⇧⌘Left  ⇧⌘Right
+  ⇧⌘Up  ⇧⌘Down
+  ⇧PgUp  ⇧PgDn                            Extend by a page.
+  ⌃⇧Left  ⌃⇧Right  ⌥⇧Left  ⌥⇧Right        Extend by word.
+  ⌥⇧Up  ⌥⇧Down                            Extend by paragraph.
   ⌃A  ⌘A                                  Select all.
   Esc                                     Clear the selection, then the search
                                           highlight.
@@ -91,7 +89,7 @@ Alt+h
   /                                       Search as typed; ignores case if
                                           lowercase; empty repeats.
   ?                                       Search backward.
-  n  N  ⌘G  ⌘Shift+G                      Next and previous match; ? swaps them.
+  n  N  ⌘G  ⇧⌘G                           Next and previous match; ? swaps them.
   &                                       Filter: list the lines that match;
                                           Enter goes to one.
 help  / searches, a about, c configs, other keys return
