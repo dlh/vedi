@@ -50,6 +50,10 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
 CI runs `test`, `tidy` and `licenses` on every push and PR; run them before
 committing. `make fmt` fixes what `fmt-check` finds.
 
+When GitHub finds no runner for a job of `ci` or `release`, the `retry` workflow
+re-runs the job, up to 10 times. A job that fails on a runner is not retried.
+The workflow stops when a release waits for approval.
+
 `licenses` runs [cargo-about](https://github.com/EmbarkStudios/cargo-about).
 `.config/about.toml` lists the licenses a dependency may carry, each compatible
 with GPL-3.0-only. Adding one is a decision, not a fix for a failing check.

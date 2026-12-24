@@ -1,0 +1,80 @@
+#!/bin/sh
+# Re-runs the failed jobs of a GitHub Actions run while GitHub has no runner
+# for them, up to 10 times. A run where a job failed otherwise is left alone.
+# Needs gh, and GH_REPO outside a checkout.
+# Usage: bin/retry-unacquired RUN_ID
+#        bin/retry-unacquired -n RUN_ID ATTEMPT  (only say if it would re-run)
+set -eu
+
+retries=10
+poll=60
+
+# run ID JQ
+run() {
+    gh api "repos/{owner}/{repo}/actions/runs/$1" --jq "$2"
+}
+
+# unacquired ID ATTEMPT: whether jobs failed, each for want of a runner.
+unacquired() {
+    jobs=$(gh api --paginate "repos/{owner}/{repo}/actions/runs/$1/attempts/$2/jobs" \
+        --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+    [ -n "$jobs" ] || return 1
+    for job in $jobs; do
+        # The API has no field for this: the job is cancelled, as if by hand.
+        gh api "repos/{owner}/{repo}/check-runs/$job/annotations" --jq '.[].message' |
+            grep -q 'not acquired by Runner' || return 1
+    done
+}
+
+# finish ID ATTEMPT: waits for the attempt and prints its conclusion, or
+# "waiting" once it needs an approval, which may take days.
+finish() {
+    while :; do
+        # A failed request is tried again at the next poll.
+        state=$(run "$1" '"\(.run_attempt) \(.status) \(.conclusion)"') || state=
+        # Just after a re-run, the API may still show the attempt before.
+        case $state in
+        "$2 completed "*)
+            echo "${state##* }"
+            return
+            ;;
+        "$2 waiting "*)
+            echo waiting
+            return
+            ;;
+        esac
+        sleep $poll
+    done
+}
+
+main() {
+    attempt=$(run "$1" .run_attempt)
+    last=$((attempt + retries))
+    while unacquired "$1" "$attempt"; do
+        if [ "$attempt" -ge "$last" ]; then
+            echo "attempt $attempt: no runner; giving up"
+            return
+        fi
+        echo "attempt $attempt: no runner; re-running"
+        gh run rerun "$1" --failed
+        attempt=$((attempt + 1))
+        conclusion=$(finish "$1" "$attempt")
+        # Passed, waiting for approval, or cancelled by a newer push or a person.
+        if [ "$conclusion" != failure ]; then
+            echo "attempt $attempt: $conclusion"
+            return
+        fi
+    done
+    echo "attempt $attempt: failed with a runner; not re-running"
+}
+
+case $#:${1:-} in
+3:-n)
+    if unacquired "$2" "$3"; then echo yes; else echo no; fi
+    ;;
+1:[0-9]*) main "$1" ;;
+*)
+    sed -n '5,6s/^# //p' "$0" >&2
+    exit 2
+    ;;
+esac
