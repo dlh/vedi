@@ -1,10 +1,10 @@
 //! A stretch of the text: which columns of each line it holds, how
 //! many lines a copy says, and its chars as the view shows them.
 
-use std::ops::Range;
+use std::ops::{Deref, Range};
 
 use crate::text::ansi::{Link, ViewStyle};
-use crate::text::buffer::{Buffer, Pos};
+use crate::text::buffer::{Buffer, Line, Pos};
 use crate::view::charset::Charset;
 use crate::view::render::{osc8, sgr};
 use crate::view::style::Style;
@@ -53,6 +53,17 @@ impl Selection {
     /// when it holds it. A line that cannot be read is empty, as on
     /// screen; `buf` keeps the error.
     pub fn shown(&self, buf: &Buffer, view: ViewStyle, out: &mut Vec<u8>) {
+        self.shown_of(|li| buf.line(li), view, out);
+    }
+
+    /// `shown`, of the lines `line` gives: a view may draw a line in
+    /// colors its buffer does not hold.
+    pub fn shown_of<L: Deref<Target = Line>>(
+        &self,
+        line: impl Fn(usize) -> L,
+        view: ViewStyle,
+        out: &mut Vec<u8>,
+    ) {
         let (mut style, mut link): (Style, Option<Link>) = Default::default();
         let chars = |out: &mut Vec<u8>, text: &[char]| {
             for c in text {
@@ -60,7 +71,7 @@ impl Selection {
             }
         };
         for li in self.start.line..=self.end.line {
-            let l = buf.line(li);
+            let l = line(li);
             let n = l.text.len();
             let cols = self.cols(li, n);
             let (from, to) = (cols.start, cols.end.min(n));

@@ -56,14 +56,24 @@ pub enum EditAt {
 pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
 
 /// Reads the input again for a reload, each file through the command
-/// given for it, or as it is for `None` or none given: an empty buffer
+/// given for it in the first list, or as it is for `None` or none
+/// given, then colored by the command for it in the second: an empty buffer
 /// whose reader, started, sends `Event::Progress` for the generation
 /// given on the loop's sender, which the opener holds.
-pub type Opener = Box<dyn FnMut(Gen, &[Option<Vec<String>>]) -> io::Result<Buffer>>;
+pub type Opener =
+    Box<dyn FnMut(Gen, &[Option<Vec<String>>], &[Option<Vec<String>>]) -> io::Result<Buffer>>;
 
-/// The commands a file can be read through, by name, the one it opens
-/// through first: each an argv, %s the name. None to read it as it is.
-pub type OpenCmdFor = Box<dyn Fn(&str) -> Vec<Vec<String>>>;
+/// A step of a file's `O` cycle: a command it is read through or, with
+/// `highlight`, read as it is and colored by. An argv, %s the name.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct OpenStep {
+    pub argv: Vec<String>,
+    pub highlight: bool,
+}
+
+/// The steps a file has, by name, the one it opens with first. None to
+/// read it as it is.
+pub type OpenCmdFor = Box<dyn Fn(&str) -> Vec<OpenStep>>;
 
 /// Where :write goes: written, then `done`, which puts the file in
 /// place. One dropped before then leaves no file.
@@ -118,7 +128,8 @@ pub struct Runtime {
     pub copied: Copied,
     /// `None` when the input cannot be read again, as a pipe cannot.
     pub open: Option<Opener>,
-    /// The command each input was opened through, for the status line.
+    /// The command each input was opened through or colored by, for the
+    /// status line.
     pub open_cmd: Option<OpenCmdFor>,
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,

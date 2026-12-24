@@ -938,26 +938,11 @@ fn a_file_changed_in_place_is_searched_again() {
 /// list, as a key does: `write` writes every line listed.
 #[test]
 fn a_command_entered_waits_for_the_list() {
-    struct Capture(Rc<RefCell<Vec<u8>>>);
-    impl io::Write for Capture {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            self.0.borrow_mut().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-    impl Sink for Capture {
-        fn done(self: Box<Self>) -> io::Result<()> {
-            Ok(())
-        }
-    }
     for slow in [false, true] {
         let out = Rc::new(RefCell::new(Vec::new()));
         let o = out.clone();
         let mut opts = timed();
-        opts.write = Box::new(move |_, _| Ok(Box::new(Capture(o.clone()))));
+        opts.write = Box::new(move |_, _| Ok(Box::new(Written(o.clone()))));
         let (mut a, mut ix) = reading(80, 5, opts);
         feed(&mut a, &mut ix, "a1\n");
         press(&mut a, "& a Enter");

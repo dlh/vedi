@@ -248,6 +248,13 @@ Read each file by running
 The file is the command's stdin, and
 .Ql %s
 is replaced by the file's name.
+With
+.Ql \-\-highlight
+first in
+.Ar cmd ,
+the command only colors the file, as for
+.Cm open_cmd
+in the config file.
 .It Fl \-no\-open\-cmd
 Read each file as it is.
 .It Fl \-auto\-reload , Fl \-no\-auto\-reload
@@ -811,6 +818,13 @@ stands for the file's name.
 A named pipe is not opened by vedi: the command opens it by name, which is
 appended when there is no
 .Ql %s .
+.Pp
+With
+.Fl \-highlight
+before the glob or the command, the command only colors the file: the file is
+shown as it is, and a line takes the command's colors when the command prints
+the same text on the same line.
+The command must read the file on stdin.
 .It Cm map Oo Ar flags Oc Ar key action
 Bind a key; the action
 .Cm none

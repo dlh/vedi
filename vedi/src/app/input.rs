@@ -3,13 +3,18 @@
 
 use std::fmt;
 use std::io;
+use std::time::{Duration, Instant};
 
-use crate::app::options::{OpenCmdFor, Opener};
+use crate::app::options::{OpenCmdFor, OpenStep, Opener};
 use crate::app::{App, Flow};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Progress};
 use crate::text::reader::Gen;
 use crate::view::screen::Terminal;
+
+/// How long text waits to be drawn for the colors of its screen, so it
+/// is not seen plain and then colored.
+pub(super) const COLOR_WAIT: Duration = Duration::from_millis(200);
 
 /// The input's readers: the text's, and one reload's at a time. Each
 /// has a generation, and progress from any other is dropped, so a
@@ -22,11 +27,13 @@ pub(super) struct Input {
     names: Vec<String>,
     /// Which of `names` is stdin: its name is only a label.
     stdin: Vec<bool>,
-    /// Which of its open_cmds a reload reads each file through; `None`
-    /// as it is.
+    /// The step of each file's cycle a reload takes: one of its
+    /// open_cmds; `None`, or a step past those, as it is.
     cmd_index: Option<usize>,
     /// The command each file of the text was read through.
     landed: Vec<Option<Vec<String>>>,
+    /// The command that colors each file of the text.
+    colored: Vec<Option<Vec<String>>>,
     /// The text's reader's generation.
     generation: Gen,
     /// The last generation handed out: a dropped reload's is never
@@ -44,9 +51,12 @@ struct Pending {
     buf: Buffer,
     /// The command each file is read through.
     argvs: Vec<Option<Vec<String>>>,
+    highlights: Vec<Option<Vec<String>>>,
     /// Once the text lands, the status line names the command the
     /// cursor's input is read through, unless a read error shows.
     names_open_cmd: bool,
+    /// Once read, how long it waits for its colors before it lands.
+    color_until: Option<Instant>,
 }
 
 /// Why a reload did not start.
@@ -85,9 +95,11 @@ impl Input {
         generation: Gen,
     ) -> Input {
         let landed = pick_open_cmds(open_cmd.as_ref(), &names, &stdin, Some(0));
+        let colored = pick_highlights(open_cmd.as_ref(), &names, &stdin, Some(0));
         Input {
             open,
             open_cmd,
+            colored,
             names,
             stdin,
             cmd_index: Some(0),
@@ -122,28 +134,35 @@ impl Input {
             &self.stdin,
             self.cmd_index,
         );
-        let buf = open(generation, &argvs).map_err(Refused::Open)?;
+        let highlights = pick_highlights(
+            self.open_cmd.as_ref(),
+            &self.names,
+            &self.stdin,
+            self.cmd_index,
+        );
+        let buf = open(generation, &argvs, &highlights).map_err(Refused::Open)?;
         self.next = Some(Pending {
             generation,
             buf,
             argvs,
+            highlights,
             names_open_cmd,
+            color_until: None,
         });
         Ok(())
     }
 
-    /// Reads the files through their next open_cmd, as they are after
-    /// the last any has, and through the first after that. A reload
+    /// Reads the files through their next open_cmd, or colored by it,
+    /// as they are after the last step any has, and
+    /// from the first step after that. A reload
     /// still being read is dropped: it may be waiting on a command that
     /// never ends.
     pub(super) fn cycle_open_cmd(&mut self) -> Result<(), Refused> {
         if self.open.is_none() {
             return Err(Refused::NotAFile);
         }
-        let f = self.open_cmd.as_ref();
-        let count = (self.names.iter())
-            .map(|n| f.map_or(0, |f| f(n).len()))
-            .max();
+        let steps = |n: &String| self.open_cmd.as_ref().map_or(0, |f| f(n).len());
+        let count = self.names.iter().map(steps).max();
         self.cmd_index = match self.cmd_index {
             Some(i) if i + 1 < count.unwrap_or(0) => Some(i + 1),
             Some(_) => None,
@@ -170,7 +189,7 @@ impl Input {
     #[inline]
     pub(super) fn apply(&mut self, g: Gen, p: Progress) -> Applied {
         if g == self.generation {
-            return Applied::Text(p);
+            return self.to_text(p);
         }
         match &mut self.next {
             Some(n) if n.generation == g => {
@@ -181,19 +200,58 @@ impl Input {
         }
     }
 
+    /// A reload read to its end has killed the text's commands, so what
+    /// their readers still send is dropped, not reported.
+    fn to_text(&self, p: Progress) -> Applied {
+        match &self.next {
+            Some(n) if n.buf.finished().is_some() => Applied::Dropped,
+            _ => Applied::Text(p),
+        }
+    }
+
+    /// `apply` for the progress of the colors of generation `g`'s text.
+    pub(super) fn apply_colors(&mut self, g: Gen, part: usize, p: Progress) -> Applied {
+        if g == self.generation {
+            return self.to_text(p);
+        }
+        match &mut self.next {
+            Some(n) if n.generation == g => {
+                n.buf.apply_colors(part, p);
+                Applied::Reload
+            }
+            _ => Applied::Dropped,
+        }
+    }
+
     /// Takes a finished reload for the text's place, with whether the
     /// status line names open_cmd's command once it is there, and
-    /// starts the reload a change asked for meanwhile.
-    pub(super) fn take_finished(&mut self) -> Option<(Buffer, bool)> {
-        let p = self.next.take_if(|p| p.buf.finished().is_some())?;
+    /// starts the reload a change asked for meanwhile. It waits
+    /// `COLOR_WAIT` at most for the colors of its first `lines` lines,
+    /// so the colored text on screen is not replaced by a plain one.
+    pub(super) fn take_finished(&mut self, lines: usize, now: Instant) -> Option<(Buffer, bool)> {
+        let p = self.next.as_mut().filter(|p| p.buf.finished().is_some())?;
+        if !p.buf.colored_through(lines) && now < *p.color_until.get_or_insert(now + COLOR_WAIT) {
+            return None;
+        }
+        let p = self.next.take()?;
         self.generation = p.generation;
-        self.landed = p.argvs;
+        (self.landed, self.colored) = (p.argvs, p.highlights);
         if self.dirty {
             self.dirty = false;
             // Not by key, so a refusal has no one to tell.
             let _ = self.reload();
         }
         Some((p.buf, p.names_open_cmd))
+    }
+
+    /// When a reload waiting for its colors lands without them.
+    pub(super) fn color_wait(&self) -> Option<Instant> {
+        self.next.as_ref()?.color_until
+    }
+
+    /// The command that colors the text's file `part`.
+    pub(super) fn colored_by(&self, part: usize) -> Option<&[String]> {
+        self.colored.get(part)?.as_deref()
     }
 
     /// The command the text's file `part` was read through; `None` as
@@ -203,19 +261,16 @@ impl Input {
     }
 }
 
-/// The command each file is read through: the one at `index` of its
-/// open_cmds, or `None` to read it as it is, when `index` is or the
-/// file has fewer. Stdin, by `stdin`, is read as it is: no command
-/// can open it again.
-pub fn pick_open_cmds(
+/// The step each file takes at `index` of its open_cmds, or `None` to
+/// read it as it is, when `index` is or the file has fewer. Stdin, by
+/// `stdin`, is read as it is: no command can open it again.
+fn pick(
     open_cmd: Option<&OpenCmdFor>,
     names: &[String],
     stdin: &[bool],
     index: Option<usize>,
-) -> Vec<Option<Vec<String>>> {
-    names
-        .iter()
-        .enumerate()
+) -> Vec<Option<OpenStep>> {
+    (names.iter().enumerate())
         .map(|(i, n)| {
             if stdin.get(i).copied().unwrap_or(false) {
                 return None;
@@ -224,6 +279,42 @@ pub fn pick_open_cmds(
                 .zip(index)
                 .and_then(|(f, i)| f(n).into_iter().nth(i))
         })
+        .collect()
+}
+
+/// What is said of a `--highlight` command, `argv`, that printed other
+/// text than the file's: the file is all but plain, and nothing else
+/// says why.
+pub fn lines_differ(argv: &[String]) -> String {
+    let cmd = argv.first().map_or("", String::as_str);
+    format!("open_cmd: most lines from {cmd} differ from the file; try without --highlight")
+}
+
+/// The command that colors each file at step `index`: a `--highlight`
+/// one.
+pub fn pick_highlights(
+    open_cmd: Option<&OpenCmdFor>,
+    names: &[String],
+    stdin: &[bool],
+    index: Option<usize>,
+) -> Vec<Option<Vec<String>>> {
+    let steps = pick(open_cmd, names, stdin, index).into_iter();
+    steps
+        .map(|s| s.filter(|s| s.highlight).map(|s| s.argv))
+        .collect()
+}
+
+/// The command each file is read through at step `index`; `None` for
+/// one read as it is, colored or not.
+pub fn pick_open_cmds(
+    open_cmd: Option<&OpenCmdFor>,
+    names: &[String],
+    stdin: &[bool],
+    index: Option<usize>,
+) -> Vec<Option<Vec<String>>> {
+    let steps = pick(open_cmd, names, stdin, index).into_iter();
+    steps
+        .map(|s| s.filter(|s| !s.highlight).map(|s| s.argv))
         .collect()
 }
 
@@ -258,7 +349,9 @@ impl<T: Terminal> App<T> {
     /// style has it. Pinned lines keep their input; after `O`, they
     /// stay pinned only where they read the same.
     pub(super) fn swap_if_done(&mut self) -> Flow {
-        let Some((mut buf, names_open_cmd)) = self.input.take_finished() else {
+        let lines = self.views.text().cursor().line + self.views.shown.rows();
+        let now = (self.clock)();
+        let Some((mut buf, names_open_cmd)) = self.input.take_finished(lines, now) else {
             return Flow::Continue;
         };
         buf.set_literal(self.settings.view_style == ViewStyle::Raw);
@@ -275,11 +368,36 @@ impl<T: Terminal> App<T> {
         self.put(buf);
         let b = self.views.text().buf();
         let failed = matches!(b.finished(), Some(Err(_))) || b.read_error().is_some();
-        if names_open_cmd && !failed {
+        let said = self.warn_colors_ended();
+        if names_open_cmd && !failed && !said {
             Flow::Say(self.open_cmd_status())
         } else {
             Flow::Continue
         }
+    }
+
+    /// Says what a colors' command ended with before its text was on
+    /// show, which went unsaid then: why it failed, else that it
+    /// printed other text. Whether one was said.
+    pub(super) fn warn_colors_ended(&mut self) -> bool {
+        let failed = self.views.text().buf().colors_errors().next();
+        let Some(e) = failed else {
+            return self.warn_colors_differ();
+        };
+        self.warn(format!("open_cmd --highlight: {e}"));
+        true
+    }
+
+    /// Says which command printed other text than the file it was to
+    /// color, once that can be told; whether one was said.
+    pub(super) fn warn_colors_differ(&mut self) -> bool {
+        let differ = self.views.text().buf().take_colors_differ();
+        let argv = differ.first().and_then(|p| self.input.colored_by(*p));
+        let Some(msg) = argv.map(lines_differ) else {
+            return false;
+        };
+        self.warn(msg);
+        true
     }
 
     /// Whether the pinned lines read the same in `buf` from line `at`:
@@ -298,9 +416,13 @@ impl<T: Terminal> App<T> {
     /// Puts `buf` under the text's view, shown or set aside, which keeps its place; a filter's
     /// list is made again from it. The old buffer's files close with
     /// it.
-    fn put(&mut self, buf: Buffer) {
+    fn put(&mut self, mut buf: Buffer) {
         self.keep_numbers();
-        self.views.text_mut().change_text(|b| *b = buf, &self.step);
+        let swap = |b: &mut Buffer| {
+            buf.keep_colors(b);
+            *b = buf;
+        };
+        self.views.text_mut().change_text(swap, &self.step);
         self.refilter();
     }
 }

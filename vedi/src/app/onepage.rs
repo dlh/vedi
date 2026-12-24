@@ -1,6 +1,9 @@
 //! -F's decision: print text that fits one screen instead of paging it.
 
-use crate::text::buffer::Buffer;
+use crate::app::text_view::Selection;
+use crate::text::ansi::{Parser, ViewStyle};
+use crate::text::buffer::{Buffer, Line, Pos, body};
+use crate::text::index::BLOCK_LINES;
 use crate::view::charset::{self, Charset};
 use crate::view::layout::{Layout, Mode, WrapStyle};
 
@@ -77,6 +80,44 @@ pub fn one_page(
     } else {
         Verdict::Undecided
     }
+}
+
+/// The text as its bytes, but for the lines that took colors from
+/// `buf`'s `--highlight` commands, given as SGR with their own line endings:
+/// what -F prints of a colored buffer.
+pub fn colored_text(buf: &Buffer) -> Vec<u8> {
+    let (mut out, mut block) = (Vec::new(), Vec::new());
+    let mut own = Parser::default();
+    let mut as_is = Line::default();
+    for k in 0..buf.blocks() {
+        // Bytes that could not be read are missing, as from `write_to`.
+        let _ = buf.read_block(k, &mut block);
+        for (j, raw) in block.split_inclusive(|&c| c == b'\n').enumerate() {
+            let i = k * BLOCK_LINES + j;
+            let line = body(raw);
+            as_is.text.clear();
+            as_is.runs.clear();
+            own.parse(line, &mut as_is.text, &mut as_is.runs);
+            // A line with escapes of its own is printed with them.
+            if as_is.unstyled() && !line.contains(&0x1b) && !buf.line(i).unstyled() {
+                let all = Selection {
+                    start: Pos { line: i, col: 0 },
+                    end: Pos {
+                        line: i,
+                        col: buf.line(i).text.len(),
+                    },
+                    newline: false,
+                };
+                let mut colored = Vec::new();
+                all.shown(buf, ViewStyle::Color, &mut colored);
+                out.extend(colored);
+                out.extend(&raw[line.len()..]);
+            } else {
+                out.extend(raw);
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

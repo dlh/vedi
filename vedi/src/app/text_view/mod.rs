@@ -671,6 +671,11 @@ impl TextView {
         self.buf.apply(p);
     }
 
+    /// Takes the colors' reader's progress: no line or place changes.
+    pub fn apply_colors(&mut self, part: usize, p: Progress) {
+        self.buf.apply_colors(part, p);
+    }
+
     /// Runs after the reader appended lines: goes on with a count of
     /// matches, applies a pending +N or +/, follows for +G and applies a
     /// `StartScreen` at EOF. New text

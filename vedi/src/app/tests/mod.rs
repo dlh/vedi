@@ -3,6 +3,7 @@
 
 mod copy;
 mod draw;
+mod highlight;
 pub(crate) mod list;
 mod reload;
 mod searching;
@@ -54,6 +55,26 @@ impl Copier for Clip {
         *self.0.borrow_mut() = Some(text.to_string());
         done(Ok(()));
         None
+    }
+}
+
+/// What :write wrote, for a test to read.
+struct Written(Rc<RefCell<Vec<u8>>>);
+
+impl io::Write for Written {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.borrow_mut().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Sink for Written {
+    fn done(self: Box<Self>) -> io::Result<()> {
+        Ok(())
     }
 }
 
@@ -255,7 +276,7 @@ fn opener(fail: usize) -> (Opener, Gens) {
     let gens: Gens = Rc::default();
     let left = Rc::new(Cell::new(fail));
     let (g, l) = (Rc::clone(&gens), left);
-    let open = Box::new(move |generation, argvs: &[Option<Vec<String>>]| {
+    let open = Box::new(move |generation, argvs: &[Option<Vec<String>>], _: &[_]| {
         if l.get() > 0 {
             l.set(l.get() - 1);
             return Err(io::Error::other("boom"));

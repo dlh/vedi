@@ -150,11 +150,11 @@ impl<T: Terminal> App<T> {
                 };
                 let mut out = Vec::new();
                 if let Some(sel) = sel.or_else(|| v.whole()) {
-                    sel.shown(v.buf(), view, &mut out);
+                    sel.shown_of(|i| self.shown_line(i), view, &mut out);
                 }
                 // A line that cannot be read is empty on screen; a file
                 // is never written short.
-                if let Some(e) = v.buf().read_error() {
+                if let Some(e) = self.views.shown.buf().read_error() {
                     return Err(format!("write failed: {e}"));
                 }
                 w.write_all(&out).map_err(failed)?;

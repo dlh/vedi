@@ -13,7 +13,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use vedi::app::{
-    App, EditAt, Editor, Event, Opener, Runtime, Stop, Verdict, one_page, pick_open_cmds,
+    App, EditAt, Editor, Event, Opener, Runtime, Stop, Verdict, colored_text, one_page,
+    pick_highlights, pick_open_cmds,
 };
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
@@ -23,7 +24,7 @@ use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, edit, history, opencmd, tty};
 use vedi::text::ansi::{ViewStyle, printable};
-use vedi::text::buffer::{Buffer, PagedPart, Progress, Storage};
+use vedi::text::buffer::{Buffer, PagedPart, Progress, ReadError, Storage};
 use vedi::text::jobs::Pool;
 use vedi::text::reader::{self, Gen, Keep, SPILL_AFTER};
 use vedi::text::source::{Concat, Source};
@@ -152,13 +153,17 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let names: Vec<String> = files.iter().map(|f| f.to_string_lossy().into()).collect();
     let stdin: Vec<bool> = files.iter().map(|f| f == "-").collect();
     let first = pick_open_cmds(open_cmd.as_ref(), &names, &stdin, Some(0));
+    let highlights = pick_highlights(open_cmd.as_ref(), &names, &stdin, Some(0));
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);
-    let input = open_input(&files, &first, Opening::First, &readers.0).map_err(|msg| Fail {
-        msg,
-        usage: files.iter().all(|f| f == "-"),
-    })?;
+    let input =
+        open_input(&files, &first, &highlights, Opening::First, &readers.0).map_err(|msg| {
+            Fail {
+                msg,
+                usage: files.iter().all(|f| f == "-"),
+            }
+        })?;
     let on_disk = input.on_disk;
     let mut buf = readers.start(input, view, 0, &tx);
     if opts.quit_if_one_page {
@@ -171,7 +176,15 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 tty::sigwinch(tty, move |w, h| resize_tx.send(Event::Resize(w, h)).is_ok());
             let below = settings.one_page_rows_below;
             let seps = settings.file_separators;
-            if wait_one_page(&mut buf, &rx, size, below, seps, *charset) {
+            if wait_one_page(&mut buf, &rx, size, below, seps, view, *charset) {
+                for e in buf.colors_errors() {
+                    say(&spelled(&format!("open_cmd --highlight: {e}"), *charset));
+                }
+                for part in buf.take_colors_differ() {
+                    if let Some(argv) = highlights.get(part).and_then(Option::as_ref) {
+                        say(&spelled(&vedi::app::lines_differ(argv), *charset));
+                    }
+                }
                 printed(print_text(&mut stdout, &buf, view, *charset))?;
                 if let Some(msg) = &skipped {
                     say(&spelled(msg, *charset));
@@ -264,11 +277,13 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         budget: Some(vedi::app::SEARCH_FOR),
         open: on_disk.then(|| {
             let (files, readers, tx) = (files.clone(), readers.clone(), tx.clone());
-            Box::new(move |generation, argvs: &[Option<Vec<String>>]| {
-                let input = open_input(&files, argvs, Opening::Again, &readers.0)
-                    .map_err(io::Error::other)?;
-                Ok(readers.start(input, view, generation, &tx))
-            }) as Opener
+            Box::new(
+                move |generation, argvs: &[Option<Vec<String>>], highlights: &[_]| {
+                    let input = open_input(&files, argvs, highlights, Opening::Again, &readers.0)
+                        .map_err(io::Error::other)?;
+                    Ok(readers.start(input, view, generation, &tx))
+                },
+            ) as Opener
         }),
     };
     let history_path = history::path();
@@ -334,6 +349,23 @@ struct Input {
     /// Every input is a regular file, to watch and read again.
     on_disk: bool,
     killers: Vec<Killer>,
+    /// What a `--highlight` command prints of each file that has one, at the
+    /// file's place.
+    colors: Vec<Option<Box<dyn Source>>>,
+}
+
+/// The colors of a file whose command did not start: no lines, then
+/// why.
+struct Unstarted(Option<ReadError>);
+
+impl Source for Unstarted {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        Ok(0)
+    }
+
+    fn read_error(&mut self) -> Option<ReadError> {
+        self.0.take()
+    }
 }
 
 /// Stdin a character device has nothing piped in. /dev/null is one
@@ -373,12 +405,15 @@ fn open_regular(name: &OsStr) -> io::Result<Option<File>> {
 /// other is left for the command to open by name. Each command joins
 /// `running` as it starts: a later open may block, and a signal must
 /// still reach it.
+/// A regular file read as it is, with a command in `highlights`, has
+/// that command run on it for its colors.
 /// The text is paged from disk only when
 /// every input is a regular file read as it is; a command's output
 /// and a pipe can be read only once.
 fn open_input(
     files: &[OsString],
     argvs: &[Option<Vec<String>>],
+    highlights: &[Option<Vec<String>>],
     opening: Opening,
     running: &Killers,
 ) -> Result<Input, String> {
@@ -391,12 +426,15 @@ fn open_input(
     let mut paged = Some(Vec::new());
     let mut on_disk = true;
     let mut killers = Vec::new();
+    let mut colors: Vec<Option<Box<dyn Source>>> = Vec::new();
     for (i, name) in names.iter().enumerate() {
         if name == "-" {
             on_disk = false;
             parts.push(Box::new(io::stdin()));
+            colors.push(None);
             continue;
         }
+        let mut color: Option<Box<dyn Source>> = None;
         let shown = Path::new(name).display();
         match argvs.get(i).and_then(Option::as_ref) {
             Some(argv) => {
@@ -436,6 +474,25 @@ fn open_input(
                     return Err(format!("{shown}: not a regular file"));
                 }
                 on_disk &= regular;
+                if let Some(argv) = highlights.get(i).and_then(Option::as_ref)
+                    && regular
+                {
+                    let run = open_regular(name).and_then(|f| match f {
+                        Some(f) => opencmd::filter(argv, name, f).map(Some),
+                        None => Ok(None),
+                    });
+                    color = match run {
+                        Ok(c) => c.map(|c| {
+                            running.add(c.killer());
+                            killers.push(c.killer());
+                            Box::new(c) as Box<dyn Source>
+                        }),
+                        Err(e) => {
+                            let msg = format!("exec {}: {e}", argv[0]);
+                            Some(Box::new(Unstarted(Some(ReadError::Command(msg)))))
+                        }
+                    };
+                }
                 if let Some(p) = &mut paged {
                     let file = f.try_clone().map_err(|e| format!("open {shown}: {e}"))?;
                     p.push(PagedPart::new(file));
@@ -443,6 +500,7 @@ fn open_input(
                 parts.push(Box::new(f));
             }
         }
+        colors.push(color);
     }
     let storage = match paged {
         Some(p) if on_disk => Storage::Paged(p),
@@ -453,6 +511,7 @@ fn open_input(
         storage,
         on_disk,
         killers,
+        colors,
     })
 }
 
@@ -474,7 +533,20 @@ impl Readers {
             Storage::Paged(_) => Keep::InPlace,
             _ => Keep::Pieces { spill: SPILL_AFTER },
         };
-        let buf = Buffer::new(input.storage, view == ViewStyle::Raw);
+        let mut buf = Buffer::new(input.storage, view == ViewStyle::Raw);
+        // One `SPILL_AFTER` in memory for all of them together.
+        let n = input.colors.iter().flatten().count().max(1) as u64;
+        for (part, colors) in input.colors.into_iter().enumerate() {
+            let Some(colors) = colors else { continue };
+            buf.take_colors(part);
+            let keep = Keep::Pieces {
+                spill: SPILL_AFTER / n,
+            };
+            let tx = tx.clone();
+            reader::spawn(Concat::new(vec![colors]), keep, generation, move |g, p| {
+                tx.send(Event::Colors(g, part, p)).is_ok()
+            });
+        }
         let tx = tx.clone();
         // Never joined: a tty stdin blocks.
         reader::spawn(input.src, keep, generation, move |g, p| {
@@ -511,19 +583,22 @@ fn wait_one_page(
     (mut w, mut h): (usize, usize),
     below: usize,
     seps: bool,
+    view: ViewStyle,
     charset: Charset,
 ) -> bool {
     loop {
         match one_page(buf, w, h, below, seps, charset) {
-            Verdict::Print => return true,
+            // The colors are part of what is printed.
+            Verdict::Print if view != ViewStyle::Color || !buf.coloring() => return true,
             Verdict::Page => return false,
-            Verdict::Undecided => {}
+            Verdict::Print | Verdict::Undecided => {}
         }
         // One event, then whatever is queued, so a burst is measured once.
         let mut ev = rx.recv();
         loop {
             match ev {
                 Ok(Event::Progress(_, p)) => buf.apply(p),
+                Ok(Event::Colors(_, part, p)) => buf.apply_colors(part, p),
                 Ok(Event::Resize(nw, nh)) => (w, h) = (nw, nh),
                 // Only the reader and the resize thread send before the
                 // app exists.
@@ -549,7 +624,11 @@ fn print_text(
     charset: Charset,
 ) -> io::Result<()> {
     let mut text = Vec::new();
-    buf.write_to(&mut text)?;
+    if buf.colored() && view == ViewStyle::Color {
+        text = colored_text(buf);
+    } else {
+        buf.write_to(&mut text)?;
+    }
     w.write_all(&printable(&text, view, charset))?;
     w.flush()
 }

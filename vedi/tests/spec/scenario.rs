@@ -713,7 +713,7 @@ impl Scenario<'_, '_> {
             },
             copied: Arc::clone(&self.copied),
             open: file.then(|| {
-                Box::new(move |_, argvs: &[Option<Vec<String>>]| {
+                Box::new(move |_, argvs: &[Option<Vec<String>>], _: &[_]| {
                     let (disks, rendered) = (disks.borrow(), rendered.borrow());
                     let parts: Vec<Disk> = (disks.iter().enumerate())
                         .map(|(i, d)| match rendered.get(i) {

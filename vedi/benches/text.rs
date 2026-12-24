@@ -171,6 +171,36 @@ fn decode(c: &mut Criterion) {
     });
 }
 
+/// A decoded line asked for again, as a draw asks for each row it
+/// shows, where each of a thousand inputs has colors of its own.
+fn colored(c: &mut Criterion) {
+    let data = |ix: &mut Indexer, chunk: &[u8]| Progress::Data {
+        chunk: Some(Arc::from(chunk)),
+        indexed: ix.feed(chunk),
+    };
+    let done = || Progress::Done {
+        err: None,
+        trailing_newline: true,
+    };
+    let mut ix = Indexer::new();
+    let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
+    for part in 0..1000 {
+        let offset = ix.offset();
+        buf.apply(Progress::Part { offset });
+        buf.apply(data(&mut ix, b"some plain text\n"));
+        buf.take_colors(part);
+        buf.apply_colors(part, Progress::Part { offset: 0 });
+        let theirs = data(&mut Indexer::new(), b"\x1b[32msome\x1b[0m plain text\n");
+        buf.apply_colors(part, theirs);
+        buf.apply_colors(part, done());
+    }
+    buf.apply(done());
+    assert!(!buf.line(0).runs.is_empty());
+    c.bench_function("buffer/line_colored_inputs", |b| {
+        b.iter(|| buf.line(black_box(0)).runs.len())
+    });
+}
+
 fn search(c: &mut Criterion) {
     let buf = buffer(&input(LINES));
     let mut g = c.benchmark_group("search");
@@ -253,5 +283,5 @@ fn search(c: &mut Criterion) {
     g.finish();
 }
 
-criterion_group!(benches, parse, strip, index, decode, search);
+criterion_group!(benches, parse, strip, index, decode, colored, search);
 criterion_main!(benches);

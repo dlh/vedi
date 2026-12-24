@@ -2,13 +2,13 @@
 //! keep_view_on_quit's view, or print_and_quit's selection, in color as
 //! color_on_quit says.
 
-use std::ops::Range;
+use std::ops::{Deref, Range};
 
 use crate::app::text_view::{Selection, Shown};
 use crate::app::{App, Flow};
 use crate::input::setting::ColorOnQuit;
 use crate::text::ansi::{Printer, ViewStyle};
-use crate::text::buffer::{Buffer, Pos};
+use crate::text::buffer::{Line, Pos};
 use crate::view::charset::Charset;
 use crate::view::screen::Terminal;
 
@@ -26,11 +26,10 @@ impl<T: Terminal> App<T> {
     pub(super) fn print_and_quit(&mut self) -> Flow {
         let style = self.print_style();
         let charset = self.settings.charset();
-        let v = &mut self.views.shown;
-        let text = match v.selection() {
+        let text = match self.views.shown.selection() {
             Some(sel) => {
                 let lines = sel.start.line..sel.start.line + sel.lines();
-                printed(v.buf(), sel, lines, style, charset)
+                printed(|i| self.shown_line(i), sel, lines, style, charset)
             }
             None => self.view_text(),
         };
@@ -93,19 +92,21 @@ impl<T: Terminal> App<T> {
                 )),
             }
         }
+        let line = |i| self.shown_line(i);
         stretches
             .into_iter()
-            .flat_map(|(s, _)| printed(v.buf(), s, s.start.line..s.end.line + 1, style, charset))
+            .flat_map(|(s, _)| printed(line, s, s.start.line..s.end.line + 1, style, charset))
             .collect()
     }
 }
 
-/// Lines `lines` of `sel`, each as `style` shows it and `Printer` lets
-/// it reach a terminal in `charset`, then a newline. Filtered a line at a
-/// time: a `\r` the text ends on would otherwise read as part of the
-/// newline after it, not as the ^M the pager draws.
-fn printed(
-    buf: &Buffer,
+/// Lines `lines` of `sel`, as `line` gives them, each as `style` shows
+/// it and `Printer` lets it reach a terminal in `charset`, then a
+/// newline. Filtered a line at a time: a `\r` the text ends on would
+/// otherwise read as part of the newline after it, not as the ^M the
+/// pager draws.
+fn printed<L: Deref<Target = Line>>(
+    line: impl Fn(usize) -> L,
     sel: Selection,
     lines: Range<usize>,
     style: ViewStyle,
@@ -114,7 +115,7 @@ fn printed(
     let mut p = Printer::new(style, charset);
     let (mut out, mut raw, mut line_out) = (Vec::new(), Vec::new(), Vec::new());
     for li in lines {
-        let n = buf.line(li).text.len();
+        let n = line(li).text.len();
         let one = Selection {
             start: if li == sel.start.line {
                 sel.start
@@ -129,7 +130,7 @@ fn printed(
             newline: false,
         };
         raw.clear();
-        one.shown(buf, style, &mut raw);
+        one.shown_of(&line, style, &mut raw);
         p.line(&raw, &mut line_out);
         out.extend_from_slice(&line_out);
         out.push(b'\n');

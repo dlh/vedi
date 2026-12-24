@@ -50,11 +50,11 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub use event::{Event, Mouse, MouseKind};
-pub use input::pick_open_cmds;
-pub use onepage::{Verdict, one_page};
+pub use input::{lines_differ, pick_highlights, pick_open_cmds};
+pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
-    Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, Lister, OpenCmdFor, Opener,
-    Options, Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop, Writer,
+    Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, Lister, OpenCmdFor, OpenStep,
+    Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -204,6 +204,8 @@ pub struct App<T: Terminal> {
     /// The text's lines at the last draw, when it left a row for the
     /// next.
     room: Option<usize>,
+    /// Until when the first screen waits for its colors.
+    color_until: Option<Instant>,
     /// Progress arrived since the last draw.
     pending: bool,
     /// The workers regex searches are given to, and until when this
@@ -248,6 +250,8 @@ impl<T: Terminal> App<T> {
             stopped: false,
             job: Default::default(),
         };
+        let mut clock = opts.clock;
+        let color_until = buffer.colored().then(|| clock() + input::COLOR_WAIT);
         let mut a = App {
             screen: Screen::new(term),
             frame: Grid::new(0, 0),
@@ -271,7 +275,7 @@ impl<T: Terminal> App<T> {
             edit: opts.runtime.edit,
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
-            clock: opts.clock,
+            clock,
             names: opts.names,
             bindings: Bindings::new(opts.maps, opts.settings.keys),
             settings: opts.settings,
@@ -292,6 +296,7 @@ impl<T: Terminal> App<T> {
             scratch: Vec::new(),
             last_draw: None,
             room: None,
+            color_until,
             pending: false,
             step,
             budget: opts.runtime.budget,
@@ -299,6 +304,8 @@ impl<T: Terminal> App<T> {
             came: None,
         };
         a.sync_view();
+        // -F hands over a buffer whose readers may have ended.
+        a.warn_colors_ended();
         if let Some(found) = a.views.shown.appended(&a.step) {
             let flow = a.report(found);
             a.say(flow);
@@ -349,10 +356,11 @@ impl<T: Terminal> App<T> {
         // line.
         let mut applied = false;
         let ev = loop {
-            let Event::Progress(g, p) = ev else {
-                break Some(ev);
+            applied |= match ev {
+                Event::Progress(g, p) => self.apply(g, p),
+                Event::Colors(g, part, p) => self.apply_colors(g, part, p),
+                ev => break Some(ev),
             };
-            applied |= self.apply(g, p);
             match more() {
                 Some(next) => ev = next,
                 None => break None,
@@ -465,10 +473,19 @@ impl<T: Terminal> App<T> {
     /// next frame.
     pub fn deadline(&self) -> Option<Instant> {
         let shine = self.views.shine().and_then(about::Shine::next);
+        let color = [self.color_hold(), self.input.color_wait()];
         [self.hold(), self.mouse.deadline(), shine]
             .into_iter()
+            .chain(color)
             .flatten()
             .min()
+    }
+
+    /// When the first screen is drawn though its colors are not in.
+    fn color_hold(&self) -> Option<Instant> {
+        let rows = self.views.shown.rows();
+        let buf = self.views.text().buf();
+        self.color_until.filter(|_| !buf.colored_through(rows))
     }
 
     /// When the redraw hold ends, while the reader's data or a list's
@@ -477,7 +494,9 @@ impl<T: Terminal> App<T> {
     /// it comes, however little of it the draw before had.
     fn hold(&self) -> Option<Instant> {
         let fits = (self.room).is_some_and(|n| self.views.text().buf().len() > n);
-        if self.pending && !fits && (self.reading_buf().finished().is_none() || self.listing()) {
+        let reading = self.reading_buf();
+        let more = reading.finished().is_none() || reading.coloring() || self.listing();
+        if self.pending && !fits && more {
             self.last_draw.map(|t| t + REDRAW_EVERY)
         } else {
             None
@@ -494,7 +513,7 @@ impl<T: Terminal> App<T> {
     }
 
     fn redraw_due(&mut self) -> bool {
-        match self.deadline() {
+        match self.color_hold().or_else(|| self.deadline()) {
             Some(d) => (self.clock)() >= d,
             None => true,
         }
@@ -504,7 +523,33 @@ impl<T: Terminal> App<T> {
     /// it was taken: a stale generation's is dropped.
     fn apply(&mut self, g: Gen, p: Progress) -> bool {
         match self.input.apply(g, p) {
-            Applied::Text(p) => self.views.text_mut().apply(p),
+            Applied::Text(p) => {
+                self.views.text_mut().apply(p);
+                // Its command may have ended before these lines came.
+                self.warn_colors_differ();
+            }
+            Applied::Reload => {}
+            Applied::Dropped => return false,
+        }
+        self.pending = true;
+        true
+    }
+
+    /// `apply` for the colors' reader, which says why they ended early.
+    fn apply_colors(&mut self, g: Gen, part: usize, p: Progress) -> bool {
+        let failed = match &p {
+            Progress::Done { err: Some(e), .. } => Some(format!("open_cmd --highlight: {e}")),
+            _ => None,
+        };
+        match self.input.apply_colors(g, part, p) {
+            Applied::Text(p) => {
+                self.views.text_mut().apply_colors(part, p);
+                match failed {
+                    Some(msg) => self.warn(msg),
+                    None => _ = self.warn_colors_differ(),
+                }
+            }
+            // Said once its text lands.
             Applied::Reload => {}
             Applied::Dropped => return false,
         }
@@ -779,6 +824,11 @@ impl<T: Terminal> App<T> {
                     return self.take_up();
                 }
             }
+            Event::Colors(g, part, p) => {
+                if self.apply_colors(g, part, p) {
+                    return self.take_up();
+                }
+            }
             Event::Resize(..) => {
                 self.screen.sync();
                 self.sync_view();
@@ -798,7 +848,12 @@ impl<T: Terminal> App<T> {
                 return self.handle_mouse(m);
             }
             Event::RightPress => return self.right_press(),
-            Event::Tick => self.tick(),
+            Event::Tick => {
+                self.tick();
+                if self.input.color_wait().is_some() {
+                    return self.swap_if_done();
+                }
+            }
             Event::Copied => return self.copy_done(),
             Event::Woken => self.step.woken(),
             Event::Hangup => return Flow::Quit,

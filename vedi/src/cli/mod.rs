@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::app::{self, Entry, STDIN, Sink, StartLine, StartScreen, StartSearch};
-use crate::input::config::{self, Config};
+use crate::app::{self, Entry, OpenStep, STDIN, Sink, StartLine, StartScreen, StartSearch};
+use crate::input::config::{self, Config, OpenCmd};
 use crate::input::setting::Settings;
 use crate::sys::history::History;
 use crate::sys::{save, words};
@@ -217,9 +217,10 @@ impl Options {
         c.settings
     }
 
-    /// The commands each file can be read through: the flag's for
-    /// every file, else the config's by name; `None` when no file has
-    /// one.
+    /// The commands each file can be read through or colored by: the
+    /// flag's for every file, which colors when it starts with
+    /// `--highlight`, else the config's by name; `None` when no file
+    /// has one.
     /// The error is a flag that does not split.
     pub fn open_cmd(&self, cfg: &Config) -> Result<Option<OpenCmdFor>, String> {
         let flag = match &self.open_cmd {
@@ -230,20 +231,26 @@ impl Options {
                     ..Config::default()
                 };
                 return Ok(Some(Box::new(move |name| {
-                    cfg.open_cmds_for(name)
-                        .into_iter()
-                        .map(<[String]>::to_vec)
-                        .collect()
+                    let step = |o: &OpenCmd| OpenStep {
+                        argv: o.argv.clone(),
+                        highlight: o.highlight,
+                    };
+                    cfg.open_cmds_for(name).into_iter().map(step).collect()
                 })));
             }
             CmdFlag::Off => return Ok(None),
             CmdFlag::Cmd(flag) => flag,
         };
-        let argv = words::split(flag).map_err(|e| format!("open command: {e}"))?;
+        let mut argv = words::split(flag).map_err(|e| format!("open command: {e}"))?;
+        let highlight = argv.first().is_some_and(|w| w == "--highlight");
+        if highlight {
+            argv.remove(0);
+        }
         if argv.is_empty() {
             return Ok(None);
         }
-        Ok(Some(Box::new(move |_| vec![argv.clone()])))
+        let step = OpenStep { argv, highlight };
+        Ok(Some(Box::new(move |_| vec![step.clone()])))
     }
 
     /// The command `v` runs, split; `None` for $VISUAL's. The error is
@@ -502,7 +509,8 @@ mod tests {
     }
 
     /// The flag decides the one open command for every file,
-    /// --no-open-cmd included; without one the config does, by name,
+    /// --no-open-cmd included, and --highlight first in it makes it one
+    /// that colors; without one the config does, by name,
     /// each matching line; without either there is none. A flag that
     /// cannot be split is an error.
     #[test]
@@ -512,10 +520,12 @@ mod tests {
                 OpenCmd {
                     names: Names::Rest,
                     argv: vec!["cat".into()],
+                    highlight: true,
                 },
                 OpenCmd {
                     names: Names::Matching(vec![glob::Pattern::new("*.md").unwrap()]),
                     argv: vec!["mdcat".into(), "%s".into()],
+                    highlight: false,
                 },
             ],
             ..Config::default()
@@ -526,11 +536,25 @@ mod tests {
             (
                 CmdFlag::Unset,
                 c.clone(),
-                Some(vec![&["mdcat", "%s"][..], &["cat"]]),
+                Some(vec![(&["mdcat", "%s"][..], false), (&["cat"], true)]),
             ),
-            (cmd("bat %s"), c.clone(), Some(vec![&["bat", "%s"][..]])),
-            (cmd("bat '%s'"), cfg(""), Some(vec![&["bat", "%s"][..]])),
+            (
+                cmd("bat %s"),
+                c.clone(),
+                Some(vec![(&["bat", "%s"][..], false)]),
+            ),
+            (
+                cmd("bat '%s'"),
+                cfg(""),
+                Some(vec![(&["bat", "%s"][..], false)]),
+            ),
+            (
+                cmd("--highlight bat -"),
+                c.clone(),
+                Some(vec![(&["bat", "-"][..], true)]),
+            ),
             (cmd(""), c.clone(), None),
+            (cmd("--highlight"), c.clone(), None),
             (CmdFlag::Off, c.clone(), None),
         ] {
             let o = Options {
@@ -540,9 +564,11 @@ mod tests {
             let open = o.open_cmd(&c).unwrap();
             let got = open.map(|f| f("a.md"));
             let want = want.map(|w| {
-                w.into_iter()
-                    .map(|a| a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
-                    .collect::<Vec<_>>()
+                let step = |(a, highlight): (&[&str], bool)| OpenStep {
+                    argv: a.iter().map(|s| s.to_string()).collect(),
+                    highlight,
+                };
+                w.into_iter().map(step).collect::<Vec<_>>()
             });
             assert_eq!(got, want, "{flag:?} {c:?}");
         }

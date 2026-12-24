@@ -20,6 +20,8 @@ pub enum Event {
     Resize(usize, usize),
     /// From the reader of generation `Gen`; a stale one is dropped.
     Progress(Gen, Progress),
+    /// From the reader of the colors for the text of generation `Gen`.
+    Colors(Gen, usize, Progress),
     /// The file changed on disk.
     Changed,
     /// A deadline passed: the redraw hold, or the auto-scroll tick.

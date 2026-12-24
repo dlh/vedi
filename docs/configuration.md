@@ -122,7 +122,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`copy_on_select`](#copy_on_select) | `no`, `yes` | `yes` | Copy what the mouse selects when the button comes up. | `--[no-]copy-on-select` |
 | [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
-| [`open_cmd`](#open_cmd) | A command |  | Read each file through a command. | `--[no-]open-cmd` |
+| [`open_cmd`](#open_cmd) | A command |  | Read each file through a command, or color it with one. | `--[no-]open-cmd` |
 
 Where a value is set, strongest first:
 
@@ -276,9 +276,17 @@ else `vi`, run by `sh`. The editor's first word says how it takes the line:
 
 ## open_cmd
 
-`open_cmd` reads each file through a command, to color or format it:
+`open_cmd` runs a command on each file, to format or color it:
 
-    open_cmd bat --color=always --paging=never %s
+    open_cmd [options] [glob] command
+
+A [glob](#by-file-type) limits the line to the files it matches. The options
+come first, in any order:
+
+| Option | Does |
+| --- | --- |
+| [`--highlight`](#colors-only) | The command only colors the file, which vedi reads itself. |
+| [`--no-fallback`](#by-file-type) | The files the glob matches use no line without a glob. |
 
 - The file is the command's stdin, and `%s` stands for the file's name, so a
   command can read either. With no `%s`, the command is not given the name.
@@ -298,7 +306,7 @@ A glob before the command limits it to files whose name matches, case ignored:
     open_cmd *.md mdcat --ansi
     open_cmd --no-fallback *.{tar,tar.*,tgz} tar -tvf %s
     open_cmd --no-fallback *.json jq -C .
-    open_cmd bat --color=always --paging=never %s
+    open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -
 
 - A glob is a word with `*`, `?`, `[` or a brace choice. `[!a-c]` excludes, and
   `[*]` is a literal star.
@@ -306,7 +314,8 @@ A glob before the command limits it to files whose name matches, case ignored:
   `*.tgz`. Choices nest. A brace with no comma, and any brace in a `[...]`
   class, is literal. A pattern may make at most 256 alternatives, and the
   first word may be at most 4096 bytes.
-- A line without a glob is a fallback.
+- A line without a glob is a fallback. The one above
+  [only colors](#colors-only) the file.
 - A file is read through the first line whose glob matches it, else the first
   fallback.
 - With `--no-fallback` before a glob, the files it matches use no fallback
@@ -332,6 +341,41 @@ The command is split into words as a shell would, but runs without a shell. For
 a pipeline, run a shell yourself; the file is the pipeline's stdin:
 
     open_cmd *.xml bash -o pipefail -c 'xmllint --format - | bat --color=always --paging=never -l xml'
+
+### Colors only
+
+With `--highlight`, a command colors the file instead of replacing it:
+
+    open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -
+
+vedi reads the file itself, so a large file opens at once, and a search, a copy
+or `:write` gets the file's text, never the command's. The colors follow as the
+command prints them.
+
+- The command must read the file on stdin, as bat does with `-`. `%s` only
+  tells it the file's type.
+- A line takes the command's colors when the command prints the same text on
+  the same line. A line with colors or links of its own keeps them.
+- A command that changes the text, such as mdcat, jq or tar, needs a plain
+  `open_cmd`: with `--highlight`, the lines it changes stay uncolored. When
+  most of a file's first lines are among them, the status line says so.
+- A `--highlight` line is matched, and stepped through by `O`, like any other.
+- On the command line, `--highlight` goes first in the command:
+  `--open-cmd '--highlight bat ...'`.
+- A command that fails is named on the status line.
+- A named pipe is not colored.
+- [Other highlighters](pager.md#other-highlighters) have lines of their own.
+
+When the colors come:
+
+- Opening and reloading wait up to a fifth of a second for the first screen's
+  colors, so the text is not drawn plain and then colored.
+- A reloaded file's lines that read as before keep their colors until the new
+  ones come.
+- `-F` waits for all the colors before it prints, except with
+  `--view-style plain` or `raw`.
+- `Q` and `:write --color` print the colors that have come, and wait for no
+  more.
 
 ## Colors
 

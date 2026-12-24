@@ -81,7 +81,7 @@ impl Pick {
     /// The button's label in `room` characters, a setting's with its
     /// value. Too long, the name is cut with an …, short of the value
     /// and of a ✓'s cells, on or off: the value is what a press
-    /// changes. A value too long for that is cut in its middle. open_cmd's has a ✓ while a command reads the cursor's
+    /// changes. A value too long for that is cut in its middle. open_cmd's has a ✓ while a command reads or colors the cursor's
     /// input: the command is too long for a button.
     pub(super) fn label(self, cx: &Ctx, room: usize) -> String {
         let chars = |s: &str| s.chars().count();

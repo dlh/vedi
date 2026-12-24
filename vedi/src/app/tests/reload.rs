@@ -14,9 +14,11 @@ fn open_cmd_options(open: Opener) -> Options {
             Some("txt") => &["cat"],
             _ => &[],
         };
-        cmds.iter()
-            .map(|c| vec![c.to_string(), name.into()])
-            .collect()
+        let step = |c: &&str| OpenStep {
+            argv: vec![c.to_string(), name.into()],
+            highlight: false,
+        };
+        cmds.iter().map(step).collect()
     }));
     opts
 }

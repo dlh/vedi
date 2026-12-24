@@ -31,6 +31,25 @@ pub struct Line {
     pub title: Option<Arc<str>>,
 }
 
+/// Gives `line` the colors of `theirs`, only where the two read the
+/// same, and only a line with no style or link of its own. Whether it
+/// did.
+fn paint(line: &mut Line, theirs: &Line) -> bool {
+    let same = line.unstyled() && theirs.text == line.text;
+    if same {
+        line.runs = theirs.runs.clone();
+        line.runs.iter_mut().for_each(|r| r.link = None);
+    }
+    same
+}
+
+impl Line {
+    /// Whether no char of the line has a style or a link.
+    pub fn unstyled(&self) -> bool {
+        (self.runs.iter()).all(|r| r.style == Style::default() && r.link.is_none())
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum ReadError {
     Io(Arc<io::Error>),
@@ -193,6 +212,9 @@ const CACHED_BYTES: usize = 1 << 20;
 struct Decoded {
     block: usize,
     end: u64,
+    /// How many lines the colors had, while a line here waits for its
+    /// own; `None` once no more colors can change it.
+    awaits: Option<usize>,
     lines: Vec<Line>,
     err: Option<ReadError>,
     size: usize,
@@ -229,6 +251,41 @@ fn part(parts: &[usize], n: usize, i: usize) -> (usize, Range<usize>) {
     }
 }
 
+/// What a `--highlight` command printed of an input, for its colors alone: the
+/// text, search and every byte written stay the input's.
+struct FileColors {
+    new: Buffer,
+    /// The colors of the text this one replaced, for the lines `new`
+    /// has yet to reach.
+    old: Option<Buffer>,
+    /// Whether `Buffer::take_colors_differ` has told of `new`.
+    judged: Cell<bool>,
+}
+
+impl FileColors {
+    /// Whether `new`, all read, is worth keeping in place of `old`. Far
+    /// fewer lines are a file caught while it is rewritten, whose colors
+    /// would leave the whole one plain.
+    fn replaces(new: &Buffer, old: &Buffer) -> bool {
+        new.done.is_some() && new.n >= old.n - old.n / 10
+    }
+
+    /// Colors line `at` of the input, of `len` lines so far, from `old`:
+    /// the line at its place, or as many lines off as the input grew or
+    /// shrank, as one below lines added or removed is.
+    fn paint_as_before(&self, at: usize, len: usize, line: &mut Line) {
+        let Some(old) = &self.old else {
+            return;
+        };
+        let moved = (at + old.n).checked_sub(len);
+        for at in [Some(at), moved].into_iter().flatten() {
+            if at < old.n && paint(line, &old.line(at)) {
+                return;
+            }
+        }
+    }
+}
+
 pub struct Buffer {
     storage: Storage,
     /// Where each piece of `Pieces` begins.
@@ -237,6 +294,8 @@ pub struct Buffer {
     /// The `Paged` parts begun, whose `start` is known.
     started: usize,
     literal: bool,
+    /// The colors of each input that takes them, at its place.
+    colors: Vec<Option<Box<FileColors>>>,
     n: usize,
     end: u64,
     blocks: Vec<Block>,
@@ -279,6 +338,7 @@ impl Buffer {
             held,
             started: 0,
             literal,
+            colors: Vec::new(),
             n: 0,
             end: 0,
             blocks: Vec::new(),
@@ -340,6 +400,174 @@ impl Buffer {
             self.chunk_starts.push(start);
             held.push(p);
         }
+    }
+
+    /// Takes input `part`'s colors from what `apply_colors` brings.
+    pub fn take_colors(&mut self, part: usize) {
+        if self.colors.len() <= part {
+            self.colors.resize_with(part + 1, || None);
+        }
+        let new = Buffer::new(Storage::Pieces(Vec::new()), false);
+        let (old, judged) = (None, Cell::new(false));
+        self.colors[part] = Some(Box::new(FileColors { new, old, judged }));
+    }
+
+    /// The progress of the reader of input `part`'s colors.
+    pub fn apply_colors(&mut self, part: usize, p: Progress) {
+        let Some(Some(c)) = self.colors.get_mut(part) else {
+            return;
+        };
+        c.new.apply(p);
+        if let Some(old) = &c.old
+            && FileColors::replaces(&c.new, old)
+        {
+            c.old = None;
+            self.cache.get_mut().clear();
+        }
+    }
+
+    /// Keeps the colors of `old`, the text this one replaces, until its
+    /// own are in: a reload is then not seen plain.
+    pub fn keep_colors(&mut self, old: &mut Buffer) {
+        for (part, c) in self.colors.iter_mut().enumerate() {
+            let Some(c) = c else { continue };
+            if c.new.done.is_some() {
+                continue;
+            }
+            if let Some(was) = old.colors.get_mut(part).and_then(Option::take) {
+                let FileColors {
+                    new, old: whole, ..
+                } = *was;
+                c.old = match whole {
+                    Some(whole) if !FileColors::replaces(&new, &whole) => Some(whole),
+                    _ => Some(new),
+                };
+                self.cache.get_mut().clear();
+            }
+        }
+    }
+
+    fn file_colors(&self) -> impl Iterator<Item = (usize, &FileColors)> {
+        let each = self.colors.iter().enumerate();
+        each.filter_map(|(part, c)| Some((part, c.as_deref()?)))
+    }
+
+    /// Whether the buffer takes colors.
+    pub fn colored(&self) -> bool {
+        self.file_colors().next().is_some()
+    }
+
+    /// Whether colors are still to come.
+    pub fn coloring(&self) -> bool {
+        self.file_colors().any(|(_, c)| c.new.done.is_none())
+    }
+
+    /// Whether the colors for the first `n` lines are in, or none are
+    /// to come.
+    pub fn colored_through(&self, n: usize) -> bool {
+        let n = match self.done {
+            Some(_) => n.min(self.n),
+            None => n,
+        };
+        self.file_colors().all(|(part, c)| {
+            if c.new.done.is_some() {
+                return true;
+            }
+            let from = self.parts.get(part).copied();
+            match from.or((part == 0).then_some(0)) {
+                Some(from) => {
+                    let end = self.parts.get(part + 1).map_or(n, |&end| n.min(end));
+                    c.new.n >= end.saturating_sub(from)
+                }
+                // Not begun: none of its lines are among the first `n`.
+                None => self.done.is_some() || n <= self.n,
+            }
+        })
+    }
+
+    /// Why each colors' reader that ended early did.
+    pub fn colors_errors(&self) -> impl Iterator<Item = ReadError> {
+        (self.file_colors()).filter_map(|(_, c)| c.new.done.clone()?.err())
+    }
+
+    /// The inputs, by place, whose colors' command printed other text
+    /// than theirs, each told of once: when its command has ended and
+    /// its first lines are read, whichever comes last. Fewer than half
+    /// of those lines then read the same at the same place, so few
+    /// lines, if any, took colors.
+    pub fn take_colors_differ(&self) -> Vec<usize> {
+        let mut differ = Vec::new();
+        for (part, c) in self.file_colors() {
+            let Some(ended) = c.new.done.as_ref().filter(|_| !c.judged.get()) else {
+                continue;
+            };
+            // An input not begun has no lines yet: those at its place
+            // are another's.
+            let begun = part == 0 && self.parts.is_empty();
+            let Some(start) = self.parts.get(part).copied().or(begun.then_some(0)) else {
+                continue;
+            };
+            let end = self.parts.get(part + 1).copied();
+            let n = end.unwrap_or(self.n) - start;
+            if n < BLOCK_LINES && end.is_none() && self.done.is_none() {
+                continue;
+            }
+            c.judged.set(true);
+            if ended.is_ok() && self.reads_otherwise(start, n.min(BLOCK_LINES), &c.new) {
+                differ.push(part);
+            }
+        }
+        differ
+    }
+
+    /// Whether fewer than half of lines `start..start + n` read as the
+    /// first `n` of `theirs`. Read as `theirs` are, whatever the view:
+    /// a literal buffer's escapes are text.
+    fn reads_otherwise(&self, start: usize, n: usize, theirs: &Buffer) -> bool {
+        let (mut block, mut line) = (Vec::new(), Line::default());
+        let (mut at, mut same) = (start, 0);
+        while at < start + n {
+            let k = at / BLOCK_LINES;
+            let Some(mut parser) = self.block_parser(k).cloned() else {
+                break;
+            };
+            if self.read_block(k, &mut block).is_err() {
+                return false;
+            }
+            let lines = block.split_inclusive(|&c| c == b'\n');
+            for (i, raw) in (k * BLOCK_LINES..start + n).zip(lines) {
+                line.text.clear();
+                line.runs.clear();
+                parser.parse(body(raw), &mut line.text, &mut line.runs);
+                if let Some(j) = i.checked_sub(start) {
+                    same += usize::from(j < theirs.n && line.text == theirs.line(j).text);
+                }
+            }
+            at = (k + 1) * BLOCK_LINES;
+        }
+        same * 2 < n
+    }
+
+    /// How many lines of colors have been read.
+    fn colors_read(&self) -> usize {
+        self.file_colors().map(|(_, c)| c.new.n).sum()
+    }
+
+    /// Gives line `i`, decoded from the input, the colors its line has
+    /// among its input's, or until that one comes, among those kept from
+    /// before. False while it is yet to come.
+    fn color(&self, i: usize, line: &mut Line) -> bool {
+        let (part, range) = self.part(i);
+        let Some(c) = self.colors.get(part).and_then(Option::as_deref) else {
+            return true;
+        };
+        let at = i - range.start;
+        if at >= c.new.n {
+            c.paint_as_before(at, range.len(), line);
+            return c.new.done.is_some();
+        }
+        paint(line, &c.new.line(at));
+        true
     }
 
     pub fn apply(&mut self, p: Progress) {
@@ -447,9 +675,13 @@ impl Buffer {
         let end = self.block_end(k);
         let tick = self.tick.get() + 1;
         self.tick.set(tick);
-        // The last block is decoded again as lines join it. The hit test
-        // borrows shared, so a hit works while a line guard lives.
-        let hit = (self.cache.borrow().iter()).position(|d| d.block == k && d.end == end);
+        // The last block is decoded again as lines join it, and one that
+        // waits for colors as they come. The hit test borrows shared,
+        // so a hit works while a line guard lives. Only a block that
+        // waits has the colors counted: the count visits every input.
+        let hit = (self.cache.borrow().iter()).position(|d| {
+            d.block == k && d.end == end && d.awaits.is_none_or(|n| n == self.colors_read())
+        });
         let at = hit.unwrap_or_else(|| self.keep(self.decode(k)));
         let cache = self.cache.borrow();
         cache[at].used.set(tick);
@@ -504,6 +736,13 @@ impl Buffer {
             };
             lines.push(self.decode_line(&mut parser, line, &mut title));
         }
+        let mut waits = false;
+        if !self.colors.is_empty() && !self.literal {
+            for (i, line) in self.block_lines(k).zip(&mut lines) {
+                waits |= !self.color(i, line);
+            }
+        }
+        let awaits = waits.then(|| self.colors_read());
         let size = lines
             .iter()
             .map(|l| l.text.capacity() * size_of::<char>() + l.runs.capacity() * size_of::<Run>())
@@ -511,6 +750,7 @@ impl Buffer {
         Decoded {
             block: k,
             end,
+            awaits,
             lines,
             err,
             size,
@@ -1819,5 +2059,197 @@ pub(crate) mod tests {
             Err(ReadError::Truncated)
         ));
         assert!(got.is_empty());
+    }
+
+    /// Has `colors`, all a command printed, color `b`.
+    fn color(b: &mut Buffer, colors: &[u8]) {
+        color_part(b, 0, colors);
+    }
+
+    fn color_part(b: &mut Buffer, part: usize, colors: &[u8]) {
+        let mut ix = Indexer::new();
+        b.apply_colors(part, Progress::Part { offset: 0 });
+        let indexed = ix.feed(colors);
+        let chunk = Some(Arc::from(colors));
+        b.apply_colors(part, Progress::Data { chunk, indexed });
+        let indexed = ix.finish();
+        b.apply_colors(
+            part,
+            Progress::Data {
+                chunk: None,
+                indexed,
+            },
+        );
+        b.apply_colors(
+            part,
+            Progress::Done {
+                err: None,
+                trailing_newline: true,
+            },
+        );
+    }
+
+    fn reds(b: &Buffer) -> Vec<bool> {
+        (0..b.len())
+            .map(|i| b.line(i).runs.iter().any(|r| r.style == red()))
+            .collect()
+    }
+
+    // A line takes its command's colors when the two read the same; the
+    // text, its bytes and what a search reads stay the input's.
+    #[test]
+    fn colors_only_what_reads_the_same() {
+        let mut b = memory(b"one\ntwo\nthree\n\x1b[32mfour\x1b[m\n");
+        assert!(!b.colored() && !b.coloring());
+        b.take_colors(0);
+        assert!(b.coloring());
+        assert_eq!(reds(&b), [false; 4]);
+        color(
+            &mut b,
+            b"\x1b[31mone\x1b[m\n\x1b[31mMASKED\x1b[m\n\x1b[31mthree\x1b[m\n\x1b[31mfour\x1b[m\n",
+        );
+        assert!(!b.coloring());
+        assert_eq!(reds(&b), [true, false, true, false]);
+        assert_eq!(lines(&b), ["one", "two", "three", "four"]);
+        let mut got = Vec::new();
+        b.write_to(&mut got).unwrap();
+        assert_eq!(got, b"one\ntwo\nthree\n\x1b[32mfour\x1b[m\n");
+        assert_eq!(b.raw_block(0, &mut Vec::new()).unwrap(), got);
+        b.set_literal(true);
+        assert_eq!(reds(&b), [false; 4]);
+    }
+
+    /// What `take_colors_differ` tells of an input of `text`, shown raw
+    /// when `literal`, whose command printed `colors`.
+    fn differs(text: &[u8], colors: &[u8], literal: bool) -> Vec<usize> {
+        let mut b = memory(text);
+        b.set_literal(literal);
+        b.take_colors(0);
+        assert_eq!(
+            b.take_colors_differ(),
+            [0usize; 0],
+            "before its command ends"
+        );
+        color(&mut b, colors);
+        b.take_colors_differ()
+    }
+
+    // A command that printed other text for most of an input's first
+    // lines is told from one that changed a few.
+    #[test]
+    fn colors_of_other_text_differ() {
+        let differs = |colors: &[u8]| differs(b"one\ntwo\nthree\n", colors, false);
+        assert_eq!(differs(b"\x1b[31mone\x1b[m\ntwo\nTHREE\n"), [0usize; 0]);
+        assert_eq!(differs(b"ONE\nTWO\nthree\n"), [0]);
+        // A line more at the top puts every line out of place.
+        assert_eq!(differs(b"\none\ntwo\nthree\n"), [0]);
+        assert_eq!(differs(b""), [0]);
+    }
+
+    // A file with escapes of its own reads as its command prints it,
+    // shown raw or not.
+    #[test]
+    fn colors_of_a_file_shown_raw_do_not_differ() {
+        let text = b"\x1b[32mone\x1b[m\n\x1b[32mtwo\x1b[m\n";
+        for literal in [false, true] {
+            assert_eq!(differs(text, text, literal), [0usize; 0], "{literal}");
+        }
+    }
+
+    // An input is judged once its command has ended and its lines are
+    // read, whichever comes last, by its own lines, and once.
+    #[test]
+    fn colors_differ_once_both_are_in() {
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(b"one\ntwo\n");
+        f.buf.take_colors(0);
+        f.buf.take_colors(1);
+        // The second input is not begun: the first's lines are not its.
+        color_part(&mut f.buf, 1, b"three\nfour\n");
+        assert_eq!(f.buf.take_colors_differ(), [0usize; 0]);
+        // The first may have more lines to come.
+        color_part(&mut f.buf, 0, b"ONE\nTWO\n");
+        assert_eq!(f.buf.take_colors_differ(), [0usize; 0]);
+        f.part();
+        f.write(b"three\nfour\n");
+        assert_eq!(f.buf.take_colors_differ(), [0]);
+        f.finish(None);
+        assert_eq!(f.buf.take_colors_differ(), [0usize; 0]);
+    }
+
+    // The first lines of a long input are enough, before it is all read.
+    #[test]
+    fn colors_differ_by_the_first_lines() {
+        let mut f = Fill::memory(false);
+        f.part();
+        f.buf.take_colors(0);
+        color(&mut f.buf, b"other\n");
+        for i in 0..BLOCK_LINES - 1 {
+            f.write(format!("{i}\n").as_bytes());
+        }
+        assert_eq!(f.buf.take_colors_differ(), [0usize; 0]);
+        f.write(b"last\nand more\n");
+        assert_eq!(f.buf.take_colors_differ(), [0]);
+    }
+
+    // Each input's colors are its own, however many lines its command
+    // printed for the ones before, and it is colored once they are in.
+    #[test]
+    fn colors_by_input() {
+        let mut f = Fill::memory(false);
+        f.part();
+        f.write(b"a\n");
+        f.part();
+        f.write(b"b\n");
+        f.finish(None);
+        f.buf.take_colors(1);
+        assert!(f.buf.colored_through(1), "the first takes none");
+        assert!(!f.buf.colored_through(2));
+        color_part(&mut f.buf, 1, b"\x1b[31mb\x1b[m\nmore\n");
+        assert!(f.buf.colored_through(2));
+        assert_eq!(reds(&f.buf), [false, true]);
+    }
+
+    // Lines below ones added or removed keep the colors they had.
+    #[test]
+    fn colors_kept_across_a_reload() {
+        let colored = || {
+            let mut old = memory(b"a\nb\nc\n");
+            old.take_colors(0);
+            let red = b"\x1b[31ma\x1b[m\n\x1b[31mb\x1b[m\n\x1b[31mc\x1b[m\n";
+            color(&mut old, red);
+            old
+        };
+        for (text, want) in [
+            (&b"a\nnew\nb\nc\n"[..], &[true, false, true, true][..]),
+            (b"a\nc\n", &[true, true]),
+            (b"a\nB\nc\n", &[true, false, true]),
+        ] {
+            let mut b = memory(text);
+            b.take_colors(0);
+            b.keep_colors(&mut colored());
+            assert_eq!(reds(&b), want, "{text:?}");
+        }
+    }
+
+    // A file caught half rewritten does not cost the colors kept.
+    #[test]
+    fn colors_kept_past_a_half_written_file() {
+        let red = b"\x1b[31ma\x1b[m\n\x1b[31mb\x1b[m\n";
+        let mut old = memory(b"a\nb\n");
+        old.take_colors(0);
+        color(&mut old, red);
+        let mut half = memory(b"");
+        half.take_colors(0);
+        half.keep_colors(&mut old);
+        color(&mut half, b"");
+        let mut whole = memory(b"a\nb\n");
+        whole.take_colors(0);
+        whole.keep_colors(&mut half);
+        assert_eq!(reds(&whole), [true, true]);
+        color(&mut whole, b"a\nb\n");
+        assert_eq!(reds(&whole), [false, false], "all read, they replace");
+        assert!(whole.file_colors().all(|(_, c)| c.old.is_none()));
     }
 }

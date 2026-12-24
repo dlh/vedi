@@ -1,13 +1,14 @@
 //! One frame: the text rows from the top, with the selection, control
 //! characters, separators and markers, and the cursor.
 
+use std::cell::Ref;
 use std::ops::Range;
 
 use crate::app::text_view::{Selection, Shown, TextRow};
 use crate::app::views::Role;
 use crate::app::{App, Focus, Kind, STDIN};
 use crate::text::ansi::{Link, Run, ViewStyle};
-use crate::text::buffer::Pos;
+use crate::text::buffer::{Line, Pos};
 use crate::view::charset::{self, Charset};
 use crate::view::layout::{self, Layout, Mode};
 use crate::view::mixed::Palette;
@@ -25,6 +26,10 @@ impl<T: Terminal> App<T> {
     /// pointer has moved.
     pub fn draw(&mut self) {
         self.sync_view();
+        if self.color_hold().is_some_and(|d| (self.clock)() < d) {
+            return;
+        }
+        self.color_until = None;
         let (w, h) = self.screen.size();
         let mut g = std::mem::replace(&mut self.frame, Grid::new(0, 0));
         if (g.width(), g.height()) == (w, h) {
@@ -152,6 +157,28 @@ impl<T: Terminal> App<T> {
         (cur, end, left)
     }
 
+    /// The text's line that list line `i` is drawn as. A list's lines
+    /// are the text's bytes, which have none of a command's colors:
+    /// where the two read the same, the text's line lends its own.
+    fn lender(&self, i: usize) -> Option<Ref<'_, Line>> {
+        let listed = match &self.filter {
+            Some(f) if self.views.role() == Role::List => f.line(i)?,
+            _ => return None,
+        };
+        let text = self.views.text().buf();
+        if !text.colored() {
+            return None;
+        }
+        let (theirs, own) = (text.line(listed), self.views.shown.buf().line(i));
+        (own.unstyled() && theirs.text == own.text).then_some(theirs)
+    }
+
+    /// Line `i` of the view shown, as it is drawn: what `Q` and `:write` give.
+    pub(super) fn shown_line(&self, i: usize) -> Ref<'_, Line> {
+        let lent = self.lender(i);
+        lent.unwrap_or_else(|| self.views.shown.buf().line(i))
+    }
+
     /// Draws text row `r` on screen row `y`, with `matches` the line's
     /// search matches and `sel` the selection, and returns the cursor's
     /// column of the text when the view shows it on this row.
@@ -171,7 +198,14 @@ impl<T: Terminal> App<T> {
             && self.filter.as_ref().is_some_and(|f| f.pointer_shown())
             && cursor.line == r.line;
         let ln = &r.ln;
+        // A copy: a guard on the text's line would hold its block cache
+        // while the row is drawn.
+        let lent = self.lender(r.line).map(|l| l.clone());
         let line = self.views.shown.buf().line(r.line);
+        let runs = match &lent {
+            Some(l) => &l.runs,
+            _ => &line.runs,
+        };
         let xs = ln.cells();
         let (segi, seg) = (r.seg, r.segment());
         let x0 = r.x0 as isize;
@@ -231,14 +265,14 @@ impl<T: Terminal> App<T> {
                 break;
             }
             // Runs and matches are sorted: skip those ending before i.
-            while ri < line.runs.len() && line.runs[ri].end <= i {
+            while ri < runs.len() && runs[ri].end <= i {
                 ri += 1;
             }
             while mi < matches.len() && matches[mi].end <= i {
                 mi += 1;
             }
             let text = if colored {
-                style_at(&line.runs, ri, i)
+                style_at(runs, ri, i)
             } else {
                 Style::default()
             };
@@ -264,7 +298,7 @@ impl<T: Terminal> App<T> {
                 (false, None) if pointed && !control => highlighted(under),
                 (false, None) => under,
             };
-            let link = match line.runs.get(ri) {
+            let link = match runs.get(ri) {
                 Some(r) if r.start <= i => r.link.clone(),
                 _ => None,
             };

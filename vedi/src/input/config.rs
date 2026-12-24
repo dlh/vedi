@@ -36,6 +36,9 @@ pub struct Config {
 pub struct OpenCmd {
     pub names: Names,
     pub argv: Vec<String>,
+    /// `--highlight`: the files are read as they are, and take only
+    /// the colors of what `argv` prints.
+    pub highlight: bool,
 }
 
 /// The files an open_cmd line is for, by base name, both sides
@@ -84,8 +87,9 @@ impl fmt::Display for LoadError {
 impl std::error::Error for LoadError {}
 
 impl Config {
-    /// The commands `name` is read through, in the order `O` steps.
-    pub fn open_cmds_for(&self, name: &str) -> Vec<&[String]> {
+    /// The lines for `name`, in the order `O` steps: those with a
+    /// matching pattern first.
+    pub fn open_cmds_for(&self, name: &str) -> Vec<&OpenCmd> {
         // Both sides lowercased: the glob crate folds ASCII only.
         let base = Path::new(name)
             .file_name()
@@ -94,12 +98,10 @@ impl Config {
         let (mut matched, mut plain, mut fallback) = (Vec::new(), Vec::new(), true);
         for o in &self.open_cmds {
             match &o.names {
-                Names::Rest => plain.push(&o.argv[..]),
-                Names::Matching(ps) if ps.iter().any(|p| p.matches(&base)) => {
-                    matched.push(&o.argv[..]);
-                }
+                Names::Rest => plain.push(o),
+                Names::Matching(ps) if ps.iter().any(|p| p.matches(&base)) => matched.push(o),
                 Names::NoFallback(ps) if ps.iter().any(|p| p.matches(&base)) => {
-                    matched.push(&o.argv[..]);
+                    matched.push(o);
                     fallback = false;
                 }
                 Names::Matching(_) | Names::NoFallback(_) => {}
@@ -274,12 +276,19 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
     Ok(Some(verb))
 }
 
-/// What follows open_cmd: `--no-fallback` and a pattern, or a pattern, when
-/// the first word has a glob character or a brace choice, then the command.
+/// What follows open_cmd: `--highlight` and `--no-fallback`, either or
+/// both, in any order; a pattern, when the next word has a glob
+/// character or a brace choice, which `--no-fallback` must have; then
+/// the command.
 fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
     let mut argv = words::split(s).map_err(|e| format!("open_cmd: {e}"))?;
-    let no_fallback = argv.first().is_some_and(|w| w == "--no-fallback");
-    if no_fallback {
+    let (mut no_fallback, mut highlight) = (false, false);
+    loop {
+        match argv.first().map(String::as_str) {
+            Some("--no-fallback") if !no_fallback => no_fallback = true,
+            Some("--highlight") if !highlight => highlight = true,
+            _ => break,
+        }
         argv.remove(0);
     }
     let mut names = Names::Rest;
@@ -309,7 +318,11 @@ fn parse_open_cmd(s: &str) -> Result<OpenCmd, String> {
     if argv.is_empty() {
         return Err("open_cmd takes a command".to_string());
     }
-    Ok(OpenCmd { names, argv })
+    Ok(OpenCmd {
+        names,
+        argv,
+        highlight,
+    })
 }
 
 /// The most alternatives a pattern's brace choices may make.
@@ -1116,6 +1129,16 @@ keys emacs
                 Names::Matching(vec![Pattern::new(p).unwrap()])
             }),
             argv: strings(argv),
+            highlight: false,
+        };
+        let highlight = |o: OpenCmd| OpenCmd {
+            highlight: true,
+            ..o
+        };
+        let no_fallback = |pattern: &str, argv: &[&str]| OpenCmd {
+            names: Names::NoFallback(vec![Pattern::new(pattern).unwrap()]),
+            argv: strings(argv),
+            highlight: false,
         };
         let tests = [
             ("", vec![]),
@@ -1143,10 +1166,25 @@ keys emacs
             ),
             (
                 "open_cmd --no-fallback *.json jq %s\n",
-                vec![OpenCmd {
-                    names: Names::NoFallback(vec![Pattern::new("*.json").unwrap()]),
-                    argv: strings(&["jq", "%s"]),
-                }],
+                vec![no_fallback("*.json", &["jq", "%s"])],
+            ),
+            (
+                "open_cmd --highlight bat -\nopen_cmd --highlight *.rs bat -\n",
+                vec![
+                    highlight(o(None, &["bat", "-"])),
+                    highlight(o(Some("*.rs"), &["bat", "-"])),
+                ],
+            ),
+            // The two options in either order.
+            (
+                "open_cmd --highlight --no-fallback *.rs bat\n\
+                 open_cmd --no-fallback --highlight *.rs bat\n",
+                vec![highlight(no_fallback("*.rs", &["bat"])); 2],
+            ),
+            // Given twice, the second is the command.
+            (
+                "open_cmd --highlight --highlight\n",
+                vec![highlight(o(None, &["--highlight"]))],
             ),
         ];
         for (src, want) in tests {
@@ -1158,6 +1196,14 @@ keys emacs
         }
         for (src, want) in [
             ("open_cmd\n", "vedi.conf:1: open_cmd takes a command"),
+            (
+                "open_cmd --highlight\n",
+                "vedi.conf:1: open_cmd takes a command",
+            ),
+            (
+                "open_cmd --highlight *.md\n",
+                "vedi.conf:1: open_cmd takes a command",
+            ),
             ("open_cmd *.md\n", "vedi.conf:1: open_cmd takes a command"),
             (
                 "open_cmd [md cat %s\n",
@@ -1178,6 +1224,26 @@ keys emacs
     }
 
     /// Glob lines before fallbacks, each in config order.
+    // A --highlight line takes its turn among the lines for a file as
+    // any other does.
+    #[test]
+    fn open_cmd_highlight() {
+        let c = parse(
+            "vedi.conf",
+            "open_cmd --highlight bat -\nopen_cmd *.md mdcat %s\n",
+        )
+        .unwrap();
+        let steps = |n| -> Vec<(&str, bool)> {
+            let lines = c.open_cmds_for(n);
+            lines
+                .iter()
+                .map(|o| (&o.argv[0][..], o.highlight))
+                .collect()
+        };
+        assert_eq!(steps("a.rs"), [("bat", true)]);
+        assert_eq!(steps("a.md"), [("mdcat", false), ("bat", true)]);
+    }
+
     #[test]
     fn open_cmds_for() {
         let c = parse(
@@ -1197,7 +1263,11 @@ open_cmd less %s
             ("a.py", &["bat", "cat", "less"]),
             ("md/x.txt", &["cat", "less"]),
         ] {
-            let got: Vec<&str> = c.open_cmds_for(name).iter().map(|a| &a[0][..]).collect();
+            let got: Vec<&str> = c
+                .open_cmds_for(name)
+                .iter()
+                .map(|o| &o.argv[0][..])
+                .collect();
             assert_eq!(got, want, "{name}");
         }
         let c = parse("vedi.conf", "open_cmd *.md mdcat %s\n").unwrap();
@@ -1212,7 +1282,11 @@ open_cmd cat %s
         )
         .unwrap();
         for (name, want) in [("a.json", &["bat", "jq"][..]), ("a.md", &["cat"])] {
-            let got: Vec<&str> = c.open_cmds_for(name).iter().map(|a| &a[0][..]).collect();
+            let got: Vec<&str> = c
+                .open_cmds_for(name)
+                .iter()
+                .map(|o| &o.argv[0][..])
+                .collect();
             assert_eq!(got, want, "{name}");
         }
     }

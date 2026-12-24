@@ -62,7 +62,7 @@ fn storage(i: &Input) -> &'static str {
 fn open_input_file_is_paged() {
     let d = TempDir::new();
     let f = d.file("f", "hello\n");
-    let i = open_input(&[f], &[], Opening::First, &Killers::default()).unwrap();
+    let i = open_input(&[f], &[], &[], Opening::First, &Killers::default()).unwrap();
     assert_eq!((storage(&i), i.on_disk), ("paged", true));
 }
 
@@ -82,6 +82,7 @@ fn open_input_fifo_is_kept() {
     let writer = thread::spawn(move || fs::write(w, "hello\n"));
     let mut i = open_input(
         &[p.into_os_string()],
+        &[],
         &[],
         Opening::First,
         &Killers::default(),
@@ -145,7 +146,7 @@ fn refuses_non_files() {
         let shown = p.display().to_string();
         let f = [p.into_os_string()];
         for argvs in [&[][..], &cat] {
-            let err = open_input(&f, argvs, Opening::Again, &Killers::default()).err();
+            let err = open_input(&f, argvs, &[], Opening::Again, &Killers::default()).err();
             assert_eq!(err, Some(format!("{shown}: not a regular file")));
         }
     }
@@ -160,6 +161,7 @@ fn open_input_cmd_is_kept_on_disk() {
     let mut i = open_input(
         &[f],
         &[cmd(&["sed", "s/l/L/g", "%s"])],
+        &[],
         Opening::First,
         &Killers::default(),
     )
@@ -179,7 +181,7 @@ fn open_input_cmd_by_place() {
     let both = [cmd(&["sed", "s/l/L/g"]), cmd(&["sed", "s/o/O/"])];
     let first = [cmd(&["sed", "s/h/H/"]), None];
     for (argvs, killers, want) in [(&both, 2, "heLLo\nhellO\n"), (&first, 1, "Hello\nhello\n")] {
-        let mut i = open_input(&files, argvs, Opening::First, &Killers::default()).unwrap();
+        let mut i = open_input(&files, argvs, &[], Opening::First, &Killers::default()).unwrap();
         assert_eq!(
             (storage(&i), i.on_disk, i.killers.len()),
             ("kept", true, killers)
@@ -207,6 +209,7 @@ fn one_page_input() -> (Buffer, io::PipeWriter, Receiver<Event>) {
         storage: Storage::Pieces(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
+        colors: Vec::new(),
     };
     let buf = Readers::default().start(input, ViewStyle::Color, 0, &tx);
     (buf, w, rx)
@@ -224,6 +227,7 @@ fn wait_one_page_prints_at_eof() {
         (40, 3),
         1,
         false,
+        ViewStyle::Color,
         Charset::Utf8
     ));
 }
@@ -240,6 +244,7 @@ fn wait_one_page_pages_before_eof() {
         (40, 3),
         1,
         false,
+        ViewStyle::Color,
         Charset::Utf8
     ));
 }
@@ -267,6 +272,7 @@ fn wait_one_page_resizes() {
             (40, 10),
             1,
             false,
+            ViewStyle::Color,
             Charset::Utf8,
         ))
     });
@@ -305,11 +311,25 @@ fn reload_prunes_reaped_commands() {
     let (tx, rx) = mpsc::channel();
     let cat = [cmd(&["cat", "%s"])];
     for g in 0..3 {
-        let input = open_input(std::slice::from_ref(&f), &cat, Opening::First, &readers.0).unwrap();
+        let input = open_input(
+            std::slice::from_ref(&f),
+            &cat,
+            &[],
+            Opening::First,
+            &readers.0,
+        )
+        .unwrap();
         let _buf = readers.start(input, ViewStyle::Color, g, &tx);
         assert!(std::iter::from_fn(|| next_from(&rx, g)).any(|p| is_done(&p)));
     }
-    let input = open_input(std::slice::from_ref(&f), &cat, Opening::First, &readers.0).unwrap();
+    let input = open_input(
+        std::slice::from_ref(&f),
+        &cat,
+        &[],
+        Opening::First,
+        &readers.0,
+    )
+    .unwrap();
     let _buf = readers.start(input, ViewStyle::Color, 3, &tx);
     assert_eq!(readers.0.kept(), 1);
 }
@@ -328,7 +348,14 @@ fn reload_spares_a_clipboard_command() {
     let (tx, rx) = mpsc::channel();
     let cat = [cmd(&["cat", "%s"])];
     for g in 0..2 {
-        let input = open_input(std::slice::from_ref(&f), &cat, Opening::First, &readers.0).unwrap();
+        let input = open_input(
+            std::slice::from_ref(&f),
+            &cat,
+            &[],
+            Opening::First,
+            &readers.0,
+        )
+        .unwrap();
         let _buf = readers.start(input, ViewStyle::Color, g, &tx);
         assert!(std::iter::from_fn(|| next_from(&rx, g)).any(|p| is_done(&p)));
     }
@@ -345,7 +372,7 @@ fn reload_kills_old_commands_at_its_end() {
     let _kill = KillOnExit(vec![readers.0.clone()]);
     let (tx, rx) = mpsc::channel();
     let slow = [cmd(&["sh", "-c", "cat \"$0\"; exec sleep 30", "%s"])];
-    let input = open_input(&[f], &slow, Opening::First, &readers.0).unwrap();
+    let input = open_input(&[f], &slow, &[], Opening::First, &readers.0).unwrap();
     let _old = readers.start(input, ViewStyle::Color, 0, &tx);
     let came = |p: Progress| matches!(p, Progress::Pieces { .. });
     assert!(
@@ -359,6 +386,7 @@ fn reload_kills_old_commands_at_its_end() {
         storage: Storage::Pieces(Vec::new()),
         on_disk: false,
         killers: Vec::new(),
+        colors: Vec::new(),
     };
     let _new = readers.start(input, ViewStyle::Color, 1, &tx);
     w.write_all(b"new\n").unwrap();

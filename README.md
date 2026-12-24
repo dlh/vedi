@@ -40,7 +40,9 @@ mouse.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
   hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
 - **[Open commands](/docs/configuration.md#open_cmd).** Read each file
-  through a command chosen by its type, to color or format it.
+  through a command chosen by its type, to color or format it. With
+  [`--highlight`](/docs/configuration.md#colors-only), a command only colors the
+  file, so a large file opens at once and its colors follow.
 - **Reload.** A file that changes on disk is read again.
 - **[Commands](/docs/commands.md).** `:` changes any setting for the rest of the
   run, and `:write FILE` saves the text or the selection.

@@ -259,15 +259,19 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
-    /// The command the cursor's input is read through, or '' for none,
-    /// as the status line reports it; the text may be set aside under
-    /// help.
+    /// The command the cursor's input is read through or colored by,
+    /// or '' for none, as the status line reports it; the text may be
+    /// set aside under help.
     pub(super) fn open_cmd_status(&self) -> String {
         let v = self.views.text();
         let (part, _) = v.buf().part(v.cursor().line);
-        let argv = self.input.command_for(part);
-        let cmd = argv.map_or_else(|| "''".to_string(), |a| a.join(" "));
-        format!("open_cmd {cmd}")
+        if let Some(argv) = self.input.command_for(part) {
+            return format!("open_cmd {}", argv.join(" "));
+        }
+        match self.input.colored_by(part) {
+            Some(argv) => format!("open_cmd --highlight {}", argv.join(" ")),
+            None => "open_cmd ''".to_string(),
+        }
     }
 }
 
