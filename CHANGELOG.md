@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.19.0 - 2026-12-24
+
+### Breaking changes
+
+- `open_cmd` gives its command the file on stdin and no longer appends the file's name; a command that needs the name takes `%s` ([9e395c9](https://github.com/dlh/vedi/commit/9e395c9))
+
+### Features
+
+- `open_cmd --highlight` only colors a file: a large one opens at once and its colors follow, and search and copy use the file's own text ([cfe9219](https://github.com/dlh/vedi/commit/cfe9219), [d03339d](https://github.com/dlh/vedi/commit/d03339d))
+- `open_cmd --no-raw` keeps `O` from reading a file as it is ([48c815d](https://github.com/dlh/vedi/commit/48c815d))
+- `--about` shows the about page without a file ([7f551b4](https://github.com/dlh/vedi/commit/7f551b4))
+
+### Fixes
+
+- an `open_cmd` reads a file named `host:x` as a local file ([74cfa3b](https://github.com/dlh/vedi/commit/74cfa3b))
+
+Full diff: [v2.18.3...v2.19.0](https://github.com/dlh/vedi/compare/v2.18.3...v2.19.0)
+
 ## v2.18.3 - 2026-12-22
 
 ### Fixes
