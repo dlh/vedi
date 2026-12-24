@@ -276,6 +276,7 @@ stdin ms              -     -
 stdin-end ms          -     -
 search-miss stdin ms  -     -
 rss file MB           -     -
+rss filter MB         -     -
 rss stdin MB          -     -
 ";
         assert_eq!(out, want);

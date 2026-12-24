@@ -33,10 +33,9 @@ pub struct Pager {
     /// How a search's text is sent: as a terminal sends a paste, which
     /// it brackets only for a pager that turns bracketed paste on.
     query: Query,
-    /// The keys before the text of the lines to list.
-    filter: &'static str,
-    /// How often the end key is pressed for the last line listed.
-    filter_end: Press,
+    /// The keys before the text of the lines to list; None if it has
+    /// no filter.
+    filter: Option<&'static str>,
 }
 
 #[derive(Clone, Copy)]
@@ -45,23 +44,10 @@ enum Query {
     Pasted,
 }
 
-#[derive(Clone, Copy)]
-enum Press {
-    /// Until the line shows: the key goes to the last line listed so
-    /// far.
-    Again,
-    /// Once: the key waits for the last line, and one more would be a
-    /// command to the text under the list.
-    Once,
-}
-
 /// moor searches and filters as each character is typed, so its times
 /// cover a search per character: it takes a paste as keys. It prints
 /// nothing on a miss; the status line's hint changes after any search.
 /// ov draws a tilde row past the last line.
-///
-/// vim has no filter: `:g` prints the lines that match, a page at a
-/// time, their escapes as text.
 pub static PAGERS: [Pager; 5] = [
     Pager {
         name: "vedi",
@@ -74,8 +60,7 @@ pub static PAGERS: [Pager; 5] = [
         home: "g",
         quit: "q",
         query: Query::Pasted,
-        filter: "&",
-        filter_end: Press::Again,
+        filter: Some("&"),
     },
     Pager {
         name: "less",
@@ -88,8 +73,7 @@ pub static PAGERS: [Pager; 5] = [
         home: "g",
         quit: "q",
         query: Query::Typed,
-        filter: "&",
-        filter_end: Press::Again,
+        filter: Some("&"),
     },
     Pager {
         name: "moor",
@@ -102,8 +86,7 @@ pub static PAGERS: [Pager; 5] = [
         home: "<",
         quit: "q",
         query: Query::Typed,
-        filter: "&",
-        filter_end: Press::Again,
+        filter: Some("&"),
     },
     Pager {
         name: "ov",
@@ -116,8 +99,7 @@ pub static PAGERS: [Pager; 5] = [
         home: "\x1b[H",
         quit: "q",
         query: Query::Typed,
-        filter: "&",
-        filter_end: Press::Again,
+        filter: Some("&"),
     },
     Pager {
         name: "vim",
@@ -146,8 +128,7 @@ pub static PAGERS: [Pager; 5] = [
         home: "gg",
         quit: ":q!\r",
         query: Query::Pasted,
-        filter: ":g/",
-        filter_end: Press::Once,
+        filter: None,
     },
 ];
 
@@ -206,11 +187,12 @@ pub enum Row {
     EndStdin,
     SearchMissStdin,
     RssFile,
+    RssFilter,
     RssStdin,
 }
 
 impl Row {
-    pub const ALL: [Row; 13] = [
+    pub const ALL: [Row; 14] = [
         Row::FirstScreen,
         Row::End,
         Row::Home,
@@ -223,6 +205,7 @@ impl Row {
         Row::EndStdin,
         Row::SearchMissStdin,
         Row::RssFile,
+        Row::RssFilter,
         Row::RssStdin,
     ];
 
@@ -240,6 +223,7 @@ impl Row {
             Row::EndStdin => "stdin-end ms",
             Row::SearchMissStdin => "search-miss stdin ms",
             Row::RssFile => "rss file MB",
+            Row::RssFilter => "rss filter MB",
             Row::RssStdin => "rss stdin MB",
         }
     }
@@ -264,9 +248,10 @@ pub struct Bench {
 impl Bench {
     /// Measures p once on file, which has n lines: a session on the file
     /// for the rows down to "search-hit" and "rss file", one for each
-    /// filter, which that memory then leaves out, and one on stdin for
-    /// the rest. Pagers run in the file's directory and see its base name,
-    /// so a long path does not push their status off the screen.
+    /// filter if p has one, the first of them for "rss filter", and one
+    /// on stdin for the rest. Pagers run in the file's directory and see
+    /// its base name, so a long path does not push their status off the
+    /// screen.
     pub fn run(&self, p: &Pager, file: &Path, n: usize) -> Sample {
         let mut out = Sample::new();
         // A bare name comes from PATH; a relative path would resolve in
@@ -289,8 +274,10 @@ impl Bench {
             out: &mut out,
         };
         run.file();
-        run.filter();
-        run.filter_once();
+        if let Some(keys) = p.filter {
+            run.filter(keys);
+            run.filter_once(keys);
+        }
         run.stdin();
         out
     }
@@ -389,22 +376,14 @@ impl Run<'_> {
         self.check(row, read)
     }
 
-    /// Quits a filter's session; a pager that does not is `row`'s error.
-    fn quit(&mut self, mut s: Session, row: Row) {
-        let _ = s.send(self.p.quit);
-        if let Err(e) = s.finish(self.timeout()) {
-            self.out.insert(row, Err(e));
-        }
-    }
-
     /// Lists the lines with `RARE`: the second of them is on no screen
     /// of the text's own first lines.
-    fn filter(&mut self) {
+    fn filter(&mut self, keys: &str) {
         let Some(mut s) = self.read(Row::Filter) else {
             return;
         };
         let shown = marker(2 * RARE_EVERY);
-        let first = filter(&mut s, self.p, RARE, &shown, self.timeout());
+        let first = filter(&mut s, self.p, keys, RARE, &shown, self.timeout());
         if !self.record(Row::Filter, first) {
             return;
         }
@@ -412,19 +391,25 @@ impl Run<'_> {
         if !self.record(Row::FilterEnd, end) {
             return;
         }
-        self.quit(s, Row::FilterEnd);
+        let _ = s.send(self.p.quit);
+        self.out
+            .insert(Row::RssFilter, s.finish(self.timeout()).map(mb));
     }
 
     /// Lists the one line with `ONCE`: a pager that filters the lines
     /// it draws reads to the end of the text for a screen of them.
-    fn filter_once(&mut self) {
+    fn filter_once(&mut self, keys: &str) {
         let Some(mut s) = self.read(Row::FilterOnce) else {
             return;
         };
         let shown = marker(once_at(self.n));
-        let once = filter(&mut s, self.p, ONCE, &shown, self.timeout());
-        if self.record(Row::FilterOnce, once) {
-            self.quit(s, Row::FilterOnce);
+        let once = filter(&mut s, self.p, keys, ONCE, &shown, self.timeout());
+        if !self.record(Row::FilterOnce, once) {
+            return;
+        }
+        let _ = s.send(self.p.quit);
+        if let Err(e) = s.finish(self.timeout()) {
+            self.out.insert(Row::FilterOnce, Err(e));
         }
     }
 
@@ -519,11 +504,18 @@ fn search_hit(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
     Ok(ms(t))
 }
 
-/// Times listing the lines with `text`, to the first screen of them,
-/// which has `shown`.
-fn filter(s: &mut Session, p: &Pager, text: &str, shown: &str, timeout: Duration) -> Cell {
+/// Times listing the lines with `text`, entered after `keys`, to the
+/// first screen of them, which has `shown`.
+fn filter(
+    s: &mut Session,
+    p: &Pager,
+    keys: &str,
+    text: &str,
+    shown: &str,
+    timeout: Duration,
+) -> Cell {
     let t = Instant::now();
-    s.send(&entered(p, p.filter, text))?;
+    s.send(&entered(p, keys, text))?;
     s.wait(shown, timeout)?;
     Ok(ms(t))
 }
@@ -545,10 +537,7 @@ fn filter_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
             Err(e) => return Err(e),
         }
         s.send(p.end)?;
-        poll = match p.filter_end {
-            Press::Again => END_POLL,
-            Press::Once => timeout,
-        };
+        poll = END_POLL;
     }
 }
 
@@ -612,7 +601,8 @@ mod tests {
 
     /// Every row is measured on vedi built from this tree, on the other
     /// pagers that are installed, and on vim when PLUGINS names the
-    /// directory of its plugin's checkout.
+    /// directory of its plugin's checkout. A pager with no filter has
+    /// no filter rows.
     #[test]
     fn run() {
         let plugins = std::env::var_os("PLUGINS").map(PathBuf::from);
@@ -640,7 +630,12 @@ mod tests {
             }
             let got = bench.run(p, &file, N);
             for row in Row::ALL {
+                let filters = matches!(
+                    row,
+                    Row::Filter | Row::FilterEnd | Row::FilterOnce | Row::RssFilter
+                );
                 match got.get(&row) {
+                    None if filters && p.filter.is_none() => {}
                     Some(Ok(v)) if *v > 0.0 => {}
                     c => panic!("{} {} = {c:?}", p.name, row.label()),
                 }

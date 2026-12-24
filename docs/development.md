@@ -139,7 +139,8 @@ How it runs:
 - Each pager runs with its defaults: the config home is a directory without one.
 - The file is read through before each pager, so none reads it from disk.
 - Each filter runs in a session of its own, after the file is read to its end.
-  Peak RSS for the file is the session with the searches.
+  Peak RSS for the file is the session with the searches, and for a filter the
+  one that keeps one line in a hundred. vim has no filter, so it skips these.
 - `BENCHFLAGS='--lines N --runs R'` changes the input and the repetitions.
 - vim runs with `--plugins DIR`, a directory holding a checkout of
   [vim-plugin-AnsiEsc](https://github.com/powerman/vim-plugin-AnsiEsc) under
