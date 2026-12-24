@@ -1,0 +1,153 @@
+#!/bin/sh
+# Re-runs the failed jobs of a GitHub Actions run while GitHub has no runner
+# for them, up to 10 times. A run where a job failed otherwise is left alone,
+# as is one that a newer run replaced. Fails when GitHub's API keeps failing.
+# Needs gh, and GH_REPO outside a checkout.
+# Usage: bin/retry-unacquired RUN_ID
+#        bin/retry-unacquired -n RUN_ID ATTEMPT  (only say why it failed)
+set -eu
+
+retries=10
+poll=60
+tries=5
+
+# api PATH ARG...: gh api on PATH under the repo, tried again when it fails.
+api() {
+    path=$1
+    shift
+    try=1
+    until out=$(gh api -X GET "repos/{owner}/{repo}/$path" "$@"); do
+        if [ $try -ge $tries ]; then
+            echo "retry-unacquired: no answer from $path" >&2
+            return 1
+        fi
+        try=$((try + 1))
+        sleep $poll
+    done
+    printf '%s\n' "$out"
+}
+
+# cause ID ATTEMPT: prints "no runner" when jobs failed, each for want of a
+# runner, and "other" when not.
+cause() {
+    # A job's own steps can write any annotation, so it must not have run.
+    jobs=$(api "actions/runs/$1/attempts/$2/jobs" --paginate --jq '.jobs[] |
+        select(.conclusion != "success" and .conclusion != "skipped") |
+        if (.runner_id // 0) == 0 and (.steps | length) == 0
+        then .id else "ran" end') || return 1
+    case $jobs in
+    '' | *ran*)
+        echo other
+        return
+        ;;
+    esac
+    for job in $jobs; do
+        # Without this, the job may have been cancelled in the queue.
+        notes=$(api "check-runs/$job/annotations" --jq '.[].message') || return 1
+        case $notes in
+        *'not acquired by Runner'*) ;;
+        *)
+            echo other
+            return
+            ;;
+        esac
+    done
+    echo no runner
+}
+
+# standing ID ATTEMPT: prints "latest" when the attempt is complete and is the
+# last one of the newest run on its ref, or else what came after it. Re-running
+# an old run would cancel the newer one, by ci's concurrency group.
+standing() {
+    of=$(api "actions/runs/$1" --jq \
+        '"\(.workflow_id) \(.run_number) \(.event) \(.head_repository.id) \(.head_branch)"') ||
+        return 1
+    read -r workflow number event repo branch <<END
+$of
+END
+    # One request answers both, so neither answer is older than the other. A
+    # fork's branch may have the same name.
+    api "actions/workflows/$workflow/runs" -f branch="$branch" -f event="$event" \
+        -F per_page=100 --jq "[.workflow_runs[] | select(.head_repository.id == $repo)] |
+            if any(.[]; .run_number > $number)
+            then \"a newer run replaced this one\"
+            elif any(.[]; .id == $1 and .run_attempt == $2 and .status == \"completed\")
+            then \"latest\"
+            else \"already re-run by hand\" end"
+}
+
+# finish ID ATTEMPT: waits for the attempt and prints its conclusion, or
+# "waiting" once it needs an approval, which may take days, or "re-run by hand"
+# once there is a later attempt.
+finish() {
+    while :; do
+        state=$(api "actions/runs/$1" --jq '"\(.run_attempt) \(.status) \(.conclusion)"') ||
+            return 1
+        read -r now status conclusion <<END
+$state
+END
+        # Just after a re-run, the API may still show the attempt before.
+        if [ "$now" -gt "$2" ]; then
+            echo re-run by hand
+            return
+        elif [ "$now" -eq "$2" ]; then
+            case $status in
+            completed)
+                echo "$conclusion"
+                return
+                ;;
+            waiting)
+                echo waiting
+                return
+                ;;
+            esac
+        fi
+        sleep $poll
+    done
+}
+
+# main ID: each result is assigned alone, so that set -e sees its failure.
+main() {
+    state=$(api "actions/runs/$1" --jq '"\(.run_attempt) \(.status)"')
+    attempt=${state% *}
+    if [ "${state#* }" != completed ]; then
+        echo "attempt $attempt: already re-run by hand"
+        return
+    fi
+    last=$((attempt + retries))
+    while :; do
+        why=$(cause "$1" "$attempt")
+        if [ "$why" != "no runner" ]; then
+            echo "attempt $attempt: a job failed otherwise; not re-running"
+            return
+        fi
+        if [ "$attempt" -ge "$last" ]; then
+            echo "attempt $attempt: no runner; giving up"
+            return
+        fi
+        # Last, since the requests above can take minutes.
+        standing=$(standing "$1" "$attempt")
+        if [ "$standing" != latest ]; then
+            echo "attempt $attempt: no runner; $standing"
+            return
+        fi
+        echo "attempt $attempt: no runner; re-running"
+        gh run rerun "$1" --failed
+        attempt=$((attempt + 1))
+        conclusion=$(finish "$1" "$attempt")
+        # Passed, waiting for approval, or cancelled by a newer push or a person.
+        if [ "$conclusion" != failure ]; then
+            echo "attempt $attempt: $conclusion"
+            return
+        fi
+    done
+}
+
+case $#:${1:-} in
+3:-n) cause "$2" "$3" ;;
+1:[0-9]*) main "$1" ;;
+*)
+    sed -n '6,7s/^# //p' "$0" >&2
+    exit 2
+    ;;
+esac
