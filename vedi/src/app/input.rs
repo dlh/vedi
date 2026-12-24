@@ -423,6 +423,7 @@ impl<T: Terminal> App<T> {
             *b = buf;
         };
         self.views.text_mut().change_text(swap, &self.step);
+        self.slicer.reset();
         self.refilter();
     }
 }

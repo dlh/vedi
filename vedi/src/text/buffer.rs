@@ -169,6 +169,16 @@ impl Stamp {
 }
 
 impl PagedPart {
+    /// Whether `differs` of the file as it was opened and as it is; one
+    /// that cannot be asked differs.
+    fn differs(&self, differs: impl Fn(&Stamp, &Stamp) -> bool) -> bool {
+        match (&self.stamp, Stamp::of(&self.file)) {
+            (Some(was), Some(now)) => differs(was, &now),
+            (None, None) => false,
+            _ => true,
+        }
+    }
+
     /// `file`, just opened, as the input's first part.
     pub fn new(file: File) -> PagedPart {
         PagedPart {
@@ -317,6 +327,8 @@ pub struct Buffer {
     decodes: std::cell::Cell<usize>,
     #[cfg(test)]
     reads: std::cell::Cell<usize>,
+    #[cfg(test)]
+    read_bytes: std::cell::Cell<u64>,
 }
 
 impl Buffer {
@@ -356,6 +368,8 @@ impl Buffer {
             decodes: std::cell::Cell::new(0),
             #[cfg(test)]
             reads: std::cell::Cell::new(0),
+            #[cfg(test)]
+            read_bytes: std::cell::Cell::new(0),
         }
     }
 
@@ -369,6 +383,12 @@ impl Buffer {
     #[cfg(test)]
     pub(crate) fn reads(&self) -> usize {
         self.reads.get()
+    }
+
+    /// How many bytes were asked of storage.
+    #[cfg(test)]
+    pub(crate) fn read_bytes(&self) -> u64 {
+        self.read_bytes.get()
     }
 
     /// How many pieces a `Pieces` buffer holds, and how many of its
@@ -483,6 +503,76 @@ impl Buffer {
                 None => self.done.is_some() || n <= self.n,
             }
         })
+    }
+
+    /// Whether line `i`'s colors are still to come: not a line the
+    /// command printed, however it read, nor one it will not reach.
+    pub fn color_pending(&self, i: usize) -> bool {
+        let (part, range) = self.part(i);
+        let colors = self.colors.get(part).and_then(Option::as_deref);
+        colors.is_some_and(|c| c.new.done.is_none() && i - range.start >= c.new.n)
+    }
+
+    /// The bytes of `lines` as the input holds them, when they are at
+    /// most `cap` and still the lines indexed: a file read in place may
+    /// have been written since. No more than `cap` is read to find
+    /// either end, however long the lines beside them.
+    pub fn excerpt(&self, lines: Range<usize>, cap: u64) -> Option<Vec<u8>> {
+        let start = self.line_start(lines.start, cap)?;
+        let k = lines.end / BLOCK_LINES;
+        let end = if lines.end >= self.n {
+            self.end
+        } else {
+            // Counted on from the first line when the block is its
+            // own, so no byte is read to find both.
+            let (line, at) = if k == lines.start / BLOCK_LINES {
+                (lines.start, start)
+            } else {
+                (k * BLOCK_LINES, self.blocks[k].start)
+            };
+            let stop = self.block_end(k).min(start + cap);
+            self.skip_lines(at, lines.end - line, stop)?
+        };
+        let len = end.checked_sub(start).filter(|&len| len <= cap)?;
+        let mut bytes = Vec::new();
+        self.read_at(start, len as usize, &mut bytes).ok()?;
+        let ended = memchr::memchr_iter(b'\n', &bytes).count();
+        let open = usize::from(bytes.last().is_some_and(|&c| c != b'\n'));
+        (ended + open == lines.len()).then_some(bytes)
+    }
+
+    /// Where line `i` begins, the text's end past its last, reading at
+    /// most `budget` bytes of its block to find it.
+    fn line_start(&self, i: usize, budget: u64) -> Option<u64> {
+        if i >= self.n {
+            return Some(self.end);
+        }
+        let k = i / BLOCK_LINES;
+        let at = self.blocks.get(k)?.start;
+        let stop = self.block_end(k).min(at + budget);
+        self.skip_lines(at, i % BLOCK_LINES, stop)
+    }
+
+    /// Where the line `lines` after the one at `off` begins, when it
+    /// does by `stop`: bytes past that are not read.
+    fn skip_lines(&self, mut off: u64, mut lines: usize, stop: u64) -> Option<u64> {
+        const CHUNK: u64 = 64 * 1024;
+        let mut chunk = Vec::new();
+        while lines > 0 {
+            let len = stop.saturating_sub(off).min(CHUNK);
+            if len == 0 {
+                return None;
+            }
+            self.read_at(off, len as usize, &mut chunk).ok()?;
+            for nl in memchr::memchr_iter(b'\n', &chunk) {
+                lines -= 1;
+                if lines == 0 {
+                    return Some(off + nl as u64 + 1);
+                }
+            }
+            off += len;
+        }
+        Some(off)
     }
 
     /// Why each colors' reader that ended early did.
@@ -973,6 +1063,8 @@ impl Buffer {
     fn read_at(&self, off: u64, len: usize, dst: &mut Vec<u8>) -> Result<(), ReadError> {
         #[cfg(test)]
         self.reads.set(self.reads.get() + 1);
+        #[cfg(test)]
+        self.read_bytes.set(self.read_bytes.get() + len as u64);
         dst.clear();
         let want = off + len as u64;
         let mut off = off;
@@ -1051,17 +1143,21 @@ impl Buffer {
         self.stamps(|was, now| was != now)
     }
 
+    /// `changed`, of input `part` alone.
+    pub fn part_changed(&self, part: usize) -> bool {
+        let Storage::Paged(parts) = &self.storage else {
+            return false;
+        };
+        (parts.get(part)).is_some_and(|p| p.differs(|was, now| !was.written_as(now)))
+    }
+
     /// Whether `differs` of a file read in place, as it was opened and
-    /// as it is; one that cannot be asked differs.
+    /// as it is.
     fn stamps(&self, differs: impl Fn(&Stamp, &Stamp) -> bool) -> bool {
         let Storage::Paged(parts) = &self.storage else {
             return false;
         };
-        parts.iter().any(|p| match (&p.stamp, Stamp::of(&p.file)) {
-            (Some(was), Some(now)) => differs(was, &now),
-            (None, None) => false,
-            _ => true,
-        })
+        parts.iter().any(|p| p.differs(&differs))
     }
 
     /// Copies the input's bytes to `w` as they came.
@@ -2251,5 +2347,62 @@ pub(crate) mod tests {
         color(&mut whole, b"a\nb\n");
         assert_eq!(reds(&whole), [false, false], "all read, they replace");
         assert!(whole.file_colors().all(|(_, c)| c.old.is_none()));
+    }
+
+    // An excerpt is its lines' bytes, wherever they are kept and across
+    // blocks, an unterminated last line among them.
+    #[test]
+    fn excerpt_is_the_lines_bytes() {
+        let b = memory(b"a\nb\nc");
+        assert_eq!(b.excerpt(1..3, 9).as_deref(), Some(&b"b\nc"[..]));
+        assert_eq!(b.excerpt(0..1, 9).as_deref(), Some(&b"a\n"[..]));
+        assert_eq!(b.excerpt(0..3, 4), None, "past the cap");
+        let (b, _path) = paged(b"a\nb\nc");
+        assert_eq!(b.excerpt(1..3, 9).as_deref(), Some(&b"b\nc"[..]));
+        let text: Vec<String> = (0..200).map(|i| format!("l{i}\n")).collect();
+        let (b, _path) = paged(text.concat().as_bytes());
+        for lines in [60..130, 64..128, 70..80, 0..200] {
+            let want = text[lines.clone()].concat();
+            assert_eq!(b.excerpt(lines, 1 << 20), Some(want.into_bytes()));
+        }
+    }
+
+    // A file written in place no longer holds the lines indexed,
+    // whichever way their count went: no excerpt of it.
+    #[test]
+    fn excerpt_of_a_file_rewritten() {
+        for new in [&b"a\nbb\n"[..], b"aaaaaaaaa\n"] {
+            let old = b"aaaa\n".repeat(200);
+            let (b, path) = paged(&old);
+            fs::write(&path, new.repeat(old.len() / new.len())).unwrap();
+            assert_eq!(b.excerpt(0..100, 1 << 20), None);
+            assert_eq!(b.excerpt(10..150, 1 << 20), None);
+        }
+    }
+
+    // A line longer than the cap, beside the lines wanted or before
+    // them in their block, is not read to find them.
+    #[test]
+    fn excerpt_reads_within_its_cap() {
+        let cap = 1 << 20;
+        let mut data = b"a\n".repeat(BLOCK_LINES);
+        data.extend(std::iter::repeat_n(b'x', 8 << 20));
+        data.extend(b"\n".iter().chain(&b"b\n".repeat(BLOCK_LINES - 1)));
+        let (b, _path) = paged(&data);
+        let before = b.read_bytes();
+        assert_eq!(b.excerpt(0..1, cap).as_deref(), Some(&b"a\n"[..]));
+        assert_eq!(b.excerpt(63..64, cap).as_deref(), Some(&b"a\n"[..]));
+        assert!(
+            b.read_bytes() - before < 1024,
+            "{}",
+            b.read_bytes() - before
+        );
+        assert_eq!(b.excerpt(64..65, cap), None, "longer than the cap");
+        assert_eq!(b.excerpt(65..66, cap), None, "past one longer");
+        assert!(
+            b.read_bytes() - before < 3 * cap,
+            "{}",
+            b.read_bytes() - before
+        );
     }
 }

@@ -70,6 +70,7 @@ fn options() -> Options {
             copied: Arc::new(|| {}),
             open: None,
             open_cmd: None,
+            slice: None,
             stop: Box::new(|| {}),
             edit: None,
             suspend: None,

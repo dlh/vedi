@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::app::slice::Runner;
 use crate::input::bindings::Maps;
 use crate::input::setting::Settings;
 use crate::sys::history::History;
@@ -131,6 +132,9 @@ pub struct Runtime {
     /// The command each input was opened through or colored by, for the
     /// status line.
     pub open_cmd: Option<OpenCmdFor>,
+    /// Runs a `--highlight` command on an excerpt; `None` to color no
+    /// excerpts.
+    pub slice: Option<Runner>,
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,
     /// Stops vedi alone, on SIGTSTP.

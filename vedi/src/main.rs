@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
+use vedi::app::slice::Job as SliceJob;
 use vedi::app::{
     App, EditAt, Editor, Event, Opener, Runtime, Stop, Verdict, colored_text, one_page,
     pick_highlights, pick_open_cmds,
@@ -141,8 +142,9 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let (tx, rx) = mpsc::channel();
     let readers = Readers::default();
     let copies = Killers::default();
-    let _kill = KillOnExit(vec![readers.0.clone(), copies.clone()]);
-    let signal_killers = [readers.0.clone(), copies.clone()];
+    let slices = Killers::default();
+    let _kill = KillOnExit(vec![readers.0.clone(), copies.clone(), slices.clone()]);
+    let signal_killers = [readers.0.clone(), copies.clone(), slices.clone()];
     proc::catch_size_limit();
     proc::on_ending_signal(move || {
         term::restore_after_panic();
@@ -196,7 +198,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     drop(stdout);
 
     let default_hook = panic::take_hook();
-    let hook_killers = [readers.0.clone(), copies.clone()];
+    let hook_killers = [readers.0.clone(), copies.clone(), slices.clone()];
     panic::set_hook(Box::new(move |info| {
         term::restore_after_panic();
         default_hook(info);
@@ -227,7 +229,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     cfg.settings.palette = events.colors.palette;
     cfg.settings.truecolor = truecolor;
     // Once the terminal is up: until then a stop has nothing to undo.
-    let stopping = [readers.0.clone(), copies.clone()];
+    let stopping = [readers.0.clone(), copies.clone(), slices.clone()];
     let continuing = stopping.clone();
     let stop_tx = tx.clone();
     proc::on_stop_signal(
@@ -253,6 +255,15 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             let _ = wake_tx.send(Event::Woken);
         })),
         open_cmd,
+        slice: Some({
+            let (slices, tx) = (slices.clone(), tx.clone());
+            Box::new(move |id, job: SliceJob| {
+                let (slices, tx) = (slices.clone(), tx.clone());
+                thread::spawn(move || {
+                    let _ = tx.send(Event::Slice(id, job.run(&slices)));
+                });
+            })
+        }),
         edit: on_disk.then(|| {
             let files = files.clone();
             Box::new(move |part: usize, at| {
@@ -268,7 +279,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         }),
         stop: Box::new(proc::stop),
         suspend: proc::job_control().then(|| {
-            let stopping = [readers.0.clone(), copies.clone()];
+            let stopping = [readers.0.clone(), copies.clone(), slices.clone()];
             Box::new(move || {
                 stopping.iter().for_each(Killers::stop_all);
                 proc::stop_job();

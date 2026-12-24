@@ -377,6 +377,19 @@ When the colors come:
 - `Q` and `:write --color` print the colors that have come, and wait for no
   more.
 
+In a large file the command takes a while to reach the end. After a jump such
+as `G`, vedi also runs the command on just the lines around the screen, so the
+command may run twice at once.
+
+- These colors can be wrong until the whole file's colors replace them: the
+  command starts in the middle of the file, perhaps inside a block comment, a
+  long string or a Markdown code block. `Q` and `:write --color` leave them
+  out.
+- A `&` list waits for the whole file's colors.
+- A command that reads the file by name, not stdin, prints the wrong lines. vedi
+  ends it at the first wrong line. After three tries that bring nothing, vedi
+  tries no more for that file until it is read again.
+
 ## Colors
 
 `color <element> <style>` sets how vedi draws one of its own elements:

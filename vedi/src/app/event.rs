@@ -1,6 +1,7 @@
 //! What the loop is told: keys, the mouse, a resize, the reader's
 //! progress, a file change, and the timer.
 
+use crate::app::slice::Colors;
 use crate::input::key::Key;
 use crate::text::buffer::Progress;
 use crate::text::reader::Gen;
@@ -22,6 +23,8 @@ pub enum Event {
     Progress(Gen, Progress),
     /// From the reader of the colors for the text of generation `Gen`.
     Colors(Gen, usize, Progress),
+    /// The colors of an excerpt, or none, from the job with the id.
+    Slice(u64, Option<Colors>),
     /// The file changed on disk.
     Changed,
     /// A deadline passed: the redraw hold, or the auto-scroll tick.

@@ -825,6 +825,8 @@ before the glob or the command, the command only colors the file: the file is
 shown as it is, and a line takes the command's colors when the command prints
 the same text on the same line.
 The command must read the file on stdin.
+In a large file, the command also runs on just the lines around the screen
+until the whole file's colors come, so it may run twice at once.
 .It Cm map Oo Ar flags Oc Ar key action
 Bind a key; the action
 .Cm none

@@ -725,6 +725,7 @@ impl Scenario<'_, '_> {
                 }) as Opener
             }),
             open_cmd,
+            slice: None,
             edit: file.then(|| {
                 let (edited, names) = (Rc::clone(&self.edited), names(&files));
                 let disks = Rc::clone(&self.disks);

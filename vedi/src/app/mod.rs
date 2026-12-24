@@ -36,6 +36,7 @@ mod mouse;
 mod prompt;
 mod scrollbar;
 mod search;
+pub mod slice;
 mod status;
 mod tap;
 #[cfg(test)]
@@ -206,6 +207,7 @@ pub struct App<T: Terminal> {
     room: Option<usize>,
     /// Until when the first screen waits for its colors.
     color_until: Option<Instant>,
+    slicer: slice::Slicer,
     /// Progress arrived since the last draw.
     pending: bool,
     /// The workers regex searches are given to, and until when this
@@ -297,6 +299,7 @@ impl<T: Terminal> App<T> {
             last_draw: None,
             room: None,
             color_until,
+            slicer: slice::Slicer::new(opts.runtime.slice),
             pending: false,
             step,
             budget: opts.runtime.budget,
@@ -474,7 +477,8 @@ impl<T: Terminal> App<T> {
     pub fn deadline(&self) -> Option<Instant> {
         let shine = self.views.shine().and_then(about::Shine::next);
         let color = [self.color_hold(), self.input.color_wait()];
-        [self.hold(), self.mouse.deadline(), shine]
+        let slice = self.slicer.deadline();
+        [self.hold(), self.mouse.deadline(), shine, slice]
             .into_iter()
             .chain(color)
             .flatten()
@@ -828,6 +832,10 @@ impl<T: Terminal> App<T> {
                 if self.apply_colors(g, part, p) {
                     return self.take_up();
                 }
+            }
+            Event::Slice(id, colors) => {
+                // Drawn by the draw that follows.
+                self.slicer.done(id, colors);
             }
             Event::Resize(..) => {
                 self.screen.sync();

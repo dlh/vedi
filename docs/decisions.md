@@ -29,6 +29,11 @@ differs before the command prints it, and by then it may be copied or saved.
 `--highlight` is a marker on `open_cmd`, not a setting of its own, so one list
 decides a file's commands and `--no-open-cmd` turns them all off.
 
+Lines the command has yet to reach are colored by running it on an excerpt.
+Those colors can be wrong for a while, which was chosen over plain text at the
+end of a large file. No file type is left out, though an excerpt of Markdown
+that starts inside a code block is wrong more often than most.
+
 ## Files on an open_cmd's stdin
 
 Decided 2026-12-23. An `open_cmd` gets the file on stdin, and its name only

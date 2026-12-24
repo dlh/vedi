@@ -4,6 +4,8 @@
 use std::cell::Ref;
 use std::ops::Range;
 
+use crate::app::input::Input;
+use crate::app::slice;
 use crate::app::text_view::{Selection, Shown, TextRow};
 use crate::app::views::Role;
 use crate::app::{App, Focus, Kind, STDIN};
@@ -145,6 +147,7 @@ impl<T: Terminal> App<T> {
             }
             y += 1;
         }
+        self.want_slice(end);
         let left = y < rows || (end_row && !self.views.shown.following());
         for y in y..rows {
             if geom.end_markers {
@@ -155,6 +158,52 @@ impl<T: Terminal> App<T> {
             }
         }
         (cur, end, left)
+    }
+
+    /// Asks for the colors of the lines drawn, those before `end`, that
+    /// the whole file's have yet to reach: the first file's on screen
+    /// that has such lines and can have an excerpt.
+    fn want_slice(&mut self, end: Option<Pos>) {
+        if !self.slicer.runs_jobs() {
+            return;
+        }
+        let eligible =
+            self.views.role() == Role::Text && self.settings.view_style == ViewStyle::Color;
+        let top = eligible.then(|| self.views.shown.top().line);
+        let now = (self.clock)();
+        let buf = self.views.text().buf();
+        // Again when the file asked for is given up in the asking, as
+        // one written since it was read: the next one's turn comes with
+        // no draw after this one.
+        loop {
+            let want = top.zip(end).and_then(|(top, end)| {
+                let after = (end.line + usize::from(end.col > 0)).min(buf.len());
+                let mut at = top;
+                while at < after {
+                    let (part, file) = buf.part(at);
+                    let view = at..after.min(file.end);
+                    at = file.end;
+                    if let Some((argv, name)) = sliced_by(&self.names, &self.input, part)
+                        && view.clone().any(|i| buf.color_pending(i))
+                        && !self.slicer.gave_up(part, &view)
+                    {
+                        return Some(slice::Want {
+                            view,
+                            part,
+                            file,
+                            argv,
+                            name,
+                        });
+                    }
+                }
+                None
+            });
+            let asked = want.as_ref().map(|w| (w.part, w.view.clone()));
+            self.slicer.want(want, buf, now);
+            if !asked.is_some_and(|(part, view)| self.slicer.gave_up(part, &view)) {
+                break;
+            }
+        }
     }
 
     /// The text's line that list line `i` is drawn as. A list's lines
@@ -173,7 +222,8 @@ impl<T: Terminal> App<T> {
         (own.unstyled() && theirs.text == own.text).then_some(theirs)
     }
 
-    /// Line `i` of the view shown, as it is drawn: what `Q` and `:write` give.
+    /// Line `i` of the view shown, as it is drawn but for an excerpt's
+    /// colors: what `Q` and `:write` give.
     pub(super) fn shown_line(&self, i: usize) -> Ref<'_, Line> {
         let lent = self.lender(i);
         lent.unwrap_or_else(|| self.views.shown.buf().line(i))
@@ -202,9 +252,14 @@ impl<T: Terminal> App<T> {
         // while the row is drawn.
         let lent = self.lender(r.line).map(|l| l.clone());
         let line = self.views.shown.buf().line(r.line);
+        // Only the text's view: other views number other lines.
+        let sliced = (self.views.role() == Role::Text)
+            .then(|| self.slicer.line(r.line, &line.text))
+            .flatten()
+            .filter(|_| line.unstyled() && self.views.text().buf().color_pending(r.line));
         let runs = match &lent {
             Some(l) => &l.runs,
-            _ => &line.runs,
+            _ => sliced.unwrap_or(&line.runs),
         };
         let xs = ln.cells();
         let (segi, seg) = (r.seg, r.segment());
@@ -391,6 +446,17 @@ impl<T: Terminal> App<T> {
             area.put(g, x as isize, y, "━", rule, None);
         }
     }
+}
+
+/// The command that colors excerpts of the text's file `part`, and the
+/// file's name.
+fn sliced_by<'a>(
+    names: &'a [String],
+    input: &'a Input,
+    part: usize,
+) -> Option<(&'a [String], &'a str)> {
+    let name = names.get(part)?;
+    Some((input.colored_by(part)?, name))
 }
 
 /// The style of char `i`, where `runs[ri]` is the first run not ending

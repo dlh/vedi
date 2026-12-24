@@ -114,3 +114,20 @@ fn highlight_not_waited_for_uncolored() {
         assert!(start.elapsed().as_secs() < 10, "{style}");
     }
 }
+
+// Past what the command has printed of a large file, the lines on
+// screen are colored from an excerpt of it.
+#[test]
+fn highlight_colors_an_excerpt_first() {
+    let d = TempDir::new();
+    // The whole file takes it too long to see; an excerpt is colored.
+    let slow = "f=$(mktemp)\ncat >\"$f\"\n[ $(wc -l <\"$f\") -gt 4000 ] && sleep 30\n\
+                e=$(printf '\\033')\nsed \"s/.*/$e[31m&$e[m/\" \"$f\"\nrm \"$f\"\n";
+    let cmd = script(&d, "hl", slow);
+    let conf = d.file("vedi.conf", &format!("open_cmd --highlight {cmd}\n"));
+    let text: String = (0..20_000).map(|i| format!("l{i}\n")).collect();
+    let f = d.file("f", &text);
+    let c = vedi(&d.0, &["--config", &conf, "+10000", &f]);
+    let out = on_pty(c, &[(b"31ml9999", b"q")]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+}
