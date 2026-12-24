@@ -104,14 +104,17 @@ changes nothing else, or blame hides the change.
 `BENCH_GIT_BRANCH` and in the working tree in turn, `BENCH_ROUNDS` (3) times
 with `BENCH_COUNT` (20) samples, and prints each one's change per round. A
 change is real when its sign holds in every round. Both sides build with
-functions aligned, so code moving elsewhere moves no benchmark. `BENCH_FILTER`,
-a regex, picks benchmarks:
+functions aligned, so code moving elsewhere moves no benchmark. Each round runs
+with an environment of another size, which moves the stack: where the stack
+begins can slow a benchmark by a fifth, whatever the code. `BENCH_FILTER`, a
+regex, picks benchmarks:
 
     make bench-compare BENCH_FILTER='^(search/|app/search)'
 
-A round far off the others means the machine was busy. Loops stay unaligned, so
-a steady shift where the change never reaches can still be layout; a build
-without the change's new work shows it.
+A round far off the others means the machine was busy, or the stack began where
+that benchmark is slow. Loops stay unaligned, so a steady shift where the change
+never reaches can still be layout; a build without the change's new work shows
+it.
 
 ## Pager benchmarks
 

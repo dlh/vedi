@@ -2,8 +2,9 @@
 # Compares the criterion benchmarks at BASE (default main) with the working
 # tree in ROUNDS alternating rounds (default 3); a change is real when its
 # sign holds in every round. Functions are aligned, so code moving
-# elsewhere moves no benchmark. COUNT is the sample size (default 20, at
-# least 10); FILTER, a regex, picks benchmarks.
+# elsewhere moves no benchmark. The stack begins elsewhere each round, so
+# a benchmark that is slow at one place is off in one round. COUNT is the
+# sample size (default 20, at least 10); FILTER, a regex, picks benchmarks.
 # Usage: bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
 set -eu
 base=${1:-main}
@@ -54,6 +55,10 @@ run() {
 r=1
 while [ "$r" -le "$rounds" ]; do
     echo "round $r of $rounds" >&2
+    # The environment's size sets where the stack begins. 1040 is 16 × 65:
+    # no two rounds share a place in a page.
+    STACK_PAD=$(printf '%*s' $((r * 1040)) '')
+    export STACK_PAD
     run base --save-baseline base >/dev/null 2>&1
     # Lenient: a benchmark new since BASE has no baseline. A long name
     # has a line of its own. One with a throughput has its changes
