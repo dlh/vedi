@@ -28,11 +28,12 @@ less leaves selection to the terminal, which takes the characters on screen:
   screen.
 - In tmux with the mouse on, the drag goes to tmux.
 
-To copy more, less has marks. `m` and a letter marks the top line. After a move,
-`|` and the letter pipes the lines from there to the screen through a command,
-such as `pbcopy`.
+To copy more, less has marks. `m` and a letter marks the top line. After a move
+down, `|` and the letter pipes the lines from the mark to the bottom of the
+screen through a command, such as `pbcopy`.
 
-- Nothing shows which lines are marked until they are copied.
+- less does not highlight the lines the copy will take. With `-J`, it shows the
+  mark's letter beside its line.
 - A mark is a line, so the copy cannot start or end partway through one.
 
 ## moor
