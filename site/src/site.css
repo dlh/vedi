@@ -156,6 +156,7 @@ main { position: relative; }
 .rail a:hover { text-decoration: underline; text-decoration-color: var(--route); }
 .rail a[aria-current] { font-weight: 900; }
 .rail a[aria-current]::after { background: var(--route); scale: 1.4; }
+.fold button, .toc .top { display: none; }
 
 /* The opening: three stops, at the screen, its selection and its status. */
 
@@ -361,7 +362,7 @@ article .index li > * + * { margin-top: 0; }
 
 /* Docs pages. */
 
-.doc .top { position: sticky; z-index: 5; top: 0; align-items: center; height: 72px; padding: 0 2rem; background: var(--land); border-bottom: var(--edge) solid var(--ink); }
+.doc > .top { position: sticky; z-index: 5; top: 0; align-items: center; height: 72px; padding: 0 2rem; background: var(--land); border-bottom: var(--edge) solid var(--ink); }
 .find { position: relative; flex: 0 1 34rem; margin: 0 auto; }
 .find label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .find input { width: 100%; height: 46px; padding: 0.2rem 3rem 0 1rem; border: var(--edge) solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 400 1.05rem var(--sans); caret-color: var(--route); appearance: none; }
@@ -449,13 +450,11 @@ td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
 }
 @media (max-width: 1240px) {
   .sheet { grid-template-columns: 15rem minmax(0, 1fr); }
-  .toc { display: none; }
 }
 @media (max-width: 1240px) {
   /* The strip keeps its edges, with a sliver of land on each side, and takes
      the headings. */
   .home { --rail: 0px; --side: 30px; --in: 36px; --pad: calc(var(--side) + var(--in)); --over: calc(var(--side) + var(--edge)); }
-  .rail { display: none; }
   .home section:not(.hero), .close { display: block; margin-inline: var(--side); padding: 0; background: var(--strip); border: solid var(--ink); border-width: 0 var(--edge); }
   .home section::before, .close::before { display: none; }
   .place, .close .place { position: static; padding: 4.5rem var(--in) 0; }
@@ -481,8 +480,80 @@ td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
   .try { top: calc(var(--row) * 21.4); right: var(--in); }
   .keys { font-size: 1rem; }
 }
+@media (max-width: 1240px) {
+  /* The home page's rail and a docs page's contents fold into a bar at the
+     bottom, and their stops open above it. */
+  :root { --fold: 51px; }
+  .doc { --pad: 2rem; }
+  body:has(.fold) { padding-bottom: var(--fold); }
+  html:has(.fold) { scroll-padding-bottom: var(--fold); }
+  .fold { position: fixed; z-index: 6; inset: auto 0 0; display: block; width: auto; max-height: none; overflow: visible; padding: 0; font-size: 1rem; line-height: 1.5; }
+  .fold h2 { display: none; }
+  /* The results end above the bar. */
+  .doc { --head: 72px; }
+  body:has(.fold) #results { max-height: min(70vh, 38rem, 100svh - var(--head) - var(--fold)); }
+  .fold button:not([hidden]) {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: var(--fold);
+    padding: 0 var(--pad);
+    border: solid var(--ink);
+    border-width: var(--edge) 0 0;
+    background: var(--land);
+  }
+  .fold button:focus-visible { outline-offset: -6px; }
+  .fold .at { flex: 1; min-width: 0; margin: 0 1rem 0 14px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; }
+  .fold .all { display: flex; align-items: center; gap: 0.5rem; }
+  .fold svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; transition: rotate 0.3s var(--ease); }
+  .fold button[aria-expanded="true"] svg { rotate: 180deg; }
+  #stops {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: min(100%, 24rem);
+    max-height: calc(100svh - var(--fold));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.6rem var(--pad);
+    border: solid var(--ink);
+    border-width: var(--edge) var(--edge) 0 0;
+    background: var(--land);
+    clip-path: inset(0);
+    transition: clip-path 0.3s var(--ease);
+  }
+  .toc #stops { max-height: 75svh; }
+  .fold button:not([aria-expanded="true"]) + #stops { display: none; }
+  @starting-style { #stops { clip-path: inset(100% 0 0); } }
+  /* Each stop draws its own piece of the line, so that it scrolls with a list
+     taller than the window. */
+  .rail ol::before { display: none; }
+  .fold li { position: relative; }
+  .toc .d3 { padding-left: 0; }
+  .fold .top { display: block; }
+  .fold li::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 4px; background: var(--ink); }
+  .fold li:first-child::before { top: 50%; }
+  .fold li:last-child::before { bottom: 50%; }
+  .fold a { position: relative; padding: 0.55rem 0 0.55rem 30px; text-align: left; }
+  .fold .d3 a { padding-left: 48px; }
+  .fold a:focus-visible { outline-offset: -3px; }
+  .fold button::before, .fold a::after {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 4px solid var(--ink);
+    border-radius: 50%;
+    background: var(--land);
+  }
+  .fold a::after { position: absolute; left: 0; right: auto; top: 50%; margin-top: -8px; }
+  .fold a[aria-current] { font-weight: 900; color: inherit; }
+  .fold button::before, .fold a[aria-current]::after { background: var(--route); scale: 1.4; }
+}
 @media (max-width: 820px) {
-  .doc .top { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 0.7rem 1.4rem; padding: 0.9rem 1.2rem; }
+  .doc { --pad: 1.2rem; --head: 120px; }
+  .doc > .top { height: auto; flex-wrap: wrap; justify-content: space-between; gap: 0.7rem 1.4rem; padding: 0.9rem 1.2rem; }
   .doc .find { order: 3; flex-basis: 100%; }
   .sheet { grid-template-columns: minmax(0, 1fr); }
   .pages { position: static; max-height: none; padding: 0.4rem 1.2rem; }
@@ -495,6 +566,7 @@ td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
 }
 @media (max-width: 560px) {
   html { font-size: 1.0625rem; }
+  #stops { width: 100%; border-right: 0; }
   .home { --side: 9px; --in: 14px; }
   .home .hero { --row: 20px; --fs: min(2.2rem, 9.6vw); }
   .demo { font-size: min(0.76rem, 3.4vw); height: calc(var(--row) * 22 + 12rem); }

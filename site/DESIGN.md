@@ -241,8 +241,8 @@ Docs pages put the strip, at most 54rem wide, between a list of pages and the
 page's contents, under a 72px bar that stays at the top.
 
 - At 1320px, `pad` becomes 40px, `in` 36px and `rail` 194px.
-- At 1240px, a docs page drops its contents column. The home page's rail and
-  leaders go, and the strip takes the section headings and leaves 30px of land
+- At 1240px, the home page's rail and a docs page's contents fold into a bar at
+  the bottom. The home page's leaders go, and the strip takes the section headings and leaves 30px of land
   on each side. Screens span the window.
 - At 820px, docs become one column. The strip fills the width, and the list of
   pages folds.
@@ -319,6 +319,9 @@ scroll in docs.
 
 - **Rail:** the home page's stops, as ringed circles on an ink line. The current
   stop is filled red, grows by 1.4, and its name is 900.
+- **Folded rail:** a land bar with an ink edge, 51px high, fixed to the bottom of
+  the window. It names the current stop, and "Sections" opens the stops above it.
+  Docs pages with a contents list have it too, with subheadings indented.
 - **Docs lists:** the current page is 900. The current heading is 700 in deep
   red.
 

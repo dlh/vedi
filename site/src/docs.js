@@ -1,4 +1,5 @@
 import "./copy.js";
+import { follow } from "./fold.js";
 
 // Search over every docs page. `/` opens it, as in vedi.
 
@@ -154,17 +155,5 @@ addEventListener("keydown", (e) => {
 
 // The contents mark the section being read.
 
-const links = [...document.querySelectorAll(".toc a")];
-const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
-function here() {
-  let i = heads.findLastIndex((h) => h.getBoundingClientRect().top < 140);
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = heads.length - 1;
-  links.forEach((a, k) => {
-    if (k === i) a.setAttribute("aria-current", "location");
-    else a.removeAttribute("aria-current");
-  });
-}
-if (links.length) {
-  addEventListener("scroll", here, { passive: true });
-  here();
-}
+// A heading jumped to rests as low as 140px, its scroll margin.
+follow(() => 145);

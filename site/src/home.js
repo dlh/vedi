@@ -1,3 +1,4 @@
+import { follow } from "./fold.js";
 import { Pager, ROWS } from "./pager.js";
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -178,20 +179,7 @@ if (!still.matches && scrollY < 200) play();
 
 // The rail marks the stop the page is at.
 
-const stops = $$(".rail a").map((a) => [a, document.getElementById(a.hash.slice(1))]);
-function mark() {
-  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-  const at = end
-    ? stops.at(-1)
-    : (stops.findLast(([, s]) => s.getBoundingClientRect().top <= innerHeight / 3) ?? stops[0]);
-  for (const [a] of stops) {
-    if (a === at[0]) a.setAttribute("aria-current", "location");
-    else a.removeAttribute("aria-current");
-  }
-}
-addEventListener("scroll", mark, { passive: true });
-addEventListener("resize", mark);
-mark();
+follow(() => innerHeight / 3);
 
 // Recordings play when asked, and stop when asked again.
 

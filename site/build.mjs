@@ -189,7 +189,7 @@ async function docs() {
         around: `<nav class="around" aria-label="Next and previous">${prev ? `<a rel="prev" href="${prev.slug}.html"><span>Previous</span> ${escape(prev.title)}</a>` : ""}${next ? `<a rel="next" href="${next.slug}.html"><span>Next</span> ${escape(next.title)}</a>` : ""}</nav>`,
         source: `<p><a href="${REPO}/blob/main/${page.source}">${page.source} on GitHub</a></p>`,
         toc: contents.length > 1
-          ? `<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul>${contents.map((h) => `<li class="d${h.depth}"><a href="#${h.anchor}">${h.html}</a></li>`).join("")}</ul></nav>`
+          ? `<nav class="toc fold" aria-label="On this page"><h2>On this page</h2><button type="button" aria-expanded="false" aria-controls="stops" hidden><span class="at">${escape(page.title)}</span><span class="all">Sections <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5l7-7 7 7"/></svg></span></button><ul id="stops"><li class="top"><a href="#top">${escape(page.title)}</a></li>${contents.map((h) => `<li class="d${h.depth}"><a href="#${h.anchor}">${h.html}</a></li>`).join("")}</ul></nav>`
           : "",
       }),
     );
@@ -287,7 +287,7 @@ async function home() {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fonts", "img", "404.html"]) {
+for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fold.js", "fonts", "img", "404.html"]) {
   await cp(join(here, "src", f), join(dist, f), { recursive: true });
 }
 await mkdir(join(dist, "media"));
