@@ -181,6 +181,8 @@ however it is started.
 
 ## Documentation
 
+Read the docs at [dlh.github.io/vedi](https://dlh.github.io/vedi/), or here:
+
 | Doc | Covers |
 |---|---|
 | [Using vedi](/docs/usage.md) | The cursor, selecting, search, hints, the filter and several files |
