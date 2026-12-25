@@ -205,7 +205,8 @@ main; the repository's Pages source must be GitHub Actions.
 | `build.mjs` | The build |
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
 
-The docs pages are `docs/*.md` and the README's Install and Usage, so edit those.
+The docs pages are `docs/*.md`, the README's Install and Usage, and
+`CHANGELOG.md`, so edit those.
 The home page's speed figures are read from `docs/comparison.md`. The build fails
 on a link to a heading that does not exist.
 

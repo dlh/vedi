@@ -1,5 +1,5 @@
 // Builds the site into site/dist: the home page from src/index.html, and a docs
-// page from each user-facing file in docs/ and from two README sections.
+// page from each user-facing file in docs/, two README sections and the changelog.
 // Fails on a link to a page or heading that does not exist.
 
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -29,26 +29,24 @@ const PAGES = [
   { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, packages, a binary or cargo" },
   { slug: "flags", title: "Flags", source: "README.md", text: section("Usage").replace("# Usage", "# Flags"), covers: "Every command-line flag, and its default" },
   ...["usage", "keys", "commands", "configuration", "themes", "pager", "terminals", "comparison", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
+  // Its Features and Fixes repeat under each version, and its length would
+  // crowd the docs out of the search.
+  { slug: "changelog", source: "CHANGELOG.md", releases: true },
 ];
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const plain = (html) =>
   html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
-// The README's table names each doc and says what it covers.
-function listed(source) {
-  const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/${source.replace(/\./g, "\\.")}\\) \\| (.+) \\|$`, "m"));
-  if (!row) throw new Error(`README.md's table lacks ${source}`);
-  return { title: row[1], covers: plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, "")) };
-}
-
 for (const page of PAGES) {
   page.text ??= await read(page.source);
-  if (!page.title) Object.assign(page, listed(page.source));
+  if (page.title) continue;
+  // The README's table names each doc and says what it covers.
+  const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/${page.source.replace(/\./g, "\\.")}\\) \\| (.+) \\|$`, "m"));
+  if (!row) throw new Error(`README.md's table lacks ${page.source}`);
+  page.title = row[1];
+  page.covers = plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, ""));
 }
-
-// Listed after the pages, and read on GitHub.
-const CHANGELOG = { ...listed("CHANGELOG.md"), url: `${REPO}/blob/main/CHANGELOG.md` };
 
 // GitHub's heading anchors, which the docs link to.
 const slugger = () => {
@@ -86,6 +84,7 @@ function link(href, page) {
 function render(page) {
   const id = slugger();
   const heads = [];
+  let release;
   const sections = [{ title: page.title, url: `${page.slug}.html`, lines: [] }];
   const note = (html) => {
     const text = plain(html).replace(/\s+/g, " ").trim();
@@ -96,7 +95,9 @@ function render(page) {
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
         const text = plain(html);
-        const anchor = id(text);
+        if (depth === 2) release = text.split(" ")[0].replace(/\./g, "-");
+        // Numbered, a repeated heading's anchor would move with each release.
+        const anchor = page.releases && depth > 2 ? id(`${release} ${text}`) : id(text);
         if (depth === 1) return `<h1 id="${anchor}">${escape(page.title)}</h1>\n`;
         heads.push({ anchor, html, depth });
         sections.push({ title: text, url: `${page.slug}.html#${anchor}`, lines: [] });
@@ -176,15 +177,16 @@ async function docs() {
     throw new Error(`links to headings that do not exist:\n${[...new Set(broken.map((b) => `  ${b.from}: ${b.slug}#${b.hash}`))].join("\n")}`);
   }
   const nav = (current) =>
-    PAGES.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`)
-      .concat(`<li><a href="${CHANGELOG.url}">${escape(CHANGELOG.title)}</a></li>`)
-      .join("\n    ");
+    PAGES.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`).join("\n    ");
   await mkdir(join(dist, "docs"), { recursive: true });
 
   for (const [i, page] of PAGES.entries()) {
     const { html, heads } = rendered[i];
     const [prev, next] = [PAGES[i - 1], PAGES[i + 1]];
-    const contents = heads.filter((h) => h.depth <= 3);
+    // A version's date would wrap in the contents.
+    const contents = heads
+      .filter((h) => h.depth <= (page.releases ? 2 : 3))
+      .map((h) => ({ ...h, html: h.html.replace(/ - \d{4}-\d\d-\d\d$/, "") }));
     await writeFile(
       join(dist, "docs", `${page.slug}.html`),
       fill(template, {
@@ -209,19 +211,17 @@ async function docs() {
       repo: REPO,
       pagesopen: "",
       pages: nav(),
-      content: `<h1>Documentation</h1><p>Press <kbd>/</kbd> to search every page. The same text is in vedi's repository, and <code>man vedi</code> works offline.</p><ul class="index">${index("")}</ul>`,
+      content: `<h1>Documentation</h1><p>Press <kbd>/</kbd> to search the docs. The same text is in vedi's repository, and <code>man vedi</code> works offline.</p><ul class="index">${index("")}</ul>`,
       around: "",
       source: "",
       toc: "",
     }),
   );
-  await writeFile(join(dist, "docs", "search.json"), JSON.stringify(rendered.flatMap((r) => r.sections)));
+  await writeFile(join(dist, "docs", "search.json"), JSON.stringify(rendered.flatMap((r, i) => (PAGES[i].releases ? [] : r.sections))));
 }
 
 const index = (up) =>
-  [...PAGES.map((p) => ({ ...p, url: `${up}${p.slug}.html` })), CHANGELOG]
-    .map((p) => `<li><a href="${p.url}">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`)
-    .join("\n      ");
+  PAGES.map((p) => `<li><a href="${up}${p.slug}.html">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`).join("\n      ");
 
 // Rows of the table in docs/comparison.md, drawn to scale. The figures are
 // read from it, so they cannot fall behind.

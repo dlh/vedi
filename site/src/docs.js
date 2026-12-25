@@ -1,7 +1,7 @@
 import "./copy.js";
 import { follow } from "./fold.js";
 
-// Search over every docs page. `/` opens it, as in vedi.
+// Search over the docs pages, less the changelog. `/` opens it, as in vedi.
 
 const input = document.querySelector("#q");
 const results = document.querySelector("#results");
