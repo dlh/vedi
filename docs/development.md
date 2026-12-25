@@ -126,8 +126,11 @@ it.
 reports the median time for each of these, with peak RSS:
 
 - the first screen, from a file and from stdin
-- to the end and back; to the end is the rest of the index for vedi and a seek
-  for less, and from stdin the rest of the pipe for both
+- to the end and back; to the end of a file is timed until the last line shows,
+  then until the pager is ready: the rest of the index for vedi, and for less a
+  seek, then a count of the lines; from stdin it is the rest of the pipe for
+  both
+- from launch until the last line shows, on each input
 - a failed search, on each input
 - a search for the one line that matches, nine tenths of the way down
 - a filter that keeps one line in a hundred: to its first screen, then to its

@@ -176,7 +176,10 @@ impl Pager {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Row {
     FirstScreen,
+    EndShown,
     End,
+    /// From launch until the last line shows.
+    EndTotal,
     Home,
     SearchMiss,
     SearchHit,
@@ -185,6 +188,8 @@ pub enum Row {
     FilterOnce,
     Stdin,
     EndStdin,
+    /// `EndTotal`, from stdin.
+    EndTotalStdin,
     SearchMissStdin,
     RssFile,
     RssFilter,
@@ -192,9 +197,11 @@ pub enum Row {
 }
 
 impl Row {
-    pub const ALL: [Row; 14] = [
+    pub const ALL: [Row; 17] = [
         Row::FirstScreen,
+        Row::EndShown,
         Row::End,
+        Row::EndTotal,
         Row::Home,
         Row::SearchMiss,
         Row::SearchHit,
@@ -203,6 +210,7 @@ impl Row {
         Row::FilterOnce,
         Row::Stdin,
         Row::EndStdin,
+        Row::EndTotalStdin,
         Row::SearchMissStdin,
         Row::RssFile,
         Row::RssFilter,
@@ -212,7 +220,9 @@ impl Row {
     pub fn label(self) -> &'static str {
         match self {
             Row::FirstScreen => "first-screen ms",
+            Row::EndShown => "end-shown ms",
             Row::End => "end ms",
+            Row::EndTotal => "end-total ms",
             Row::Home => "home ms",
             Row::SearchMiss => "search-miss ms",
             Row::SearchHit => "search-hit ms",
@@ -221,6 +231,7 @@ impl Row {
             Row::FilterOnce => "filter-once ms",
             Row::Stdin => "stdin ms",
             Row::EndStdin => "stdin-end ms",
+            Row::EndTotalStdin => "stdin-end-total ms",
             Row::SearchMissStdin => "search-miss stdin ms",
             Row::RssFile => "rss file MB",
             Row::RssFilter => "rss filter MB",
@@ -339,13 +350,16 @@ impl Run<'_> {
         self.out.insert(Row::FirstScreen, Ok(ms(t0)));
 
         let t = Instant::now();
-        if self
-            .check(Row::End, to_end(&mut s, self.p, self.n, self.timeout()))
-            .is_none()
-        {
+        let shown = show_end(&mut s, self.p, self.n, self.timeout());
+        let total = ms(t0);
+        if !self.record(Row::EndShown, shown.map(|()| ms(t))) {
             return;
         }
-        self.out.insert(Row::End, Ok(ms(t)));
+        self.out.insert(Row::EndTotal, Ok(total));
+        let ready = s.wait(&self.p.ready(self.n), self.timeout());
+        if !self.record(Row::End, ready.map(|()| ms(t))) {
+            return;
+        }
 
         if !self.record(Row::Home, home(&mut s, self.p, self.timeout())) {
             return;
@@ -436,16 +450,16 @@ impl Run<'_> {
         self.out.insert(Row::Stdin, Ok(ms(t0)));
 
         let t = Instant::now();
-        if self
-            .check(
-                Row::EndStdin,
-                to_end(&mut s, self.p, self.n, self.timeout()),
-            )
-            .is_none()
-        {
+        let shown = show_end(&mut s, self.p, self.n, self.timeout());
+        let total = ms(t0);
+        if self.check(Row::EndStdin, shown).is_none() {
             return;
         }
-        self.out.insert(Row::EndStdin, Ok(ms(t)));
+        self.out.insert(Row::EndTotalStdin, Ok(total));
+        let ready = s.wait(&self.p.ready(self.n), self.timeout());
+        if !self.record(Row::EndStdin, ready.map(|()| ms(t))) {
+            return;
+        }
         // Home is not timed again; a failure there lands on the
         // search's row.
         let c = home(&mut s, self.p, self.timeout())
@@ -541,30 +555,36 @@ fn filter_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
     }
 }
 
-/// How often to_end presses the end key again. It bounds how late the
+/// How often show_end presses the end key again. It bounds how late the
 /// last line is seen after the file is read, so it must be small next
 /// to the time being measured.
 pub const END_POLL: Duration = Duration::from_millis(5);
 
 /// Presses the end key until the last of n lines shows, then waits for
 /// the pager's at-end text: a pager can show the line and go on working
-/// before it takes the next key. The end key jumps to the end of what a
-/// pager has read so far, so it is pressed again until the file is
-/// read.
+/// before it takes the next key.
 pub fn to_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Result<(), Error> {
     let deadline = Instant::now() + timeout;
-    loop {
-        s.send(p.end)?;
-        match s.wait(&marker(n), END_POLL) {
-            Ok(()) => break,
-            Err(Error::Timeout) if Instant::now() < deadline => {}
-            Err(e) => return Err(e),
-        }
-    }
+    show_end(s, p, n, timeout)?;
     s.wait(
         &p.ready(n),
         deadline.saturating_duration_since(Instant::now()),
     )
+}
+
+/// Presses the end key until the last of n lines shows. The key jumps
+/// to the end of what a pager has read so far, so it is pressed again
+/// until the file is read.
+fn show_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Result<(), Error> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        s.send(p.end)?;
+        match s.wait(&marker(n), END_POLL) {
+            Ok(()) => return Ok(()),
+            Err(Error::Timeout) if Instant::now() < deadline => {}
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 #[cfg(test)]
