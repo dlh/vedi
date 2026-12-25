@@ -35,15 +35,20 @@ const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/
 const plain = (html) =>
   html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
+// The README's table names each doc and says what it covers.
+function listed(source) {
+  const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/${source.replace(/\./g, "\\.")}\\) \\| (.+) \\|$`, "m"));
+  if (!row) throw new Error(`README.md's table lacks ${source}`);
+  return { title: row[1], covers: plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, "")) };
+}
+
 for (const page of PAGES) {
   page.text ??= await read(page.source);
-  if (page.title) continue;
-  // The README's table names each doc and says what it covers.
-  const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/docs/${page.slug}\\.md\\) \\| (.+) \\|$`, "m"));
-  if (!row) throw new Error(`README.md's table lacks docs/${page.slug}.md`);
-  page.title = row[1];
-  page.covers = plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, ""));
+  if (!page.title) Object.assign(page, listed(page.source));
 }
+
+// Listed after the pages, and read on GitHub.
+const CHANGELOG = { ...listed("CHANGELOG.md"), url: `${REPO}/blob/main/CHANGELOG.md` };
 
 // GitHub's heading anchors, which the docs link to.
 const slugger = () => {
@@ -171,7 +176,9 @@ async function docs() {
     throw new Error(`links to headings that do not exist:\n${[...new Set(broken.map((b) => `  ${b.from}: ${b.slug}#${b.hash}`))].join("\n")}`);
   }
   const nav = (current) =>
-    PAGES.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`).join("\n    ");
+    PAGES.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`)
+      .concat(`<li><a href="${CHANGELOG.url}">${escape(CHANGELOG.title)}</a></li>`)
+      .join("\n    ");
   await mkdir(join(dist, "docs"), { recursive: true });
 
   for (const [i, page] of PAGES.entries()) {
@@ -212,7 +219,9 @@ async function docs() {
 }
 
 const index = (up) =>
-  PAGES.map((p) => `<li><a href="${up}${p.slug}.html">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`).join("\n      ");
+  [...PAGES.map((p) => ({ ...p, url: `${up}${p.slug}.html` })), CHANGELOG]
+    .map((p) => `<li><a href="${p.url}">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`)
+    .join("\n      ");
 
 // Rows of the table in docs/comparison.md, drawn to scale. The figures are
 // read from it, so they cannot fall behind.

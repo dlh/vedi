@@ -195,6 +195,7 @@ Read the docs at [dlh.github.io/vedi](https://dlh.github.io/vedi/), or here:
 | [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with [benchmarks](/docs/comparison.md#speed-and-memory) |
 | [Development](/docs/development.md) | Checks, commits and releases |
 | [Decisions](/docs/decisions.md) | Why vedi is the way it is, and what it chose not to be |
+| [Changelog](/CHANGELOG.md) | What changed in each release |
 
 ## License
 
