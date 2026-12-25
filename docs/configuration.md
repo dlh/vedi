@@ -108,8 +108,8 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or use preset styles in the 16 ANSI colors. | `--default-colors` |
 | [`theme`](#themes) | `default` or a [theme's name](themes.md) | `default` | Draw in a built-in theme; `color` lines still win. | `--theme` |
 | `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
-| `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#searching) always, never, or only when the pattern has a capital letter. | `--search-case` |
-| `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#searching) and filter patterns as regular expressions. | `--[no-]search-regex` |
+| `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
+| `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
