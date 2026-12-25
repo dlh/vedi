@@ -3,3 +3,10 @@ dist/
 .DS_Store
 /work
 target/
+node_modules/
+# Impeccable's captures and caches; the site's design notes are kept.
+/.impeccable/
+site/.impeccable/*
+!site/.impeccable/config.json
+!site/.impeccable/design.json
+!site/.impeccable/surfaces/

@@ -8,6 +8,7 @@
 - [Criterion benchmarks](#criterion-benchmarks)
 - [Pager benchmarks](#pager-benchmarks)
 - [Media](#media)
+- [Website](#website)
 - [Commits](#commits)
 - [Default keys](#default-keys)
 - [Releases](#releases)
@@ -46,9 +47,10 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make release-tag    commit the CHANGELOG.md entry and tag HEAD with the next version
     make aur            write the AUR packages to dist/aur/ (needs goreleaser and gh)
     make media          record the README gifs and theme screenshots
+    make site           build the website into site/dist (needs node)
 
-CI runs `test`, `tidy` and `licenses` on every push and PR; run them before
-committing. `make fmt` fixes what `fmt-check` finds.
+CI runs `test`, `tidy`, `licenses` and `site` on every PR and push to main; run
+them before committing. `make fmt` fixes what `fmt-check` finds.
 
 When GitHub finds no runner for a job of `ci` or `release`, the `retry` workflow
 re-runs the job, up to 10 times. A job that fails on a runner is not retried.
@@ -188,6 +190,27 @@ bat and Chrome. After the png changes, upload it in the repository's settings.
 | `make media-themes` | The theme screenshots |
 | `make media-social` | The social preview |
 | `make docs/media/menu.gif` | One gif, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
+
+## Website
+
+`make site` builds the website into `site/dist`, and `make site-serve` serves it
+on port 8000. Both need node. The `pages` workflow publishes it on a push to
+main; the repository's Pages source must be GitHub Actions.
+
+| File in `site/` | Holds |
+|---|---|
+| `src/index.html` | The home page |
+| `src/docs.html` | The frame of a docs page |
+| `src/pager.js` | The small copy of vedi on the home page |
+| `build.mjs` | The build |
+| `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
+
+The docs pages are `docs/*.md` and the README's Install and Usage, so edit those.
+The home page's speed figures are read from `docs/comparison.md`. The build fails
+on a link to a heading that does not exist.
+
+After `make media`, `make site-posters` takes the stills shown until a recording
+plays.
 
 ## Commits
 

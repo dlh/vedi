@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{head}}
+<script type="module" src="../docs.js"></script>
+</head>
+<body class="doc">
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top">
+  <a class="name" href="../">vedi</a>
+  <search class="find">
+    <label for="q">Search the docs</label>
+    <input id="q" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <kbd aria-hidden="true">/</kbd>
+    <div id="results" role="listbox" aria-label="Results" hidden></div>
+  </search>
+  <nav aria-label="Site"><a href="./">Docs</a><a href="{{repo}}">GitHub</a></nav>
+</header>
+<div class="sheet">
+  <nav class="pages" aria-label="Documentation"><details {{pagesopen}}><summary>All docs</summary><ul>
+    {{pages}}
+  </ul></details></nav>
+  <main id="content">
+    <article>
+    {{content}}
+    </article>
+    <footer>
+      {{around}}
+      {{source}}
+    </footer>
+  </main>
+  {{toc}}
+</div>
+</body>
+</html>

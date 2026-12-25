@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{head}}
+<script type="module" src="home.js"></script>
+</head>
+<body class="home">
+<a class="skip" href="#less">Skip to the content</a>
+<nav class="rail" aria-label="This page">
+  <ol>
+    <li><a href="#start">Start</a></li>
+    <li><a href="#less">From less</a></li>
+    <li><a href="#find">Search</a></li>
+    <li><a href="#clipboard">Clipboard</a></li>
+    <li><a href="#open">Open cmds</a></li>
+    <li><a href="#themes">Themes</a></li>
+    <li><a href="#pager">Setup</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#benchmarks">Speed</a></li>
+    <li><a href="#docs">Docs</a></li>
+    <li><a href="#install">Install</a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="hero" id="start">
+  <header class="top">
+    <a class="name" href="./" aria-current="page">vedi</a>
+    <nav aria-label="Site"><a href="docs/">Docs</a><a href="{{repo}}">GitHub</a></nav>
+  </header>
+
+  <div class="note intro">
+    <p>vedi is a fast terminal pager. Select and copy text with the keyboard or the mouse.</p>
+    <div class="get"><a class="act" href="#install">Install</a> <p>For macOS and Linux.</p></div>
+  </div>
+  <h1>
+    <span class="see">See it,</span>
+    <span class="select">select it,</span>
+    <span class="copy">copy it.</span>
+  </h1>
+  <p class="note select">Hold Shift and move. The text scrolls when the selection passes the edge.</p>
+  <p class="note copy">Press <kbd title="Ctrl+c">⌃C</kbd> or <kbd title="Cmd+c">⌘C</kbd>. Plain text lands on your own clipboard, even over SSH.</p>
+  <i class="leader select" aria-hidden="true"></i>
+  <i class="leader copy" aria-hidden="true"></i>
+
+  <div class="demo" data-log="{{log}}">
+    <p class="ran mono">$ git log <span># opens in vedi</span></p>
+    <div class="screen mono" tabindex="0" role="application" aria-label="A small copy of vedi, showing part of its own git log" aria-describedby="demo-help">
+      <span class="cell" aria-hidden="true">0000000000</span>
+      <div class="rows">{{screen}}</div>
+      <div class="bar" aria-hidden="true">{{scrollbar}}</div>
+      <div class="status">{{status}}</div>
+    </div>
+    <div class="try">
+      <p id="demo-help">This is a live demo. Click it and use vedi's keys, or these:</p>
+      <div class="keys">
+        <button type="button" data-key="J"><kbd title="Shift+Down">⇧↓</kbd> Extend</button>
+        <button type="button" data-key="y"><kbd title="Ctrl+c">⌃C</kbd> Copy</button>
+        <button type="button" data-find="/" data-query="menu"><kbd>/</kbd> Search</button>
+        <button type="button" data-find="&amp;" data-query="menu"><kbd>&amp;</kbd> Filter</button>
+        <button type="button" data-key="Escape"><kbd>Esc</kbd> Clear</button>
+      </div>
+      <p class="caveat">It is a simplified vedi, and may have bugs.</p>
+      <p class="live" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="less">
+  <div class="place">
+    <h2>Keys inspired by less</h2>
+  </div>
+  <div class="strip">
+    <p class="lead">These keys work much as they do in less.</p>
+    <dl class="known">
+      <div><dt><kbd>Space</kbd> <kbd>b</kbd></dt><dd>Page down, up</dd></div>
+      <div><dt><kbd>d</kbd> <kbd>u</kbd></dt><dd>Half a page</dd></div>
+      <div><dt><kbd>g</kbd> <kbd>G</kbd></dt><dd>Start, end</dd></div>
+      <div><dt><kbd>/</kbd> <kbd>?</kbd></dt><dd>Search</dd></div>
+      <div><dt><kbd>n</kbd> <kbd>N</kbd></dt><dd>Next, previous match</dd></div>
+      <div><dt><kbd>&amp;</kbd></dt><dd>Only the lines that match</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Follow new lines</dd></div>
+      <div><dt><kbd>m</kbd> <kbd>'</kbd></dt><dd>Mark, and go back</dd></div>
+      <div><dt><kbd>v</kbd></dt><dd>Open in your editor</dd></div>
+    </dl>
+    <h3>Copying text</h3>
+    <div class="versus">
+      <div>
+        <h4>less</h4>
+        <p>Text on the screen can be selected with the mouse, by the terminal. For more than a screen:</p>
+        <ol>
+          <li>Scroll the first line to the top, and press <kbd>m</kbd> <kbd>a</kbd> to mark it.</li>
+          <li>Scroll the last line to the bottom.</li>
+          <li>Press <kbd>|</kbd> <kbd>a</kbd>, and type a clipboard command such as <code>pbcopy</code>.</li>
+        </ol>
+        <p>This copies whole lines.</p>
+      </div>
+      <div>
+        <h4>vedi</h4>
+        <ol>
+          <li><kbd title="Shift">⇧</kbd> with any motion selects.</li>
+          <li><kbd title="Ctrl+c">⌃C</kbd> or <kbd title="Cmd+c">⌘C</kbd> copies.</li>
+        </ol>
+        <p>vedi highlights the selection as you make it. It can start partway through a line and run past the screen, and a wrapped line copies as one line.</p>
+      </div>
+    </div>
+    <p class="more"><a href="docs/comparison.html">vedi compared with less, moor, ov, tmux and vim</a></p>
+  </div>
+</section>
+
+<section id="find">
+  <div class="place">
+    <h2>Search and filter</h2>
+    <p><kbd>/</kbd> searches as you type. <kbd>&amp;</kbd> lists only the lines that match: jump to one, or select and copy from the list.</p>
+  </div>
+  <div class="strip">
+    <figure class="recording">
+      <button type="button" data-gif="media/filter.gif" aria-label="Play the filter recording"><img src="img/filter.png" width="760" height="440" alt="vedi's filter listing the 30 lines of a Rust file that contain “fn”, out of 645" loading="lazy">{{playicon}}</button>
+      <figcaption>Typing <code>&amp;fn</code> lists the lines of a source file that contain “fn”.</figcaption>
+    </figure>
+    <h3>What the scrollbar shows</h3>
+    <dl class="legend">
+      <div><dt class="k-hit"></dt><dd>a search match</dd></div>
+      <div><dt class="k-mark">a</dt><dd>a mark, by its letter</dd></div>
+      <div><dt class="k-at"></dt><dd>the cursor</dd></div>
+      <div><dt class="k-sel"></dt><dd>the selection</dd></div>
+      <div><dt class="k-file"></dt><dd>where the next file starts</dd></div>
+    </dl>
+    <p>Click it to jump there, or drag it.</p>
+    <p class="more"><a href="docs/usage.html#search">Search</a> <a href="docs/usage.html#filter">Filter</a> <a href="docs/usage.html#marks">Marks</a></p>
+  </div>
+</section>
+
+<section id="clipboard">
+  <div class="place">
+    <h2>Copying over SSH</h2>
+    <p>vedi copies by sending your terminal an OSC 52 escape sequence, which asks it to put the text on your local clipboard.</p>
+  </div>
+  <div class="strip">
+    <ol class="route">
+      <li><b>A server, over SSH</b><code>journalctl | vedi</code></li>
+      <li><b>Your terminal</b><span>Receives the OSC 52 sequence and sets the clipboard.</span></li>
+      <li class="end"><b>Your clipboard</b><span>Plain text, with nothing to install on the server but vedi.</span></li>
+    </ol>
+    <p class="more"><a href="docs/terminals.html#clipboard">Clipboard support and setup</a></p>
+  </div>
+</section>
+
+<section id="open">
+  <div class="place">
+    <h2>Open commands</h2>
+    <p>vedi can run a command on each file you open, to format or color it. Set commands with <code>open_cmd</code> in <code>vedi.conf</code>, by file name if you like, or one for a single run with <code>--open-cmd</code>.</p>
+  </div>
+  <div class="strip recipes">
+    <p>These lines go in <code>vedi.conf</code>:</p>
+    <h3>Highlight files with bat</h3>
+    {{code:open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -}}
+    <p>With <code>--highlight</code>, the command only colors the file. You can start reading a large file while it is still running, and search and copy use the file's own text.</p>
+    <h3>Format JSON with jq</h3>
+    {{code:open_cmd *.json jq -C .}}
+    <h3>Render Markdown with mdcat</h3>
+    {{code:open_cmd *.md mdcat --ansi}}
+    <h3>List what is in an archive</h3>
+    {{code:open_cmd --no-fallback --no-raw *.{tar,tar.*,tgz} tar -tvf %s}}
+    <p>When several commands match a file, <kbd>O</kbd> steps through them, then shows the file as it is.</p>
+    <p class="more"><a href="docs/configuration.html#open_cmd">All about open_cmd</a> <a href="docs/pager.html#other-highlighters">Other highlighters</a></p>
+  </div>
+</section>
+
+<section id="themes">
+  <div class="place">
+    <h2>Colors and themes</h2>
+    <p>vedi draws ANSI colors, 24-bit color and links as your terminal would. Its own colors are mixed from your terminal's, or come from a theme.</p>
+  </div>
+  <div class="strip">
+    <fieldset class="themes">
+      <legend>Theme</legend>
+      {{themes}}
+    </fieldset>
+    <img class="shot" id="theme-shot" src="media/themes/default-dark.png" width="860" height="340" alt="vedi in its default colors on a dark terminal, with a search, a selection and a mark" loading="lazy">
+    <div class="codeblock"><pre><code id="theme-line"># no line needed: this is the default</code></pre></div>
+    <p class="more"><a href="docs/themes.html">Every theme</a> <a href="docs/configuration.html#colors">Colors</a></p>
+  </div>
+</section>
+
+<section id="pager">
+  <div class="place">
+    <h2>Setting vedi as your pager</h2>
+    <p>With <code>-F</code>, text that fits on one screen is printed as <code>cat</code> would. The pager opens only for longer text.</p>
+  </div>
+  <div class="strip">
+    <p>Add this to your shell's startup file:</p>
+    {{code:export PAGER="vedi -F"}}
+    <p>git and most other programs that page their output then open in vedi. <code>man</code> needs <a href="docs/pager.html#man">a line of its own</a>.</p>
+    <p class="more"><a href="docs/pager.html">Pager setup, by program</a> <a href="docs/pager.html#shell-completion">Shell completion</a></p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="place">
+    <h2>Other features</h2>
+  </div>
+  <div class="strip">
+    <figure class="recording">
+      <button type="button" data-gif="media/menu.gif" aria-label="Play the menu recording"><img src="img/menu.png" width="760" height="440" alt="vedi's menu over some text, with buttons such as Search, Filter, Extend and Copy" loading="lazy">{{playicon}}</button>
+      <figcaption>The menu puts vedi's actions on buttons.</figcaption>
+    </figure>
+    <dl class="rest">
+      <div><dt><a href="docs/usage.html#the-menu">The menu</a></dt><dd>A right-click, a long press or <kbd>Tab</kbd> opens it, for the mouse, a phone, or when you forget a key.</dd></div>
+      <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> keeps a table's header at the top as the rest scrolls.</dd></div>
+      <div><dt><a href="docs/usage.html#files-and-titles">Files</a></dt><dd>Open several and step through them with <kbd>[</kbd> and <kbd>]</kbd>.</dd></div>
+      <div><dt><a href="docs/configuration.html#settings">Reload</a></dt><dd>vedi reads a file again when it changes on disk. <kbd>R</kbd> reloads it at any time.</dd></div>
+      <div><dt><a href="docs/commands.html">Commands</a></dt><dd><kbd>:</kbd> changes a setting for the run, and <code>:write FILE</code> saves the text or the selection.</dd></div>
+      <div><dt><a href="docs/configuration.html#keys">Your keys</a></dt><dd>Bind any key, or start from <code>keys vim</code> or <code>keys emacs</code>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <div class="place">
+    <h2>Benchmarks</h2>
+    <p>vedi and less, each reading a million lines of colored text from a pipe.</p>
+  </div>
+  <div class="strip">
+    {{speed}}
+    <p>The docs have <a href="docs/comparison.html#speed-and-memory">more results, and how they were measured</a>.</p>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="place">
+    <h2>Documentation</h2>
+    <p>Press <kbd>/</kbd> on any docs page to search them all.</p>
+  </div>
+  <div class="strip">
+    <ul class="index">
+      {{docs}}
+    </ul>
+    <p>Offline, <kbd>h</kbd> lists the keys in effect, and <code>man vedi</code> has the rest.</p>
+  </div>
+</section>
+</main>
+
+<footer class="close" id="install">
+  <div class="place">
+    <h2>Install</h2>
+    <p>For macOS and Linux.</p>
+  </div>
+  <div class="ways">
+    <h3>Homebrew</h3>
+    {{code:brew install dlh/tap/vedi}}
+    <h3>Arch Linux, from the AUR</h3>
+    {{code:git clone https://aur.archlinux.org/vedi.git && cd vedi && makepkg -si}}
+    <h3>crates.io</h3>
+    {{code:cargo install --locked vedi}}
+    <h3>Debian, Ubuntu, Fedora, or a binary</h3>
+    <p>Download a <code>.deb</code>, <code>.rpm</code> or binary from the <a href="{{repo}}/releases">releases page</a>. The <a href="docs/install.html">install docs</a> list the supported Debian, Ubuntu and Fedora versions.</p>
+    <p class="after">Then run <code>vedi</code> on a file. <kbd>h</kbd> shows the keys, and <kbd>q</kbd> quits.</p>
+  </div>
+</footer>
+</body>
+</html>

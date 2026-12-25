@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T04:19:27Z",
+  "title": "Design System: vedi",
+  "extensions": {
+    "colorMeta": {
+      "land": {
+        "role": "neutral",
+        "displayName": "Land Green",
+        "canonical": "#bfdcb6",
+        "tonalRamp": [
+          "oklch(15% 0.027 138.3)",
+          "oklch(27% 0.042 138.3)",
+          "oklch(39% 0.054 138.3)",
+          "oklch(51% 0.060 138.3)",
+          "oklch(63% 0.060 138.3)",
+          "oklch(75% 0.051 138.3)",
+          "oklch(86% 0.033 138.3)",
+          "oklch(95% 0.015 138.3)"
+        ]
+      },
+      "land-deep": {
+        "role": "neutral",
+        "displayName": "Deep Land Green",
+        "canonical": "#a9cd9f",
+        "tonalRamp": [
+          "oklch(15% 0.033 138.9)",
+          "oklch(27% 0.052 138.9)",
+          "oklch(39% 0.067 138.9)",
+          "oklch(51% 0.074 138.9)",
+          "oklch(63% 0.074 138.9)",
+          "oklch(75% 0.063 138.9)",
+          "oklch(86% 0.041 138.9)",
+          "oklch(95% 0.019 138.9)"
+        ]
+      },
+      "strip": {
+        "role": "neutral",
+        "displayName": "Strip White",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(27% 0.000 0.0)",
+          "oklch(39% 0.000 0.0)",
+          "oklch(51% 0.000 0.0)",
+          "oklch(63% 0.000 0.0)",
+          "oklch(75% 0.000 0.0)",
+          "oklch(86% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#10261e",
+        "tonalRamp": [
+          "oklch(15% 0.015 168.0)",
+          "oklch(27% 0.023 168.0)",
+          "oklch(39% 0.029 168.0)",
+          "oklch(51% 0.032 168.0)",
+          "oklch(63% 0.032 168.0)",
+          "oklch(75% 0.027 168.0)",
+          "oklch(86% 0.018 168.0)",
+          "oklch(95% 0.008 168.0)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "#3c574a",
+        "tonalRamp": [
+          "oklch(15% 0.018 163.4)",
+          "oklch(27% 0.027 163.4)",
+          "oklch(39% 0.035 163.4)",
+          "oklch(51% 0.039 163.4)",
+          "oklch(63% 0.039 163.4)",
+          "oklch(75% 0.033 163.4)",
+          "oklch(86% 0.021 163.4)",
+          "oklch(95% 0.010 163.4)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule Green",
+        "canonical": "#cfdccb",
+        "tonalRamp": [
+          "oklch(15% 0.012 138.3)",
+          "oklch(27% 0.019 138.3)",
+          "oklch(39% 0.024 138.3)",
+          "oklch(51% 0.027 138.3)",
+          "oklch(63% 0.027 138.3)",
+          "oklch(75% 0.023 138.3)",
+          "oklch(86% 0.015 138.3)",
+          "oklch(95% 0.007 138.3)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash Green",
+        "canonical": "#eef5eb",
+        "tonalRamp": [
+          "oklch(15% 0.007 136.1)",
+          "oklch(27% 0.011 136.1)",
+          "oklch(39% 0.014 136.1)",
+          "oklch(51% 0.015 136.1)",
+          "oklch(63% 0.015 136.1)",
+          "oklch(75% 0.013 136.1)",
+          "oklch(86% 0.008 136.1)",
+          "oklch(95% 0.004 136.1)"
+        ]
+      },
+      "screen": {
+        "role": "neutral",
+        "displayName": "Screen",
+        "canonical": "#10261e",
+        "tonalRamp": [
+          "oklch(15% 0.015 168.0)",
+          "oklch(27% 0.023 168.0)",
+          "oklch(39% 0.029 168.0)",
+          "oklch(51% 0.032 168.0)",
+          "oklch(63% 0.032 168.0)",
+          "oklch(75% 0.027 168.0)",
+          "oklch(86% 0.018 168.0)",
+          "oklch(95% 0.008 168.0)"
+        ]
+      },
+      "screen-ink": {
+        "role": "neutral",
+        "displayName": "Screen Ink",
+        "canonical": "#eaf4e6",
+        "tonalRamp": [
+          "oklch(15% 0.010 136.6)",
+          "oklch(27% 0.015 136.6)",
+          "oklch(39% 0.019 136.6)",
+          "oklch(51% 0.021 136.6)",
+          "oklch(63% 0.021 136.6)",
+          "oklch(75% 0.018 136.6)",
+          "oklch(86% 0.012 136.6)",
+          "oklch(95% 0.005 136.6)"
+        ]
+      },
+      "screen-soft": {
+        "role": "neutral",
+        "displayName": "Soft Screen Ink",
+        "canonical": "#9dbdac",
+        "tonalRamp": [
+          "oklch(15% 0.019 162.1)",
+          "oklch(27% 0.030 162.1)",
+          "oklch(39% 0.038 162.1)",
+          "oklch(51% 0.042 162.1)",
+          "oklch(63% 0.042 162.1)",
+          "oklch(75% 0.036 162.1)",
+          "oklch(86% 0.023 162.1)",
+          "oklch(95% 0.011 162.1)"
+        ]
+      },
+      "route": {
+        "role": "primary",
+        "displayName": "Route Red",
+        "canonical": "#d3263a",
+        "tonalRamp": [
+          "oklch(15% 0.092 21.8)",
+          "oklch(27% 0.144 21.8)",
+          "oklch(39% 0.185 21.8)",
+          "oklch(51% 0.205 21.8)",
+          "oklch(63% 0.205 21.8)",
+          "oklch(75% 0.175 21.8)",
+          "oklch(86% 0.113 21.8)",
+          "oklch(95% 0.051 21.8)"
+        ]
+      },
+      "route-deep": {
+        "role": "primary",
+        "displayName": "Deep Route Red",
+        "canonical": "#a5162a",
+        "tonalRamp": [
+          "oklch(15% 0.078 21.4)",
+          "oklch(27% 0.122 21.4)",
+          "oklch(39% 0.157 21.4)",
+          "oklch(51% 0.174 21.4)",
+          "oklch(63% 0.174 21.4)",
+          "oklch(75% 0.148 21.4)",
+          "oklch(86% 0.096 21.4)",
+          "oklch(95% 0.044 21.4)"
+        ]
+      },
+      "mark": {
+        "role": "secondary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffb81c",
+        "tonalRamp": [
+          "oklch(15% 0.075 79.6)",
+          "oklch(27% 0.117 79.6)",
+          "oklch(39% 0.150 79.6)",
+          "oklch(51% 0.167 79.6)",
+          "oklch(63% 0.167 79.6)",
+          "oklch(75% 0.142 79.6)",
+          "oklch(86% 0.092 79.6)",
+          "oklch(95% 0.042 79.6)"
+        ]
+      },
+      "find": {
+        "role": "tertiary",
+        "displayName": "Match Blue",
+        "canonical": "#7fd3ee",
+        "tonalRamp": [
+          "oklch(15% 0.040 220.6)",
+          "oklch(27% 0.063 220.6)",
+          "oklch(39% 0.081 220.6)",
+          "oklch(51% 0.090 220.6)",
+          "oklch(63% 0.090 220.6)",
+          "oklch(75% 0.076 220.6)",
+          "oklch(86% 0.049 220.6)",
+          "oklch(95% 0.022 220.6)"
+        ]
+      },
+      "better": {
+        "role": "tertiary",
+        "displayName": "Better Green",
+        "canonical": "#2b8547",
+        "tonalRamp": [
+          "oklch(15% 0.040 150)",
+          "oklch(27% 0.063 150)",
+          "oklch(39% 0.081 150)",
+          "oklch(51% 0.090 150)",
+          "oklch(63% 0.090 150)",
+          "oklch(75% 0.076 150)",
+          "oklch(86% 0.049 150)",
+          "oklch(95% 0.022 150)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The three phrases of the opening."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A section's heading on the land."
+      },
+      "doc-title": {
+        "displayName": "Doc title",
+        "purpose": "The first heading of a docs page."
+      },
+      "doc-section": {
+        "displayName": "Doc section",
+        "purpose": "The second heading level of a docs page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A heading on the strip, and the third level of a docs page."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The sentence that opens or closes a section."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code blocks."
+      }
+    },
+    "shadows": [
+      {
+        "name": "match-underline",
+        "value": "inset 0 -4px var(--find)",
+        "purpose": "Underlines a search match on a dark screen. It is not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Leaders and the current stop."
+      },
+      {
+        "name": "hover",
+        "value": "0.15s",
+        "purpose": "Color changes on buttons, keys and theme choices."
+      },
+      {
+        "name": "stop",
+        "value": "0.35s var(--ease)",
+        "purpose": "The current stop grows by 1.4."
+      },
+      {
+        "name": "leader-draw",
+        "value": "0.6s var(--ease)",
+        "purpose": "A leader draws in from its dot."
+      },
+      {
+        "name": "leader-fade",
+        "value": "0.3s",
+        "purpose": "Leaders fade when the visitor takes the keys."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "laptop",
+        "value": "1320px"
+      },
+      {
+        "name": "single-column",
+        "value": "1240px"
+      },
+      {
+        "name": "docs-single-column",
+        "value": "820px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Action",
+      "kind": "button",
+      "refersTo": "action",
+      "description": "The one red button on the home page; it links to the install section.",
+      "html": "<a class=\"ds-action\" href=\"#install\">Install</a>",
+      "css": ".ds-action { display: inline-flex; align-items: center; padding: 0.95rem 2rem 0.85rem; background: var(--route); color: #fff; font-family: var(--sans); font-size: 1.25rem; line-height: 1.3; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background 0.15s; } .ds-action:hover, .ds-action:active { background: var(--route-deep); } .ds-action:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }"
+    },
+    {
+      "name": "Key action",
+      "kind": "button",
+      "refersTo": "key-action",
+      "description": "A key and what it does; clicking it presses the key.",
+      "html": "<button class=\"ds-key-action\" type=\"button\"><kbd>y</kbd> Copy</button>",
+      "css": ".ds-key-action { padding: 0.35rem 0; border: 0; background: none; color: var(--ink); font-family: var(--sans); font-size: 1rem; font-weight: 700; cursor: pointer; } .ds-key-action kbd { display: inline-block; padding: 0.25em 0.6em 0.15em; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; font-family: var(--mono); font-variant-ligatures: none; font-size: 0.92em; font-weight: 400; line-height: 1.4; transition: background 0.15s; } .ds-key-action:hover kbd, .ds-key-action:active kbd { background: var(--route); border-color: var(--route); } .ds-key-action:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }"
+    },
+    {
+      "name": "Play",
+      "kind": "button",
+      "refersTo": "play",
+      "description": "Starts and stops a recording, from its bottom right corner.",
+      "html": "<button class=\"ds-play\" type=\"button\" aria-label=\"Play the recording\"><svg viewBox=\"0 0 20 20\" width=\"28\" height=\"28\" aria-hidden=\"true\"><path d=\"M5 3l12 7-12 7z\" fill=\"currentColor\"/></svg></button>",
+      "css": ".ds-play { display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border: 0; background: var(--route); color: #fff; cursor: pointer; transition: background 0.15s; } .ds-play:hover, .ds-play:active { background: var(--route-deep); } .ds-play:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }"
+    },
+    {
+      "name": "Code block",
+      "kind": "custom",
+      "refersTo": "codeblock",
+      "description": "A command or config line with a copy button.",
+      "html": "<div class=\"ds-codeblock\"><pre><code>export PAGER=\"vedi -F\"</code></pre><button type=\"button\" aria-label=\"Copy this\"><svg viewBox=\"0 0 20 20\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M7 7h10v10H7z\"/><path d=\"M13 7V3H3v10h4\"/></svg></button></div>",
+      "css": ".ds-codeblock { display: flex; background: var(--wash); color: var(--ink); } .ds-codeblock pre { flex: 1; min-width: 0; margin: 0; padding: 0.95rem 1.1rem 0.85rem; overflow-x: auto; font-family: var(--mono); font-variant-ligatures: none; font-size: 1rem; line-height: 1.55; } .ds-codeblock code { font: inherit; } .ds-codeblock button { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 3.4rem; padding: 0 0.9rem; border: 0; background: none; color: inherit; cursor: pointer; } .ds-codeblock button:hover, .ds-codeblock button:active { background: var(--ink); color: #fff; } .ds-codeblock button:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }"
+    },
+    {
+      "name": "Docs search",
+      "kind": "input",
+      "refersTo": "docs-search",
+      "description": "The search field in the docs bar.",
+      "html": "<div class=\"ds-find\"><input type=\"search\" placeholder=\"Search the docs\" aria-label=\"Search the docs\"><kbd aria-hidden=\"true\">/</kbd></div>",
+      "css": ".ds-find { position: relative; max-width: 34rem; } .ds-find input { box-sizing: border-box; width: 100%; height: 46px; padding: 0.2rem 3rem 0 1rem; border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 400 1.05rem var(--sans); caret-color: var(--route); appearance: none; } .ds-find input::placeholder { color: var(--ink-soft); opacity: 1; } .ds-find input:focus { outline: 3px solid var(--route); outline-offset: 0; } .ds-find kbd { position: absolute; right: 12px; top: 10px; padding: 0.05em 0.42em 0; border: 1.5px solid currentColor; border-radius: 4px; color: var(--ink); font-family: var(--mono); font-variant-ligatures: none; font-size: 0.92em; line-height: 1.4; pointer-events: none; } .ds-find input:focus ~ kbd { visibility: hidden; }"
+    },
+    {
+      "name": "Theme choice",
+      "kind": "chip",
+      "refersTo": "theme-choice",
+      "description": "One of a set of radios, filled with ink when chosen.",
+      "html": "<div class=\"ds-themes\"><label><input type=\"radio\" name=\"ds-theme\" checked><span>Default, dark</span></label><label><input type=\"radio\" name=\"ds-theme\"><span>Nord</span></label></div>",
+      "css": ".ds-themes { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; color: var(--ink); font: 400 1.125rem/1.6 var(--sans); } .ds-themes label { position: relative; cursor: pointer; } .ds-themes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } .ds-themes span { display: block; padding: 0.35rem 0.8rem 0.25rem; border: 2px solid var(--rule); transition: border-color 0.15s; } .ds-themes label:hover span, .ds-themes label:active span { border-color: var(--ink); } .ds-themes :checked + span { background: var(--ink); border-color: var(--ink); color: #fff; } .ds-themes :focus-visible + span { outline: 3px solid var(--route); outline-offset: 2px; }"
+    },
+    {
+      "name": "Rail",
+      "kind": "nav",
+      "description": "The home page's stops; the current one is red.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"This page\"><ol><li><a href=\"#start\" aria-current=\"location\">Start</a></li><li><a href=\"#find\">Search</a></li><li><a href=\"#install\">Install</a></li></ol></nav>",
+      "css": ".ds-rail { width: 198px; background: var(--land); color: var(--ink); font-family: var(--sans); } .ds-rail ol { position: relative; list-style: none; margin: 0; padding: 0 28px 0 0; } .ds-rail ol::before { content: \"\"; position: absolute; right: 34px; top: 1.2rem; bottom: 1.2rem; width: 4px; background: var(--ink); } .ds-rail a { position: relative; display: block; padding: 0.5rem 30px 0.5rem 0; color: inherit; font-size: 1rem; line-height: 1.5; text-align: right; text-decoration: none; } .ds-rail a::after { content: \"\"; box-sizing: border-box; position: absolute; right: 0; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 4px solid var(--ink); border-radius: 50%; background: var(--land); transition: background 0.2s, scale 0.35s var(--ease); } .ds-rail a:hover, .ds-rail a:active { text-decoration: underline 4px var(--route); text-underline-offset: 0.3em; text-decoration-skip-ink: none; } .ds-rail a:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; } .ds-rail a[aria-current] { font-weight: 900; } .ds-rail a[aria-current]::after { background: var(--route); scale: 1.4; }"
+    },
+    {
+      "name": "Screen",
+      "kind": "custom",
+      "refersTo": "screen",
+      "description": "A frameless copy of vedi over the strip, with one commit selected and copied.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-screen\" tabindex=\"0\"><div class=\"ds-row ds-commit\">commit dbd494c</div><div class=\"ds-row\">    perf: a large text loads faster</div><div class=\"ds-row ds-sel\">commit f07a192</div><div class=\"ds-row ds-sel\">    fix: a long press opens the menu</div><div class=\"ds-status\">&lt;stdin&gt;  line 16/149  wrap  copied 5 lines</div></div></div>",
+      "css": ".ds-strip { margin: 0 28px; padding-bottom: 28px; background: var(--strip); border: solid var(--ink); border-width: 0 3px; color: var(--ink); font-family: var(--mono); font-variant-ligatures: none; font-size: 1.0625rem; line-height: 28px; white-space: pre; } .ds-screen { margin: 0 -31px; padding-top: 28px; background: var(--screen); color: var(--screen-ink); cursor: text; } .ds-screen:focus { outline: 5px solid var(--route); outline-offset: 0; } .ds-row { height: 28px; margin-left: 36px; padding-left: 8px; overflow: hidden; } .ds-screen .ds-row { margin: 0 36px 0 67px; } .ds-commit { color: #ffa3a9; } .ds-strip .ds-sel { background: var(--mark); color: var(--ink); } .ds-status { height: 30px; line-height: 30px; padding: 0 14px 0 75px; background: var(--screen-ink); color: var(--ink); overflow: hidden; }"
+    },
+    {
+      "name": "Leader",
+      "kind": "custom",
+      "description": "Joins a phrase to the point it describes.",
+      "html": "<i class=\"ds-leader\" aria-hidden=\"true\"></i>",
+      "css": ".ds-leader { position: relative; display: block; width: 150px; height: 5px; margin: 8px; background: var(--route); transform-origin: right; } .ds-leader::after { content: \"\"; position: absolute; right: -7px; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--route); }"
+    },
+    {
+      "name": "Route",
+      "kind": "custom",
+      "description": "Steps that happen in order; the last stop is red.",
+      "html": "<ol class=\"ds-route\"><li><b>A server, over SSH</b><span>journalctl | vedi</span></li><li><b>Your terminal</b><span>Takes the text from OSC 52.</span></li><li><b>Your clipboard</b><span>Plain text.</span></li></ol>",
+      "css": ".ds-route { list-style: none; margin: 0; padding: 0; background: var(--strip); color: var(--ink); font: 400 1.125rem/1.6 var(--sans); } .ds-route li { position: relative; padding: 0 0 2.6rem 3.4rem; } .ds-route li::before { content: \"\"; position: absolute; left: 9px; top: 1rem; bottom: -1rem; width: 6px; background: var(--route); } .ds-route li::after { content: \"\"; box-sizing: border-box; position: absolute; left: 0; top: 0.2rem; width: 24px; height: 24px; border: 5px solid var(--ink); border-radius: 50%; background: #fff; } .ds-route li:last-child { padding-bottom: 0; } .ds-route li:last-child::before { display: none; } .ds-route li:last-child::after { background: var(--route); } .ds-route b { display: block; font-size: 1.35rem; line-height: 1.4; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Strip Map",
+    "overview": "The text is one long white strip across green land, as a road atlas draws a route. The screen is a dark window laid over it, and the selection is a stretch marked in highlighter.\n\nThe page works like a map. Headings stand on the land, what they describe sits on the strip, and red shows the way. Docs pages keep the same land, strip and ink edges, and turn the strip into a reading column.\n\nThe world refuses the dark page with a framed terminal under a centered headline.",
+    "keyCharacteristics": [
+      "Flat color, square corners and ink edges make the map.",
+      "Each bright color has a job: yellow, red and blue are never decoration.",
+      "Type is heavy and tight in headings, and plain and roomy in text.",
+      "The pager shown on the home page works, and answers vedi's own keys."
+    ],
+    "rules": [
+      {
+        "name": "The Highlighter Rule",
+        "body": "Yellow marks selection alone. A search match, a warning or a button is never yellow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Route Rule",
+        "body": "Red shows where to act or where you are. A page has one red action. Play buttons are red too, and every other button is ink or plain.",
+        "section": "colors"
+      },
+      {
+        "name": "The Match Rule",
+        "body": "Blue marks search matches alone. The current match is white on red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Section headings and the top two docs levels are 900. Titles and labels are 700.",
+        "section": "typography"
+      },
+      {
+        "name": "The Unbroken Strip Rule",
+        "body": "The strip is continuous at every width. Sections meet with no gap, card or change of ground between them.",
+        "section": "layout"
+      },
+      {
+        "name": "The Overlay Rule",
+        "body": "Dark screens, recordings and screenshots are laid over the strip and are wider than it, by `over` on each side.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "**Do** show a screen as a terminal would, with nothing of its text outside it.",
+      "**Do** end the home page's strip in a yellow block, as a selection to pick up.",
+      "**Do** put a heading on the land and what it describes on the strip, where there is room for both.",
+      "**Do** keep the colors of recordings and theme screenshots as vedi drew them; the color rules are for the page.",
+      "**Do** play a recording only when asked, and drop transitions and the opening selection for reduced motion."
+    ],
+    "donts": [
+      "**Don't** use yellow for anything but selection, or blue for anything but search matches.",
+      "**Don't** put a title bar, border or shadow around a screen.",
+      "**Don't** fit a screen inside the strip.",
+      "**Don't** split the strip into cards.",
+      "**Don't** round a button, input, code block or screen."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "b33113a69578ae31f9f689253e7ddd36d2eb0837641000237ffd2bfc8a0634c3"
+  }
+}

@@ -1,0 +1,150 @@
+commit e681b0b
+Date:   2026-12-24
+
+    fix: help draws Shift as a glyph
+
+commit dbd494c
+Date:   2026-12-20
+
+    perf: a large text loads faster
+
+commit f07a192
+Date:   2026-12-19
+
+    fix: a long press opens the menu
+
+commit 10fa2ba
+Date:   2026-12-19
+
+    fix: a right-click opens the menu
+
+commit 349a8f4
+Date:   2026-12-18
+
+    fix: the menu lists `Hint` and `Goto…`
+
+commit b282291
+Date:   2026-12-18
+
+    fix: `Shift+Tab` completes backward
+
+commit c288134
+Date:   2026-12-18
+
+    feat: `Ctrl+q` quits from anywhere
+
+commit c4472c0
+Date:   2026-12-13
+
+    fix: `Alt+w` cycles the wrap style
+
+commit 421939e
+Date:   2026-12-13
+
+    fix: `\` toggles the edge markers
+
+commit a6f03ca
+Date:   2026-12-13
+
+    fix: underline the about page's link
+
+commit 79248d5
+Date:   2026-12-12
+
+    perf: keep four blocks decoded
+
+commit 6be215f
+Date:   2026-12-12
+
+    feat: `:about` shows the changelog
+
+commit dcb125f
+Date:   2026-12-12
+
+    feat: save prompt history across runs
+
+commit 00ee12c
+Date:   2026-12-12
+
+    fix: help names `m` `Backspace`
+
+commit 7d1920b
+Date:   2026-12-12
+
+    fix: `a` in help shows the about page
+
+commit 8b8205a
+Date:   2026-12-11
+
+    perf: watch files with kqueue on macOS
+
+commit e0588b8
+Date:   2026-12-11
+
+    fix: `map Cmd+Shift+<` binds `Cmd+<`
+
+commit e4cb1a1
+Date:   2026-12-09
+
+    fix: the scrollbar shows the selection
+
+commit cef0a85
+Date:   2026-12-08
+
+    feat: `z` scrolls back to the cursor
+
+commit aa0a130
+Date:   2026-12-08
+
+    feat: `:goto` takes a mark
+
+commit 35d4629
+Date:   2026-12-08
+
+    feat: the cursor on the scrollbar
+
+commit 77d1452
+Date:   2026-12-08
+
+    feat: marks in the filter list
+
+commit bd7c10e
+Date:   2026-12-07
+
+    feat: a scrollbar
+
+commit 3b26178
+Date:   2026-11-29
+
+    feat: `F` follows new lines
+
+commit 1bd920f
+Date:   2026-11-28
+
+    feat: `Shift+Space` pages up
+
+commit 52166a5
+Date:   2026-11-27
+
+    fix: F keys and media keys can be bound
+
+commit 9c3c42d
+Date:   2026-11-21
+
+    feat: `color` and `include` set a theme
+
+commit fee2603
+Date:   2026-11-21
+
+    feat: `Cmd+` keys are bound on every OS
+
+commit b220252
+Date:   2026-11-08
+
+    feat: Tab completes write's file name
+
+commit 01904ee
+Date:   2026-11-02
+
+    feat: Enter moves down a line
+

@@ -1,0 +1,301 @@
+// Builds the site into site/dist: the home page from src/index.html, and a docs
+// page from each user-facing file in docs/ and from two README sections.
+// Fails on a link to a page or heading that does not exist.
+
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Marked } from "marked";
+import { Pager } from "./src/pager.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, "..");
+const dist = join(here, "dist");
+const read = (path) => readFile(join(root, path), "utf8");
+
+const REPO = "https://github.com/dlh/vedi";
+const SITE = process.env.SITE_URL ?? "https://dlh.github.io/vedi/";
+
+const readme = await read("README.md");
+const section = (name) => {
+  const from = readme.indexOf(`\n## ${name}\n`);
+  if (from < 0) throw new Error(`README.md has no "${name}" section`);
+  const to = readme.indexOf("\n## ", from + 4);
+  return readme.slice(from + 1, to).replace(/^## /, "# ").replace(/^###/gm, "##");
+};
+
+// The order is the order of the sidebar.
+const PAGES = [
+  { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, packages, a binary or cargo" },
+  { slug: "flags", title: "Flags", source: "README.md", text: section("Usage").replace("# Usage", "# Flags"), covers: "Every command-line flag, and its default" },
+  ...["usage", "keys", "commands", "configuration", "themes", "pager", "terminals", "comparison", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
+];
+
+const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const plain = (html) =>
+  html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+for (const page of PAGES) {
+  page.text ??= await read(page.source);
+  if (page.title) continue;
+  // The README's table names each doc and says what it covers.
+  const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/docs/${page.slug}\\.md\\) \\| (.+) \\|$`, "m"));
+  if (!row) throw new Error(`README.md's table lacks docs/${page.slug}.md`);
+  page.title = row[1];
+  page.covers = plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, ""));
+}
+
+// GitHub's heading anchors, which the docs link to.
+const slugger = () => {
+  const seen = new Map();
+  return (text) => {
+    const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n ? `${base}-${n}` : base;
+  };
+};
+
+const icon = (paths, name) =>
+  `<svg class="${name}" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${paths}</svg>`;
+const COPY = icon('<path d="M7 7h10v10H7z"/><path d="M13 7V3H3v10h4"/>', "icon");
+const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 20 20" width="28" height="28"><path class="go" d="M5 3l12 7-12 7z" fill="currentColor"/><path class="stop" d="M4 4h12v12H4z" fill="currentColor"/></svg></span>';
+const code = (text) =>
+  `<div class="codeblock"><pre tabindex="0"><code>${escape(text)}</code></pre><button type="button" data-copy="${escape(text)}" aria-label="Copy this">${COPY}<span class="said" aria-live="polite"></span></button></div>`;
+
+const anchors = new Map();
+const wanted = [];
+
+function link(href, page) {
+  if (/^[a-z]+:/.test(href)) return href;
+  const [path, hash] = href.split("#");
+  const file = !path
+    ? page.source
+    : path.startsWith("/") ? path.slice(1) : join(dirname(page.source), path);
+  const to = path ? PAGES.find((p) => p.source === file && file !== "README.md") : page;
+  if (!to) return `${REPO}/blob/main/${file}${hash ? `#${hash}` : ""}`;
+  wanted.push({ from: page.source, slug: to.slug, hash });
+  return `${to === page ? "" : `${to.slug}.html`}${hash ? `#${hash}` : ""}`;
+}
+
+function render(page) {
+  const id = slugger();
+  const heads = [];
+  const sections = [{ title: page.title, url: `${page.slug}.html`, lines: [] }];
+  const note = (html) => {
+    const text = plain(html).replace(/\s+/g, " ").trim();
+    if (text) sections.at(-1).lines.push(text);
+  };
+  const marked = new Marked({
+    renderer: {
+      heading({ tokens, depth }) {
+        const html = this.parser.parseInline(tokens);
+        const text = plain(html);
+        const anchor = id(text);
+        if (depth === 1) return `<h1 id="${anchor}">${escape(page.title)}</h1>\n`;
+        heads.push({ anchor, html, depth });
+        sections.push({ title: text, url: `${page.slug}.html#${anchor}`, lines: [] });
+        return `<h${depth} id="${anchor}">${html}<a class="anchor" href="#${anchor}" aria-label="Link to this section">#</a></h${depth}>\n`;
+      },
+      paragraph({ tokens }) {
+        const html = this.parser.parseInline(tokens);
+        note(html);
+        return `<p>${html}</p>\n`;
+      },
+      listitem(item) {
+        const html = this.parser.parse(item.tokens);
+        note(html.split(/<(?:ul|ol|div)/)[0]);
+        return `<li>${html}</li>\n`;
+      },
+      code({ text }) {
+        for (const line of text.split("\n")) note(escape(line));
+        return code(text);
+      },
+      table({ header, rows }) {
+        const cell = (c) => this.parser.parseInline(c.tokens);
+        // A key's cell in docs/keys.md is a bare list, "Up, Down".
+        const keys = page.slug === "keys" && header[0].text === "Key";
+        const key = (c) => c.text.split(", ").map((k) => `<kbd>${escape(k)}</kbd>`).join(" ");
+        const body = rows.map((row) => {
+          note(row.map(cell).join("  "));
+          return `<tr>${row.map((c, i) => `<td${c.align ? ` class="${c.align}"` : ""}>${keys && !i ? key(c) : cell(c)}</td>`).join("")}</tr>`;
+        });
+        const top = header.every((c) => !c.text) ? "" : `<thead><tr>${header.map((c) => `<th scope="col"${c.align ? ` class="${c.align}"` : ""}>${cell(c)}</th>`).join("")}</tr></thead>`;
+        return `<div class="table${keys ? " keytable" : header[4]?.text === "Flag" ? " settings" : ""}" tabindex="0" role="region" aria-label="Table"><table>${top}<tbody>${body.join("")}</tbody></table></div>\n`;
+      },
+      link({ href, tokens }) {
+        return `<a href="${escape(link(href, page))}">${this.parser.parseInline(tokens)}</a>`;
+      },
+      image({ href, text }) {
+        const file = href.startsWith("/") ? href.slice(1) : join(dirname(page.source), href);
+        if (!file.startsWith("docs/media/")) throw new Error(`${page.source}: image ${href}`);
+        return `<img src="../${file.slice(5)}" alt="${escape(text)}" width="860" height="340" loading="lazy">`;
+      },
+    },
+  });
+  // The page has its contents beside it, so a list of its own is dropped.
+  const text = page.text.replace(/^(# .+\n(?:\n[^\n#-][^\n]*(?:\n[^\n]+)*\n)?)\n(?: *- \[[^\]]+\]\(#[^)]+\)\n)+/, "$1");
+  const html = marked.parse(text);
+  anchors.set(page.slug, new Set(html.match(/ id="[^"]+"/g).map((s) => s.slice(5, -1))));
+  return { html, heads, sections: sections.filter((s) => s.lines.length).map((s) => ({ ...s, page: page.title })) };
+}
+
+const head = ({ title, about, up, path }) => `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)}</title>
+<meta name="description" content="${escape(about)}">
+<meta name="theme-color" content="#bfdcb6">
+<link rel="canonical" href="${SITE}${path}">
+<meta property="og:title" content="${escape(title)}">
+<meta property="og:description" content="${escape(about)}">
+<meta property="og:url" content="${SITE}${path}">
+<meta property="og:image" content="${SITE}media/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${up}img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="${up}fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${up}site.css">`;
+
+const fill = (template, values) =>
+  template
+    .replace(/\{\{code:(.+?)\}\}/g, (_, text) => code(text).replace(/<code>.*?<\/code>/, whole))
+    .replace(/\{\{(\w+)\}\}/g, (_, name) => {
+      if (!(name in values)) throw new Error(`no value for {{${name}}}`);
+      return values[name];
+    });
+
+async function docs() {
+  const template = await read("site/src/docs.html");
+  const rendered = PAGES.map(render);
+  const broken = wanted.filter(({ slug, hash }) => hash && !anchors.get(slug).has(hash));
+  if (broken.length) {
+    throw new Error(`links to headings that do not exist:\n${[...new Set(broken.map((b) => `  ${b.from}: ${b.slug}#${b.hash}`))].join("\n")}`);
+  }
+  const nav = (current) =>
+    PAGES.map((p) => `<li><a href="${p.slug}.html"${p === current ? ' aria-current="page"' : ""}>${escape(p.title)}</a></li>`).join("\n    ");
+  await mkdir(join(dist, "docs"), { recursive: true });
+
+  for (const [i, page] of PAGES.entries()) {
+    const { html, heads } = rendered[i];
+    const [prev, next] = [PAGES[i - 1], PAGES[i + 1]];
+    const contents = heads.filter((h) => h.depth <= 3);
+    await writeFile(
+      join(dist, "docs", `${page.slug}.html`),
+      fill(template, {
+        head: head({ title: `${page.title} · vedi`, about: page.covers, up: "../", path: `docs/${page.slug}.html` }),
+        repo: REPO,
+        pagesopen: "",
+        pages: nav(page),
+        content: html,
+        around: `<nav class="around" aria-label="Next and previous">${prev ? `<a rel="prev" href="${prev.slug}.html"><span>Previous</span> ${escape(prev.title)}</a>` : ""}${next ? `<a rel="next" href="${next.slug}.html"><span>Next</span> ${escape(next.title)}</a>` : ""}</nav>`,
+        source: `<p><a href="${REPO}/blob/main/${page.source}">${page.source} on GitHub</a></p>`,
+        toc: contents.length > 1
+          ? `<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul>${contents.map((h) => `<li class="d${h.depth}"><a href="#${h.anchor}">${h.html}</a></li>`).join("")}</ul></nav>`
+          : "",
+      }),
+    );
+  }
+
+  await writeFile(
+    join(dist, "docs", "index.html"),
+    fill(template, {
+      head: head({ title: "Documentation · vedi", about: "How to use, configure and set up vedi.", up: "../", path: "docs/" }),
+      repo: REPO,
+      pagesopen: "",
+      pages: nav(),
+      content: `<h1>Documentation</h1><p>Press <kbd>/</kbd> to search every page. The same text is in vedi's repository, and <code>man vedi</code> works offline.</p><ul class="index">${index("")}</ul>`,
+      around: "",
+      source: "",
+      toc: "",
+    }),
+  );
+  await writeFile(join(dist, "docs", "search.json"), JSON.stringify(rendered.flatMap((r) => r.sections)));
+}
+
+const index = (up) =>
+  PAGES.map((p) => `<li><a href="${up}${p.slug}.html">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`).join("\n      ");
+
+// Rows of the table in docs/comparison.md, drawn to scale. The figures are
+// read from it, so they cannot fall behind.
+async function speed() {
+  const text = await read("docs/comparison.md");
+  const rows = [
+    ["Stdin, ms", "first screen", "First screen"],
+    ["Stdin, ms", "then to the last line", "Then to the last line"],
+    ["Stdin, ms", "a search that finds nothing", "A search that finds nothing"],
+    ["Peak memory, MB", "stdin", "Peak memory"],
+  ];
+  if (!/^\| \| vedi \| less \|/m.test(text)) throw new Error("docs/comparison.md: the table's columns changed");
+  const found = rows.map(([group, label, says]) => {
+    // The same label can be in more than one group.
+    const rest = text.split(`| **${group}** |`)[1]?.split("| **")[0];
+    const row = rest?.split("\n").find((l) => l.startsWith(`| ${label} |`));
+    if (!row) throw new Error(`docs/comparison.md has no row "${label}" under "${group}"`);
+    const unit = group.split(", ")[1];
+    const [vedi, less] = row.split("|").slice(2, 4).map(Number);
+    if (!(vedi > 0 && less > 0)) throw new Error(`docs/comparison.md: row "${label}"`);
+    return { says, unit, vedi, less };
+  });
+  // The times share a scale, so a bar's length means the same in each row.
+  const longest = (unit) => Math.max(...found.filter((r) => r.unit === unit).flatMap((r) => [r.vedi, r.less]));
+  const items = found.map(({ says, unit, vedi, less }) => {
+    const max = longest(unit);
+    // Nobody sees a few milliseconds, so neither is drawn as the faster.
+    const even = unit === "ms" && Math.abs(vedi - less) < 10;
+    const bar = (who, n) =>
+      `<div${!even && n === Math.min(vedi, less) ? ' class="better"' : ""}><dt>${who}</dt><dd><i style="width:${((100 * n) / max).toFixed(2)}%"></i><span>${n.toLocaleString("en")} ${unit}</span></dd></div>`;
+    return `<li${even ? ' class="even"' : ""}><h3>${says}</h3><dl>${bar("vedi", vedi)}${bar("less", less)}</dl></li>`;
+  });
+  return `<ul class="distances">${items.join("\n    ")}</ul>`;
+}
+
+// A wrapped command breaks between words, never inside a flag or a pattern.
+const whole = (html) => html.replace(/(?<= )[-*][^ <]+/g, "<span>$&</span>");
+
+const THEMES = [
+  ["default-dark", "Default, dark"], ["default-light", "Default, light"],
+  ["catppuccin-latte", "Catppuccin Latte"], ["catppuccin-mocha", "Catppuccin Mocha"],
+  ["dracula", "Dracula"], ["gruvbox-dark", "Gruvbox dark"], ["mono", "Mono"], ["nord", "Nord"],
+  ["solarized-dark", "Solarized dark"], ["solarized-light", "Solarized light"],
+];
+
+async function home() {
+  const log = await read("site/src/log.txt");
+  const pager = new Pager(log);
+  pager.pose();
+  await writeFile(
+    join(dist, "index.html"),
+    fill(await read("site/src/index.html"), {
+      head: head({
+        title: "vedi: see it, select it, copy it",
+        about: "A fast pager for reading, selecting and copying text, with the keyboard or mouse.",
+        up: "",
+        path: "",
+      }),
+      repo: REPO,
+      log: escape(log),
+      copyicon: COPY,
+      playicon: PLAY,
+      screen: pager.screen(),
+      scrollbar: pager.scrollbar(),
+      status: pager.status(),
+      speed: await speed(),
+      docs: index("docs/"),
+      themes: THEMES.map(([value, name], i) => `<label><input type="radio" name="theme" value="${value}" data-name="${name}"${i ? "" : " checked"}><span>${name}</span></label>`).join("\n      "),
+    }),
+  );
+}
+
+await rm(dist, { recursive: true, force: true });
+await mkdir(dist, { recursive: true });
+for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fonts", "img", "404.html"]) {
+  await cp(join(here, "src", f), join(dist, f), { recursive: true });
+}
+await mkdir(join(dist, "media"));
+await cp(join(root, "docs/media/themes"), join(dist, "media/themes"), { recursive: true, filter: (f) => !f.endsWith(".tape") });
+for (const gif of ["filter.gif", "menu.gif"]) {
+  await cp(join(root, "docs/media", gif), join(dist, "media", gif));
+}
+await cp(join(root, "docs/media/social/preview.png"), join(dist, "media/preview.png"));
+await docs();
+await home();
+console.log(`site/dist: the home page and ${PAGES.length + 1} docs pages`);

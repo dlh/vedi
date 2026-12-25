@@ -1,0 +1,369 @@
+---
+name: vedi
+description: A strip map of one long text, with the pager's screen laid over it.
+colors:
+  land: "#bfdcb6"
+  land-deep: "#a9cd9f"
+  strip: "#ffffff"
+  ink: "#10261e"
+  ink-soft: "#3c574a"
+  rule: "#cfdccb"
+  wash: "#eef5eb"
+  screen: "#10261e"
+  screen-ink: "#eaf4e6"
+  screen-soft: "#9dbdac"
+  route: "#d3263a"
+  route-deep: "#a5162a"
+  mark: "#ffb81c"
+  find: "#7fd3ee"
+  better: "#2b8547"
+typography:
+  display:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "clamp(2.8rem, 4.6vw, 4.2rem)"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "clamp(2.1rem, 3.1vw, 2.9rem)"
+    fontWeight: 900
+    lineHeight: 1.06
+    letterSpacing: "-0.025em"
+  doc-title:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 900
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  doc-section:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.85rem"
+    fontWeight: 900
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.35rem"
+    fontWeight: 700
+    lineHeight: 1.25
+  lead:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.35rem"
+    fontWeight: 400
+    lineHeight: 1.45
+  body:
+    fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  code:
+    fontFamily: "Overpass Mono, ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.55
+rounded:
+  key: "4px"
+spacing:
+  edge: "3px"
+  over: "28px"
+  in: "44px"
+  pad: "56px"
+  rail: "198px"
+components:
+  action:
+    backgroundColor: "{colors.route}"
+    textColor: "{colors.strip}"
+  action-hover:
+    backgroundColor: "{colors.route-deep}"
+  key-action:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.strip}"
+    rounded: "{rounded.key}"
+    padding: "0.25em 0.6em 0.15em"
+  key-action-hover:
+    backgroundColor: "{colors.route}"
+  codeblock:
+    backgroundColor: "{colors.wash}"
+    textColor: "{colors.ink}"
+    typography: "{typography.code}"
+    padding: "0.95rem 1.1rem 0.85rem"
+  theme-choice:
+    textColor: "{colors.ink}"
+    padding: "0.35rem 0.8rem 0.25rem"
+  theme-choice-checked:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.strip}"
+  docs-search:
+    backgroundColor: "{colors.strip}"
+    textColor: "{colors.ink}"
+    height: "46px"
+    padding: "0.2rem 3rem 0 1rem"
+  docs-results:
+    backgroundColor: "{colors.screen}"
+    textColor: "{colors.screen-ink}"
+  play:
+    backgroundColor: "{colors.route}"
+    textColor: "{colors.strip}"
+    size: "72px"
+  play-hover:
+    backgroundColor: "{colors.route-deep}"
+  screen:
+    backgroundColor: "{colors.screen}"
+    textColor: "{colors.screen-ink}"
+  selection:
+    backgroundColor: "{colors.mark}"
+    textColor: "{colors.ink}"
+---
+
+# Design System: vedi
+
+The tokens come from `site/src/site.css`, where each color has the same name as
+a custom property: `land` is `--land`.
+
+## Overview
+
+**Creative North Star: "The Strip Map"**
+
+The text is one long white strip across green land, as a road atlas draws a
+route. The screen is a dark window laid over it, and the selection is a stretch
+marked in highlighter.
+
+The page works like a map. Headings stand on the land, what they describe sits
+on the strip, and red shows the way. Docs pages keep the same land, strip and
+ink edges, and turn the strip into a reading column.
+
+The world refuses the dark page with a framed terminal under a centered
+headline.
+
+**Key Characteristics:**
+
+- Flat color, square corners and ink edges make the map.
+- Each bright color has a job: yellow, red and blue are never decoration.
+- Type is heavy and tight in headings, and plain and roomy in text.
+- The pager shown on the home page works, and answers vedi's own keys.
+
+## Colors
+
+The palette is a printed map: pale land, white paper, dark green ink and three
+signal colors.
+
+### Primary
+
+- **Route Red** (`route`): the primary action, leaders, the current stop, link
+  underlines, play buttons, focus outlines, the current search match, and an
+  error in the status row.
+- **Deep Route Red** (`route-deep`): hover on a red button, and red text on
+  white, such as a commit line or the current heading in a docs page's contents.
+
+### Secondary
+
+- **Highlighter Yellow** (`mark`): the selection, in the demo, on its scrollbar,
+  in the browser's own text selection, and in the block that ends the strip.
+
+### Tertiary
+
+- **Match Blue** (`find`): search matches on a dark surface, as an underline, a
+  scrollbar dot or a word in the docs results.
+- **Better Green** (`better`): the lower bar in a benchmark. Times under 10 ms
+  apart are even, and both bars are ink.
+
+### Neutral
+
+- **Land Green** (`land`): the ground of every page.
+- **Deep Land Green** (`land-deep`): the page scrollbar's track.
+- **Strip White** (`strip`): the strip, and text on red or ink.
+- **Ink** (`ink`): text, edges, and the fill of keys and chosen options.
+- **Soft Ink** (`ink-soft`): captions, descriptions, placeholders and dates.
+- **Rule Green** (`rule`): row lines in tables, and the edge of an unchosen
+  option.
+- **Wash Green** (`wash`): the ground of a code block on the strip.
+- **Screen** (`screen`), **Screen Ink** (`screen-ink`) and **Soft Screen Ink**
+  (`screen-soft`): the dark ground, its text and its quieter text. The status
+  row swaps the first two.
+
+### Named Rules
+
+**The Highlighter Rule.** Yellow marks selection alone. A search match, a
+warning or a button is never yellow.
+
+**The Route Rule.** Red shows where to act or where you are. A page has one red
+action. Play buttons are red too, and every other button is ink or plain.
+
+**The Match Rule.** Blue marks search matches alone. The current match is white
+on red.
+
+## Typography
+
+**Display Font:** Overpass, with Helvetica Neue and Arial behind it
+**Body Font:** Overpass
+**Label/Mono Font:** Overpass Mono, with the system's monospace behind it
+
+Overpass is drawn from highway lettering, so signs, text and code share one
+hand. Both fonts are served from the site.
+
+### Hierarchy
+
+- **Display** (900, 2.8rem to 4.2rem, 1): the three phrases of the opening. It
+  also shrinks with the window's height. The closing heading is a little
+  smaller, at 2.4rem to 3.8rem.
+- **Headline** (900, 2.1rem to 2.9rem, 1.06): a section's heading on the land.
+- **Doc title** (900, 3rem, 1.05) and **doc section** (900, 1.85rem, 1.15): the
+  first two heading levels of a docs page.
+- **Title** (700, 1.35rem, 1.25): a heading on the strip, and the third level of
+  a docs page.
+- **Lead** (400, 1.35rem, 1.45): the sentence that opens or closes a section.
+- **Body** (400, 1.125rem, 1.6): text, at most 36rem wide on the strip and 42rem
+  in docs. Captions and side navigation go down to 1rem.
+- **Code** (400, 1rem, 1.55): code blocks. Inline code and keys are 0.92em of
+  the text around them, and ligatures are off.
+
+### Named Rules
+
+**The Two Weights Rule.** Section headings and the top two docs levels are 900.
+Titles and labels are 700.
+
+## Layout
+
+The home page has two columns, 41 parts of land to 50 of strip, and a rail of
+stops fixed at the right (`rail`). Text starts `pad` from the left of the page
+and `in` from the strip's edge. A section's heading sticks while its strip
+scrolls.
+
+Space is generous: a section's strip opens with 7.2rem and closes with 4.5rem.
+Blocks on it are 1.5rem apart, and a new title takes 3.6rem above and 0.9rem
+below.
+
+The opening is set in rows of the pager, 21px to 28px high by the window's
+height, so that headings, leaders and selection line up.
+
+Docs pages put the strip, at most 54rem wide, between a list of pages and the
+page's contents, under a 72px bar that stays at the top.
+
+- At 1320px, `pad` becomes 40px, `in` 36px and `rail` 194px.
+- At 1240px, a docs page drops its contents column. The home page's rail and
+  leaders go, and the strip takes the section headings and leaves 30px of land
+  on each side. Screens span the window.
+- At 820px, docs become one column. The strip fills the width, and the list of
+  pages folds.
+- At 560px, the land beside the strip is 9px, `in` is 14px, and paired columns
+  stack.
+
+### Named Rules
+
+**The Unbroken Strip Rule.** The strip is continuous at every width. Sections
+meet with no gap, card or change of ground between them.
+
+**The Overlay Rule.** Dark screens, recordings and screenshots are laid over the
+strip and are wider than it, by `over` on each side.
+
+## Elevation & Depth
+
+There are no shadows. Depth comes from overlap: a screen covers the strip's
+edges, and docs results cover the page. The one `box-shadow` is an inset
+underline, 4px, below a search match.
+
+## Shapes
+
+Blocks, buttons, inputs and screens have square corners. Only keys are rounded
+(`key`). Stops, leader ends and match dots are full circles.
+
+Lines have fixed weights. The strip, the docs bar, table heads and the docs
+search have an ink edge (`edge`). Table rows have a 1px rule. Leaders are 5px
+and the rail is 4px.
+
+Icons are drawn as SVG in the text's color: copy has a 2px stroke, and play and
+stop are solid.
+
+## Components
+
+### Buttons
+
+Buttons are flat signs that change color, never size or position.
+
+- **Action:** "Install" in 700 white on red, a link to the install section.
+  Hover deepens the red. Its focus outline is ink, since red would not show.
+- **Key action:** a white key on ink, with a 700 label beside it. Hover turns
+  the key red.
+- **Play:** a red square that hangs from the bottom right of a recording, 72px,
+  or 56px on a phone. It becomes a stop sign while the recording plays.
+
+Focus elsewhere is a 3px red outline, 3px away.
+
+### Keys
+
+A key is mono in a 1.5px outline of the text's color. In the docs' key table the
+outline is 1px in soft ink.
+
+### Links
+
+Links keep the text's color under a 2px red line, which grows to 4px on hover.
+On yellow the line is ink. Navigation shows its line on hover alone.
+
+### Code Blocks
+
+A code block is a wash panel, or a white one on yellow, with a copy button at
+its top right. Hover turns the button ink. Blocks wrap on the home page and
+scroll in docs.
+
+### Inputs
+
+- **Docs search:** a white field with an ink edge, and a `/` key that hides on
+  focus. Its focus outline touches the edge.
+- **Docs results:** a dark panel under the field. Matches are blue, and the
+  chosen result has a lighter green ground.
+- **Theme choice:** a radio in a 2px rule outline. Hover makes the outline ink,
+  and the chosen one is filled with ink.
+
+### Navigation
+
+- **Rail:** the home page's stops, as ringed circles on an ink line. The current
+  stop is filled red, grows by 1.4, and its name is 900.
+- **Docs lists:** the current page is 900. The current heading is 700 in deep
+  red.
+
+### Tables
+
+A table has an ink line under its head and a rule under each row, with no
+stripes, no side borders and numbers aligned right.
+
+### The Screen
+
+The screen is a working copy of vedi with no window frame. It has rows, a 12px
+scrollbar that maps the text, and a status row in reversed colors. The command
+that opened it is on the strip above. The page opens with one commit's
+subject selected and the copy reported in the status row. Its focus outline is
+5px red.
+
+### Leaders
+
+A leader is a red line with a dot at its end, from a phrase to the point it
+describes. Each draws in over 0.6s as its step of the opening is done, and both
+fade when the visitor takes the keys.
+
+### Route
+
+A route is a list of steps as ringed stops on a red line, for things that happen
+in order. The last stop is filled red.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** show a screen as a terminal would, with nothing of its text outside it.
+- **Do** end the home page's strip in a yellow block, as a selection to pick up.
+- **Do** put a heading on the land and what it describes on the strip, where
+  there is room for both.
+- **Do** keep the colors of recordings and theme screenshots as vedi drew them;
+  the color rules are for the page.
+- **Do** play a recording only when asked, and drop transitions and the opening
+  selection for reduced motion.
+
+### Don't:
+
+- **Don't** use yellow for anything but selection, or blue for anything but
+  search matches.
+- **Don't** put a title bar, border or shadow around a screen.
+- **Don't** fit a screen inside the strip.
+- **Don't** split the strip into cards.
+- **Don't** round a button, input, code block or screen.

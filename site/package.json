@@ -1,0 +1,11 @@
+{
+  "name": "vedi-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "marked": "18.4.4"
+  }
+}

@@ -1,4 +1,4 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social site site-serve site-posters fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -55,6 +55,20 @@ media-themes: build
 
 media-social: build
 	$(MEDIA_ENV) bin/social-preview
+
+# Builds the website into site/dist; needs node.
+site:
+	cd site && npm ci --no-audit --no-fund && node build.mjs
+
+SITE_PORT ?= 8000
+
+site-serve: site
+	python3 -m http.server $(SITE_PORT) --bind 127.0.0.1 --directory site/dist
+
+# The stills the website shows until a recording is played; needs ffmpeg.
+site-posters:
+	ffmpeg -v error -y -ss 4.6 -i docs/media/filter.gif -frames:v 1 site/src/img/filter.png
+	ffmpeg -v error -y -ss 3.6 -i docs/media/menu.gif -frames:v 1 site/src/img/menu.png
 
 fmt:
 	cargo fmt --all
