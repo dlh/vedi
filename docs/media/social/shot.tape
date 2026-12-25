@@ -1,16 +1,17 @@
 # The template bin/social-preview fills in: @SHOT@ is the screenshot;
-# $VEDI_CONF is the vedi config, which includes the Dracula theme.
+# $VEDI_CONF is the vedi config. The colors are the website's.
 
 Set Shell bash
-Set FontSize 20
-Set Width 740
-Set Height 410
-Set Padding 20
+Set FontSize 19
+Set LineHeight 1.25
+Set Width 700
+Set Height 450
+Set Padding 24
 Set TypingSpeed 0
-Source docs/media/terminal/dracula.tape
+Set Theme {"name":"vedi","background":"#10261e","foreground":"#eaf4e6","selection":"#ffb81c","cursor":"#eaf4e6","black":"#10261e","red":"#ffa3a9","green":"#a8dda0","yellow":"#ffb81c","blue":"#7fd3ee","magenta":"#ffa3a9","cyan":"#7fd3ee","white":"#eaf4e6","brightBlack":"#9dbdac","brightRed":"#ffa3a9","brightGreen":"#a8dda0","brightYellow":"#ffb81c","brightBlue":"#7fd3ee","brightMagenta":"#ffa3a9","brightCyan":"#7fd3ee","brightWhite":"#ffffff"}
 
 Hide
-Type `cd docs/media/social && export VEDI="--clipboard-cmd 'cat >/dev/null' --open-cmd 'bat --color=always -p --theme=Dracula %s'" && clear`
+Type `cd docs/media/social && export VEDI="--clipboard-cmd 'cat >/dev/null' --open-cmd 'bat --color=always -p --theme=ansi %s'" && clear`
 Enter
 Type `vedi --config "$VEDI_CONF" hello.diff`
 Enter

@@ -171,8 +171,8 @@ after a change to the drawing or a theme, and commit what it rewrites.
 
 The gifs are in the Dracula terminal and vedi theme, with bat in Dracula for
 `filter.tape`. The terminal colors are in `terminal/dracula.tape`, which the gif
-tapes, `social/shot.tape` and `bin/theme-previews` read. vedi runs with its
-defaults otherwise: the config home is `docs/media`, which holds no config.
+tapes and `bin/theme-previews` read. vedi runs with its defaults otherwise: the
+config home is `docs/media`, which holds no config.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
 `vedi/src/input/builtin/themes/`, and for no theme in a dark and a light
@@ -181,7 +181,7 @@ colors added to the script.
 
 `bin/social-preview` makes `preview.png`, the repository's social preview on
 GitHub, in `docs/media/social/`. It records `shot.tape`, vedi showing
-`hello.diff` in the Dracula theme, and sets the shot in `card.html`. It needs
+`hello.diff` in the website's colors, and sets the shot in `card.html`. It needs
 bat and Chrome. After the png changes, upload it in the repository's settings.
 
 | Command | Records |
