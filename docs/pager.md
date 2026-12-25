@@ -7,6 +7,7 @@
 - [Shell completion](#shell-completion)
 - [git](#git)
 - [man](#man)
+- [journalctl](#journalctl)
 - [bat](#bat)
 - [Other highlighters](#other-highlighters)
 - [git-delta](#git-delta)
@@ -122,6 +123,18 @@ man reads `MANPAGER`, then `PAGER`. Its output marks bold and underline with
 backspaces (overstrike), which vedi does not read. `col -bx` strips them:
 
     export MANPAGER="sh -c 'col -bx | vedi -F'"
+
+## journalctl
+
+journalctl and other systemd tools ignore `PAGER` unless
+`SYSTEMD_PAGERSECURE` is set. Pipe the output, as in `journalctl | vedi`, or
+set both:
+
+    export PAGER="vedi -F"
+    export SYSTEMD_PAGERSECURE=0
+
+`0` lets the pager run commands and write files, as vedi can. Do not pass it
+through sudo for users who should only read.
 
 ## bat
 
