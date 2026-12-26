@@ -131,6 +131,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
 | [`open_cmd`](#open_cmd) | A command |  | Read each file through a command, or color it with one. | `--[no-]open-cmd` |
+| [`less_names`](less.md#turning-it-on) | File names | `vediless less` | Read [less's flags](less.md) when vedi is run by one of these names, a link to it. |  |
 
 Where a value is set, strongest first:
 

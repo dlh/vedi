@@ -1,6 +1,8 @@
-//! The command line, $VEDI and the shell completion scripts.
+//! The command line, $VEDI, less's flags and the shell completion
+//! scripts.
 
 mod completion;
+mod less;
 mod parse;
 
 use std::ffi::OsString;
@@ -17,7 +19,7 @@ use crate::sys::history::History;
 use crate::sys::{save, words};
 
 pub use completion::completion;
-pub use parse::{parse, utf8_flag};
+pub use parse::{parse, parse_invoked, utf8_flag};
 
 pub const USAGE: &str = r#"usage: vedi [flags] [file...]
 
@@ -109,6 +111,7 @@ Config:
   --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
 Other:
+  --less-flags                      read the flags after it, and $LESS, as less's
   --secure                          run no command and write no file: no editor, open_cmd,
                                     clipboard_cmd, :write or saved history
   --about                           show the version, license and changelog
@@ -153,6 +156,8 @@ pub struct Options {
     pub config: Option<PathBuf>,
     /// The shell to print the completion script for.
     pub completion: Option<String>,
+    /// The command line held less's flags.
+    pub less_flags: bool,
     /// --secure, or the environment's: no command is run and no file
     /// written.
     pub secure: bool,

@@ -390,6 +390,59 @@ Default: 100.
 .El
 .Ss Other
 .Bl -tag -width Ds
+.It Fl \-less\-flags
+Read the flags after it as
+.Xr less 1
+does, and those in
+.Ev LESS
+before them.
+It goes first on the command line, or in
+.Ev VEDI .
+Every flag of
+.Xr less 1
+is taken.
+These set what
+.Nm
+has for them:
+.Fl F ,
+.Fl S ,
+.Fl N ,
+.Fl n ,
+.Fl i ,
+.Fl I ,
+.Fl R ,
+.Fl r ,
+.Fl x ,
+.Fl j ,
+.Fl q ,
+.Fl Q ,
+.Fl X ,
+.Fl ~ ,
+.Fl p ,
+.Fl \-header ,
+.Fl \-incsearch ,
+.Fl \-wordwrap ,
+.Fl \-past\-eof ,
+.Fl s ,
+.Fl e ,
+.Fl E ,
+.Fl \-redraw\-on\-quit ,
+.Fl \-help ,
+.Fl \-version ,
+and the commands
+.Cm +G ,
+.Cm +F ,
+.Cm + Ns Ar n ,
+.Cm + Ns Ar n Ns Cm % ,
+.Cm +/ Ns Ar pattern ,
+.Cm +? Ns Ar pattern
+and
+.Cm +& Ns Ar pattern .
+The rest do nothing.
+.Nm
+run by a name
+.Cm less_names
+gives reads them without this flag.
 .It Fl \-secure
 Run no command and write no file: no editor, no open or clipboard command, no
 .Cm :write
@@ -889,9 +942,25 @@ for
 .Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm history_size ,
 .Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,
-.Cm clipboard_cmd , Cm edit_cmd
+.Cm clipboard_cmd , Cm edit_cmd , Cm less_names
 and
 .Cm open_cmd .
+.Cm less_names
+takes the names of links to
+.Nm ,
+by default
+.Pa vediless
+and
+.Pa less :
+run by one,
+.Nm
+reads flags as with
+.Fl \-less\-flags .
+It is read from the default config file, or the one
+.Fl \-config
+in
+.Ev VEDI
+names.
 .Cm status_format
 takes the status line's summary as text with fields:
 .Ql {name} ,
@@ -1103,6 +1172,13 @@ The first set and not empty names the locale, whose codeset
 .Cm utf8 auto
 reads: UTF-8, or else ASCII.
 With none set, the locale is C, and ASCII.
+.It Ev LESS
+Flags of
+.Xr less 1 ,
+read before those in
+.Ev VEDI
+with
+.Fl \-less\-flags .
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 .It Ev VISUAL

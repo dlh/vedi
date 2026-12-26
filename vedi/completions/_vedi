@@ -70,6 +70,7 @@ _arguments -S \
     '--header=[pin the first N lines]:lines:' \
     '--pin-columns=[hold the first N columns in place while scrolling sideways]:columns:' \
     '--config=[read the config from this file]:file:_files' \
+    '--less-flags[read the flags after it, and $LESS, as less flags]' \
     '--secure[run no command and write no file]' \
     '(- *)--about[show the version, license and changelog]' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \

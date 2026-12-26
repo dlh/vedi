@@ -1,0 +1,20 @@
+With --less-flags, LESS holds less's flags, with or without their
+dashes, read before the command line: -N numbers the lines, and -+S on
+the command line puts back the wrap -S turned off.
+
+-- size --
+12x4
+-- args --
+--less-flags -+S
+-- less-env --
+SN
+-- config --
+status_line no
+-- input --
+abcdefghijklmnop
+xy
+-- screen --
+1 abcdefghij
+  klmnop
+2 xy
+  ~

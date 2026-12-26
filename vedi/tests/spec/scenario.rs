@@ -84,6 +84,8 @@ struct Scenario<'s, 'a> {
     args: Vec<String>,
     /// $VEDI.
     env: String,
+    /// $LESS.
+    less: String,
     config: Config,
     /// The buffer, until the app takes it.
     buf: Option<Buffer>,
@@ -157,6 +159,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         h: 6,
         args: Vec::new(),
         env: String::new(),
+        less: String::new(),
         config: no_scrollbar(),
         buf: Some(buf),
         ix: Indexer::new(),
@@ -239,6 +242,10 @@ impl Scenario<'_, '_> {
             "env" => {
                 setup(self.started)?;
                 self.env = sec.body.trim().to_string();
+            }
+            "less-env" => {
+                setup(self.started)?;
+                self.less = sec.body.trim().to_string();
             }
             "out-of-time" => {
                 setup(self.started)?;
@@ -756,9 +763,9 @@ impl Scenario<'_, '_> {
     /// :write is recorded, ~ being /home/u; the files in the args and
     /// the names written before exist, and the directories on their
     /// paths, which Tab lists.
-    /// The flags and the files.
+    /// The flags and the files, as `vedi` run by that name reads them.
     fn parse(&self) -> Result<(cli::Options, Vec<OsString>), String> {
-        cli::parse(&self.os_args(), &self.env)
+        cli::parse_invoked(&self.os_args(), &self.env, &self.less, false)
     }
 
     fn options(&self) -> Result<Startup, String> {

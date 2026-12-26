@@ -4,6 +4,7 @@
 - [-F](#-f)
 - [Keeping the view](#keeping-the-view)
 - [VEDI](#vedi)
+- [less flags](#less-flags)
 - [Shell completion](#shell-completion)
 - [git](#git)
 - [man](#man)
@@ -94,6 +95,16 @@ The value is split into words as a shell would. Quote with `'` or `"`, or put
     export VEDI="-F --clipboard-cmd 'xclip -selection clipboard'"
 
 `VEDI` takes flags only. A file name, `-h` or `-v` there is an error.
+
+## less flags
+
+A program that runs the pager with less's flags, or sets `LESS` for it, needs
+vedi to read them:
+
+    export PAGER="vedi --less-flags"
+
+A link to vedi named `less` or `vediless` reads them too.
+[less compatibility](less.md) has the flags and `LESS`.
 
 ## Shell completion
 

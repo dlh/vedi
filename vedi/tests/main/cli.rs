@@ -14,8 +14,54 @@ fn help() {
     assert_eq!(printed(&out), USAGE);
 }
 
-// A run of blank lines is one, in a file and in a pipe; each file's
-// own, so the last of one and the first of the next stay.
+// -V is less's flag for the version, and no flag of vedi's.
+#[test]
+fn less_name_takes_less_flags() {
+    let d = TempDir::new();
+    for name in ["vediless", "less"] {
+        let out = run(linked(&d, name, &["-V"]), None);
+        assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
+    }
+    let out = run(vedi(&d.0, &["-V"]), None);
+    assert_eq!(out.code, 1);
+    let out = run(linked(&d, "other", &["-V"]), None);
+    assert_eq!(out.code, 1);
+}
+
+// The config's less_names replace vediless and less: the default
+// config's, or those of the one VEDI names.
+#[test]
+fn less_name_from_the_config() {
+    let d = TempDir::new();
+    fs::create_dir(d.0.join("vedi")).unwrap();
+    d.file("vedi/vedi.conf", "less_names pg more\n");
+    for name in ["pg", "more"] {
+        let out = run(linked(&d, name, &["-V"]), None);
+        assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
+    }
+    let out = run(linked(&d, "vediless", &["-V"]), None);
+    assert_eq!(out.code, 1);
+    let conf = d.file("other.conf", "less_names vl\n");
+    let mut c = linked(&d, "vl", &["-V"]);
+    c.env("VEDI", format!("--config {conf}"));
+    assert_eq!(printed(&run(c, None)), format!("vedi {}\n", vedi::VERSION));
+}
+
+// LESS is read when vedi takes less's flags, and only then.
+#[test]
+fn less_name_reads_less_env() {
+    let d = TempDir::new();
+    let a = d.file("a", "a\n");
+    let mut c = linked(&d, "vediless", &[&a]);
+    c.env("LESS", "FRX");
+    assert_eq!(printed(&run(c, None)), "a\n");
+    let mut c = vedi(&d.0, &["-F", &a]);
+    c.env("LESS", "-V");
+    assert_eq!(printed(&run(c, None)), "a\n");
+}
+
+// A run of blank lines is one, in a file, in a pipe and under less's -s;
+// each file's own, so the last of one and the first of the next stay.
 #[test]
 fn squeeze_blank_lines() {
     let d = TempDir::new();
@@ -26,6 +72,8 @@ fn squeeze_blank_lines() {
     assert_eq!(printed(&out), "a\n\nb\n\n\nc\n");
     let out = run(vedi(&d.0, &flags), Some("a\n\n\nb\n"));
     assert_eq!(printed(&out), "a\n\nb\n");
+    let out = run(linked(&d, "vediless", &["-Fs", &a]), None);
+    assert_eq!(printed(&out), "a\n\nb\n\n");
     let out = run(vedi(&d.0, &["-F", &a]), None);
     assert_eq!(printed(&out), "a\n\n\n\nb\n\n\n");
 }

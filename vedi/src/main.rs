@@ -86,9 +86,13 @@ fn spelled(s: &str, charset: Charset) -> String {
 }
 
 fn run(charset: &mut Charset) -> Result<(), Fail> {
-    let args: Vec<OsString> = env::args_os().skip(1).collect();
+    let mut args = env::args_os();
+    let name = args.next();
+    let args: Vec<OsString> = args.collect();
     let env = env::var("VEDI").unwrap_or_default();
-    let (mut opts, files) = cli::parse(&args, &env).map_err(|msg| {
+    let less = env::var("LESS").unwrap_or_default();
+    let by_name = run_by_less_name(name.as_deref(), &env);
+    let (mut opts, files) = cli::parse_invoked(&args, &env, &less, by_name).map_err(|msg| {
         if let Some(utf8) = cli::utf8_flag(&args, &env) {
             *charset = utf8.charset(*charset);
         }
@@ -338,6 +342,24 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         printed(out.write_all(&text).and_then(|()| out.flush()))?;
     }
     Ok(())
+}
+
+/// Whether `name`, the name vedi was run by, is the config's
+/// `less_names`. The config is the one `$VEDI` names, else the default:
+/// the command line cannot be read before this says whose flags it
+/// holds. A config that does not load names nothing here, and is
+/// reported once it is read for the run.
+fn run_by_less_name(name: Option<&OsStr>, env: &str) -> bool {
+    let name = name.and_then(|n| Path::new(n).file_name());
+    let Some(name) = name.and_then(OsStr::to_str).filter(|&n| n != "vedi") else {
+        return false;
+    };
+    let named = cli::parse(&[], env).ok().and_then(|(o, _)| o.config);
+    let cfg = config::load(&named.unwrap_or_else(config::path)).unwrap_or_default();
+    match &cfg.less_names {
+        Some(names) => names.iter().any(|n| n == name),
+        None => config::LESS_NAMES.contains(&name),
+    }
 }
 
 /// How vedi ends once the text was written to standard output. A write

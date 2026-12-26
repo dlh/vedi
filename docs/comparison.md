@@ -36,6 +36,9 @@ screen through a command, such as `pbcopy`.
   mark's letter beside its line.
 - A mark is a line, so the copy cannot start or end partway through one.
 
+vedi reads less's flags and `LESS` for programs that expect less: see
+[less compatibility](less.md).
+
 ## moor
 
 [moor](https://github.com/walles/moor) highlights source code itself. It leaves

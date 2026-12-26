@@ -28,7 +28,7 @@ const section = (name) => {
 const PAGES = [
   { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, packages, a binary or cargo" },
   { slug: "flags", title: "Flags", source: "README.md", text: section("Usage").replace("# Usage", "# Flags"), covers: "Every command-line flag, and its default" },
-  ...["usage", "keys", "commands", "configuration", "themes", "pager", "terminals", "comparison", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
+  ...["usage", "keys", "commands", "configuration", "themes", "pager", "less", "terminals", "comparison", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
   // Its Features and Fixes repeat under each version, and its length would
   // crowd the docs out of the search.
   { slug: "changelog", source: "CHANGELOG.md", releases: true },

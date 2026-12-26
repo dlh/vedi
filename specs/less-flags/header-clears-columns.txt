@@ -1,0 +1,21 @@
+An explicit zero column count in --header clears configured pinned columns.
+
+-- args --
+--less-flags --header=0,0
+-- config --
+pin_columns 3
+wrap no
+status_line no
+-- size --
+8x5
+-- input --
+abcdefghijk
+abcdefghijk
+-- keys --
+End Home
+-- screen --
+abcdefgh
+abcdefgh
+~
+~
+~

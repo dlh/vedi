@@ -1,0 +1,21 @@
+less's -p PATTERN starts on the first match of PATTERN, as --search
+does.
+
+-- size --
+40x4
+-- args --
+--less-flags -p foo
+-- input --
+one
+two
+three
+four foo
+five
+six foo
+-- screen --
+four {{foo}}
+five
+six {foo}
+<stdin>  line 4/6  /foo  1/2  wrap
+-- cursor --
+0 5

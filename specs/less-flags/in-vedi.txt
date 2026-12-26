@@ -1,0 +1,18 @@
+--less-flags in VEDI has every command line read as less's: -N numbers
+the lines.
+
+-- size --
+12x4
+-- env --
+--less-flags
+-- args --
+-N
+-- config --
+status_line no
+-- input --
+xy
+-- screen --
+1 xy
+  ~
+  ~
+  ~

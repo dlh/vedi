@@ -14,18 +14,44 @@ use crate::view::charset::Utf8;
 /// which wins; a start position in `env` gives way to one in `args`.
 /// Returns the options and the files, their bytes as given.
 pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), String> {
+    parse_invoked(args, env, "", false)
+}
+
+/// As `parse`, for a run that may take less's flags: when
+/// `--less-flags` is in `env` or first in `args`, or `by_name` says
+/// vedi was run by its less name. Then `less`, the value of `$LESS`,
+/// is read first, and `args` are less's.
+pub fn parse_invoked(
+    args: &[OsString],
+    env: &str,
+    less: &str,
+    by_name: bool,
+) -> Result<(Options, Vec<OsString>), String> {
+    let vedi_env = |o: &mut Options| {
+        words::split(env)
+            .and_then(|w| o.parse(&w.into_iter().map(OsString::from).collect::<Vec<_>>(), true))
+            .map_err(|e| format!("VEDI: {e}"))
+    };
+    // $VEDI says whether $LESS is read, which it is read after.
     let mut o = Options::default();
-    words::split(env)
-        .and_then(|w| o.parse(&w.into_iter().map(OsString::from).collect::<Vec<_>>(), true))
-        .map_err(|e| format!("VEDI: {e}"))?;
-    let from_env = (
-        o.start_line.take(),
-        std::mem::take(&mut o.follow),
-        o.screen.take(),
-        o.start_search.take(),
-        std::mem::take(&mut o.search_negate),
-    );
-    let files = o.parse(args, false)?;
+    vedi_env(&mut o)?;
+    let first = args.first().is_some_and(|a| a == LESS_FLAGS);
+    let less_flags = by_name || o.less_flags || first;
+    let mut pending = super::less::Pending::default();
+    if less_flags {
+        o = Options::default();
+        pending = o.less_env(less);
+        let from_less = o.take_starts();
+        vedi_env(&mut o)?;
+        o.or_starts(from_less);
+        o.less_flags = true;
+    }
+    let from_env = o.take_starts();
+    let files = if less_flags {
+        o.less_args(pending, &args[usize::from(first)..])
+    } else {
+        o.parse(args, false)?
+    };
     if o.about {
         // No text to start in or print, whatever $VEDI says.
         o.quit_if_one_page = false;
@@ -33,11 +59,7 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
         o.search_negate = false;
         return Ok((o, Vec::new()));
     }
-    if !o.starts() {
-        let negate;
-        (o.start_line, o.follow, o.screen, o.start_search, negate) = from_env;
-        o.search_negate |= negate;
-    }
+    o.or_starts(from_env);
     if std::mem::take(&mut o.search_negate) {
         match &mut o.start_search {
             Some(
@@ -165,6 +187,8 @@ impl Options {
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
                 "--search-negate" => self.search_negate = true,
+                LESS_FLAGS if env => self.less_flags = true,
+                LESS_FLAGS => return Err(format!("{a} goes before the other flags")),
                 _ if a.starts_with("+/") || a.starts_with("+?") || a.starts_with("+&") => {
                     let pattern = &a[2..];
                     if pattern.is_empty() {
@@ -217,6 +241,32 @@ impl Options {
         Ok(files)
     }
 
+    /// Takes the start position out.
+    fn take_starts(&mut self) -> Starts {
+        (
+            self.start_line.take(),
+            std::mem::take(&mut self.follow),
+            self.screen.take(),
+            self.start_search.take(),
+            std::mem::take(&mut self.search_negate),
+        )
+    }
+
+    /// Puts `starts` back unless a start position was set since.
+    fn or_starts(&mut self, starts: Starts) {
+        if !self.starts() {
+            let negate;
+            (
+                self.start_line,
+                self.follow,
+                self.screen,
+                self.start_search,
+                negate,
+            ) = starts;
+            self.search_negate |= negate;
+        }
+    }
+
     /// Whether a start position is set.
     fn starts(&self) -> bool {
         self.start_line.is_some()
@@ -229,7 +279,7 @@ impl Options {
     /// a bad flag is reported before a bad file. The error names the
     /// flag in the verb's place and quotes the value, which a flag in
     /// $VEDI or an alias leaves out of sight.
-    fn setting(&mut self, flag: &str, verb: &str, val: &str) -> Result<(), String> {
+    pub(super) fn setting(&mut self, flag: &str, verb: &str, val: &str) -> Result<(), String> {
         let line = format!("{verb} {val}");
         config::parse_line(&line, &mut config::Config::default()).map_err(|e| {
             match e.strip_prefix(verb) {
@@ -241,6 +291,19 @@ impl Options {
         Ok(())
     }
 }
+
+/// A start position: the line, +G, the screen, the pattern and
+/// --search-negate.
+type Starts = (
+    Option<StartLine>,
+    bool,
+    Option<StartScreen>,
+    Option<StartSearch>,
+    bool,
+);
+
+/// The flag that has the rest of the command line read as less's.
+const LESS_FLAGS: &str = "--less-flags";
 
 type Set = fn(&mut Options, &str) -> Option<()>;
 
@@ -347,6 +410,16 @@ mod tests {
     /// from the default options, and the files.
     type Case<'a> = (&'a str, &'a [&'a str], fn(&mut Options), &'a [&'a str]);
     type EnvCase<'a> = (
+        &'a str,
+        &'a str,
+        &'a [&'a str],
+        fn(&mut Options),
+        &'a [&'a str],
+    );
+
+    /// An `EnvCase` with $LESS after $VEDI.
+    type LessCase<'a> = (
+        &'a str,
         &'a str,
         &'a str,
         &'a [&'a str],
@@ -763,6 +836,8 @@ mod tests {
             ("bad line text", &["+abc"]),
             ("missing cmd", &["--clipboard-cmd"]),
             ("unknown flag", &["--bogus"]),
+            ("less flags after a flag", &["-S", "--less-flags"]),
+            ("less flags after a file", &["f", "--less-flags"]),
             ("bad scrolled by", &["--scrolled-by", "-1"]),
             ("bad cursor row", &["--cursor-row", "0"]),
             (
@@ -1027,6 +1102,108 @@ mod tests {
         for &(name, env, args, set, files) in cases {
             assert_eq!(parse(&oss(args), env), want(set, files), "{name}");
         }
+    }
+
+    /// With --less-flags first, or in VEDI, the command line is
+    /// less's; VEDI still holds vedi's flags, and wins over LESS.
+    #[test]
+    fn parse_less_flags() {
+        let less = |o: &mut Options| o.less_flags = true;
+        let cases: &[LessCase] = &[
+            (
+                "first arg",
+                "",
+                "",
+                &["--less-flags", "-SK", "f"],
+                |o| o.lines = strs(&["wrap no"]),
+                &["f"],
+            ),
+            ("alone", "", "", &["--less-flags"], |_| {}, &[]),
+            (
+                "in VEDI",
+                "--less-flags",
+                "",
+                &["-N", "f"],
+                |o| o.lines = strs(&["line_numbers yes"]),
+                &["f"],
+            ),
+            (
+                "in VEDI and first",
+                "--less-flags",
+                "",
+                &["--less-flags", "-N"],
+                |o| o.lines = strs(&["line_numbers yes"]),
+                &[],
+            ),
+            (
+                "LESS, then VEDI, then the args",
+                "--less-flags --tab-width 2 --no-wrap",
+                "-x4 -N",
+                &["-+S"],
+                |o| {
+                    o.lines = strs(&[
+                        "tab_stops none",
+                        "tab_width 4",
+                        "line_numbers yes",
+                        "tab_width 2",
+                        "wrap no",
+                        "wrap yes",
+                    ])
+                },
+                &[],
+            ),
+            (
+                "VEDI turns off what LESS turns on",
+                "--no-quit-if-one-page",
+                "-F",
+                &["--less-flags"],
+                |_| {},
+                &[],
+            ),
+            (
+                "a start in VEDI replaces one in LESS",
+                "+5",
+                "+G",
+                &["--less-flags"],
+                |o| o.start_line = Some(StartLine::Line(5)),
+                &[],
+            ),
+            (
+                "a start in LESS stands without one after",
+                "-S",
+                "+G",
+                &["--less-flags"],
+                |o| (o.follow, o.lines) = (true, strs(&["wrap no"])),
+                &[],
+            ),
+            (
+                "a start in the args replaces one in VEDI",
+                "+5",
+                "",
+                &["--less-flags", "+G"],
+                |o| o.follow = true,
+                &[],
+            ),
+        ];
+        for &(name, env, less_env, args, set, files) in cases {
+            let want = want(set, files).map(|(mut o, f)| {
+                less(&mut o);
+                (o, f)
+            });
+            let got = parse_invoked(&oss(args), env, less_env, false);
+            assert_eq!(got, want, "{name}");
+        }
+        // Without the flag LESS is not read, unless run by the less name.
+        assert_eq!(
+            parse_invoked(&oss(&["f"]), "", "-S", false),
+            want(|_| {}, &["f"])
+        );
+        let (o, files) = parse_invoked(&oss(&["-K", "f"]), "", "-S", true).unwrap();
+        assert_eq!((o.lines, files), (strs(&["wrap no"]), oss(&["f"])));
+        assert_eq!(
+            parse_invoked(&oss(&["--less-flags"]), "--bogus", "", false),
+            Err("VEDI: unknown flag \"--bogus\"".to_string())
+        );
     }
 
     /// VEDI takes flags only, and its errors name it.

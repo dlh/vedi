@@ -731,9 +731,10 @@ pub struct Verb {
     /// is it.
     pub summarized: bool,
     /// The : prompt takes it: not clipboard_cmd or edit_cmd, which a
-    /// paste could set to any command for y or v to run;
-    /// clear_all_shortcuts, which would unbind : and q; open_cmd and
-    /// squeeze_blank_lines, the input being open;
+    /// paste could set to any command for y or v to run; less_names,
+    /// read before the command line; clear_all_shortcuts, which
+    /// would unbind : and q; open_cmd and squeeze_blank_lines, the
+    /// input being open;
     /// one_page_rows_below, which only -F reads; nor utf8, which the
     /// terminal's writer takes on entering it.
     pub prompt: bool,
@@ -1239,6 +1240,14 @@ pub const VERBS: &[Verb] = &[
         flag: false,
     },
     Verb {
+        name: "less_names",
+        cycle: Cycle::No,
+        field: None,
+        summarized: false,
+        prompt: false,
+        flag: false,
+    },
+    Verb {
         name: "status_format",
         cycle: Cycle::No,
         field: None,
@@ -1707,6 +1716,7 @@ mod tests {
             [
                 "clipboard_cmd",
                 "edit_cmd",
+                "less_names",
                 "clear_all_shortcuts",
                 "open_cmd",
                 "squeeze_blank_lines",

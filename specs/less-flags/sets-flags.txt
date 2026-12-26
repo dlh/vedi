@@ -1,0 +1,18 @@
+With --less-flags first on the command line, the flags after it are
+less's, and one vedi has a flag for sets it: -S turns wrap off and -N
+numbers the lines.
+
+-- size --
+12x4
+-- args --
+--less-flags -SN
+-- config --
+status_line no
+-- input --
+abcdefghijklmnop
+xy
+-- screen --
+1 abcdefghij
+2 xy
+  ~
+  ~

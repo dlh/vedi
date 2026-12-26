@@ -1,0 +1,13 @@
+A flag of less's that vedi has nothing for does nothing, and its value
+is not read as a file: a.txt is the one input.
+
+-- size --
+24x3
+-- args --
+--less-flags -KM -j 5 --mouse --prompt=x a.txt
+-- input --
+hello
+-- screen --
+hello
+~
+a.txt  line 1/1  wrap

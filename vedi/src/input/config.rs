@@ -26,9 +26,15 @@ pub struct Config {
     pub edit_cmd: Option<Vec<String>>,
     /// open_cmd lines, in order.
     pub open_cmds: Vec<OpenCmd>,
+    /// vedi run by one of these names takes less's flags; `None` for
+    /// `LESS_NAMES`.
+    pub less_names: Option<Vec<String>>,
     /// The setting lines laid over the defaults, later lines winning.
     pub settings: Settings,
 }
+
+/// The names `less_names` has by default.
+pub const LESS_NAMES: &[&str] = &["vediless", "less"];
 
 /// An open_cmd line: the files `names` takes are read by running
 /// `argv`, %s the name.
@@ -272,6 +278,13 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
             c.edit_cmd = Some(argv);
         }
         "open_cmd" => c.open_cmds.push(parse_open_cmd(rest)?),
+        "less_names" => {
+            let names: Vec<String> = rest.split_whitespace().map(String::from).collect();
+            if names.is_empty() || names.iter().any(|n| n.contains('/')) {
+                return Err("less_names takes file names".to_string());
+            }
+            c.less_names = Some(names);
+        }
         "menu_buttons" => c.settings.menu_buttons = setting::buttons(rest)?,
         "status_format" => c.settings.status_format = setting::status_format(rest)?,
         _ => return Err(format!("unknown verb {verb:?}")),
@@ -1112,6 +1125,30 @@ keys emacs
             assert_eq!(
                 parse_err(src),
                 "vedi.conf:1: view_style takes color, plain or raw",
+                "{src:?}"
+            );
+        }
+    }
+
+    /// less_names takes names with no directory; the last line wins.
+    #[test]
+    fn less_names() {
+        let names = |n: &[&str]| Some(n.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        for (src, want) in [
+            ("", None),
+            ("less_names less\n", names(&["less"])),
+            (
+                "less_names less  more\nless_names vl pg\n",
+                names(&["vl", "pg"]),
+            ),
+        ] {
+            let c = parse("vedi.conf", src).unwrap();
+            assert_eq!(c.less_names, want, "{src:?}");
+        }
+        for src in ["less_names\n", "less_names a bin/less\n"] {
+            assert_eq!(
+                parse_err(src),
+                "vedi.conf:1: less_names takes file names",
                 "{src:?}"
             );
         }

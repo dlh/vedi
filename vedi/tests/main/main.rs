@@ -8,6 +8,7 @@ mod cli;
 mod edit;
 mod highlight;
 mod history;
+mod less;
 mod one_page;
 mod open_cmd;
 mod terminal;
@@ -62,12 +63,24 @@ fn vedi(home: &Path, args: &[&str]) -> Command {
     in_session(c, home)
 }
 
+/// vedi run by `name`, a link to it in `d`.
+fn linked(d: &TempDir, name: &str, args: &[&str]) -> Command {
+    let link = d.0.join(name);
+    if !link.exists() {
+        std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_vedi"), &link).unwrap();
+    }
+    let mut c = Command::new(link);
+    c.args(args);
+    in_session(c, &d.0)
+}
+
 /// `c`, run as `vedi` runs vedi: in a UTF-8 locale, whatever the
 /// tests run in.
 fn in_session(mut c: Command, home: &Path) -> Command {
     c.env_remove("VEDI")
         .env_remove("VEDI_SECURE")
         .env_remove("LESSSECURE")
+        .env_remove("LESS")
         .env_remove("COLUMNS")
         .env_remove("LINES")
         .env_remove("LC_ALL")
