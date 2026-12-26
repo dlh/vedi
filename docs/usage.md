@@ -156,6 +156,9 @@ has a color of its own.
 The key bindings `h` shows are searched the same way. Esc clears the highlight
 there, and a second Esc returns to the text.
 
+A match found off the screen lands on the top row; [`jump_row`](configuration.md#settings)
+gives another row, such as `jump_row 50%` for the middle.
+
 ### From the command line
 
 `vedi +/foo` starts on the first match of `foo`, as `/foo` would land on it,

@@ -95,6 +95,15 @@ Default:
 .It Fl \-search\-regex , Fl \-no\-search\-regex
 Read search and filter patterns as regular expressions.
 Default: off.
+.It Fl \-jump\-row Ar n | Ar n Ns Cm %
+Put a match found off the screen, or the line
+.Cm + Ns Ar n
+starts on, on row
+.Ar n
+of the screen, or
+.Ar n
+percent down it.
+Default: 1, the top.
 .El
 .Ss Quit
 .Bl -tag -width Ds
@@ -821,7 +830,7 @@ for
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
 .Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
-.Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm search_regex , Cm jump_row , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm page_quits_at_end , Cm history_size , Cm utf8 , Cm menu_buttons ,

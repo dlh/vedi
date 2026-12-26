@@ -13,7 +13,7 @@ mod selection;
 use std::collections::BTreeMap;
 
 use crate::app::{StartLine, StartScreen};
-use crate::input::setting::Side;
+use crate::input::setting::{JumpRow, Side};
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::jobs::{Slot, Step};
 use crate::text::search::{Matcher, Stopped};
@@ -71,6 +71,7 @@ pub struct Geometry {
     /// line `pin_line`.
     pub pin_lines: usize,
     pub pin_line: usize,
+    pub jump_row: JumpRow,
 }
 
 impl Geometry {
@@ -712,6 +713,11 @@ impl TextView {
                 col: 0,
             };
             self.top = self.with_sep(self.cur);
+            let above = self.geom.jump_row.above(self.geom.rows);
+            if above > 0 {
+                let p = self.snap(Row::text(self.cur));
+                self.top = self.back_rows(p, above, None);
+            }
             self.start.line = None;
         }
         if self.start.follow {
@@ -941,8 +947,8 @@ impl TextView {
         self.scroll_to_cursor();
     }
 
-    /// Makes the cursor's row the top one if it is off the screen,
-    /// stopping at the last screenful.
+    /// Makes the cursor's row the top one, or jump_row's, if it is off
+    /// the screen, stopping at the last screenful.
     fn cursor_row_to_top(&mut self) {
         let rows = self.geom.rows;
         if rows == 0 || self.buf.is_empty() {
@@ -951,7 +957,14 @@ impl TextView {
         let crow = self.snap(Row::text(self.cur));
         let top = self.top();
         if !self.shows(top, crow) {
-            self.place_top(crow, Clamp::Always);
+            let pins = self.pins().filter(|h| crow >= h.body);
+            let room = rows - pins.map_or(0, |h| (h.rows + 1).min(rows));
+            let above = self.geom.jump_row.above(room);
+            let p = match above {
+                0 => crow,
+                n => self.back_rows(crow, n, pins),
+            };
+            self.place_top(p, Clamp::Always);
         }
     }
 

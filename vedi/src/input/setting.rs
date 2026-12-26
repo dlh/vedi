@@ -43,6 +43,7 @@ pub struct Settings {
     pub search_case: Case,
     /// A search pattern is a regex.
     pub search_regex: bool,
+    pub jump_row: JumpRow,
     /// Each line's first row has its number.
     pub line_numbers: bool,
     pub line_numbers_side: Side,
@@ -108,6 +109,7 @@ impl Default for Settings {
             hint_order: HintOrder::TopDown,
             search_case: Case::Smart,
             search_regex: false,
+            jump_row: JumpRow::default(),
             line_numbers: false,
             line_numbers_side: Side::Left,
             squeeze_blank_lines: false,
@@ -313,6 +315,44 @@ pub enum Button {
     Act(Action),
     /// Steps this setting, as cycle does.
     Set(&'static str),
+}
+
+/// The row of the screen a search match found off it, or +N's line,
+/// lands on.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum JumpRow {
+    /// Counted from 1.
+    Row(usize),
+    /// This far down the screen.
+    Percent(usize),
+}
+
+impl Default for JumpRow {
+    fn default() -> JumpRow {
+        JumpRow::Row(1)
+    }
+}
+
+impl JumpRow {
+    /// The rows above it on a screen of `rows`.
+    pub fn above(self, rows: usize) -> usize {
+        let above = match self {
+            JumpRow::Row(n) => n - 1,
+            JumpRow::Percent(p) => rows * p / 100,
+        };
+        above.min(rows.saturating_sub(1))
+    }
+}
+
+fn jump_row(arg: &str) -> Result<JumpRow, &'static str> {
+    const ERR: &str = "a row from 1 or a percentage such as 50%";
+    match arg.strip_suffix('%') {
+        Some(p) => match p.parse::<u8>() {
+            Ok(p) if p <= 100 => Ok(JumpRow::Percent(usize::from(p))),
+            _ => Err(ERR),
+        },
+        None => positive(arg).map(JumpRow::Row).map_err(|_| ERR),
+    }
 }
 
 /// What a `{field}` of a status_format line shows.
@@ -953,6 +993,23 @@ pub const VERBS: &[Verb] = &[
         flag: true,
     },
     Verb {
+        name: "jump_row",
+        cycle: Cycle::No,
+        field: Some(Field {
+            get: |s| match s.jump_row {
+                JumpRow::Row(n) => n.to_string(),
+                JumpRow::Percent(p) => format!("{p}%"),
+            },
+            set: |s, a| {
+                s.jump_row = jump_row(a)?;
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
         name: "line_numbers",
         cycle: YES_NO,
         field: Some(Field {
@@ -1414,6 +1471,27 @@ mod tests {
             .filter(|&n| !verb(n).unwrap().takes_list())
             .collect();
         assert_eq!(alone, ["open_cmd"]);
+    }
+
+    /// A row counts from 1; a percentage is of the screen's rows, and
+    /// either stops at the last row.
+    #[test]
+    fn jump_rows() {
+        for (arg, want, rows, above) in [
+            ("1", JumpRow::Row(1), 10, 0),
+            ("3", JumpRow::Row(3), 10, 2),
+            ("30", JumpRow::Row(30), 10, 9),
+            ("0%", JumpRow::Percent(0), 10, 0),
+            ("50%", JumpRow::Percent(50), 10, 5),
+            ("100%", JumpRow::Percent(100), 10, 9),
+            ("50%", JumpRow::Percent(50), 0, 0),
+        ] {
+            assert_eq!(jump_row(arg), Ok(want), "{arg}");
+            assert_eq!(want.above(rows), above, "{arg} of {rows}");
+        }
+        for bad in ["", "0", "-1", "101%", "%", "x"] {
+            assert!(jump_row(bad).is_err(), "{bad:?}");
+        }
     }
 
     /// Two or more spaces set the parts apart; a doubled brace is the

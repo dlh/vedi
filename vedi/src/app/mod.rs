@@ -756,6 +756,7 @@ impl<T: Terminal> App<T> {
             edge_markers: self.settings.edge_markers,
             end_markers: self.settings.end_markers,
             scroll_past_end: self.settings.scroll_past_end,
+            jump_row: self.settings.jump_row,
             pin_lines: match self.views.role().pins() {
                 true => self.settings.pin_lines,
                 false => 0,

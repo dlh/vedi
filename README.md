@@ -119,6 +119,8 @@ however it is started.
                                         (default: smart)
       --[no-]search-regex               read search and filter patterns as regular expressions
                                         (default: off)
+      --jump-row N|N%                   put a match found off the screen, or +N's line, on row N or
+                                        N percent down the screen (default: 1)
 
     Quit:
       -F, --[no-]quit-if-one-page       print the text and quit if it fits the screen (default: off)
