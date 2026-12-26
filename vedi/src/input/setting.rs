@@ -46,6 +46,8 @@ pub struct Settings {
     /// Each line's first row has its number.
     pub line_numbers: bool,
     pub line_numbers_side: Side,
+    /// Each run of blank lines is read as one.
+    pub squeeze_blank_lines: bool,
     /// Rows -F leaves below the text.
     pub one_page_rows_below: usize,
     /// Quitting prints the lines in view to stdout.
@@ -104,6 +106,7 @@ impl Default for Settings {
             search_regex: false,
             line_numbers: false,
             line_numbers_side: Side::Left,
+            squeeze_blank_lines: false,
             one_page_rows_below: 1,
             keep_view_on_quit: false,
             color_on_quit: ColorOnQuit::Auto,
@@ -423,8 +426,9 @@ pub struct Verb {
     /// is it.
     pub summarized: bool,
     /// The : prompt takes it: not clipboard_cmd or edit_cmd, which a
-    /// paste could set to any command for y or v to run; clear_all_shortcuts, which
-    /// would unbind : and q; open_cmd, the input being open;
+    /// paste could set to any command for y or v to run;
+    /// clear_all_shortcuts, which would unbind : and q; open_cmd and
+    /// squeeze_blank_lines, the input being open;
     /// one_page_rows_below, which only -F reads; nor utf8, which the
     /// terminal's writer takes on entering it.
     pub prompt: bool,
@@ -874,6 +878,20 @@ pub const VERBS: &[Verb] = &[
         flag: false,
     },
     Verb {
+        name: "squeeze_blank_lines",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.squeeze_blank_lines),
+            set: |s, a| {
+                s.squeeze_blank_lines = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: false,
+        flag: true,
+    },
+    Verb {
         name: "one_page_rows_below",
         cycle: Cycle::No,
         field: Some(Field {
@@ -1169,6 +1187,7 @@ mod tests {
                 "edit_cmd",
                 "clear_all_shortcuts",
                 "open_cmd",
+                "squeeze_blank_lines",
                 "one_page_rows_below",
                 "utf8"
             ]

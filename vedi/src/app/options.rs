@@ -50,6 +50,9 @@ pub enum EditAt {
     /// The line of the file reading `text`, nearest line `near`: the
     /// file was read through a command, whose lines need not be its.
     Text { text: String, near: usize },
+    /// The line of the file that is this one, 1-based, once each run
+    /// of its blank lines is read as one.
+    Squeezed(usize),
 }
 
 /// Opens the text's file `part`, 0-based, in the editor, and returns

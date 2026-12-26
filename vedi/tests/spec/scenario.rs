@@ -20,7 +20,7 @@ use vedi::cli;
 use vedi::input::config::{self, Config};
 use vedi::input::keymap::Keymap;
 use vedi::sys::clipboard::CommandCopier;
-use vedi::sys::edit::find_line;
+use vedi::sys::edit::{find_line, unsqueezed};
 use vedi::sys::history;
 use vedi::sys::proc::{Killer, Killers};
 use vedi::text::ansi::ViewStyle;
@@ -28,6 +28,7 @@ use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
 use vedi::text::jobs::{Hold, Pool};
 use vedi::text::reader::Gen;
+use vedi::text::source::Squeezer;
 use vedi::view::charset::Charset;
 use vedi::view::screen::TestTerminal;
 
@@ -87,6 +88,10 @@ struct Scenario<'s, 'a> {
     /// The buffer, until the app takes it.
     buf: Option<Buffer>,
     ix: Indexer,
+    /// squeeze_blank_lines, as the first input found it set, and where
+    /// its part's blank lines stand.
+    squeeze: Option<bool>,
+    squeezer: Squeezer,
     /// The last input section ended with a newline.
     nl: bool,
     /// The args name files, so the app has an opener.
@@ -155,6 +160,8 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         config: no_scrollbar(),
         buf: Some(buf),
         ix: Indexer::new(),
+        squeeze: None,
+        squeezer: Squeezer::default(),
         nl: false,
         file: false,
         rows_below: None,
@@ -267,6 +274,7 @@ impl Scenario<'_, '_> {
                     return Err(fail("input after eof".into()));
                 }
                 self.part += 1;
+                self.end_squeeze();
                 let offset = self.ix.offset();
                 self.feed(Progress::Part { offset });
                 for d in [&self.disks, &self.rendered] {
@@ -297,7 +305,7 @@ impl Scenario<'_, '_> {
                 }
                 let files = match self.started {
                     true => self.files.clone(),
-                    false => names(&cli::parse(&self.os_args(), &self.env).map_err(fail)?.1),
+                    false => names(&self.parse().map_err(fail)?.1),
                 };
                 if files.is_empty() || files.iter().any(|f| f == "-") {
                     return Err(fail(format!("{} needs a file in -- args --", sec.name)));
@@ -567,7 +575,20 @@ impl Scenario<'_, '_> {
             d.text.push_str(&text);
             d.nl = nl;
         }
-        let bytes = text.as_bytes();
+        let mut bytes = text.into_bytes();
+        if self.squeezes() {
+            let mut kept = Vec::new();
+            self.squeezer.feed(&bytes, &mut kept);
+            bytes = kept;
+        }
+        self.read(&bytes);
+    }
+
+    /// Indexes `bytes` and hands them on.
+    fn read(&mut self, bytes: &[u8]) {
+        if bytes.is_empty() {
+            return;
+        }
         let indexed = self.ix.feed(bytes);
         self.feed(Progress::Data {
             chunk: Some(Arc::from(bytes)),
@@ -575,8 +596,29 @@ impl Scenario<'_, '_> {
         });
     }
 
+    /// Whether the input is read with squeeze_blank_lines, which main
+    /// sets up as it opens the input: settled by the first input, as
+    /// the flags and the config are by then.
+    fn squeezes(&mut self) -> bool {
+        if self.squeeze.is_none() {
+            let flags = self.parse().ok();
+            let on = flags.is_some_and(|(f, _)| f.settings(&self.config).squeeze_blank_lines);
+            self.squeeze = Some(on);
+        }
+        self.squeeze == Some(true)
+    }
+
+    /// Ends a part's squeezing: a run of blank lines ends with it.
+    fn end_squeeze(&mut self) {
+        if let Some(cr) = self.squeezer.finish() {
+            self.read(&[cr]);
+        }
+        self.squeezer = Squeezer::default();
+    }
+
     /// Ends the input, as the reader does.
     fn finish(&mut self) {
+        self.end_squeeze();
         let indexed = self.ix.finish();
         self.feed(Progress::Data {
             chunk: None,
@@ -697,14 +739,21 @@ impl Scenario<'_, '_> {
     /// :write is recorded, ~ being /home/u; the files in the args and
     /// the names written before exist, and the directories on their
     /// paths, which Tab lists.
+    /// The flags and the files.
+    fn parse(&self) -> Result<(cli::Options, Vec<OsString>), String> {
+        cli::parse(&self.os_args(), &self.env)
+    }
+
     fn options(&self) -> Result<Startup, String> {
         let cfg = &self.config;
-        let (flags, files) = cli::parse(&self.os_args(), &self.env)
+        let (flags, files) = self
+            .parse()
             .map_err(|e| format!("args {:?}: {e}", self.args))?;
         // The disk text, each file a part, finished: a reload lands at
         // once.
         let (disks, rendered) = (Rc::clone(&self.disks), Rc::clone(&self.rendered));
         let open_cmd = flags.open_cmd(cfg)?;
+        let squeeze = flags.settings(cfg).squeeze_blank_lines;
         let file = !files.is_empty() && !files.iter().any(|f| f == "-");
         let runtime = Runtime {
             copier: match flags.clipboard_cmd(cfg) {
@@ -721,7 +770,7 @@ impl Scenario<'_, '_> {
                             _ => d.clone(),
                         })
                         .collect();
-                    Ok(disk_buffer(&parts))
+                    Ok(disk_buffer(&parts, squeeze))
                 }) as Opener
             }),
             open_cmd,
@@ -735,6 +784,10 @@ impl Scenario<'_, '_> {
                         EditAt::Text { text, near } => {
                             let disk = disks.borrow().get(part).map(|d| d.text.clone());
                             find_line(disk.unwrap_or_default().as_bytes(), &text, near).unwrap_or(1)
+                        }
+                        EditAt::Squeezed(n) => {
+                            let disk = disks.borrow().get(part).map(|d| d.text.clone());
+                            unsqueezed(disk.unwrap_or_default().as_bytes(), n).unwrap_or(n)
                         }
                     };
                     *edited.borrow_mut() = Some(format!("+{line} {}", names[part]));
@@ -815,8 +868,9 @@ fn names(files: &[OsString]) -> Vec<String> {
         .collect()
 }
 
-/// The files as a buffer read in full, each a part.
-fn disk_buffer(disks: &[Disk]) -> Buffer {
+/// The files as a buffer read in full, each a part, and with `squeeze`
+/// each run of blank lines cut to one.
+fn disk_buffer(disks: &[Disk], squeeze: bool) -> Buffer {
     let mut ix = Indexer::new();
     let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     let mut nl = false;
@@ -824,10 +878,18 @@ fn disk_buffer(disks: &[Disk]) -> Buffer {
         buf.apply(Progress::Part {
             offset: ix.offset(),
         });
-        if !d.text.is_empty() {
+        let mut text = d.text.clone().into_bytes();
+        if squeeze {
+            let mut s = Squeezer::default();
+            let mut kept = Vec::new();
+            s.feed(&text, &mut kept);
+            kept.extend(s.finish());
+            text = kept;
+        }
+        if !text.is_empty() {
             buf.apply(Progress::Data {
-                chunk: Some(Arc::from(d.text.as_bytes())),
-                indexed: ix.feed(d.text.as_bytes()),
+                indexed: ix.feed(&text),
+                chunk: Some(Arc::from(text)),
             });
         }
         nl = d.nl;

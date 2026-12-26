@@ -115,6 +115,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
+| `squeeze_blank_lines` | `no`, `yes` | `no` | Show each run of blank lines as one. The lines are numbered as shown and `:write` saves them so, and a file is read whole, not paged from disk. | `--[no-]squeeze-blank-lines` |
 | `one_page_rows_below` | A number | `1` | Rows `-F` leaves below the text, for the shell's prompt. | `--one-page-rows-below` |
 | [`keep_view_on_quit`](pager.md#keeping-the-view) | `no`, `yes` | `no` | Leave the lines in view on the screen after quitting. | `--[no-]keep-view-on-quit` |
 | [`color_on_quit`](pager.md#keeping-the-view) | `auto`, `always`, `never` | `auto` | Keep colors in what `Q` and `keep_view_on_quit` print: only to a terminal, always or never. | `--color-on-quit` |

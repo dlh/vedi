@@ -1,0 +1,14 @@
+After squeezing, v opens the occurrence under the cursor.
+
+-- args --
+--squeeze-blank-lines file
+-- input --
+same
+
+
+
+same
+-- keys --
+Down Down v
+-- edited --
++5 file

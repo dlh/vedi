@@ -41,7 +41,8 @@ closes the configs and help.
 ## Settings
 
 `:<setting> <value>` takes any [setting](configuration.md#settings) but
-`clipboard_cmd`, `open_cmd`, `one_page_rows_below` and `utf8`:
+`clipboard_cmd`, `open_cmd`, `squeeze_blank_lines`, `one_page_rows_below` and
+`utf8`:
 
     :wrap_style word
     :tab_width 4
@@ -78,7 +79,7 @@ setting: `w` is `map w cycle wrap`.
 | Command | Saves |
 | --- | --- |
 | `:write FILE` | The text, or the selection when there is one, as plain text, as copy sends it. |
-| `:write --raw FILE` | The input itself, byte for byte; a selection's lines whole. |
+| `:write --raw FILE` | The input itself, byte for byte; a selection's lines whole. With `squeeze_blank_lines`, the input as squeezed. |
 | `:write --color FILE` | What the screen shows, with its colors and links as SGR and OSC 8. |
 
 `:write` refuses a file that exists, and writes nothing. `:write!` takes the

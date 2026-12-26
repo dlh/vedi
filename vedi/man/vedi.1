@@ -202,6 +202,10 @@ Pin the first
 .Ar n
 lines, as
 .Fl \-pin No 1- Ns Ar n .
+.It Fl \-squeeze\-blank\-lines , Fl \-no\-squeeze\-blank\-lines
+Show each run of blank lines as one.
+The lines are numbered as shown, and a file is read whole, not paged from disk.
+Default: off.
 .It Fl \-file\-separators , Fl \-no\-file\-separators
 With several inputs, draw a row naming each.
 Default: on.
@@ -650,6 +654,7 @@ changes any setting of the config file for the rest of the run, except
 .Cm clipboard_cmd ,
 .Cm edit_cmd ,
 .Cm open_cmd ,
+.Cm squeeze_blank_lines ,
 .Cm one_page_rows_below
 and
 .Cm utf8 .
@@ -775,6 +780,9 @@ replaces a file that exists, or writes to a FIFO or a device.
 .Pp
 .Fl \-raw
 saves the input itself, byte for byte; a selection saves its lines whole.
+With
+.Cm squeeze_blank_lines
+it is the input as squeezed.
 .Fl \-color
 saves what the screen shows, re-encoded as SGR and OSC 8; a selection starts
 with the color in effect where it begins.
@@ -803,6 +811,7 @@ for
 .Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
 .Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm history_size , Cm utf8 , Cm menu_buttons ,
 .Cm clipboard_cmd , Cm edit_cmd

@@ -33,6 +33,8 @@ _arguments -S \
     '--tab-width=[draw a tab as this many cells]:cells:' \
     '(--edge-markers --no-edge-markers)--edge-markers[mark text off the sides and wrapped rows]' \
     '(--edge-markers --no-edge-markers)--no-edge-markers[do not mark text off the sides or wrapped rows]' \
+    '(--squeeze-blank-lines --no-squeeze-blank-lines)--squeeze-blank-lines[show each run of blank lines as one]' \
+    '(--squeeze-blank-lines --no-squeeze-blank-lines)--no-squeeze-blank-lines[show every blank line]' \
     '(--file-separators --no-file-separators)--file-separators[with several inputs, draw a row naming each]' \
     '(--file-separators --no-file-separators)--no-file-separators[draw no row naming each input]' \
     '(--end-markers --no-end-markers)--end-markers[start each row below the text with ~]' \

@@ -1023,6 +1023,11 @@ keys emacs
     }
 
     #[test]
+    fn squeeze_blank_lines() {
+        check_yes_no("squeeze_blank_lines", |s| s.squeeze_blank_lines);
+    }
+
+    #[test]
     fn status_line() {
         check_yes_no("status_line", |s| s.status_line);
     }

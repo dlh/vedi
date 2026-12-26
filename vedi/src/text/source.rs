@@ -52,6 +52,154 @@ impl Source for io::Empty {
     }
 }
 
+/// Cuts each run of blank lines to its first, over reads that end
+/// anywhere: a line is blank when it has no bytes, or only the `\r` of
+/// a CRLF.
+#[derive(Default)]
+pub struct Squeezer {
+    /// The bytes read are inside a line.
+    mid: bool,
+    /// A `\r` at a line's start, kept back until the next byte tells
+    /// whether its line is blank.
+    cr: bool,
+    /// The line before was blank.
+    blank: bool,
+}
+
+impl Squeezer {
+    /// Adds what stays of `data` to `out`.
+    pub fn feed(&mut self, data: &[u8], out: &mut Vec<u8>) {
+        let start = out.len();
+        out.push(0);
+        out.extend_from_slice(data);
+        let kept = self.keep(&mut out[start..], 1, 1 + data.len());
+        out.truncate(start + kept);
+    }
+
+    /// The `\r` kept back, at the input's end: it is text after all.
+    pub fn finish(&mut self) -> Option<u8> {
+        let cr = std::mem::take(&mut self.cr);
+        if cr {
+            (self.blank, self.mid) = (false, true);
+        }
+        cr.then_some(b'\r')
+    }
+
+    /// Moves the bytes of `buf[from..to]` that stay to its start, and
+    /// returns how many. A `\r` kept back by the read before has
+    /// `buf[0]` left for it, so no byte is written past where it is read.
+    fn keep(&mut self, buf: &mut [u8], from: usize, to: usize) -> usize {
+        let (mut r, mut w) = (from, 0);
+        while r < to {
+            if self.mid {
+                let end = memchr::memchr(b'\n', &buf[r..to]).map_or(to, |i| r + i + 1);
+                buf.copy_within(r..end, w);
+                w += end - r;
+                self.mid = buf[end - 1] != b'\n';
+                r = end;
+                continue;
+            }
+            let b = buf[r];
+            r += 1;
+            match b {
+                b'\n' => {
+                    if !self.blank {
+                        if self.cr {
+                            buf[w] = b'\r';
+                            w += 1;
+                        }
+                        buf[w] = b'\n';
+                        w += 1;
+                    }
+                    (self.cr, self.blank) = (false, true);
+                }
+                b'\r' if !self.cr => self.cr = true,
+                _ => {
+                    if self.cr {
+                        buf[w] = b'\r';
+                        w += 1;
+                    }
+                    buf[w] = b;
+                    w += 1;
+                    (self.cr, self.blank, self.mid) = (false, false, true);
+                }
+            }
+        }
+        w
+    }
+}
+
+/// A source read through a `Squeezer`.
+pub struct Squeeze<S> {
+    src: S,
+    state: Squeezer,
+    done: bool,
+}
+
+impl<S: Source> Squeeze<S> {
+    pub fn new(src: S) -> Squeeze<S> {
+        Squeeze {
+            src,
+            state: Squeezer::default(),
+            done: false,
+        }
+    }
+}
+
+impl<S: Source> Source for Squeeze<S> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.done || buf.is_empty() {
+            return Ok(0);
+        }
+        loop {
+            let held = usize::from(self.state.cr);
+            // No room to read the byte after it: the `\r` goes as text.
+            let n = match buf.len() == held {
+                true => 0,
+                false => self.src.read(&mut buf[held..])?,
+            };
+            if n == 0 {
+                self.done = buf.len() > held;
+                return Ok(match self.state.finish() {
+                    Some(cr) => {
+                        buf[0] = cr;
+                        1
+                    }
+                    None => 0,
+                });
+            }
+            // Every byte read may have been of blank lines; a 0 would
+            // read as the end.
+            match self.state.keep(buf, held, held + n) {
+                0 => {}
+                kept => return Ok(kept),
+            }
+        }
+    }
+
+    fn more(&mut self, within: Duration) -> bool {
+        self.src.more(within)
+    }
+
+    fn read_error(&mut self) -> Option<ReadError> {
+        self.src.read_error()
+    }
+}
+
+impl Source for Box<dyn Source> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        (**self).read(buf)
+    }
+
+    fn more(&mut self, within: Duration) -> bool {
+        (**self).more(within)
+    }
+
+    fn read_error(&mut self) -> Option<ReadError> {
+        (**self).read_error()
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Chunk {
     Data(usize),
@@ -84,6 +232,15 @@ impl Concat {
             last: b'\n',
             err: None,
         }
+    }
+
+    /// Each part through `Squeeze`: a run of blank lines ends with its
+    /// part.
+    pub fn squeeze(mut self) -> Concat {
+        self.parts = (self.parts.into_iter())
+            .map(|p| Box::new(Squeeze::new(p)) as Box<dyn Source>)
+            .collect();
+        self
     }
 
     pub fn read(&mut self, buf: &mut [u8]) -> io::Result<Chunk> {
@@ -233,6 +390,69 @@ pub(crate) mod tests {
         });
         let mut c = Concat::new(vec![one, mem(""), mem("c\nd")]);
         assert_eq!(read_all(&mut c, 1), "|ab\n||c\nd");
+    }
+
+    /// What `Squeeze` leaves of `data`, read `step` bytes at a time
+    /// into a buffer of `size`.
+    fn squeezed(data: &'static str, step: usize, size: usize) -> String {
+        let data = data.as_bytes();
+        let mut s = Squeeze::new(Mem { data, step });
+        let mut buf = vec![0; size];
+        let mut out = Vec::new();
+        loop {
+            match s.read(&mut buf).unwrap() {
+                0 => return String::from_utf8(out).unwrap(),
+                n => out.extend_from_slice(&buf[..n]),
+            }
+        }
+    }
+
+    // A run of blank lines is cut to its first, wherever a read ends.
+    // A line of spaces is not blank; a CRLF alone is.
+    #[test]
+    fn squeeze_cuts_blank_runs() {
+        for (data, want) in [
+            ("a\n\n\n\nb\n", "a\n\nb\n"),
+            ("\n\n\na\n\nb\n\n\n", "\na\n\nb\n\n"),
+            ("a\nb\n\nc", "a\nb\n\nc"),
+            ("a\n \n \n\n\nb", "a\n \n \n\nb"),
+            ("a\r\n\r\n\r\n\n\r\nb\r\n", "a\r\n\r\nb\r\n"),
+            ("a\n\n\rb\n\r\rc\n\r", "a\n\n\rb\n\r\rc\n\r"),
+            ("\n\n\n", "\n"),
+            ("", ""),
+        ] {
+            for (step, size) in [(usize::MAX, 64), (1, 64), (3, 2), (2, 3)] {
+                assert_eq!(squeezed(data, step, size), want, "{data:?} {step} {size}");
+            }
+        }
+    }
+
+    // A buffer of one byte has no room to read past a `\r`.
+    #[test]
+    fn squeeze_into_one_byte() {
+        assert_eq!(squeezed("a\n\n\nb\n", 1, 1), "a\n\nb\n");
+        assert_eq!(squeezed("a\n\rb", 1, 1), "a\n\rb");
+    }
+
+    // Fed in pieces, the cut is the same; the last `\r` is owed at the end.
+    #[test]
+    fn squeezer_feeds() {
+        let mut s = Squeezer::default();
+        let mut out = Vec::new();
+        for piece in ["a\n", "\n", "\n\r", "\n\nb\n\r"] {
+            s.feed(piece.as_bytes(), &mut out);
+        }
+        assert_eq!(out, b"a\n\nb\n");
+        assert_eq!(s.finish(), Some(b'\r'));
+        assert_eq!(s.finish(), None);
+    }
+
+    // The end is read once: a command's pipe is not read after it.
+    #[test]
+    fn squeeze_passes_the_read_error_on() {
+        let mut s = Squeeze::new(Failing);
+        assert_eq!(s.read(&mut [0; 8]).unwrap(), 0);
+        assert!(s.read_error().is_some());
     }
 
     struct Failing;

@@ -1101,9 +1101,11 @@ impl<T: Terminal> App<T> {
         let line = v.cursor().line;
         let (part, lines) = v.buf().part(line);
         let near = line - lines.start + 1;
-        let at = match self.input.command_for(part) {
-            None => EditAt::Line(near),
-            Some(_) => {
+        let as_read = self.input.command_for(part).is_none();
+        let at = match (as_read, self.settings.squeeze_blank_lines) {
+            (true, false) => EditAt::Line(near),
+            (true, true) => EditAt::Squeezed(near),
+            (false, _) => {
                 let mut text = Vec::new();
                 v.buf().text(line, &mut text);
                 EditAt::Text {

@@ -28,7 +28,7 @@ use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, ReadError, Storage};
 use vedi::text::jobs::Pool;
 use vedi::text::reader::{self, Gen, Keep, SPILL_AFTER};
-use vedi::text::source::{Concat, Source};
+use vedi::text::source::{Concat, Source, Squeeze};
 use vedi::view::charset::Charset;
 use vedi::view::style::Theme;
 
@@ -126,6 +126,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     cfg.settings.locale = locale;
     let settings = opts.settings(&cfg);
     let view = settings.view_style;
+    let squeeze = settings.squeeze_blank_lines;
     *charset = settings.charset();
     let open_cmd = opts.open_cmd(&cfg)?;
     let edit_cmd = opts.edit_cmd(&cfg)?;
@@ -162,10 +163,12 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let input = if opts.about {
         Input::empty()
     } else {
-        open_input(&files, &first, &highlights, Opening::First, &readers.0).map_err(|msg| Fail {
-            msg,
-            usage: files.iter().all(|f| f == "-"),
-        })?
+        open_input(&files, &first, &highlights, Opening::First, &readers.0)
+            .map_err(|msg| Fail {
+                msg,
+                usage: files.iter().all(|f| f == "-"),
+            })?
+            .squeeze(squeeze)
     };
     let on_disk = input.on_disk;
     let mut buf = readers.start(input, view, 0, &tx);
@@ -274,6 +277,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 let line = match at {
                     EditAt::Line(n) => n,
                     EditAt::Text { text, near } => edit::line_in(f, &text, near).unwrap_or(1),
+                    EditAt::Squeezed(n) => edit::unsqueezed_in(f, n).unwrap_or(n),
                 };
                 edit::edit(edit_cmd.as_deref(), f, line)
             }) as Editor
@@ -292,7 +296,8 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             Box::new(
                 move |generation, argvs: &[Option<Vec<String>>], highlights: &[_]| {
                     let input = open_input(&files, argvs, highlights, Opening::Again, &readers.0)
-                        .map_err(io::Error::other)?;
+                        .map_err(io::Error::other)?
+                        .squeeze(squeeze);
                     Ok(readers.start(input, view, generation, &tx))
                 },
             ) as Opener
@@ -381,6 +386,24 @@ impl Source for Unstarted {
 }
 
 impl Input {
+    /// With each run of blank lines read as one, for
+    /// squeeze_blank_lines: the text is no longer its files', so it is
+    /// kept as a pipe's is, and the colors' lines are cut as the text's.
+    fn squeeze(self, on: bool) -> Input {
+        if !on {
+            return self;
+        }
+        let colors = (self.colors.into_iter())
+            .map(|c| c.map(|c| Box::new(Squeeze::new(c)) as Box<dyn Source>))
+            .collect();
+        Input {
+            src: self.src.squeeze(),
+            storage: Storage::Pieces(Vec::new()),
+            colors,
+            ..self
+        }
+    }
+
     /// No text, for --about: stdin is left unread.
     fn empty() -> Input {
         Input {

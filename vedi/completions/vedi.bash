@@ -94,6 +94,7 @@ _vedi() {
             --open-cmd --no-open-cmd
             --tab-width
             --edge-markers --no-edge-markers
+            --squeeze-blank-lines --no-squeeze-blank-lines
             --file-separators --no-file-separators
             --end-markers --no-end-markers
             --scroll-past-end --no-scroll-past-end

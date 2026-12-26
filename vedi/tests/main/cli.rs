@@ -14,6 +14,22 @@ fn help() {
     assert_eq!(printed(&out), USAGE);
 }
 
+// A run of blank lines is one, in a file and in a pipe; each file's
+// own, so the last of one and the first of the next stay.
+#[test]
+fn squeeze_blank_lines() {
+    let d = TempDir::new();
+    let a = d.file("a", "a\n\n\n\nb\n\n\n");
+    let b = d.file("b", "\n\nc\n");
+    let flags = ["-F", "--no-file-separators", "--squeeze-blank-lines"];
+    let out = run(vedi(&d.0, &[&flags[..], &[&a, &b]].concat()), None);
+    assert_eq!(printed(&out), "a\n\nb\n\n\nc\n");
+    let out = run(vedi(&d.0, &flags), Some("a\n\n\nb\n"));
+    assert_eq!(printed(&out), "a\n\nb\n");
+    let out = run(vedi(&d.0, &["-F", &a]), None);
+    assert_eq!(printed(&out), "a\n\n\n\nb\n\n\n");
+}
+
 #[test]
 fn completion_bash() {
     let d = TempDir::new();

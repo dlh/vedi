@@ -1,0 +1,13 @@
+On a squeezed blank line, v opens the first line of the run.
+
+-- args --
+--squeeze-blank-lines file
+-- input --
+one
+
+
+two
+-- keys --
+Down v
+-- edited --
++2 file

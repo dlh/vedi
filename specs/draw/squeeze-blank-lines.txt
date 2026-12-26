@@ -1,0 +1,23 @@
+squeeze_blank_lines yes shows each run of blank lines as one, and
+numbers the lines as shown.
+
+-- size --
+30x6
+-- args --
+--squeeze-blank-lines --line-numbers
+-- input --
+one
+
+
+
+two
+
+
+three
+-- screen --
+1 one
+2
+3 two
+4
+5 three
+<stdin>  line 1/5  wrap

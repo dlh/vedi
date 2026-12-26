@@ -73,6 +73,41 @@ pub fn line_in(name: &OsStr, text: &str, near: usize) -> Option<usize> {
     find_within(BufReader::new(f), FIND_MAX, text, near)
 }
 
+/// `unsqueezed` in the file `name`, a regular file as `line_in` has it.
+pub fn unsqueezed_in(name: &OsStr, n: usize) -> Option<usize> {
+    let f = File::options()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(name)
+        .ok()?;
+    if !f.metadata().ok()?.is_file() {
+        return None;
+    }
+    unsqueezed(BufReader::new(f).take(FIND_MAX), n)
+}
+
+/// The 1-based line of `file` that is line `n` once each run of blank
+/// lines is read as its first, as squeeze_blank_lines reads them.
+pub fn unsqueezed(mut file: impl BufRead, n: usize) -> Option<usize> {
+    let (mut kept, mut blank, mut head) = (0, false, Vec::new());
+    for line in 1.. {
+        // Two bytes tell a blank line; the rest is passed over.
+        head.clear();
+        if (&mut file).take(2).read_until(b'\n', &mut head).ok()? == 0 {
+            break;
+        }
+        if !head.ends_with(b"\n") {
+            file.skip_until(b'\n').ok()?;
+        }
+        let was = std::mem::replace(&mut blank, head == b"\n" || head == b"\r\n");
+        kept += usize::from(!(was && blank));
+        if kept == n {
+            return Some(line);
+        }
+    }
+    None
+}
+
 /// The 1-based line of `file` reading `text`, nearest line `near`, the
 /// earlier on a tie. Runs of whitespace count as one space and ends
 /// are trimmed: a command may expand tabs. A blank line matches none:
