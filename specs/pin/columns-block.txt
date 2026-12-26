@@ -1,0 +1,30 @@
+P with a block selected pins its columns, whatever its lines, and
+clears the selection: scrolled sideways past them, they are held at the
+left. P again, with nothing selected, unpins them.
+
+-- size --
+12x4
+-- args --
+-S
+-- input --
+ID  NAME  CITY  AGE
+1   ann   oslo  30
+2   bob   rome  41
+-- keys --
+Right Right Right Right c Right Right Right Right Right Right Down P End
+-- screen --
+NAME  ┃  AGE
+ann   ┃  30
+bob   ┃  41
+<stdin>  lin
+-- cursor --
+1 11
+-- keys --
+P Left
+-- screen --
+E  CITY  AGE
+   oslo  30
+   rome  41
+<stdin>  lin
+-- cursor --
+1 10

@@ -29,6 +29,8 @@ pub struct Origin {
     anchor: Option<(Spot, usize)>,
     /// The selection was a word or line selected whole.
     whole: bool,
+    /// The selection was a block.
+    block: bool,
     matcher: Matcher,
     backward: bool,
     highlight: bool,
@@ -241,6 +243,7 @@ impl TextView {
             whole: self
                 .anchor
                 .is_some_and(|a| self.whole_unit == Some((a, self.cur))),
+            block: self.block,
             matcher: self.matcher.clone(),
             backward: self.backward,
             highlight: self.highlight,
@@ -291,6 +294,7 @@ impl TextView {
             });
             self.whole_unit = (self.anchor.filter(|_| o.whole)).map(|a| (a, self.cur));
         }
+        self.block = self.anchor.is_some() && o.block;
         if self.edition != o.edition {
             if self.count.is_some() {
                 self.recount(step);

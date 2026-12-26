@@ -248,6 +248,10 @@ const SECTIONS: &[HelpSection] = {
                     "Start a selection that motions extend; again, end it",
                 ),
                 bound(
+                    &[Act(ToggleBlockSelection)],
+                    "Toggle selecting a block of columns",
+                ),
+                bound(
                     &[Cyc("extend_selection")],
                     "Toggle extending a selection without Shift",
                 ),

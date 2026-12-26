@@ -15,7 +15,7 @@ abc
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  3
  4 # vim-style motion and selection
-keys vim  line 4/26  wrap       Esc back, q closes
+keys vim  line 4/28  wrap       Esc back, q closes
 -- cursor --
 4 3
 -- resize --
@@ -34,6 +34,6 @@ keys vim  line 4/26  wrap       Esc back, q closes
  8 map Alt+h help
  9 map l right
 10 # w and b move by word; wrap moves to Alt+w and
-keys vim  line 9/26  wrap       Esc back, q closes
+keys vim  line 9/28  wrap       Esc back, q closes
 -- cursor --
 9 3

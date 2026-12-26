@@ -28,7 +28,7 @@ use rows::{Clamp, LaidCache};
 pub(crate) use search::COUNT_BYTES;
 use search::{Count, Seeking, Sought};
 pub use search::{Origin, Outcome};
-pub use selection::Selection;
+pub use selection::{Block, Selection};
 
 /// Which inputs have a row above them that names them.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
@@ -194,6 +194,8 @@ struct Tentative {
     cur: Pos,
     anchor: Option<Pos>,
     selecting: bool,
+    /// The selection is a block: the same cells of each of its lines.
+    block: bool,
     whole_unit: Option<(Pos, Pos)>,
     top: Row,
     xoff: usize,
@@ -211,6 +213,8 @@ pub struct TextView {
     anchor: Option<Pos>,
     /// toggle_selection is on: motions extend the selection.
     selecting: bool,
+    /// The selection is a block: the same cells of each of its lines.
+    block: bool,
     /// The start and end of a word or line selected whole, until a motion
     /// extends it or the selection is cleared or replaced.
     whole_unit: Option<(Pos, Pos)>,
@@ -259,6 +263,7 @@ impl TextView {
             cur: Pos::default(),
             anchor: None,
             selecting: false,
+            block: false,
             whole_unit: None,
             hidden: false,
             // The first row: line 0's separator, if it has one.
@@ -334,6 +339,7 @@ impl TextView {
             cur: self.cur,
             anchor: self.anchor,
             selecting: self.selecting,
+            block: self.block,
             whole_unit: self.whole_unit,
             top: self.top,
             xoff: self.xoff,
@@ -370,6 +376,7 @@ impl TextView {
         t.undone = true;
         (self.cur, self.anchor) = (t.cur, t.anchor);
         (self.selecting, self.whole_unit) = (t.selecting, t.whole_unit);
+        self.block = t.block;
         (self.top, self.xoff) = (t.top, t.xoff);
     }
 

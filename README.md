@@ -23,7 +23,8 @@ mouse.
 
 - **[Select and copy](/docs/usage.md#selecting-and-copying).** Shift with the
   arrows selects, and Ctrl+c or Cmd+c copies. The mouse selects too, and copies
-  when the button comes up.
+  when the button comes up. `c` selects a block of columns, such as one column
+  of a table, and `P` holds it in place while the rest scrolls sideways.
 - **[Copy over OSC 52](/docs/terminals.md#clipboard).** Copy reaches your
   local clipboard, even over SSH, with no clipboard tool.
 - **[Search](/docs/usage.md#search).** `/` searches as you type, for text or a

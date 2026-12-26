@@ -1,0 +1,9 @@
+A block holds each glyph whole: a combining mark goes with the letter
+it sits on.
+
+-- input --
+éx
+-- keys --
+c Right y
+-- clipboard --
+é

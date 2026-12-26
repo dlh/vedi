@@ -108,6 +108,7 @@ pub fn colored_text(buf: &Buffer) -> Vec<u8> {
                         col: buf.line(i).text.len(),
                     },
                     newline: false,
+                    block: None,
                 };
                 let mut colored = Vec::new();
                 all.shown(buf, ViewStyle::Color, &mut colored);

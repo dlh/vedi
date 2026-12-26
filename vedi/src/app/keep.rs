@@ -88,6 +88,7 @@ impl<T: Terminal> App<T> {
                         start,
                         end,
                         newline: false,
+                        block: None,
                     },
                     ends_line,
                 )),
@@ -129,6 +130,7 @@ fn printed<L: Deref<Target = Line>>(
                 Pos { line: li, col: n }
             },
             newline: false,
+            block: sel.block,
         };
         raw.clear();
         one.shown_of(&line, style, &mut raw);

@@ -1,0 +1,36 @@
+P with a whole line selected pins the line; with part of one line
+selected it pins those columns instead, and clears the selection.
+
+-- size --
+30x5
+-- input --
+NAME AGE
+ann 31
+bob 42
+cy 25
+-- keys --
+Shift+End P
+-- screen --
+[NAME AGE]
+ann 31
+bob 42
+cy 25
+[pinned 1 line]           h help
+-- keys --
+P
+-- screen --
+[NAME AGE]
+ann 31
+bob 42
+cy 25
+[unpinned]                h help
+-- keys --
+Home Shift+Right Shift+Right Shift+Right Shift+Right P
+-- screen --
+NAME AGE
+ann 31
+bob 42
+cy 25
+[pinned 4 columns]        h help
+-- cursor --
+0 4

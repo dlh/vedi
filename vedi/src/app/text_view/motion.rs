@@ -6,7 +6,7 @@ use std::mem;
 use unicode_width::UnicodeWidthChar;
 
 use crate::app::text_view::rows::Clamp;
-use crate::app::text_view::{Jump, Lead, Paging, Row, Selection, TextView};
+use crate::app::text_view::{Block, Jump, Lead, Paging, Row, Selection, TextView};
 use crate::text::buffer::Pos;
 use crate::view::layout::Mode;
 
@@ -572,6 +572,25 @@ impl TextView {
         let a = self.anchor?;
         let (start, mut end) = (a.min(self.cur), a.max(self.cur));
         let n = self.line_len(end.line);
+        if self.block {
+            end.col = end.col.min(n);
+            // Each end's cell in its own line.
+            let cell = |v: &mut TextView, p: Pos| {
+                let ln = v.line_layout(p.line);
+                let xs = ln.cells();
+                xs[p.col.min(xs.len() - 1)]
+            };
+            let (x, y) = (cell(self, start), cell(self, end));
+            return Some(Selection {
+                start,
+                end,
+                newline: false,
+                block: Some(Block {
+                    cells: (x.min(y), x.max(y)),
+                    layout: self.geom.layout(),
+                }),
+            });
+        }
         // Past its line's newline: the end row.
         let newline = end.col > n;
         end.col = end.col.min(n);
@@ -579,6 +598,7 @@ impl TextView {
             start,
             end,
             newline,
+            block: None,
         })
     }
 
@@ -601,6 +621,7 @@ impl TextView {
             start: Pos::default(),
             end: Pos { line: last, col: n },
             newline: self.last_newline(last),
+            block: None,
         })
     }
 
@@ -667,6 +688,7 @@ impl TextView {
         if !self.selecting {
             self.anchor = None;
             self.whole_unit = None;
+            self.block = false;
         }
     }
 
@@ -675,6 +697,7 @@ impl TextView {
         self.anchor = None;
         self.selecting = false;
         self.whole_unit = None;
+        self.block = false;
     }
 
     /// Selects the whole text. The view stays: the cursor goes to the end,
@@ -683,6 +706,7 @@ impl TextView {
         self.anchor = Some(Pos::default());
         self.cur = self.end_pos();
         self.whole_unit = None;
+        self.block = false;
     }
 
     /// Clears a selection for a plain arrow key, the cursor put at the
@@ -702,6 +726,7 @@ impl TextView {
         };
         self.anchor = None;
         self.whole_unit = None;
+        self.block = false;
         self.cur = to;
         done
     }
@@ -726,6 +751,40 @@ impl TextView {
         }
     }
 
+    /// Makes the selection a block, the cells between the anchor's and
+    /// the cursor's on each of its lines; again, the run of text between
+    /// them. With none, starts a block that motions extend.
+    pub fn toggle_block_selection(&mut self) {
+        if self.anchor.is_none() {
+            self.selecting = true;
+            self.extend();
+        }
+        self.block = !self.block;
+        self.whole_unit = None;
+    }
+
+    /// Whether the selection is a block.
+    pub fn in_block(&self) -> bool {
+        self.block
+    }
+
+    /// The cells the selection names as columns, from the first up to
+    /// the second: a block's, or those of part of one line. `None` for
+    /// whole lines and a selection over several.
+    pub fn selected_cells(&mut self) -> Option<(usize, usize)> {
+        let s = self.selection()?;
+        if let Some(b) = s.block {
+            return Some(b.cells);
+        }
+        let whole = s.start.col == 0 && s.end.col >= self.line_len(s.start.line);
+        if s.start.line != s.end.line || s.newline || whole {
+            return None;
+        }
+        let ln = self.line_layout(s.start.line);
+        let xs = ln.cells();
+        Some((xs[s.start.col], xs[s.end.col]))
+    }
+
     /// Selects the word around the cursor, if it is on one.
     pub fn select_word(&mut self) {
         self.buf.text(self.cur.line, &mut self.scratch);
@@ -737,6 +796,7 @@ impl TextView {
             col: i,
         });
         self.cur.col = j;
+        self.block = false;
         self.whole_unit = self.anchor.map(|a| (a, self.cur));
     }
 

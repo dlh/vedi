@@ -299,6 +299,7 @@ mod tests {
         // The wheel or a drag does these.
         Action::ScrollToCursor,
         Action::ToggleSelection,
+        Action::ToggleBlockSelection,
         // A setting's row cycles it.
         Action::Cycle,
         // The menu is open.

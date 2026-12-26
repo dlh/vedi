@@ -13,7 +13,7 @@ abc
 keys vim
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys vim  line 1/26  wrap       q closes
+keys vim  line 1/28  wrap       q closes
 -- keys --
 h
 -- screen --
@@ -27,7 +27,7 @@ Esc
 keys vim
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys vim  line 1/26  wrap       q closes
+keys vim  line 1/28  wrap       q closes
 -- keys --
 q : "mark_clear" Enter
 -- screen --

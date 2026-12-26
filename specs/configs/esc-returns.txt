@@ -12,21 +12,21 @@ abc
 keys vim
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys vim  line 2/26  wrap       q closes
+keys vim  line 2/28  wrap       q closes
 -- keys --
 ? "keys" Enter
 -- screen --
 {{keys}} vim
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys vim  line 1/26  ?keys  1/2  wrap
+keys vim  line 1/28  ?keys  1/2  wrap
 -- keys --
 Esc
 -- screen --
 keys vim
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-keys vim  line 1/26  wrap       q closes
+keys vim  line 1/28  wrap       q closes
 -- keys --
 Esc
 -- screen --

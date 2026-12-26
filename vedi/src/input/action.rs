@@ -38,6 +38,7 @@ pub enum Action {
     SelectAll,
     ClearSelection,
     ToggleSelection,
+    ToggleBlockSelection,
     Copy,
     CopyAndQuit,
     PrintAndQuit,
@@ -72,7 +73,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 62] = [
+const NAMES: [(Action, &str); 63] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -104,6 +105,7 @@ const NAMES: [(Action, &str); 62] = [
     (Action::SelectAll, "select_all"),
     (Action::ClearSelection, "clear_selection"),
     (Action::ToggleSelection, "toggle_selection"),
+    (Action::ToggleBlockSelection, "toggle_block_selection"),
     (Action::Copy, "copy"),
     (Action::CopyAndQuit, "copy_and_quit"),
     (Action::PrintAndQuit, "print_and_quit"),

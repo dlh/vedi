@@ -50,6 +50,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Shift+PgUp, Shift+PgDn | Extend by a page |
 | Ctrl+Shift+Left, Ctrl+Shift+Right, Alt+Shift+Left, Alt+Shift+Right | Extend by word |
 | Alt+Shift+Up, Alt+Shift+Down | Extend by paragraph |
+| c | Toggle selecting a block of columns |
 | Ctrl+a, Cmd+a | Select all |
 | Esc | Clear the selection, then the search highlight |
 

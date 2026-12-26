@@ -265,7 +265,7 @@ impl<T: Terminal> App<T> {
         let (segi, seg) = (r.seg, r.segment());
         let x0 = r.x0 as isize;
         let n = line.text.len();
-        let sel = sel.map_or(0..0, |s| s.cols(r.line, n));
+        let sel = sel.map_or(0..0, |s| s.cols_in(r.line, n, xs));
         // The cursor's glyph [ci, cj), and the chars [cur_lo, cur_hi) of
         // the matches over it: matches may overlap, and those that do
         // are one. Their ends ascend as their starts do.

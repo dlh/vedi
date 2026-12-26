@@ -1,0 +1,18 @@
+Esc at a search prompt puts a block selection back as a block.
+
+-- size --
+40x5
+-- input --
+abcd
+abcd
+abxd
+-- keys --
+Shift+Down Shift+Right c / x Esc
+-- screen --
+[a]bcd
+[a]bcd
+abxd
+~
+<stdin>  line 2/3  wrap  block    h help
+-- cursor --
+1 1

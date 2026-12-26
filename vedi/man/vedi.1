@@ -1,4 +1,4 @@
-.Dd December 24, 2026
+.Dd December 26, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -496,6 +496,11 @@ Ic Alt+Shift+Right
 Extend by word.
 .It Ic Alt+Shift+Up , Ic Alt+Shift+Down
 Extend by paragraph.
+.It Ic c
+Select a block of columns: the cells between the selection's ends, on each of
+its lines.
+.Ic c
+again selects the run of text between them.
 .It Ic Ctrl+a , Ic Cmd+a
 Select all.
 .It Ic Esc
@@ -651,6 +656,11 @@ Toggle the line numbers.
 .It Ic P
 Pin the cursor's line, or the selected lines: they stay at the top, above a
 rule, once the text scrolls past them.
+With part of one line selected, or a block,
+.Ic P
+pins those columns instead, as
+.Cm pin_columns
+does.
 .Ic P
 again unpins them.
 .It Ic R
@@ -888,6 +898,7 @@ takes the status line's summary as text with fields:
 .Ql {percent} ,
 .Ql {search} ,
 .Ql {wrap} ,
+.Ql {mode} ,
 .Ql {view}
 and
 .Ql {reading} .

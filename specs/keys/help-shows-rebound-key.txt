@@ -65,6 +65,7 @@ Alt+h
   ⇧PgUp  ⇧PgDn                            Extend by a page.
   ⌃⇧Left  ⌃⇧Right  ⌥⇧Left  ⌥⇧Right        Extend by word.
   ⌥⇧Up  ⌥⇧Down                            Extend by paragraph.
+  c                                       Toggle selecting a block of columns.
   ⌃A  ⌘A                                  Select all.
   Esc                                     Clear the selection, then the search
                                           highlight.
@@ -91,5 +92,4 @@ Alt+h
   ?                                       Search backward.
   n  N  ⌘G  ⇧⌘G                           Next and previous match; ? swaps them.
   &                                       Filter: list the lines that match;
-                                          Enter goes to one.
 help  / searches, a about, c configs, other keys return

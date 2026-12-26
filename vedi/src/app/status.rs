@@ -669,6 +669,12 @@ impl<T: Terminal> App<T> {
                 out.push_str(self.wrap_mode());
                 Ok(())
             }
+            StatusField::Mode => {
+                if self.views.shown.in_block() {
+                    out.push_str("block");
+                }
+                Ok(())
+            }
             StatusField::View => {
                 self.push_view(out);
                 Ok(())

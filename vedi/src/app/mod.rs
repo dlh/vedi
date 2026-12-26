@@ -1071,6 +1071,7 @@ impl<T: Terminal> App<T> {
             Action::SelectAll => v.select_all(),
             Action::ClearSelection => v.clear_selection(),
             Action::ToggleSelection => v.toggle_selection(),
+            Action::ToggleBlockSelection => v.toggle_block_selection(),
             Action::Copy => return self.copy(copy::By::Key, copy::Then::Stay),
             Action::CopyAndQuit => {
                 if v.has_selection() {
@@ -1168,16 +1169,31 @@ impl<T: Terminal> App<T> {
             .map_or_else(Flow::Fail, |()| Flow::Continue)
     }
 
-    /// Pins the cursor's line, or the selected lines, to the top;
-    /// unpins them when some are.
+    /// Pins the cursor's line, or the selected lines, to the top, or
+    /// the columns of a block or of part of a line to the left; with
+    /// lines pinned, or columns and nothing selected, unpins both.
     fn toggle_pins(&mut self) -> Flow {
         if self.views.role() != Role::Text {
             return Flow::Continue;
         }
         let v = &mut self.views.shown;
+        // Part of a line names columns, as a block does whatever its
+        // lines; whole lines name themselves.
+        if let Some((from, to)) = v.selected_cells() {
+            if from == to {
+                return Flow::Fail("no column selected".to_string());
+            }
+            (self.settings.pin_column, self.settings.pin_columns) = (from, to - from);
+            v.deselect();
+            return Flow::Say(match to - from {
+                1 => "pinned 1 column".to_string(),
+                n => format!("pinned {n} columns"),
+            });
+        }
+        let columns = self.settings.pin_columns > 0;
         let (line, n) = match (self.settings.pin_lines, v.selection()) {
             (0, Some(s)) => (s.start.line, s.lines()),
-            (0, None) => (v.cursor().line, 1),
+            (0, None) if !columns => (v.cursor().line, 1),
             _ => (0, 0),
         };
         // Pinned lines stay only as text scrolls under them.
@@ -1185,6 +1201,9 @@ impl<T: Terminal> App<T> {
             return Flow::Say("no line below to pin over".to_string());
         }
         (self.settings.pin_line, self.settings.pin_lines) = (line, n);
+        if n == 0 {
+            (self.settings.pin_column, self.settings.pin_columns) = (0, 0);
+        }
         self.pin_spot = None;
         Flow::Say(match n {
             0 => "unpinned".to_string(),

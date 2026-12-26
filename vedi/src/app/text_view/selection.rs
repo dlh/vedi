@@ -6,22 +6,54 @@ use std::ops::{Deref, Range};
 use crate::text::ansi::{Link, ViewStyle};
 use crate::text::buffer::{Buffer, Line, Pos};
 use crate::view::charset::Charset;
+use crate::view::layout::{Layout, glyph_start};
 use crate::view::render::{osc8, sgr};
 use crate::view::style::Style;
 
 /// A stretch of the text: `start` to `end`, each within its line, and
 /// the last line's newline when `newline`, the end being the end row.
+/// A block holds the same cells of each line from `start`'s to `end`'s
+/// instead.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub struct Selection {
     pub start: Pos,
     pub end: Pos,
     pub newline: bool,
+    pub block: Option<Block>,
+}
+
+/// The cells of each line a block selection holds, from the first up
+/// to the second, and the layout that says which chars are in them.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub struct Block {
+    pub cells: (usize, usize),
+    pub layout: Layout,
+}
+
+impl Block {
+    /// The chars of a line laid out as `xs` whose glyphs start in the
+    /// cells: a char with no cell of its own goes with the glyph it
+    /// joins.
+    fn cols(&self, xs: &[usize]) -> Range<usize> {
+        let chars = &xs[..xs.len() - 1];
+        let first = |cell: usize| {
+            let i = chars.partition_point(|&x| x < cell);
+            // Past the chars a glyph before the cell ends with.
+            (i..chars.len())
+                .find(|&i| glyph_start(xs, i))
+                .unwrap_or(chars.len())
+        };
+        first(self.cells.0)..first(self.cells.1)
+    }
 }
 
 impl Selection {
     /// How many lines it holds, the count a copy says: one that ends at
     /// a line's start leaves that line out.
     pub fn lines(&self) -> usize {
+        if self.block.is_some() {
+            return self.end.line - self.start.line + 1;
+        }
         let short = self.end.col == 0 && !self.newline && self.end.line > self.start.line;
         self.end.line - self.start.line + 1 - usize::from(short)
     }
@@ -43,6 +75,23 @@ impl Selection {
             n + 1
         };
         from..to
+    }
+
+    /// `cols`, of a line whose chars are `text`.
+    pub fn cols_of(&self, line: usize, text: &[char]) -> Range<usize> {
+        match &self.block {
+            Some(b) => self.cols_in(line, text.len(), &b.layout.cells(text)),
+            None => self.cols(line, text.len()),
+        }
+    }
+
+    /// `cols`, of a line `n` chars long laid out as `xs`.
+    pub fn cols_in(&self, line: usize, n: usize, xs: &[usize]) -> Range<usize> {
+        match &self.block {
+            Some(b) if (self.start.line..=self.end.line).contains(&line) => b.cols(xs),
+            Some(_) => 0..0,
+            None => self.cols(line, n),
+        }
     }
 
     /// Appends the chars it holds of `buf`, lines joined with newlines,
@@ -73,7 +122,7 @@ impl Selection {
         for li in self.start.line..=self.end.line {
             let l = line(li);
             let n = l.text.len();
-            let cols = self.cols(li, n);
+            let cols = self.cols_of(li, &l.text);
             let (from, to) = (cols.start, cols.end.min(n));
             if li > self.start.line {
                 out.push(b'\n');

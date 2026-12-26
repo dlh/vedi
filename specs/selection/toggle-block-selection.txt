@@ -1,0 +1,45 @@
+c, toggle_block_selection, makes the selection a block: the cells between
+the anchor's and the cursor's, on each line from the anchor's to the
+cursor's. A copy has each line's part on a line of its own. Again, the
+selection is the run of text between them. With no selection, it starts
+a block that motions extend. The status line says block while the
+selection is one.
+
+-- size --
+40x5
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+-- keys --
+Right Right Right Right Shift+Down Shift+Down Shift+Right Shift+Right Shift+Right c
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 7
+-- keys --
+y
+-- clipboard --
+NAM
+ann
+bob
+-- keys --
+c
+-- screen --
+ID  [NAME  CITY ]
+[1   ann   oslo ]
+[2   bob]   rome
+~
+<stdin>  line 3/3  wrap           h help
+-- keys --
+Esc Home c Right Right Up
+-- screen --
+ID  NAME  CITY
+[1 ]  ann   oslo
+[2 ]  bob   rome
+~
+<stdin>  line 2/3  wrap  block    h help

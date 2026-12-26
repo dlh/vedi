@@ -318,6 +318,7 @@ mod tests {
         SelectAll,
         ClearSelection,
         ToggleSelection,
+        ToggleBlockSelection,
         // Opens a prompt, or the & list's Enter and Esc.
         Search,
         SearchBack,

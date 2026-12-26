@@ -387,13 +387,16 @@ pub enum StatusField {
     Search,
     /// The wrap mode.
     Wrap,
+    /// The mode keys are in, when it is not the usual one: a block
+    /// selection.
+    Mode,
     /// The view style, unless color.
     View,
     /// What is still being read.
     Reading,
 }
 
-const STATUS_FIELDS: [(&str, StatusField); 9] = [
+const STATUS_FIELDS: [(&str, StatusField); 10] = [
     ("name", StatusField::Name),
     ("input", StatusField::Input),
     ("line", StatusField::Line),
@@ -401,13 +404,14 @@ const STATUS_FIELDS: [(&str, StatusField); 9] = [
     ("percent", StatusField::Percent),
     ("search", StatusField::Search),
     ("wrap", StatusField::Wrap),
+    ("mode", StatusField::Mode),
     ("view", StatusField::View),
     ("reading", StatusField::Reading),
 ];
 
 /// The status_format the summary has with no line for it.
 pub const STATUS_FORMAT: &str =
-    "{name} {input}  line {line}/{lines}  {search}  {wrap}  {view}  {reading}";
+    "{name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {reading}";
 
 /// What a `{?condition …}` of a status_format line asks.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -1686,7 +1690,7 @@ mod tests {
             (
                 "{col}",
                 "status_format: unknown field \"col\"; takes name, input, line, lines, \
-                 percent, search, wrap, view or reading",
+                 percent, search, wrap, mode, view or reading",
             ),
         ] {
             assert_eq!(status_format(bad), Err(err.to_string()), "{bad:?}");

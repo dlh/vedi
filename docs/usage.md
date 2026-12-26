@@ -80,6 +80,11 @@ A double-click selects a word.
   without Shift extends a selection too.
 - A word or line the mouse selected extends from its start for a motion heading
   backward, such as Up or Left, and from its end for one heading forward.
+- `c` makes the selection a block: the cells between its ends, on each of its
+  lines, such as one column of a table. `c` again makes it the run of text
+  between them. With nothing selected, `c` starts a block that every motion
+  extends until `c` or Esc. A block copies with each line's part on a line of
+  its own. The status line says `block` while the selection is one.
 - Select all keeps the view where it is.
 - The mouse selects by drag, a word by double-click and a line by triple-click.
   It copies when the button comes up, unless `copy_on_select no`.
@@ -223,6 +228,11 @@ in the file separators' color marks where they end. `P` again unpins them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
   `--pin 5` line 5 alone. `:pin 0` unpins.
 - `--header N` pins the first N lines.
+- `P` with part of one line selected, or a [block](#selecting-and-copying),
+  pins those columns: they hold in place at the left while unwrapped text
+  scrolls sideways past them. A whole line selected, or a selection over
+  several lines, pins the lines.
+  `P` again, with nothing selected, unpins them and any pinned lines.
 - `pin_columns 4` holds each row's first 4 columns in place while unwrapped text
   scrolls sideways, such as a table's first column. The rest scrolls right of
   them and of a rule in the file separators' color, which takes a column.
@@ -328,7 +338,7 @@ terminal nor prints it under `-F`. Instead:
 | `f.txt` | The input's name. |
 | `line 12/340` | The cursor's line, and how many lines there are. |
 | `/foo  3/17` | The search pattern and which match the cursor is in, while a search is highlighted. |
-| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. `plain` or `raw` follows under those view styles. |
+| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. `block` follows while the selection is a block, and `plain` or `raw` under those view styles. |
 | `[copied 6 chars]` | A message, until the next key: what was done, or what could not be done. |
 | `h help` | The key that shows the key bindings. |
 
@@ -347,6 +357,7 @@ terminal nor prints it under `-F`. Instead:
 | `{percent}` | How far through its input the cursor's line is. |
 | `{search}` | The search pattern and which match, while a search is highlighted. |
 | `{wrap}` | The wrap mode. |
+| `{mode}` | `block`, while the selection is a [block](#selecting-and-copying). |
 | `{view}` | `plain` or `raw` under those view styles. |
 | `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
 
@@ -359,7 +370,8 @@ terminal nor prints it under `-F`. Instead:
   Inside one, `||` is a `|`.
 - `{{` and `}}` are the braces themselves.
 - `status_format default` is the summary above:
-  `{name} {input}  line {line}/{lines}  {search}  {wrap}  {view}  {reading}`.
+  `{name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}
+  {reading}`.
 - A message, the key hint and a filter's list keep their places.
 
 ## The menu

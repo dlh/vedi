@@ -9,12 +9,12 @@ abc
 : "configs keys default" Enter [
 -- screen --
 keys default
-keys default  line 1/298  wrap                      [ ] step, Esc back, q closes
+keys default  line 1/301  wrap                      [ ] step, Esc back, q closes
 -- keys --
 ]
 -- screen --
 keys vim
-keys vim  line 1/26  wrap                           [ ] step, Esc back, q closes
+keys vim  line 1/28  wrap                           [ ] step, Esc back, q closes
 -- keys --
 : "configs solarized-light" Enter ]
 -- screen --

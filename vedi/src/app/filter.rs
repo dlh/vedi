@@ -588,6 +588,7 @@ impl State {
             start: Pos { line: li, col: 0 },
             end: Pos { line: li, col: n },
             newline: false,
+            block: None,
         };
         line.shown(text, style, out);
         // Unread, the last line's ending is the input's, known once it
