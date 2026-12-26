@@ -22,7 +22,7 @@ use crate::view::layout::{Layout, Mode, TabStops, WrapStyle};
 use crate::view::screen::Region;
 pub use motion::Motion;
 pub(crate) use motion::is_word;
-pub use rows::{At, Row, Shown, TextRow};
+pub use rows::{At, HeldCols, Row, Shown, TextRow};
 use rows::{Clamp, LaidCache};
 #[cfg(test)]
 pub(crate) use search::COUNT_BYTES;
@@ -72,6 +72,11 @@ pub struct Geometry {
     /// line `pin_line`.
     pub pin_lines: usize,
     pub pin_line: usize,
+    /// Columns held at the left while unwrapped text is scrolled
+    /// sideways.
+    pub pin_cols: usize,
+    /// The first of them, as a cell of its line.
+    pub pin_col: usize,
     pub jump_row: JumpRow,
 }
 
@@ -95,6 +100,15 @@ impl Geometry {
     /// screen goes on past it.
     pub fn guide_col(&self) -> Option<usize> {
         Some(self.wrap_cols()).filter(|&c| c < self.cols)
+    }
+
+    /// The pinned columns an unwrapped row has room for: a column is
+    /// left for their rule and one to scroll.
+    pub fn pinned_cols(&self) -> usize {
+        match self.mode {
+            Mode::NoWrap => self.pin_cols.min(self.cols.saturating_sub(2)),
+            Mode::Wrap => 0,
+        }
     }
 
     /// Whether wrap mode marks rows that continue: the last column is
@@ -361,6 +375,33 @@ impl TextView {
 
     pub fn xoff(&self) -> usize {
         self.xoff
+    }
+
+    /// The pinned columns held in place, the text scrolled as it is.
+    pub(super) fn held(&self) -> HeldCols {
+        self.held_at(self.xoff)
+    }
+
+    /// `held`, were the text scrolled `xoff`.
+    fn held_at(&self, xoff: usize) -> HeldCols {
+        let (from, cols, w) = (self.geom.pin_col, self.geom.pinned_cols(), self.geom.cols);
+        let held = |at, rule, text| HeldCols {
+            from,
+            cols,
+            at,
+            rule,
+            text,
+        };
+        if cols > 0 && xoff > from {
+            held(0, cols, (cols + 1, w))
+        } else if cols > 0 && from + cols > xoff + w {
+            held(w - cols, w - cols - 1, (0, w - cols - 1))
+        } else {
+            HeldCols {
+                cols: 0,
+                ..held(0, 0, (0, w))
+            }
+        }
     }
 
     pub fn geometry(&self) -> Geometry {
@@ -918,15 +959,47 @@ impl TextView {
         // The cursor's whole glyph must fit, clear of the < and > that
         // mark text off either side.
         let (x, w, width) = self.cursor_span();
-        let mark = usize::from(self.geom.edge_markers);
-        let right = |xoff: usize| if width > xoff + l.width { mark } else { 0 };
-        if x < self.xoff + mark {
-            self.xoff = x.saturating_sub(mark);
-        } else if x + w > self.xoff + l.width - right(self.xoff) {
-            let xoff = (x + w).saturating_sub(l.width);
-            let xoff = xoff + right(xoff);
-            self.xoff = x.saturating_sub(mark).min(xoff);
+        let marks = self.geom.edge_markers;
+        let mark = usize::from(marks && self.held().marks());
+        // Whether it would, the text scrolled `xoff`: in a held column,
+        // or in the columns they and their rule leave the text.
+        let fits = |v: &TextView, xoff: usize| {
+            let held = v.held_at(xoff);
+            if held.holds(x) {
+                return true;
+            }
+            let (first, end) = held.text;
+            let right = if width > xoff + end { mark } else { 0 };
+            let mark = usize::from(marks && held.marks());
+            x >= xoff + first + mark && x + w + right <= xoff + end
+        };
+        if fits(self, self.xoff) {
+            return;
         }
+        // The least scroll that shows it. Where the columns are held
+        // changes with the scroll, so each is tried, from the one that
+        // would do with none held.
+        let before = x < self.xoff + self.held().text.0 + mark;
+        let from = match before {
+            true => x.saturating_sub(mark).min(self.xoff),
+            false => (x + w).saturating_sub(l.width).max(self.xoff),
+        };
+        let tries = 0..=l.width + 1;
+        let found = match before {
+            true => tries
+                .map_while(|i| from.checked_sub(i))
+                .find(|&o| fits(self, o)),
+            false => tries.map(|i| from + i).find(|&o| fits(self, o)),
+        };
+        // A glyph too wide to fit anywhere starts at the left edge.
+        self.xoff = found.unwrap_or_else(|| match before {
+            true => x.saturating_sub(mark),
+            false => {
+                let xoff = (x + w).saturating_sub(l.width);
+                let xoff = xoff + if width > xoff + l.width { mark } else { 0 };
+                xoff.min(x.saturating_sub(mark))
+            }
+        });
     }
 
     /// scroll_to_cursor: a cursor's row off screen comes to the middle,

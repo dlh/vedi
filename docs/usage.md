@@ -223,6 +223,13 @@ in the file separators' color marks where they end. `P` again unpins them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
   `--pin 5` line 5 alone. `:pin 0` unpins.
 - `--header N` pins the first N lines.
+- `pin_columns 4` holds each row's first 4 columns in place while unwrapped text
+  scrolls sideways, such as a table's first column. The rest scrolls right of
+  them and of a rule in the file separators' color, which takes a column.
+  `pin_columns 5-10` holds columns 5 to 10: at the left once the text scrolls
+  past column 5, and at the right edge while column 10 is off it, so they
+  always show. Where they leave the text under three columns, its edge
+  markers are not drawn.
 - After `O`, they stay pinned only if their text is unchanged.
 
 ## Filter

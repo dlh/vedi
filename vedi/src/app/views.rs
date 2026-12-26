@@ -90,7 +90,7 @@ impl Role {
         }
     }
 
-    /// Whether pin_lines pins its top lines: the text's alone.
+    /// Whether pin_lines and pin_columns pin: the text's alone.
     #[inline]
     pub(super) fn pins(self) -> bool {
         match self {

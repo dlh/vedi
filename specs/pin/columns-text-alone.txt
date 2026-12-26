@@ -1,0 +1,17 @@
+pin_columns holds columns of the text alone: the help view scrolls
+whole.
+
+-- size --
+40x5
+-- args --
+--no-wrap --pin-columns 61-70
+-- input --
+one
+-- keys --
+h
+-- screen --
+                            SUMMARY OF V
+
+      ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and C
+
+help  / searches, a about, c configs, ot

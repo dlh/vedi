@@ -1,0 +1,26 @@
+Scrolled sideways past pinned columns, s labels the matches right of
+them at their cells, and none scrolled under them or their rule.
+
+-- size --
+8x3
+-- args --
+-S --pin-columns 2
+-- config --
+status_line no
+-- input --
+ab x  x x  x
+y
+-- keys --
+"/x" Enter
+-- mouse --
+wheel right
+-- keys --
+s
+-- screen --
+ab┃ <1>  <2>
+y ┃
+~
+-- keys --
+2
+-- cursor --
+0 7

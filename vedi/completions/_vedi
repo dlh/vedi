@@ -68,6 +68,7 @@ _arguments -S \
     '--line-numbers-side=[number the lines at the left or right edge]:side:(left right)' \
     '--pin=[pin line N, or lines N-M, to the top]:lines:' \
     '--header=[pin the first N lines]:lines:' \
+    '--pin-columns=[hold the first N columns in place while scrolling sideways]:columns:' \
     '--config=[read the config from this file]:file:_files' \
     '--secure[run no command and write no file]' \
     '(- *)--about[show the version, license and changelog]' \

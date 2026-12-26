@@ -135,7 +135,7 @@ fn targets(
         let first = prev != Some(r.line);
         prev = Some(r.line);
         let (seg, xs) = (r.segment(), r.ln.cells());
-        let shown = r.x0..r.x0 + right;
+        let shown = r.x0 + r.held.text.0..r.x0 + right.min(r.held.text.1);
         if first {
             buf.text(r.line, &mut text);
             found = match seen.iter().find(|(l, _)| *l == r.line) {

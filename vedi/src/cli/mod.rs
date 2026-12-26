@@ -72,6 +72,8 @@ View:
   --line-numbers-side left|right    the edge the numbers go on (default: left)
   --pin N[-M]                       pin line N, or lines N to M, to the top; 0 for none (default: 0)
   --header N                        pin the first N lines, as --pin 1-N
+  --pin-columns N|N-M               hold the first N columns, or columns N to M, in place while
+                                    unwrapped text scrolls sideways (default: 0)
   --[no-]squeeze-blank-lines        show each run of blank lines as one (default: off)
   --[no-]file-separators            with several inputs, draw a row naming each (default: on)
   --[no-]end-markers                start each row below the text with ~ (default: on)

@@ -559,7 +559,7 @@ impl TextView {
         let (row, _) = ln.pos(p.col);
         Pos {
             line: p.line,
-            col: ln.col(row, x + self.xoff),
+            col: ln.col(row, self.held().cell(x, self.xoff)),
         }
     }
 

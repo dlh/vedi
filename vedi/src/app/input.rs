@@ -380,6 +380,9 @@ impl<T: Terminal> App<T> {
         if names_open_cmd && !self.pins_read_the_same(&buf, pin) {
             self.settings.pin_lines = 0;
         }
+        if names_open_cmd && !self.columns_read_the_same(&buf) {
+            self.settings.pin_columns = 0;
+        }
         self.settings.pin_line = pin;
         self.put(buf);
         let b = self.views.text().buf();
@@ -426,6 +429,29 @@ impl<T: Terminal> App<T> {
             old.text(was + i, a);
             buf.text(at + i, b);
             at + i < buf.len() && a == b
+        })
+    }
+
+    /// Whether the pinned columns read the same in `buf`, on the lines
+    /// the screen shows: another open_cmd may lay the text out anew.
+    fn columns_read_the_same(&mut self, buf: &Buffer) -> bool {
+        let (from, cols) = (self.settings.pin_column, self.settings.pin_columns);
+        if cols == 0 {
+            return true;
+        }
+        let top = self.views.text_mut().top().line;
+        let v = self.views.text();
+        let (layout, rows, old) = (v.geometry().layout(), v.rows(), v.buf());
+        let held = |text: &[char]| -> Vec<char> {
+            let xs = layout.cells(text);
+            let at = |i: &usize| (from..from + cols).contains(&xs[*i]);
+            (0..text.len()).filter(at).map(|i| text[i]).collect()
+        };
+        let (a, b) = (&mut Vec::new(), &mut Vec::new());
+        (top..(top + rows).min(old.len())).all(|i| {
+            old.text(i, a);
+            buf.text(i, b);
+            i < buf.len() && held(a) == held(b)
         })
     }
 

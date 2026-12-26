@@ -237,6 +237,17 @@ Pin the first
 .Ar n
 lines, as
 .Fl \-pin No 1- Ns Ar n .
+.It Fl \-pin\-columns Ar n | Ar n Ns - Ns Ar m
+Hold the first
+.Ar n
+columns, or columns
+.Ar n
+to
+.Ar m ,
+in place while unwrapped text scrolls sideways; the rest scrolls right of
+them and of a rule.
+Columns off the right edge are held there instead.
+Default: 0, none.
 .It Fl \-squeeze\-blank\-lines , Fl \-no\-squeeze\-blank\-lines
 Show each run of blank lines as one.
 The lines are numbered as shown, and a file is read whole, not paged from disk.
@@ -859,6 +870,7 @@ for
 .Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
 .Cm search_regex , Cm jump_row , Cm line_numbers , Cm line_numbers_side , Cm pin ,
+.Cm pin_columns ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm history_size ,

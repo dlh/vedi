@@ -284,7 +284,6 @@ impl<T: Terminal> App<T> {
                 cur_hi = k.end;
             }
         }
-        let mut mi = 0;
         // The newline is a virtual cell after the last char, on the last
         // row: the cursor can rest on it, and it shows as one reverse
         // cell when selected.
@@ -307,72 +306,117 @@ impl<T: Terminal> App<T> {
                 st
             }
         };
-        let mut ri = 0;
-        let mut i = seg.start;
-        while i < end {
-            let x = xs[i] as isize - x0;
-            let (_, j) = ln.glyph(i);
-            let selected = sel.contains(&i);
-            if i == n {
-                if selected {
-                    area.put(g, x, y, " ", theme[Element::Selection], None);
-                }
+        // Scrolled sideways past pinned columns, the text has the
+        // columns right of them and their rule.
+        let held = r.held;
+        let under = held.text.0;
+        // Columns held at the right end the text's.
+        let w = match held.on() && held.at > 0 {
+            true => held.text.1,
+            false => w,
+        };
+        let text_end = match held.on() && held.at > 0 {
+            true => held.text.1,
+            false => area.width(),
+        };
+        let first = xs[seg.start];
+        let passes = [
+            (
+                Region::new(area.grid_col(under), text_end.saturating_sub(under)),
+                x0 + under as isize,
+                usize::MAX,
+            ),
+            (
+                Region::new(area.grid_col(held.at), held.cols),
+                (first + held.from) as isize,
+                first + held.from + held.cols,
+            ),
+        ];
+        for (pass, (area, x0, stop)) in passes.into_iter().enumerate() {
+            if pass == 1 && !held.on() {
                 break;
             }
-            // Runs and matches are sorted: skip those ending before i.
-            while ri < runs.len() && runs[ri].end <= i {
-                ri += 1;
+            let (mut ri, mut mi) = (0, 0);
+            let mut i = match pass {
+                0 => seg.start,
+                // A glyph that starts left of them is none of theirs.
+                _ => seg.start + xs[seg.start..end.min(n)].partition_point(|&x| (x as isize) < x0),
+            };
+            while i < end && xs[i] < stop {
+                let x = xs[i] as isize - x0;
+                let (_, j) = ln.glyph(i);
+                let selected = sel.contains(&i);
+                if i == n {
+                    if selected {
+                        area.put(g, x, y, " ", theme[Element::Selection], None);
+                    }
+                    break;
+                }
+                // Runs and matches are sorted: skip those ending before i.
+                while ri < runs.len() && runs[ri].end <= i {
+                    ri += 1;
+                }
+                while mi < matches.len() && matches[mi].end <= i {
+                    mi += 1;
+                }
+                let text = if colored {
+                    style_at(runs, ri, i)
+                } else {
+                    Style::default()
+                };
+                let c = line.text[i];
+                let spelled = geom.charset == Charset::Ascii && !c.is_ascii();
+                let control = is_control(c) || spelled;
+                let under = if control {
+                    theme[Element::Control].over(text)
+                } else {
+                    text
+                };
+                let hit = if i < cur_hi && cur_lo < j {
+                    Some(theme[Element::CurrentMatch])
+                } else if mi < matches.len() && matches[mi].start < j {
+                    Some(theme[Element::Match])
+                } else {
+                    None
+                };
+                let st = match (selected, hit) {
+                    (true, Some(m)) => selected_match(theme[Element::Selection], m, term),
+                    (true, None) => highlighted(under),
+                    (false, Some(m)) => m,
+                    (false, None) if pointed && !control => highlighted(under),
+                    (false, None) => under,
+                };
+                let link = match runs.get(ri) {
+                    Some(r) if r.start <= i => r.link.clone(),
+                    _ => None,
+                };
+                if spelled {
+                    spell(g, area, x, y, c, st, link);
+                } else {
+                    let text: String = line.text[i..j].iter().collect();
+                    glyph(g, area, x, y, &text, xs[i + 1] - xs[i], st, link);
+                }
+                i = j;
             }
-            while mi < matches.len() && matches[mi].end <= i {
-                mi += 1;
-            }
-            let text = if colored {
-                style_at(runs, ri, i)
-            } else {
-                Style::default()
-            };
-            let c = line.text[i];
-            let spelled = geom.charset == Charset::Ascii && !c.is_ascii();
-            let control = is_control(c) || spelled;
-            let under = if control {
-                theme[Element::Control].over(text)
-            } else {
-                text
-            };
-            let hit = if i < cur_hi && cur_lo < j {
-                Some(theme[Element::CurrentMatch])
-            } else if mi < matches.len() && matches[mi].start < j {
-                Some(theme[Element::Match])
-            } else {
-                None
-            };
-            let st = match (selected, hit) {
-                (true, Some(m)) => selected_match(theme[Element::Selection], m, term),
-                (true, None) => highlighted(under),
-                (false, Some(m)) => m,
-                (false, None) if pointed && !control => highlighted(under),
-                (false, None) => under,
-            };
-            let link = match runs.get(ri) {
-                Some(r) if r.start <= i => r.link.clone(),
-                _ => None,
-            };
-            if spelled {
-                spell(g, area, x, y, c, st, link);
-            } else {
-                let text: String = line.text[i..j].iter().collect();
-                glyph(g, area, x, y, &text, xs[i + 1] - xs[i], st, link);
-            }
-            i = j;
         }
         // With edge markers on, text off either side of the screen is
         // marked at that edge. A wide char half under the > is dropped,
         // its cell kept in its style: the terminal would draw it over
         // the marker.
+        if held.on() {
+            area.put(
+                g,
+                held.rule as isize,
+                y,
+                "┃",
+                theme[Element::Separator],
+                None,
+            );
+        }
         let width = xs[n];
-        if geom.edge_markers && geom.mode == Mode::NoWrap {
+        if geom.edge_markers && held.marks() && geom.mode == Mode::NoWrap {
             if xoff > 0 && width > 0 {
-                area.put(g, 0, y, "<", theme[Element::EdgeMarker], None);
+                area.put(g, under as isize, y, "<", theme[Element::EdgeMarker], None);
             }
             if width > xoff + w && w > 0 {
                 if w >= 2 {

@@ -22,6 +22,11 @@ pub struct Settings {
     pub tab_width: usize,
     /// The columns tabs stop at instead, when it has any.
     pub tab_stops: TabStops,
+    /// Columns held at the left while unwrapped text is scrolled
+    /// sideways.
+    pub pin_columns: usize,
+    /// The first of them, from 0.
+    pub pin_column: usize,
     /// Mark text off the sides with < and >, a wrapped row with \.
     pub edge_markers: bool,
     /// A row names each input, when there are several.
@@ -103,6 +108,8 @@ impl Default for Settings {
             wrap_width: 0,
             tab_width: 0,
             tab_stops: TabStops::default(),
+            pin_columns: 0,
+            pin_column: 0,
             edge_markers: false,
             file_separators: true,
             end_markers: true,
@@ -672,6 +679,20 @@ fn line_range(arg: &str) -> Result<(usize, usize), &'static str> {
     Ok((a.min(b) - 1, a.abs_diff(b) + 1))
 }
 
+/// The columns a pin_columns line names, as the first from 0 and how
+/// many: a count from the first column, or a range.
+fn column_range(arg: &str) -> Result<(usize, usize), &'static str> {
+    const ERR: &str = "a number of columns, columns such as 5-10, or 0 for none";
+    let column = |a: &str| a.parse::<u16>().ok().map(usize::from).ok_or(ERR);
+    match arg.split_once('-') {
+        Some((a, b)) => match (column(a)?, column(b)?) {
+            (a, b) if a > 0 && a <= b => Ok((a - 1, b - a + 1)),
+            _ => Err(ERR),
+        },
+        None => Ok((0, column(arg)?)),
+    }
+}
+
 /// The setting a verb sets, when it is one.
 pub struct Field {
     /// Its value as a config file spells it.
@@ -1089,6 +1110,23 @@ pub const VERBS: &[Verb] = &[
             },
             set: |s, a| {
                 (s.pin_line, s.pin_lines) = line_range(a)?;
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "pin_columns",
+        cycle: Cycle::No,
+        field: Some(Field {
+            get: |s| match (s.pin_column, s.pin_columns) {
+                (0, n) => n.to_string(),
+                (from, n) => format!("{}-{}", from + 1, from + n),
+            },
+            set: |s, a| {
+                (s.pin_column, s.pin_columns) = column_range(a)?;
                 Ok(())
             },
         }),
@@ -1544,6 +1582,27 @@ mod tests {
 
     /// A row counts from 1; a percentage is of the screen's rows, and
     /// either stops at the last row.
+    #[test]
+    fn column_ranges() {
+        for (arg, want) in [
+            ("0", (0, 0)),
+            ("4", (0, 4)),
+            ("5-10", (4, 6)),
+            ("3-3", (2, 1)),
+        ] {
+            assert_eq!(column_range(arg), Ok(want), "{arg}");
+        }
+        for bad in ["", "-1", "0-3", "5-4", "a", "1-", "70000"] {
+            assert!(column_range(bad).is_err(), "{bad:?}");
+        }
+        let mut s = Settings::default();
+        let v = verb("pin_columns").unwrap();
+        for arg in ["0", "4", "5-10"] {
+            (v.field.as_ref().unwrap().set)(&mut s, arg).unwrap();
+            assert_eq!(v.value(&s), arg);
+        }
+    }
+
     #[test]
     fn jump_rows() {
         for (arg, want, rows, above) in [

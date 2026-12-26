@@ -1,0 +1,46 @@
+pin_columns N holds each unwrapped row's first N columns in place once
+the text scrolls sideways: the rest scrolls right of them and of a rule
+that takes a column. The cursor
+moves onto them without scrolling back, and off them onto the text
+beside them, which scrolls back for it.
+
+-- size --
+12x4
+-- args --
+-S --pin-columns 4
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+-- screen --
+ID  NAME  CI
+1   ann   os
+2   bob   ro
+<stdin>  lin
+-- keys --
+End
+-- screen --
+ID  ┃  CITY
+1   ┃  oslo
+2   ┃  rome
+<stdin>  lin
+-- cursor --
+0 11
+-- keys --
+Home
+-- screen --
+ID  ┃  CITY
+1   ┃  oslo
+2   ┃  rome
+<stdin>  lin
+-- cursor --
+0 0
+-- keys --
+Right Right Right Right
+-- screen --
+ID  NAME  CI
+1   ann   os
+2   bob   ro
+<stdin>  lin
+-- cursor --
+0 4

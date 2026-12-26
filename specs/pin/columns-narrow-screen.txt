@@ -1,0 +1,12 @@
+The right arrow keeps the cursor visible when a pin and markers compete for space.
+
+-- size --
+6x4
+-- args --
+-S --pin-columns 4 --edge-markers
+-- input --
+abcdefghijklmnopqrst
+-- keys --
+Right Right Right Right Right Right Right Right Right Right
+-- cursor --
+0 5

@@ -766,6 +766,11 @@ impl<T: Terminal> App<T> {
                 false => 0,
             },
             pin_line: self.settings.pin_line,
+            pin_cols: match self.views.role().pins() {
+                true => self.settings.pin_columns,
+                false => 0,
+            },
+            pin_col: self.settings.pin_column,
         }
     }
 

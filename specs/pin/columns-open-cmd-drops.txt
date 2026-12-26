@@ -1,0 +1,19 @@
+O drops a column pin when the text in those columns changes.
+
+-- size --
+8x3
+-- args --
+-S --pin-columns 2 file
+-- config --
+open_cmd cat %s
+status_line no
+-- input --
+AB123456789
+-- file --
+XY123456789
+-- keys --
+O End Home
+-- screen --
+XY123456
+~
+~

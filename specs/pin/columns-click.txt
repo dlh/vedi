@@ -1,0 +1,31 @@
+A click on a pinned column, held in place, lands on its own cell of
+the row, and the text stays scrolled. A click right of the pinned
+columns lands on the scrolled text there.
+
+-- size --
+12x4
+-- args --
+-S --pin-columns 4
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+-- keys --
+End
+-- mouse --
+click 1 0
+-- screen --
+ID  ┃  CITY
+1   ┃  oslo
+2   ┃  rome
+<stdin>  lin
+-- cursor --
+1 0
+-- mouse --
+click 2 7
+-- cursor --
+2 7
+-- keys --
+Shift+Right Shift+Right Shift+Right Shift+Right y
+-- clipboard --
+rome

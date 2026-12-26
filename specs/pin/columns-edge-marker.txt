@@ -1,0 +1,27 @@
+With edge markers, the < marking text scrolled off to the left is in
+the first column right of the pinned ones' rule.
+
+-- size --
+12x4
+-- args --
+-S --pin-columns 4 --edge-markers
+-- config --
+status_line no
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+-- screen --
+ID  NAME  C[>]
+1   ann   o[>]
+2   bob   r[>]
+~
+-- keys --
+End
+-- screen --
+ID  ┃[<] CITY
+1   ┃[<] oslo
+2   ┃[<] rome
+~
+-- cursor --
+0 11

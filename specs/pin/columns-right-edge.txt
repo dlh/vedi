@@ -1,0 +1,29 @@
+Pinned columns that would be off the right edge are held there, a
+rule on their left, so they show however the text is scrolled. Once
+the text scrolls far enough for them to show in place, they scroll
+with it.
+
+-- size --
+12x4
+-- args --
+-S --pin-columns 11-14
+-- input --
+ID  NAME  CITY  AGE
+1   ann   oslo  30
+2   bob   rome  41
+-- screen --
+ID  NAM┃CITY
+1   ann┃oslo
+2   bob┃rome
+<stdin>  lin
+-- cursor --
+0 0
+-- keys --
+Right Right Right Right Right Right Right Right
+-- screen --
+  NAME  CITY
+  ann   oslo
+  bob   rome
+<stdin>  lin
+-- cursor --
+0 6

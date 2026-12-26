@@ -85,8 +85,55 @@ pub struct TextRow {
     /// The line's cell at the row's left edge: the segment's first,
     /// plus the horizontal scroll.
     pub x0: usize,
+    /// The pinned columns held in place.
+    pub held: HeldCols,
     /// The cursor's glyph, when it starts on this row.
     pub cursor: Option<CursorCell>,
+}
+
+/// The pinned columns of an unwrapped row held in place, where the
+/// text is scrolled so that they would not all show: at the left edge
+/// once it is scrolled past their first, at the right while their last
+/// is off that edge. A rule takes the column between them and the
+/// text.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub struct HeldCols {
+    /// The first held cell of the line, and how many; 0 for none held.
+    pub from: usize,
+    pub cols: usize,
+    /// The screen column of the first.
+    pub at: usize,
+    /// The rule's screen column.
+    pub rule: usize,
+    /// The screen columns the scrolling text keeps, from the first up
+    /// to the second.
+    pub text: (usize, usize),
+}
+
+impl HeldCols {
+    pub fn on(&self) -> bool {
+        self.cols > 0
+    }
+
+    /// Whether the text beside held columns has room for edge markers:
+    /// under three columns they would leave the cursor none.
+    pub fn marks(&self) -> bool {
+        !self.on() || self.text.1 - self.text.0 > 2
+    }
+
+    /// Whether the line's cell `x` is one held.
+    pub fn holds(&self, x: usize) -> bool {
+        (self.from..self.from + self.cols).contains(&x)
+    }
+
+    /// The line's cell under screen column `s`, the text scrolled
+    /// `xoff`.
+    pub fn cell(&self, s: usize, xoff: usize) -> usize {
+        match (self.at..self.at + self.cols).contains(&s) {
+            true => self.from + s - self.at,
+            false => s + xoff,
+        }
+    }
 }
 
 impl TextRow {
@@ -153,6 +200,7 @@ impl TextView {
             ln,
             seg,
             x0,
+            held: self.held(),
             cursor: self.cursor_on(p),
         };
         (Shown::Text(row), next)
@@ -373,7 +421,11 @@ impl TextView {
             if col <= n || !self.last_newline(p.line) {
                 return None;
             }
-            let x = -(self.xoff as isize);
+            let held = self.held();
+            let x = match held.holds(0) {
+                true => held.at as isize,
+                false => -(self.xoff as isize),
+            };
             let shown = x >= 0 && self.geom.cols > 0;
             return Some(CursorCell { x, width: 1, shown });
         }
@@ -385,25 +437,32 @@ impl TextView {
         if ln.segment_at(ci) != segi {
             return None;
         }
-        let x = xs[ci] as isize - (xs[ln.segments()[segi].start] + self.xoff) as isize;
+        let held = self.held();
+        // A glyph in the held columns is among them; one scrolled
+        // under them or their rule is hidden.
+        let pinned = held.holds(xs[ci]);
+        let x = match pinned {
+            true => (held.at + xs[ci] - held.from) as isize,
+            false => xs[ci] as isize - (xs[ln.segments()[segi].start] + self.xoff) as isize,
+        };
         // The newline, after the last char, is one cell.
         let width = if ci < n {
             (xs[ci + 1] - xs[ci]).max(1)
         } else {
             1
         };
-        let cols = self.geom.cols;
-        let mut shown = x >= 0 && x < cols as isize;
-        if self.geom.edge_markers && self.geom.mode == Mode::NoWrap {
+        let (under, cols) = (held.text.0 as isize, held.text.1);
+        let mut shown = pinned || (x >= under && x < cols as isize);
+        if self.geom.edge_markers && held.marks() && self.geom.mode == Mode::NoWrap {
             let line_width = xs[n];
             let left = self.xoff > 0 && line_width > 0;
-            if left {
-                shown = shown && x != 0;
+            if left && !pinned {
+                shown = shown && x != under;
             }
-            if line_width > self.xoff + cols {
+            if !pinned && line_width > self.xoff + cols {
                 // A glyph wider than the room between the markers has no
                 // place clear of them.
-                let room = cols.saturating_sub(1 + usize::from(left));
+                let room = (cols - held.text.0).saturating_sub(1 + usize::from(left));
                 let end = if width > room {
                     x + 1
                 } else {
