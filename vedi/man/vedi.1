@@ -439,6 +439,11 @@ and the commands
 and
 .Cm +& Ns Ar pattern .
 The rest do nothing.
+Each file is read through the command in
+.Ev LESSOPEN ,
+unless
+.Fl L
+is given or an open command is set.
 .Nm
 run by a name
 .Cm less_names
@@ -1179,6 +1184,17 @@ read before those in
 .Ev VEDI
 with
 .Fl \-less\-flags .
+.It Ev LESSOPEN
+With
+.Fl \-less\-flags ,
+a command each file is read through, as through an
+.Cm open_cmd :
+.Ql |
+and then a command line for
+.Xr sh 1 ,
+.Ql %s
+the file's name.
+A file it prints nothing for is read as it is.
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 .It Ev VISUAL

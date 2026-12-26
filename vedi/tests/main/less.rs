@@ -156,5 +156,20 @@ fn less_flags_split_as_less_splits_them() {
             ));
         }
     }
+    for lessopen in [
+        "|tr a-z A-Z < %s",
+        "||tr a-z A-Z < %s",
+        "|true %s",
+        "||true %s",
+        "||false %s",
+        "cat %s",
+    ] {
+        let (less, vedi) = both(&d, &bin, &[("LESSOPEN", lessopen)], &["f", "x"]);
+        if less != vedi {
+            differ.push(format!(
+                "LESSOPEN={lessopen:?}: less {less:?}, vedi {vedi:?}"
+            ));
+        }
+    }
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }

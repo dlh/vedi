@@ -172,6 +172,59 @@ fn by_name(name: &str) -> Option<&'static Opt> {
     alone
 }
 
+/// sh that fails when its input is empty, and else writes it out.
+const FIRST_BYTE: &str = r#"b=$(dd bs=1 count=1 2>/dev/null | od -An -to1 | tr -d ' \n'); [ -n "$b" ] || exit 1; printf "\\$b"; exec cat"#;
+
+/// The open command `lessopen`, the value of `$LESSOPEN`, asks for:
+/// `sh` runs it with each %s the file's name. Its value starts with
+/// `|`, for a command that prints the text; when the command prints
+/// nothing the file is read as it is, unless the value starts with
+/// `||` and the command succeeds. `None` for a command without its
+/// one %s, and for one that prints the name of a file to read
+/// instead, which vedi does not run.
+pub(super) fn open_argv(lessopen: &str) -> Option<Vec<String>> {
+    let cmd = lessopen.strip_prefix('|')?;
+    let (cmd, may_be_empty) = match cmd.strip_prefix('|') {
+        Some(cmd) => (cmd, true),
+        None => (cmd, false),
+    };
+    // A - has it read standard input too, which no open command does.
+    let cmd = cmd.strip_prefix('-').unwrap_or(cmd).trim();
+    // %% is a %, and no name.
+    const NAME: &str = "\u{0}";
+    let cmd = cmd.replace("%%", "\u{1}").replace("%s", NAME);
+    // less runs no command that names the file more or less than once.
+    if cmd.matches(NAME).count() != 1 {
+        return None;
+    }
+    // The name is one word however it is quoted.
+    let cmd = cmd
+        .replace("\"\u{0}\"", NAME)
+        .replace("'\u{0}'", NAME)
+        .replace(NAME, "\"$1\"")
+        // Still escaped: the command is an open_cmd's, where %% is a %.
+        .replace('\u{1}', "%%");
+    let script = if may_be_empty {
+        // Nothing printed is the text when the command succeeds, and
+        // else the file is: its status comes back on a third pipe.
+        [
+            // In a shell of its own, which an exec in it replaces.
+            "exec 4>&1; r=$({ { ( ",
+            &cmd,
+            "\n) 3>&- 4>&-; echo \"s$?\" >&3; } | { ",
+            FIRST_BYTE,
+            "; } >&4 3>&- || echo empty >&3; } 3>&1)\n",
+            "case $r in *empty*) case $r in *s0*) ;; *) exec cat -- \"$1\" ;; esac ;; esac",
+        ]
+        .concat()
+    } else {
+        // The first byte is taken alone and written back, so what the
+        // command prints passes as it is.
+        format!("{{ {cmd}\n}} | {{ {FIRST_BYTE}; }} || exec cat -- \"$1\"")
+    };
+    Some(["sh", "-c", &script, "sh", "%s"].map(String::from).to_vec())
+}
+
 /// The value at the start of `s`, after spaces, and what follows it.
 fn value(s: &str, takes: Takes) -> (&str, &str) {
     let s = s.trim_start_matches(' ');
@@ -304,6 +357,7 @@ impl Options {
             "help" => return self.help = true,
             "version" => return self.version = true,
             "quit-if-one-screen" => return self.quit_if_one_page = on,
+            "no-lessopen" => return self.no_less_open = on,
             "pattern" => {
                 let search = (on && !val.is_empty()).then(|| StartSearch::Search(Self::query(val)));
                 return self.less_start(|o| o.start_search = search);
@@ -572,6 +626,48 @@ mod tests {
         ] {
             assert_eq!(by_name(name).map(|o| o.long), want, "{name}");
         }
+    }
+
+    /// $LESSOPEN's command is run by sh, the name its one argument;
+    /// one pipe falls back to the file when nothing is printed.
+    #[test]
+    fn lessopen() {
+        let argv = |s: &str| open_argv(s).map(|a| a.join("\u{1}"));
+        let sh = |script: &str| Some(["sh", "-c", script, "sh", "%s"].join("\u{1}"));
+        let fallback = format!("| {{ {FIRST_BYTE}; }} || exec cat -- \"$1\"");
+        let or_empty = |cmd: &str| {
+            sh(&[
+                "exec 4>&1; r=$({ { ( ",
+                cmd,
+                "\n) 3>&- 4>&-; echo \"s$?\" >&3; } | { ",
+                FIRST_BYTE,
+                "; } >&4 3>&- || echo empty >&3; } 3>&1)\n",
+                "case $r in *empty*) case $r in *s0*) ;; *) exec cat -- \"$1\" ;; esac ;; esac",
+            ]
+            .concat())
+        };
+        assert_eq!(argv("||lesspipe %s"), or_empty("lesspipe \"$1\""));
+        assert_eq!(argv("||- lesspipe '%s'"), or_empty("lesspipe \"$1\""));
+        assert_eq!(
+            argv("| /usr/bin/lesspipe.sh \"%s\""),
+            sh(&format!("{{ /usr/bin/lesspipe.sh \"$1\"\n}} {fallback}"))
+        );
+        assert_eq!(argv("||printf '%%s' %s"), or_empty("printf '%%s' \"$1\""));
+        for none in [
+            "",
+            "|",
+            "||-",
+            "lesspipe %s",
+            "|lesspipe",
+            "|cat %s %s",
+            "|cat %%s",
+        ] {
+            assert_eq!(argv(none), None, "{none:?}");
+        }
+        assert!(less(&["--secure"], "").0.secure);
+        assert!(less(&["-L"], "").0.no_less_open);
+        assert!(less(&["--no-lessopen"], "").0.no_less_open);
+        assert!(!less(&["-+L"], "-L").0.no_less_open);
     }
 
     /// The files are the args that are no option or value, and all

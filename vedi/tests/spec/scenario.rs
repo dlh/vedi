@@ -776,7 +776,7 @@ impl Scenario<'_, '_> {
         // The disk text, each file a part, finished: a reload lands at
         // once.
         let (disks, rendered) = (Rc::clone(&self.disks), Rc::clone(&self.rendered));
-        let open_cmd = flags.open_cmd(cfg)?;
+        let open_cmd = flags.open_cmd(cfg, "")?;
         let squeeze = flags.settings(cfg).squeeze_blank_lines;
         let file = !files.is_empty() && !files.iter().any(|f| f == "-");
         let runtime = Runtime {

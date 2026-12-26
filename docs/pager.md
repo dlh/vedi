@@ -104,7 +104,7 @@ vedi to read them:
     export PAGER="vedi --less-flags"
 
 A link to vedi named `less` or `vediless` reads them too.
-[less compatibility](less.md) has the flags and `LESS`.
+[less compatibility](less.md) has the flags, `LESS` and `LESSOPEN`.
 
 ## Shell completion
 

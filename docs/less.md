@@ -1,11 +1,12 @@
 # less compatibility
 
-vedi can read less's flags and `LESS`, so a program that expects less can run
-vedi instead.
+vedi can read less's flags, `LESS` and `LESSOPEN`, so a program that expects
+less can run vedi instead.
 
 - [Turning it on](#turning-it-on)
 - [Flags](#flags)
 - [LESS and VEDI](#less-and-vedi)
+- [LESSOPEN](#lessopen)
 - [Flags that do nothing](#flags-that-do-nothing)
 - [What has no flag](#what-has-no-flag)
 
@@ -59,6 +60,7 @@ read as a file. A flag vedi has a setting for sets it:
 | `+G`, `+F` | `+G` |
 | `+N`, `+Ng` | `+N` |
 | `+N%`, `+Np` | `+N%` |
+| `-L`, `--no-lessopen` | Leave `LESSOPEN` unread |
 | `-?`, `--help` | `--help` |
 | `-V`, `--version` | `--version` |
 
@@ -97,10 +99,26 @@ vedi reads these and their values, and sets nothing:
 
 A number alone, as `-5`, is less's `-z5` and does nothing either.
 
+## LESSOPEN
+
+With less flags, vedi reads each file through the command in `LESSOPEN`, as
+through an [`open_cmd`](configuration.md#open_cmd):
+
+    export LESSOPEN="|lesspipe.sh %s"
+
+- `sh` runs the command, `%s` the file's name. One without exactly one `%s`
+  is not run; `%%` is a `%`.
+- A file the command prints nothing for is read as it is. After `||` in place
+  of `|`, it is empty when the command succeeds.
+- `O` switches between the command's text and the file as it is.
+- `--open-cmd`, `--no-open-cmd` and an `open_cmd` line each replace it.
+- A `LESSOPEN` without the `|`, whose command prints the name of a file to
+  read, is not run, and standard input is never read through it.
+
 ## What has no flag
 
 - A prompt string, `-P`, `-m` or `-M`, does nothing: its format is not
   vedi's. [`status_format`](usage.md#the-status-line) lays the status line out.
 - Backspace overstrike, as man pages have, is always drawn bold and underlined;
   it needs no `-R`.
-- `LESSOPEN`, `LESSCLOSE`, `LESSKEY` and a lesskey file are not read.
+- `LESSCLOSE`, `LESSKEY` and a lesskey file are not read.

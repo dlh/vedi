@@ -301,6 +301,7 @@ come first, in any order:
 
 - The file is the command's stdin, and `%s` stands for the file's name, so a
   command can read either. With no `%s`, the command is not given the name.
+  `%%` is a `%`.
 - A name starting with `-`, or with a `:` before any `/`, is passed as `./name`,
   so the command does not take it for an option or a file on another host.
 - vedi does not open a named pipe. The command gets nothing on stdin and opens

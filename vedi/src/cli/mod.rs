@@ -161,6 +161,8 @@ pub struct Options {
     /// --secure, or the environment's: no command is run and no file
     /// written.
     pub secure: bool,
+    /// less's -L: `$LESSOPEN` is not read.
+    pub no_less_open: bool,
     /// Show the about page alone, over no text: `parse` then returns no
     /// files or start position.
     pub about: bool,
@@ -257,14 +259,28 @@ impl Options {
     /// The commands each file can be read through or colored by: the
     /// flag's for every file, which colors when it starts with
     /// `--highlight`, else the config's by name; `None` when no file
-    /// has one.
+    /// has one. With neither, a run that takes less's flags reads every
+    /// file through `lessopen`, the value of `$LESSOPEN`.
     /// The error is a flag that does not split.
-    pub fn open_cmd(&self, cfg: &Config) -> Result<Option<OpenCmdFor>, String> {
+    pub fn open_cmd(&self, cfg: &Config, lessopen: &str) -> Result<Option<OpenCmdFor>, String> {
         if self.secure {
             return Ok(None);
         }
         let flag = match &self.open_cmd {
-            CmdFlag::Unset if cfg.open_cmds.is_empty() => return Ok(None),
+            CmdFlag::Unset if cfg.open_cmds.is_empty() => {
+                let argv = match self.less_flags && !self.no_less_open {
+                    true => less::open_argv(lessopen),
+                    false => None,
+                };
+                return Ok(argv.map(|argv| {
+                    let step = OpenStep {
+                        argv,
+                        highlight: false,
+                        no_raw: false,
+                    };
+                    Box::new(move |_: &str| vec![step.clone()]) as OpenCmdFor
+                }));
+            }
             CmdFlag::Unset => {
                 let cfg = Config {
                     open_cmds: cfg.open_cmds.clone(),
@@ -615,7 +631,7 @@ mod tests {
                 open_cmd: flag.clone(),
                 ..none()
             };
-            let open = o.open_cmd(&c).unwrap();
+            let open = o.open_cmd(&c, "|cat").unwrap();
             let got = open.map(|f| f("a.md"));
             let want = want.map(|w| {
                 let step = |(a, highlight, no_raw): (&[&str], bool, bool)| OpenStep {
@@ -627,12 +643,46 @@ mod tests {
             });
             assert_eq!(got, want, "{flag:?} {c:?}");
         }
+        // $LESSOPEN is read only with less's flags, without -L, and
+        // gives way to the flag and the config.
+        let less = Options {
+            less_flags: true,
+            ..none()
+        };
+        for (o, c, want) in [
+            (less.clone(), cfg(""), true),
+            (none(), cfg(""), false),
+            (
+                Options {
+                    no_less_open: true,
+                    ..less.clone()
+                },
+                cfg(""),
+                false,
+            ),
+            (
+                Options {
+                    open_cmd: CmdFlag::Off,
+                    ..less.clone()
+                },
+                cfg(""),
+                false,
+            ),
+        ] {
+            let got = o
+                .open_cmd(&c, "||cat %s")
+                .unwrap()
+                .map(|f| f("a")[0].argv[0].clone());
+            assert_eq!(got.as_deref(), want.then_some("sh"), "{o:?}");
+        }
+        let got = less.open_cmd(&c, "||cat %s").unwrap().map(|f| f("a.md"));
+        assert_eq!(got.unwrap()[0].argv[0], "mdcat");
         let o = Options {
             open_cmd: cmd("bat '%s"),
             ..none()
         };
         assert_eq!(
-            o.open_cmd(&c).err(),
+            o.open_cmd(&c, "").err(),
             Some("open command: unclosed '".to_string())
         );
     }

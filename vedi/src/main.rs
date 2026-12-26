@@ -133,7 +133,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let view = settings.view_style;
     let squeeze = settings.squeeze_blank_lines;
     *charset = settings.charset();
-    let open_cmd = opts.open_cmd(&cfg)?;
+    let open_cmd = opts.open_cmd(&cfg, &env::var("LESSOPEN").unwrap_or_default())?;
     let edit_cmd = opts.edit_cmd(&cfg)?;
     // A glob brings directories among the files. One would open, fail
     // on its first read and end the text there, with no reload after.

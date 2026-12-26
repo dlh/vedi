@@ -60,6 +60,46 @@ fn less_name_reads_less_env() {
     assert_eq!(printed(&run(c, None)), "a\n");
 }
 
+// LESSOPEN's command prints the text; when it prints nothing the file
+// is read as it is, unless LESSOPEN starts with two pipes and the
+// command succeeds. What it prints passes as it is. -L, --secure and a
+// run that takes vedi's flags do not read it.
+#[test]
+fn less_name_reads_through_lessopen() {
+    let d = TempDir::new();
+    let a = d.file("a b", "abc\n");
+    let read = |lessopen: &str, args: &[&str]| {
+        let mut c = linked(&d, "vediless", args);
+        c.env("LESS", "F").env("LESSOPEN", lessopen);
+        printed(&run(c, None)).to_string()
+    };
+    assert_eq!(read("|tr a-z A-Z < %s", &[&a]), "ABC\n");
+    assert_eq!(read("||- tr a-z A-Z < '%s'", &[&a]), "ABC\n");
+    assert_eq!(read("|true %s", &[&a]), "abc\n");
+    assert_eq!(read("||true %s", &[&a]), "");
+    assert_eq!(read("||false %s", &[&a]), "abc\n");
+    assert_eq!(read("||exec true %s", &[&a]), "");
+    assert_eq!(read("||echo %%s %s", &[&a]), format!("%s {a}\n"));
+    assert_eq!(read("|printf '%%s\\n' %s", &[&a]), format!("{a}\n"));
+    assert_eq!(read("|printf x; : %s", &[&a]), "x");
+    assert_eq!(read("||printf x; : %s", &[&a]), "x");
+    assert_eq!(read("|printf x", &[&a]), "abc\n");
+    let mut c = vedi(&d.0, &["--secure", "-F", &a]);
+    c.env("VEDI", "--less-flags")
+        .env("LESSOPEN", "|tr a-z A-Z < %s");
+    assert_eq!(printed(&run(c, None)), "abc\n");
+    // Nor is it the value of an option $LESS ends on.
+    let mut c = vedi(&d.0, &["--secure", "-F", &a]);
+    c.env("VEDI", "--less-flags")
+        .env("LESS", "-P")
+        .env("LESSOPEN", "|tr a-z A-Z < %s");
+    assert_eq!(printed(&run(c, None)), "abc\n");
+    assert_eq!(read("|tr a-z A-Z < %s", &["-L", &a]), "abc\n");
+    let mut c = vedi(&d.0, &["-F", &a]);
+    c.env("LESSOPEN", "|tr a-z A-Z < %s");
+    assert_eq!(printed(&run(c, None)), "abc\n");
+}
+
 // A run of blank lines is one, in a file, in a pipe and under less's -s;
 // each file's own, so the last of one and the first of the next stay.
 #[test]

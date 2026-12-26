@@ -26,16 +26,29 @@ enum State {
     Reaped(Option<ReadError>),
 }
 
-/// `arg` with each %s replaced by `name`, which need not be UTF-8.
-fn subst(arg: &str, name: &OsStr) -> OsString {
-    let mut out = Vec::new();
-    for (i, part) in arg.split("%s").enumerate() {
-        if i > 0 {
-            out.extend_from_slice(name.as_bytes());
+/// `arg` with each %s replaced by `name`, which need not be UTF-8,
+/// and each %% by a %; whether it had a %s.
+fn subst(arg: &str, name: &OsStr) -> (OsString, bool) {
+    let (mut out, mut named) = (Vec::new(), false);
+    let mut rest = arg.as_bytes();
+    while let Some(i) = memchr::memchr(b'%', rest) {
+        out.extend_from_slice(&rest[..i]);
+        match rest.get(i + 1) {
+            Some(b's') => {
+                out.extend_from_slice(name.as_bytes());
+                named = true;
+            }
+            Some(b'%') => out.push(b'%'),
+            _ => {
+                out.push(b'%');
+                rest = &rest[i + 1..];
+                continue;
+            }
         }
-        out.extend_from_slice(part.as_bytes());
+        rest = &rest[i + 2..];
     }
-    OsString::from_vec(out)
+    out.extend_from_slice(rest);
+    (OsString::from_vec(out), named)
 }
 
 /// Runs `argv` for an input vedi does not read itself, as a named
@@ -44,8 +57,9 @@ fn subst(arg: &str, name: &OsStr) -> OsString {
 /// starting it; a failure after that is the read error.
 pub fn open(argv: &[String], name: &OsStr) -> io::Result<Cmd> {
     let name = path_like(name);
-    let mut args: Vec<OsString> = argv.iter().map(|a| subst(a, &name)).collect();
-    if !argv.iter().any(|a| a.contains("%s")) {
+    let (mut args, named): (Vec<OsString>, Vec<bool>) =
+        argv.iter().map(|a| subst(a, &name)).unzip();
+    if !named.contains(&true) {
         args.push(name);
     }
     start(&args, Stdio::null())
@@ -56,7 +70,7 @@ pub fn open(argv: &[String], name: &OsStr) -> io::Result<Cmd> {
 /// instead. The error is one of starting it.
 pub fn filter(argv: &[String], name: &OsStr, input: File) -> io::Result<Cmd> {
     let name = path_like(name);
-    let args: Vec<OsString> = argv.iter().map(|a| subst(a, &name)).collect();
+    let args: Vec<OsString> = argv.iter().map(|a| subst(a, &name).0).collect();
     start(&args, input.into())
 }
 
@@ -67,7 +81,7 @@ fn path_like(name: &OsStr) -> OsString {
     let bytes = name.as_bytes();
     let remote = bytes.iter().find(|b| matches!(b, b':' | b'/')) == Some(&b':');
     if bytes.starts_with(b"-") || remote {
-        subst("./%s", name)
+        subst("./%s", name).0
     } else {
         name.to_os_string()
     }
@@ -143,6 +157,18 @@ mod tests {
 
     // %s is the file name, one argument even with a space in it, and
     // the command's output is what is read.
+    /// %s is the name and %% a %, which names nothing.
+    #[test]
+    fn subst_names_and_escapes() {
+        let s = |arg: &str| {
+            let (out, named) = subst(arg, OsStr::new("f"));
+            (out.into_string().unwrap(), named)
+        };
+        assert_eq!(s("cat %s"), ("cat f".to_string(), true));
+        assert_eq!(s("echo %%s %s 100%"), ("echo %s f 100%".to_string(), true));
+        assert_eq!(s("%%s%d"), ("%s%d".to_string(), false));
+    }
+
     #[test]
     fn open_file() {
         let name = std::env::temp_dir().join(format!("vedi-open {}.txt", std::process::id()));

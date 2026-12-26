@@ -209,7 +209,7 @@ Read the docs at [dlh.github.io/vedi](https://dlh.github.io/vedi/), or here:
 | [Configuration](/docs/configuration.md) | `vedi.conf`: settings, `open_cmd`, colors and rebinding |
 | [Themes](/docs/themes.md) | A screenshot of each theme vedi ships |
 | [Pager](/docs/pager.md) | vedi as the pager for the shell, git, man, bat and delta; shell completion |
-| [less compatibility](/docs/less.md) | less's flags and `LESS`, and a link to vedi named `less` |
+| [less compatibility](/docs/less.md) | less's flags, `LESS` and `LESSOPEN`, and a link to vedi named `less` |
 | [Terminals](/docs/terminals.md) | The clipboard, Terminal.app's keys, Option as Alt and kitty's scrollback |
 | [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with [benchmarks](/docs/comparison.md#speed-and-memory) |
 | [Development](/docs/development.md) | Checks, commits and releases |
