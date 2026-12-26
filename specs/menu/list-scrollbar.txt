@@ -52,11 +52,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Edit                                v
  Open command: ''                    O
  Suspend                        Ctrl+z
- About                                 [ ]
-[ Configs                               ▌]
+ About
+ Configs                               [ ]
+[ Page quits at end                     ▌]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 press 10 39
@@ -68,11 +68,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
-View and files
- Help                                h [ ]
- Quit                                q [ ]
- Exit                           Ctrl+q
- Keep view on quit                     ▌
+ Help                                h
+ Quit                                q
+ Exit                           Ctrl+q [ ]
+ Keep view on quit                     [ ]
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -83,11 +83,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
-View and files
- Help                                h [ ]
- Quit                                q [ ]
- Exit                           Ctrl+q
- Keep view on quit                     ▌
+ Help                                h
+ Quit                                q
+ Exit                           Ctrl+q [ ]
+ Keep view on quit                     [ ]
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39
@@ -105,17 +105,17 @@ Searching                              [ ]
  Previous match                      N ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
-"quit"
+"keep"
 -- screen --
 abc
 ~
 ~
 ~
 ~
-‹ Back ━━ menu: quit ━━━━━━━━━━━━━ ✕ ━━━
+‹ Back ━━ menu: keep ━━━━━━━━━━━━━ ✕ ━━━
 View and files
-[ Quit                                 q ]
- Keep view on quit
- Print and quit                       Q
- Color on quit: auto
+[ Keep view on quit                      ]
+
+
+
 <stdin>  line 1/1  wrap       Esc clears

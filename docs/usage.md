@@ -23,7 +23,8 @@ from it.
 Scrolling does not move the cursor, so the cursor can be off screen. The wheel
 scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
 their [other keys](keys.md#moving). Scrolling down stops with the last line at
-the bottom; `scroll_past_end yes` lets it go on.
+the bottom; `scroll_past_end yes` lets it go on. With `page_quits_at_end yes`, a page
+or half-page key that has nowhere left to scroll quits.
 
 A scrollbar sits right of the text: click it to jump, or drag its thumb. Text
 that fits shows it only while a line is marked. `scrollbar no` removes it. It

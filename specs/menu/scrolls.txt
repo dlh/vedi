@@ -29,9 +29,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Suspend                         Ctrl+z
  About
-[ Configs                                ]
+ Configs
+[ Page quits at end                      ]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 wheel up at 6 3
@@ -40,9 +40,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Reload                               R
  Edit                                 v
  Open command: ''                     O
+ Suspend                         Ctrl+z
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+Home

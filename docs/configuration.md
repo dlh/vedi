@@ -119,6 +119,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `one_page_rows_below` | A number | `1` | Rows `-F` leaves below the text, for the shell's prompt. | `--one-page-rows-below` |
 | [`keep_view_on_quit`](pager.md#keeping-the-view) | `no`, `yes` | `no` | Leave the lines in view on the screen after quitting. | `--[no-]keep-view-on-quit` |
 | [`color_on_quit`](pager.md#keeping-the-view) | `auto`, `always`, `never` | `auto` | Keep colors in what `Q` and `keep_view_on_quit` print: only to a terminal, always or never. | `--color-on-quit` |
+| `page_quits_at_end` | `no`, `yes` | `no` | Quit on a page or half-page down that has nowhere left to scroll, once the text is all read. | `--[no-]page-quits-at-end` |
 | [`history_size`](usage.md#history) | A number | `100` | Lines of each prompt's history saved between runs; `0` saves none. | `--history-size` |
 | [`copy_on_select`](#copy_on_select) | `no`, `yes` | `yes` | Copy what the mouse selects when the button comes up. | `--[no-]copy-on-select` |
 | [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |

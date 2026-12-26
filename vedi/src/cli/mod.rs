@@ -42,6 +42,7 @@ Search and filter:
 Quit:
   -F, --[no-]quit-if-one-page       print the text and quit if it fits the screen (default: off)
   --one-page-rows-below N           rows -F leaves for the shell's prompt (default: 1)
+  --[no-]page-quits-at-end          quit on a page down with nowhere left to scroll (default: off)
   --[no-]keep-view-on-quit          leave the lines in view on the screen after quitting
                                     (default: off)
   --color-on-quit auto|always|never

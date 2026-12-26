@@ -37,9 +37,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Suspend                         Ctrl+z
  About
-[ Configs                                ]
+ Configs
+[ Page quits at end                      ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Tab Tab

@@ -50,6 +50,8 @@ pub struct Settings {
     pub squeeze_blank_lines: bool,
     /// Rows -F leaves below the text.
     pub one_page_rows_below: usize,
+    /// A page down with nowhere left to scroll quits.
+    pub page_quits_at_end: bool,
     /// Quitting prints the lines in view to stdout.
     pub keep_view_on_quit: bool,
     pub color_on_quit: ColorOnQuit,
@@ -108,6 +110,7 @@ impl Default for Settings {
             line_numbers_side: Side::Left,
             squeeze_blank_lines: false,
             one_page_rows_below: 1,
+            page_quits_at_end: false,
             keep_view_on_quit: false,
             color_on_quit: ColorOnQuit::Auto,
             history_size: 100,
@@ -800,6 +803,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| s.color_on_quit.to_string(),
             set: |s, a| {
                 s.color_on_quit = a.parse().expect("checked");
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "page_quits_at_end",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.page_quits_at_end),
+            set: |s, a| {
+                s.page_quits_at_end = a == "yes";
                 Ok(())
             },
         }),

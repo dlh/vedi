@@ -588,6 +588,11 @@ impl TextView {
         self.anchor.is_some_and(|a| a != self.cur)
     }
 
+    /// Whether toggle_selection is on: every motion extends.
+    pub fn selecting(&self) -> bool {
+        self.selecting
+    }
+
     /// The whole text as a selection; `None` with no text.
     pub fn whole(&mut self) -> Option<Selection> {
         let last = self.buf.len().checked_sub(1)?;

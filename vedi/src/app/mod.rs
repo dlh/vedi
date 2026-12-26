@@ -986,6 +986,31 @@ impl<T: Terminal> App<T> {
         shift || self.settings.extend_selection && self.views.shown.anchored()
     }
 
+    /// With page_quits_at_end, pages the text down, and quits when that
+    /// moved nothing and the text has all been read. `None` for any
+    /// other key: one that extends a selection, or over another view.
+    fn page_or_quit(&mut self, a: Action, extend: bool) -> Option<Flow> {
+        let m = match a {
+            Action::PageDown => Motion::PageDown,
+            Action::HalfPageDown => Motion::HalfPageDown,
+            _ => return None,
+        };
+        let extend = extend || self.views.shown.selecting();
+        if !self.settings.page_quits_at_end || extend || self.views.role() != Role::Text {
+            return None;
+        }
+        let v = &mut self.views.shown;
+        let was = (v.top(), v.cursor(), v.has_selection());
+        v.go(m, false);
+        let stayed = was == (v.top(), v.cursor(), v.has_selection());
+        let read = v.buf().finished().is_some();
+        Some(if stayed && read {
+            Flow::Quit
+        } else {
+            Flow::Continue
+        })
+    }
+
     fn view_key(&mut self, c: Command) -> Flow {
         let list = self.views.role() == Role::List;
         let config_file = self.views.role() == Role::ConfigFile;
@@ -993,6 +1018,9 @@ impl<T: Terminal> App<T> {
             return f;
         }
         let e = self.extends(c.extend);
+        if let Some(f) = self.page_or_quit(c.action, e) {
+            return f;
+        }
         let v = &mut self.views.shown;
         match c.action {
             Action::Up => v.go(Motion::Up, e),

@@ -1028,6 +1028,11 @@ keys emacs
     }
 
     #[test]
+    fn page_quits_at_end() {
+        check_yes_no("page_quits_at_end", |s| s.page_quits_at_end);
+    }
+
+    #[test]
     fn status_line() {
         check_yes_no("status_line", |s| s.status_line);
     }

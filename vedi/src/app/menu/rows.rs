@@ -200,6 +200,7 @@ const ROWS: &[Row] = {
         Act(Suspend, "Suspend"),
         Act(About, "About"),
         Act(Configs, "Configs"),
+        Set("page_quits_at_end", "Page quits at end"),
     ]
 };
 

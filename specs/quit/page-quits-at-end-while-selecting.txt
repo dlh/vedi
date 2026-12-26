@@ -1,0 +1,21 @@
+With page_quits_at_end, a page down that extends a selection under
+toggle_selection quits nothing.
+
+-- size --
+20x4
+-- args --
+--page-quits-at-end
+-- config --
+map v toggle_selection
+-- input --
+one
+two
+-- keys --
+v PgDn PgDn
+-- screen --
+[one ]
+[two]
+~
+<stdin>  line 2/2  w
+-- cursor --
+1 3

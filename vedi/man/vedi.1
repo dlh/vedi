@@ -102,6 +102,10 @@ Rows
 .Fl F
 leaves below the text, for the shell's prompt.
 Default: 1.
+.It Fl \-page\-quits\-at\-end , Fl \-no\-page\-quits\-at\-end
+Quit on a page or half-page down that has nowhere left to scroll, once the
+text is all read.
+Default: off.
 .It Fl \-keep\-view\-on\-quit , Fl \-no\-keep\-view\-on\-quit
 Print the lines in view to standard output on quitting, so they stay on the
 screen above the prompt.
@@ -679,7 +683,8 @@ Takes
 .Cm status_line , Cm view_style , Cm copy_on_select , Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys ,
 .Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
-.Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit
+.Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit ,
+.Cm page_quits_at_end
 or
 .Cm open_cmd .
 .Pp
@@ -813,7 +818,7 @@ for
 .Cm search_regex , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm history_size , Cm utf8 , Cm menu_buttons ,
+.Cm page_quits_at_end , Cm history_size , Cm utf8 , Cm menu_buttons ,
 .Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .

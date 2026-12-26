@@ -1,0 +1,32 @@
+page_quits_at_end yes has a page or half-page down quit once it has nowhere
+left to scroll: the text all read and its last line on screen. Until
+then the key scrolls, as it does with the setting off. Text that fits
+the screen has nowhere to scroll from the start.
+
+-- size --
+20x4
+-- args --
+--page-quits-at-end
+-- input --
+one
+two
+three
+four
+five
+-- keys --
+PgDn
+-- screen --
+three
+four
+five
+<stdin>  line 3/5  w
+-- keys --
+: "page_quits_at_end no" Enter Space d
+-- screen --
+three
+four
+five
+<stdin>  line 3/5  w
+-- keys --
+: "page_quits_at_end yes" Enter d
+-- quit --

@@ -7,6 +7,8 @@ complete -c vedi -l wrap-width -x -d 'Wrap rows at N cells when the screen is wi
 complete -c vedi -s F -l quit-if-one-page -d 'Print the text and quit if it fits the screen'
 complete -c vedi -l no-quit-if-one-page -d 'Page text that fits the screen'
 complete -c vedi -l one-page-rows-below -x -d 'Rows -F leaves below the text, for the prompt'
+complete -c vedi -l page-quits-at-end -d 'Quit on a page down with nowhere left to scroll'
+complete -c vedi -l no-page-quits-at-end -d 'Stay at the end on a page down'
 complete -c vedi -l keep-view-on-quit -d 'Leave the lines in view on the screen after quitting'
 complete -c vedi -l no-keep-view-on-quit -d 'Clear the screen on quitting'
 complete -c vedi -l color-on-quit -x -a 'auto always never' -d 'Keep colors in what Q and --keep-view-on-quit print'

@@ -46,6 +46,8 @@ height in rows, blank lines included:
 Without a terminal, `-F` measures against `COLUMNS` and `LINES`, else 80×25, and
 prints what fits.
 
+For longer text, `--page-quits-at-end` has Space quit once the last line is on screen.
+
 ## Keeping the view
 
 vedi draws on the terminal's alternate screen, which it leaves on quitting, so
