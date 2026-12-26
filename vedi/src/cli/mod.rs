@@ -105,6 +105,8 @@ Config:
   --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
 Other:
+  --secure                          run no command and write no file: no editor, open_cmd,
+                                    clipboard_cmd, :write or saved history
   --about                           show the version, license and changelog
   --completion bash|zsh|fish        print the shell's completion script
   -h, --help                        show this help
@@ -117,6 +119,14 @@ n/N next/prev, w wrap, h help, q quit.
 
 Docs: https://github.com/dlh/vedi
 "#;
+
+/// Whether the environment asks for --secure: `VEDI_SECURE` set to
+/// anything but 0, or `LESSSECURE=1`, which systemd sets for the pager
+/// it runs for another user.
+pub fn secure_env(var: impl Fn(&str) -> Option<String>) -> bool {
+    var("VEDI_SECURE").is_some_and(|v| !v.is_empty() && v != "0")
+        || var("LESSSECURE").is_some_and(|v| v == "1")
+}
 
 /// The flags.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
@@ -139,6 +149,9 @@ pub struct Options {
     pub config: Option<PathBuf>,
     /// The shell to print the completion script for.
     pub completion: Option<String>,
+    /// --secure, or the environment's: no command is run and no file
+    /// written.
+    pub secure: bool,
     /// Show the about page alone, over no text: `parse` then returns no
     /// files or start position.
     pub about: bool,
@@ -190,6 +203,7 @@ impl Options {
             screen: self.screen,
             start_search: self.start_search.clone(),
             about: self.about,
+            secure: self.secure,
             clock: Box::new(Instant::now),
             maps: cfg.maps.clone(),
             runtime,
@@ -237,6 +251,9 @@ impl Options {
     /// has one.
     /// The error is a flag that does not split.
     pub fn open_cmd(&self, cfg: &Config) -> Result<Option<OpenCmdFor>, String> {
+        if self.secure {
+            return Ok(None);
+        }
         let flag = match &self.open_cmd {
             CmdFlag::Unset if cfg.open_cmds.is_empty() => return Ok(None),
             CmdFlag::Unset => {
@@ -288,6 +305,9 @@ impl Options {
     /// The command copied text is piped to; `None` for the terminal's
     /// clipboard.
     pub fn clipboard_cmd(&self, cfg: &Config) -> Option<String> {
+        if self.secure {
+            return None;
+        }
         match &self.clipboard_cmd {
             CmdFlag::Unset => cfg.clipboard_cmd.clone(),
             CmdFlag::Off => None,

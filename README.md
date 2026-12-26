@@ -184,6 +184,8 @@ however it is started.
       --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
     Other:
+      --secure                          run no command and write no file: no editor, open_cmd,
+                                        clipboard_cmd, :write or saved history
       --about                           show the version, license and changelog
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help

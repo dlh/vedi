@@ -106,7 +106,7 @@ _vedi() {
             --search-as-typed --no-search-as-typed
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header
-            --config --about --completion
+            --config --secure --about --completion
             -h --help -v --version' -- "$cur"))
         return
     fi

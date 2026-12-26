@@ -189,6 +189,7 @@ impl Options {
                 "-h" | "--help" => self.help = true,
                 "-v" | "--version" => self.version = true,
                 "--about" => self.about = true,
+                "--secure" => self.secure = true,
                 _ if env && (a == "--" || a == "-" || !a.starts_with('-')) => {
                     return Err(format!("{a:?} is not a flag"));
                 }

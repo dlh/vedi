@@ -12,22 +12,23 @@ use crate::app::{Copier, CopyResult, Done};
 
 /// The copier for the options: `cmd` when given, its runs added to
 /// `killers`; else OSC 52 on `raw`, the terminal, but on Terminal.app,
-/// which ignores it, `pbcopy`.
+/// which ignores it, `pbcopy`, unless `secure` lets no command run.
 pub fn pick(
     cmd: Option<String>,
+    secure: bool,
     term_program: &str,
     term: &str,
     raw: impl Write + Send + 'static,
     killers: Killers,
 ) -> Box<dyn Copier> {
-    match command(cmd, term_program) {
+    match command(cmd, secure, term_program) {
         Some(cmd) => Box::new(CommandCopier::new(cmd, killers)),
         None => Box::new(Osc52::new(raw, term)),
     }
 }
 
-fn command(cmd: Option<String>, term_program: &str) -> Option<String> {
-    cmd.or_else(|| (term_program == "Apple_Terminal").then(|| "pbcopy".to_string()))
+fn command(cmd: Option<String>, secure: bool, term_program: &str) -> Option<String> {
+    cmd.or_else(|| (!secure && term_program == "Apple_Terminal").then(|| "pbcopy".to_string()))
 }
 
 /// Asks the terminal to set the clipboard, with no acknowledgement.
@@ -280,11 +281,15 @@ mod tests {
     // Terminal.app ignores OSC 52, so with no command it gets pbcopy.
     #[test]
     fn pick_command() {
-        assert_eq!(command(None, "Apple_Terminal"), Some("pbcopy".to_string()));
-        assert_eq!(command(None, "iTerm.app"), None);
-        assert_eq!(command(None, ""), None);
         assert_eq!(
-            command(Some("wl-copy".into()), "Apple_Terminal"),
+            command(None, false, "Apple_Terminal"),
+            Some("pbcopy".to_string())
+        );
+        assert_eq!(command(None, true, "Apple_Terminal"), None);
+        assert_eq!(command(None, false, "iTerm.app"), None);
+        assert_eq!(command(None, false, ""), None);
+        assert_eq!(
+            command(Some("wl-copy".into()), false, "Apple_Terminal"),
             Some("wl-copy".to_string())
         );
     }
@@ -292,7 +297,7 @@ mod tests {
     #[test]
     fn pick_defaults_to_osc52() {
         let out = Shared::default();
-        let mut c = pick(None, "", "xterm", out.clone(), Killers::default());
+        let mut c = pick(None, false, "", "xterm", out.clone(), Killers::default());
         assert_eq!(copy(c.as_mut(), "hi"), Ok(()));
         assert_eq!(out.text(), "\x1b]52;c;aGk=\x1b\\");
     }
@@ -302,6 +307,7 @@ mod tests {
         let out = Shared::default();
         let mut c = pick(
             Some("exit 4".into()),
+            false,
             "Apple_Terminal",
             "xterm",
             out.clone(),

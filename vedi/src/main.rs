@@ -88,12 +88,13 @@ fn spelled(s: &str, charset: Charset) -> String {
 fn run(charset: &mut Charset) -> Result<(), Fail> {
     let args: Vec<OsString> = env::args_os().skip(1).collect();
     let env = env::var("VEDI").unwrap_or_default();
-    let (opts, files) = cli::parse(&args, &env).map_err(|msg| {
+    let (mut opts, files) = cli::parse(&args, &env).map_err(|msg| {
         if let Some(utf8) = cli::utf8_flag(&args, &env) {
             *charset = utf8.charset(*charset);
         }
         Fail { msg, usage: true }
     })?;
+    opts.secure |= cli::secure_env(|k| env::var(k).ok());
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());
@@ -250,6 +251,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         }),
         copier: clipboard::pick(
             opts.clipboard_cmd(&cfg),
+            opts.secure,
             &env::var("TERM_PROGRAM").unwrap_or_default(),
             &env::var("TERM").unwrap_or_default(),
             term.raw_writer(),
@@ -303,7 +305,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             ) as Opener
         }),
     };
-    let history_path = history::path();
+    let history_path = history::path().filter(|_| !opts.secure);
     let mut app_opts = opts.app(&files, &cfg, runtime);
     if let Some(p) = &history_path {
         app_opts.history = history::load(p, settings.history_size);

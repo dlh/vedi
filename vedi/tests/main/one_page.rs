@@ -30,6 +30,28 @@ fn one_page_prints_colors() {
     assert_eq!(printed(&out), text);
 }
 
+// --secure, VEDI_SECURE and LESSSECURE=1 run no open command.
+#[test]
+fn secure_runs_no_open_cmd() {
+    let d = TempDir::new();
+    let a = d.file("a", "abc\n");
+    let flags = ["-F", "--open-cmd", "tr a-z A-Z"];
+    let read = |more: &[&str], vars: &[(&str, &str)]| {
+        let mut c = vedi(&d.0, &[&flags[..], more, &[&a]].concat());
+        c.envs(vars.iter().copied());
+        printed(&run(c, None)).to_string()
+    };
+    assert_eq!(read(&[], &[]), "ABC\n");
+    assert_eq!(read(&["--secure"], &[]), "abc\n");
+    assert_eq!(read(&[], &[("VEDI", "--secure")]), "abc\n");
+    assert_eq!(read(&[], &[("VEDI_SECURE", "1")]), "abc\n");
+    assert_eq!(read(&[], &[("LESSSECURE", "1")]), "abc\n");
+    assert_eq!(
+        read(&[], &[("VEDI_SECURE", "0"), ("LESSSECURE", "0")]),
+        "ABC\n"
+    );
+}
+
 // A paged file, its bytes read back from disk to print.
 #[test]
 fn one_page_prints_files() {

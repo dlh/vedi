@@ -1,0 +1,23 @@
+With --secure, v runs no editor and :write writes no file; the status
+line says so.
+
+-- size --
+40x4
+-- args --
+--secure a.txt
+-- input --
+abc
+-- keys --
+v
+-- screen --
+abc
+~
+~
+[secure mode runs no editor]        h help
+-- keys --
+: "write out.txt" Enter
+-- screen --
+abc
+~
+~
+[secure mode writes no files]       h help

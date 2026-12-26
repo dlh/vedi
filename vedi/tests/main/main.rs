@@ -66,6 +66,8 @@ fn vedi(home: &Path, args: &[&str]) -> Command {
 /// tests run in.
 fn in_session(mut c: Command, home: &Path) -> Command {
     c.env_remove("VEDI")
+        .env_remove("VEDI_SECURE")
+        .env_remove("LESSSECURE")
         .env_remove("COLUMNS")
         .env_remove("LINES")
         .env_remove("LC_ALL")

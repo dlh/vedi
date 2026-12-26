@@ -7,6 +7,7 @@
 - [Shell completion](#shell-completion)
 - [git](#git)
 - [man](#man)
+- [Secure mode](#secure-mode)
 - [journalctl](#journalctl)
 - [bat](#bat)
 - [Other highlighters](#other-highlighters)
@@ -131,6 +132,18 @@ them so: a char struck over itself is bold, and a char struck over or under
 `view_style plain` drops the bold and underline, and `raw` shows each
 backspace as `^H`.
 
+## Secure mode
+
+`vedi --secure` runs no command and writes no file, for paging as another user,
+as under sudo:
+
+- `v` opens no editor, and `:write` writes nothing.
+- No `open_cmd` or `clipboard_cmd` is run; a copy goes to the terminal.
+- The prompts' history is neither read nor saved.
+
+`VEDI_SECURE` set to anything but `0` does the same. Nothing inside vedi turns
+it off.
+
 ## journalctl
 
 journalctl and other systemd tools ignore `PAGER` unless
@@ -138,10 +151,11 @@ journalctl and other systemd tools ignore `PAGER` unless
 set both:
 
     export PAGER="vedi -F"
-    export SYSTEMD_PAGERSECURE=0
+    export SYSTEMD_PAGERSECURE=1
 
-`0` lets the pager run commands and write files, as vedi can. Do not pass it
-through sudo for users who should only read.
+With `1`, systemd sets `LESSSECURE=1` for the pager, which puts vedi in
+[secure mode](#secure-mode). `0` leaves it out, so vedi can run commands and
+write files: do not pass that through sudo for users who should only read.
 
 ## bat
 

@@ -166,6 +166,8 @@ pub struct App<T: Terminal> {
     copying: Option<copy::Copying>,
     copied: Copied,
     edit: Option<Editor>,
+    /// v and :write are refused.
+    secure: bool,
     stop: Stop,
     suspend: Option<Stop>,
     clock: Clock,
@@ -282,6 +284,7 @@ impl<T: Terminal> App<T> {
             copying: None,
             copied: opts.runtime.copied,
             edit: opts.runtime.edit,
+            secure: opts.secure,
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
             clock,
@@ -1126,6 +1129,9 @@ impl<T: Terminal> App<T> {
     fn edit(&mut self) -> Flow {
         if self.views.role() != Role::Text {
             return Flow::Continue;
+        }
+        if self.secure {
+            return Flow::Fail("secure mode runs no editor".to_string());
         }
         let Some(edit) = &self.edit else {
             return Flow::Fail("not a file".to_string());
