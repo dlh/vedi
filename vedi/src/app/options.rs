@@ -172,6 +172,8 @@ pub enum StartLine {
 pub enum StartSearch {
     /// The cursor on the first match, once read (+/).
     Search(Query),
+    /// The cursor on the last match, once the text is read (+?).
+    SearchBackward(Query),
     /// The & prompt open on it (+&).
     Filter(Query),
 }

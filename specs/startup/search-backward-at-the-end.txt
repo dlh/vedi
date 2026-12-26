@@ -1,0 +1,17 @@
++?PATTERN finds a match at the very end of the text, where a search
+from the end begins.
+
+-- size --
+40x4
+-- args --
+--search-regex +?$
+-- input --
+one
+two
+-- screen --
+one
+two
+~
+<stdin>  line 2/2  ?$  2/2  wrap  h help
+-- cursor --
+1 3

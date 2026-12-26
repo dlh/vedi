@@ -239,8 +239,11 @@ impl<T: Terminal> App<T> {
         let mut step = jobs::Step::new(opts.runtime.workers);
         step.begin(opts.runtime.budget);
         let mode = opts.settings.search_mode();
+        let backward = matches!(opts.start_search, Some(StartSearch::SearchBackward(_)));
         let (search, filter) = match opts.start_search {
-            Some(StartSearch::Search(q)) => (Some(Matcher::new(&q, mode)), None),
+            Some(StartSearch::Search(q) | StartSearch::SearchBackward(q)) => {
+                (Some(Matcher::new(&q, mode)), None)
+            }
             Some(StartSearch::Filter(q)) => (None, Some(q)),
             None => (None, None),
         };
@@ -250,6 +253,7 @@ impl<T: Terminal> App<T> {
             follow: opts.follow,
             screen: opts.screen,
             search: search.filter(|_| bad.is_none()),
+            backward,
             searched: 0,
             stopped: false,
             job: Default::default(),

@@ -146,6 +146,8 @@ pub struct Start {
     pub screen: Option<StartScreen>,
     /// Searched for in each line as it is read (+/).
     pub search: Option<Matcher>,
+    /// The search is for the last match (+?), found once all is read.
+    pub backward: bool,
     /// Lines searched for `search` so far.
     pub searched: usize,
     /// The search ran out of time before the lines read so far.
@@ -736,6 +738,23 @@ impl TextView {
     /// EOF, the search lands as / would.
     fn start_search(&mut self, eof: bool, step: &Step) -> Option<Outcome> {
         let m = self.start.search.as_ref()?;
+        if self.start.backward {
+            if !eof {
+                return None;
+            }
+            let m = self.start.search.take()?;
+            // From past the end, the match before the cursor is the
+            // last: one at the end itself too.
+            let (was, origin) = (self.cur, self.here());
+            self.cur = self.end_pos();
+            self.cur.col += 1;
+            let found = self.search(Some(m), true, None, step);
+            match found {
+                Outcome::Found | Outcome::Wrapped => self.jumped_from(origin),
+                _ => self.cur = was,
+            }
+            return Some(found);
+        }
         let n = self.buf.len();
         let lines = self.start.searched..n;
         let hit = crate::text::search::first(&self.buf, m, lines, step, &mut self.start.job);

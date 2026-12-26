@@ -1,0 +1,42 @@
++?PATTERN starts on the last match of PATTERN, once the text is all
+read, as a ? search from the end would land on it: n goes to the match
+before. '' goes back to the top where the text opened.
+--search-backward PATTERN is +?PATTERN.
+
+-- size --
+40x4
+-- args --
++?foo
+-- input --
+one foo
+two
+three
+four foo
+five
+six foo
+seven
+-- screen --
+five
+six {{foo}}
+seven
+<stdin>  line 6/7  ?foo  3/3  wrap
+-- cursor --
+1 4
+-- keys --
+' '
+-- screen --
+one {foo}
+two
+three
+<stdin>  line 1/7  ?foo  3/3  wrap
+-- cursor --
+0 0
+-- keys --
+' ' n
+-- screen --
+four {{foo}}
+five
+six {foo}
+<stdin>  line 4/7  ?foo  2/3  wrap
+-- cursor --
+0 5

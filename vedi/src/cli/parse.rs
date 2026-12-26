@@ -40,8 +40,15 @@ pub fn parse(args: &[OsString], env: &str) -> Result<(Options, Vec<OsString>), S
     }
     if std::mem::take(&mut o.search_negate) {
         match &mut o.start_search {
-            Some(StartSearch::Search(q) | StartSearch::Filter(q)) => q.negate = true,
-            None => return Err("--search-negate needs +/, +&, --search or --filter".into()),
+            Some(
+                StartSearch::Search(q) | StartSearch::SearchBackward(q) | StartSearch::Filter(q),
+            ) => q.negate = true,
+            None => {
+                return Err(
+                    "--search-negate needs +/, +?, +&, --search, --search-backward or --filter"
+                        .into(),
+                );
+            }
         }
     }
     Ok((o, files))
@@ -158,13 +165,14 @@ impl Options {
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
                 "--search-negate" => self.search_negate = true,
-                _ if a.starts_with("+/") || a.starts_with("+&") => {
+                _ if a.starts_with("+/") || a.starts_with("+?") || a.starts_with("+&") => {
                     let pattern = &a[2..];
                     if pattern.is_empty() {
                         return Err(format!("{a:?} needs a pattern"));
                     }
                     self.start_search = Some(match a.as_bytes()[1] {
                         b'/' => StartSearch::Search(pattern.into()),
+                        b'?' => StartSearch::SearchBackward(pattern.into()),
                         _ => StartSearch::Filter(pattern.into()),
                     });
                 }
@@ -203,7 +211,7 @@ impl Options {
         if self.start_search.is_some()
             && (self.start_line.is_some() || self.follow || self.screen.is_some())
         {
-            return Err("+/ and +& cannot be combined with another start position".into());
+            return Err("+/, +? and +& cannot be combined with another start position".into());
         }
         Ok(files)
     }
@@ -257,6 +265,11 @@ fn value_flag(name: &str) -> Option<Set> {
         "--search" => |o, v| {
             (!v.is_empty()).then_some(())?;
             o.start_search = Some(StartSearch::Search(v.into()));
+            Some(())
+        },
+        "--search-backward" => |o, v| {
+            (!v.is_empty()).then_some(())?;
+            o.start_search = Some(StartSearch::SearchBackward(v.into()));
             Some(())
         },
         "--filter" => |o, v| {
@@ -471,6 +484,18 @@ mod tests {
                 "search",
                 &["--search", "+x"],
                 |o| o.start_search = Some(StartSearch::Search("+x".into())),
+                &[],
+            ),
+            (
+                "plus question",
+                &["+?a b"],
+                |o| o.start_search = Some(StartSearch::SearchBackward("a b".into())),
+                &[],
+            ),
+            (
+                "search backward",
+                &["--search-backward=x"],
+                |o| o.start_search = Some(StartSearch::SearchBackward("x".into())),
                 &[],
             ),
             (

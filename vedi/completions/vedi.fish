@@ -16,6 +16,7 @@ complete -c vedi -l history-size -x -d "Lines of each prompt's history saved bet
 complete -c vedi -l auto-reload -d 'Read a file again when it changes on disk'
 complete -c vedi -l no-auto-reload -d 'Do not read a changed file again'
 complete -c vedi -l search -x -d 'Start on the first match of a pattern'
+complete -c vedi -l search-backward -x -d 'Start on the last match of a pattern'
 complete -c vedi -l filter -x -d 'Start with the filter listing the lines that match a pattern'
 complete -c vedi -l search-negate -d 'Read the start pattern as lines without a match'
 complete -c vedi -l scrolled-by -x -d 'Start on the last screenful, scrolled N rows up'

@@ -159,10 +159,12 @@ there, and a second Esc returns to the text.
 ### From the command line
 
 `vedi +/foo` starts on the first match of `foo`, as `/foo` would land on it,
-once that line is read. `vedi '+&foo'`, quoted for the shell, starts at the
-[filter](#filter)'s prompt with `foo` typed. `--search foo` and `--filter foo`
-do the same, and `--search-negate` reads either as the lines without a match.
-Both read the pattern as `--search-case` and `--search-regex` say.
+once that line is read. `vedi '+?foo'` starts on the last match, once the text
+is all read, and `n` then goes to the match before it. `vedi '+&foo'`, quoted
+for the shell, starts at the [filter](#filter)'s prompt with `foo` typed.
+`--search foo`, `--search-backward foo` and `--filter foo` do the same, and
+`--search-negate` reads any of them as the lines without a match. All read the
+pattern as `--search-case` and `--search-regex` say.
 
 ## Hints
 
