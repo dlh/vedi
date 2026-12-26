@@ -1,0 +1,23 @@
+#!/bin/sh
+# Runs bin/bench-compare for each commit after BASE up to HEAD_REV (default
+# HEAD) against its parent, to find the commit a slowdown came with. COUNT,
+# ROUNDS and FILTER are bench-compare's.
+# Usage: bin/bench-commits BASE [HEAD_REV] [COUNT] [ROUNDS] [FILTER]
+set -eu
+[ $# -ge 1 ] || { sed -n '2,5s/^# //p' "$0" >&2; exit 2; }
+base=$1
+head=${2:-HEAD}
+count=${3:-20}
+rounds=${4:-3}
+filter=${5:-}
+root=$(git rev-parse --show-toplevel)
+tmp=$(mktemp -d)
+trap 'git -C "$root" worktree remove --force "$tmp/at" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+git -C "$root" worktree add -q --detach "$tmp/at" "$head"
+for c in $(git -C "$root" rev-list --reverse "$base..$head"); do
+    git -C "$root" log -1 --format='%h %s' "$c"
+    git -C "$tmp/at" checkout -q "$c"
+    # This tree's script: an old commit's may differ.
+    (cd "$tmp/at" && "$root/bin/bench-compare" "$c^" "$count" "$rounds" "$filter" 2>&1) |
+        grep -v -e '^building ' -e '^round ' || true
+done

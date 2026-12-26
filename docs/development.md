@@ -122,6 +122,11 @@ that benchmark is slow. Loops stay unaligned, so a steady shift where the change
 never reaches can still be layout; a build without the change's new work shows
 it.
 
+`bin/bench-commits BASE` runs the comparison for each commit after `BASE`
+against its parent, to find the commit a slowdown came with:
+
+    bin/bench-commits main HEAD 20 3 '^app/key'
+
 ## Pager benchmarks
 
 `bench-pagers` runs each pager on a pty over a million generated lines. It
