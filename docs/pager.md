@@ -119,10 +119,15 @@ pages. To set the pager for git alone:
 
 ## man
 
-man reads `MANPAGER`, then `PAGER`. Its output marks bold and underline with
-backspaces (overstrike), which vedi does not read. `col -bx` strips them:
+man reads `MANPAGER`, then `PAGER`:
 
-    export MANPAGER="sh -c 'col -bx | vedi -F'"
+    export MANPAGER="vedi -F"
+
+Where man marks bold and underline with backspaces (overstrike), vedi draws
+them so: a char struck over itself is bold, and a char struck over or under
+`_` is underlined. The text is searched and copied without the backspaces.
+`view_style plain` drops the bold and underline, and `raw` shows each
+backspace as `^H`.
 
 ## journalctl
 

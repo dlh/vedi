@@ -1,0 +1,8 @@
+An overstruck e with a combining acute accent copies as one accented e.
+
+-- input --
+éé
+-- keys --
+Shift+End y
+-- clipboard --
+é

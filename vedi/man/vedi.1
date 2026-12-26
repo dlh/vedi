@@ -20,6 +20,12 @@ A file that changes on disk is read again, so a log that grows is followed.
 It draws text as the terminal would: SGR colors and attributes, 24-bit color
 included, OSC 8 hyperlinks, and CSI cursor forward and repeat, which a
 terminal's captured screen can hold.
+A char struck over itself with a backspace is drawn bold, and one struck over
+or under
+.Ql _
+underlined, as
+.Xr man 1
+prints them.
 .Pp
 Shift with the arrows, or the mouse, selects text; Ctrl+c copies it as plain
 text.
@@ -1022,7 +1028,7 @@ sets how many each prompt keeps.
 As the pager for the shell, git and man:
 .Bd -literal -offset indent
 export PAGER="vedi \-F"
-export MANPAGER="sh \-c \(aqcol \-bx | vedi \-F\(aq"
+export MANPAGER="vedi \-F"
 .Ed
 .Pp
 Where OSC 52 does not reach the clipboard:

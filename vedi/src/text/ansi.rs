@@ -5,12 +5,14 @@ use std::iter::repeat_n;
 use std::ops::Range;
 use std::str::FromStr;
 use std::sync::Arc;
+use unicode_width::UnicodeWidthChar;
 
 use crate::view::charset::{self, Charset};
 use crate::view::render::{osc8, sgr};
 use crate::view::style::{Attrs, Color, Style};
 
 const ESC: u8 = 0x1b;
+const BS: u8 = 0x08;
 const CAN: u8 = 0x18;
 const SUB: u8 = 0x1a;
 
@@ -82,8 +84,10 @@ impl Parser {
     /// the style and OSC 8 the link. A cursor forward, CSI n C, is n spaces
     /// in no style or link, since the cells it passes were never written; a
     /// repeat, CSI n b, is n more of the char before it. Every other escape
-    /// is skipped whole, as is one cut off by the end of the line. C0
-    /// controls other than `\t` and `\r` are dropped.
+    /// is skipped whole, as is one cut off by the end of the line. A
+    /// backspace strikes the char after it over the one before, as
+    /// `overstrike` has it. C0 controls other than `\t` and `\r` are
+    /// dropped.
     pub fn parse(&mut self, line: &[u8], text: &mut Vec<char>, runs: &mut Vec<Run>) {
         runs.clear();
         self.parse_into(line, text, Some(runs));
@@ -191,7 +195,13 @@ impl Parser {
                     text.push(c.into());
                     i += 1;
                 }
-                0..0x20 | 0x7f => i += 1,
+                c @ (0..0x20 | 0x7f) => {
+                    i += 1;
+                    if c == BS && text.len() != gap_end {
+                        let open = (&mut start, style, &link);
+                        i += overstrike(&line[i..], (text, gap_end), &mut runs, open);
+                    }
+                }
                 _ => {
                     let (c, n) = decode(&line[i..]);
                     // C0 is handled above; this drops C1, which some
@@ -455,6 +465,9 @@ impl Printer {
     /// cover earlier.
     pub fn line(&mut self, line: &[u8], out: &mut Vec<u8>) {
         out.clear();
+        if self.view != ViewStyle::Raw && line.contains(&BS) {
+            return self.overstruck(line, out);
+        }
         // The bytes in `out` of the char a repeat repeats.
         let mut last: Option<std::ops::Range<usize>> = None;
         let mut room = MAX_COUNT;
@@ -553,6 +566,51 @@ impl Printer {
                 }
             }
         }
+    }
+
+    /// `line` for one with a backspace: its overstruck chars go out in
+    /// bold and underline, so each run's style is written whole, from
+    /// what the parser reads, and not as the line's own escapes.
+    fn overstruck(&mut self, line: &[u8], out: &mut Vec<u8>) {
+        let color = self.view == ViewStyle::Color;
+        let (was, mut link) = self.state.state();
+        let mut style = if self.styled { was } else { Style::default() };
+        if !self.linked {
+            link = None;
+        }
+        let (mut text, mut runs) = (Vec::new(), Vec::new());
+        self.state.parse(line, &mut text, &mut runs);
+        let (end_style, end_link) = self.state.state();
+        let end = Run {
+            start: text.len(),
+            end: text.len(),
+            style: end_style,
+            link: end_link,
+        };
+        for run in runs.iter().chain([&end]) {
+            if color && run.style != style {
+                sgr(out, run.style);
+                style = run.style;
+            }
+            if let Some(to) = osc8(out, link.as_ref(), run.link.as_ref(), self.charset) {
+                link = to;
+            }
+            for &c in &text[run.start..run.end] {
+                match (c, self.charset) {
+                    ('\r', _) => out.extend_from_slice(b"^M"),
+                    (_, Charset::Utf8) => {
+                        out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+                    }
+                    (_, Charset::Ascii) => {
+                        let mut s = String::new();
+                        charset::spell(c, &mut s);
+                        out.extend_from_slice(s.as_bytes());
+                    }
+                }
+            }
+        }
+        self.styled = style != Style::default();
+        self.linked = link.is_some();
     }
 
     /// Replaces `out` with what ends a style or link the lines left on, so
@@ -963,6 +1021,119 @@ fn clamp(n: i64) -> u8 {
     n.clamp(0, 255) as u8
 }
 
+/// Whether `c` joins the char before it, with no cell of its own.
+fn is_mark(c: char) -> bool {
+    !c.is_ascii() && c.width() == Some(0)
+}
+
+/// Strikes the char `after` a backspace starts with over the last of
+/// `text`, as a printer would, and returns its length in bytes: a char
+/// over itself is bold, a char and `_` are the char underlined, and of
+/// any other two the later stays. `_` over `_` is underlined after an
+/// underlined char, else bold. With no char on either side it returns
+/// 0, the backspace being dropped.
+///
+/// `open` is the run not yet closed: where it starts, its style and
+/// its link. The char struck is given a closed run, one with the run
+/// before it when their styles are the same.
+// Out of line: `parse` is slower with this in it, backspace or none.
+#[cold]
+#[inline(never)]
+fn overstrike(
+    after: &[u8],
+    (text, floor): (&mut Vec<char>, usize),
+    runs: &mut Option<&mut Vec<Run>>,
+    (start, style, link): (&mut usize, Style, &Option<Link>),
+) -> usize {
+    // A letter and its combining marks are struck as one.
+    // None before `floor` is the line's to strike.
+    let k = floor
+        + (text[floor..].iter())
+            .rposition(|&c| !is_mark(c))
+            .unwrap_or(0);
+    let Some(&under) = text.get(k) else {
+        return 0;
+    };
+    if matches!(under, '\t' | '\r') || after.first().is_none_or(|&b| b < 0x20 || b == 0x7f) {
+        return 0;
+    }
+    let (over, mut n) = decode(after);
+    if over.is_control() {
+        return 0;
+    }
+    // The marks after it take the place of those under, one for one:
+    // any others are text of their own.
+    let mut marks = 0;
+    while k + 1 + marks < text.len() && n < after.len() {
+        let (mark, len) = decode(&after[n..]);
+        if !is_mark(mark) {
+            break;
+        }
+        text[k + 1 + marks] = mark;
+        (marks, n) = (marks + 1, n + len);
+    }
+    let struck = |r: &Run| r.end == k && r.style != style;
+    let attrs = match (under, over) {
+        ('_', '_') => match runs.as_ref().and_then(|r| r.last()) {
+            Some(r) if *start == k && struck(r) && r.style.attrs.contains(Attrs::UNDERLINE) => {
+                Attrs::UNDERLINE
+            }
+            _ => Attrs::BOLD,
+        },
+        ('_', _) | (_, '_') => Attrs::UNDERLINE,
+        _ if under == over => Attrs::BOLD,
+        _ => Attrs::default(),
+    };
+    if over != '_' {
+        text[k] = over;
+        // The marks it does not have go with the char they were on.
+        text.truncate(k + 1 + marks);
+    }
+    let end = text.len();
+    let Some(runs) = runs else {
+        return n;
+    };
+    // The style and link the char has so far: the open run's, or those
+    // of the run closed on it.
+    let (mut was, mut on) = (style, link.clone());
+    // A style may change between a char and its marks: the runs closed
+    // on any of them give way, the char's own deciding the style.
+    let mut closed = false;
+    while let Some(r) = runs.last_mut().filter(|r| r.end > k) {
+        (was, on, closed) = (r.style, r.link.clone(), true);
+        if r.start < k {
+            r.end = k;
+            break;
+        }
+        runs.pop();
+    }
+    if !closed {
+        if was.with(attrs) == was {
+            return n;
+        }
+        if k > *start {
+            runs.push(Run {
+                start: *start,
+                end: k,
+                style,
+                link: link.clone(),
+            });
+        }
+    }
+    let now = was.with(attrs);
+    match runs.last_mut() {
+        Some(r) if r.end == k && r.style == now && r.link == on => r.end = end,
+        _ => runs.push(Run {
+            start: k,
+            end,
+            style: now,
+            link: on,
+        }),
+    }
+    *start = end;
+    n
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1017,7 +1188,7 @@ mod tests {
             ("sos st", b"a\x1bXx\x1b\\b", "ab"),
             ("truncated apc", b"abc\x1b_Gf=100", "abc"),
             ("esc single", b"a\x1b7b", "ab"),
-            ("c0 dropped", b"a\x07b\x08c", "abc"),
+            ("c0 dropped", b"a\x07b\x0cc", "abc"),
             ("del dropped", b"a\x7fb", "ab"),
             (
                 "c1 dropped",
@@ -1070,6 +1241,64 @@ mod tests {
 
     // A huge count stops at MAX_COUNT, as do a line's counts together;
     // strip and Printer fill as parse does.
+    /// A char struck over itself is bold, a char and _ are the char
+    /// underlined, and both make it both; the chars struck one after
+    /// another are one run.
+    #[test]
+    fn overstrike_styles() {
+        let plain = Style::default();
+        let bold = plain.bold();
+        let under = plain.with(Attrs::UNDERLINE);
+        for (line, text, runs) in [
+            (&b"a\x08a"[..], "a", vec![run(0, 1, bold)]),
+            (b"_\x08a", "a", vec![run(0, 1, under)]),
+            (b"a\x08_", "a", vec![run(0, 1, under)]),
+            (
+                b"_\x08a\x08a",
+                "a",
+                vec![run(0, 1, bold.with(Attrs::UNDERLINE))],
+            ),
+            (b"a\x08a\x08a", "a", vec![run(0, 1, bold)]),
+            (
+                b"a\x08ab\x08b c",
+                "ab c",
+                vec![run(0, 2, bold), run(2, 4, plain)],
+            ),
+            (
+                b"x _\x08a_\x08b y",
+                "x ab y",
+                vec![run(0, 2, plain), run(2, 4, under), run(4, 6, plain)],
+            ),
+            (b"_\x08_", "_", vec![run(0, 1, bold)]),
+            (b"_\x08a_\x08_", "a_", vec![run(0, 2, under)]),
+            (b"a\x08a_\x08_", "a_", vec![run(0, 2, bold)]),
+            (b"a\x08b", "b", vec![run(0, 1, plain)]),
+            (b"\xc3\xa9\x08\xc3\xa9", "\u{e9}", vec![run(0, 1, bold)]),
+            (b"\x08a", "a", vec![run(0, 1, plain)]),
+            (b"a\x08", "a", vec![run(0, 1, plain)]),
+            (b"a\x08\x08a", "a", vec![run(0, 1, bold)]),
+            (b"\t\x08a", "\ta", vec![run(0, 2, plain)]),
+            (b"\x1b[3C\x08a", "   a", vec![run(0, 4, plain)]),
+            (
+                b"\x1b[31ma\x08ab\x1b[m",
+                "ab",
+                vec![run(0, 1, red().bold()), run(1, 2, red())],
+            ),
+            (b"\x1b[1ma\x08ab", "ab", vec![run(0, 2, bold)]),
+            (
+                b"a\x1b[31m\x08ab",
+                "ab",
+                vec![run(0, 1, bold), run(1, 2, red())],
+            ),
+        ] {
+            let got = parse(&mut Parser::default(), line);
+            assert_eq!(got, (text.to_string(), runs), "{line:?}");
+            let mut dst = Vec::new();
+            Parser::default().text(line, &mut dst);
+            assert_eq!(dst.iter().collect::<String>(), text, "{line:?}");
+        }
+    }
+
     #[test]
     fn counts_are_bounded() {
         let many = |esc: &[u8]| {
@@ -1817,6 +2046,57 @@ mod tests {
 
     // End resets a style and closes a link the text left on, across lines,
     // and adds nothing when it left neither.
+    /// A line with a backspace goes out with its overstruck chars in
+    /// bold and underline, and leaves the style and link it ends in.
+    #[test]
+    fn printer_overstrike() {
+        let color = || Printer::new(ViewStyle::Color, Charset::Utf8);
+        for (line, want) in [
+            (&b"a\x08ab"[..], &b"\x1b[0;1ma\x1b[0mb"[..]),
+            (b"_\x08a", b"\x1b[0;4ma\x1b[0m"),
+            (b"\x1b[31ma\x08ab", b"\x1b[0;1;31ma\x1b[0;31mb"),
+            (b"a\x08b\rc", b"b^Mc"),
+        ] {
+            assert_eq!(printed(&mut color(), line), want, "{line:?}");
+        }
+        let mut p = color();
+        assert_eq!(
+            printed(&mut p, b"\x1b[31ma\x08a"),
+            b"\x1b[0;1;31ma\x1b[0;31m"
+        );
+        assert_eq!(printed(&mut p, b"b"), b"b");
+        assert_eq!(ended(&mut p), b"\x1b[m");
+        let mut p = Printer::new(ViewStyle::Plain, Charset::Utf8);
+        assert_eq!(printed(&mut p, b"\x1b[31ma\x08ab"), b"ab");
+        // A letter and its combining marks are struck as one: a style
+        // between them changes nothing, and a letter without the marks
+        // takes them away.
+        for (line, want) in [
+            ("e\u{301}\x08e\u{301}", "e\u{301}"),
+            ("e\x1b[31m\u{301}\x1b[0m\x08e\u{301}", "e\u{301}"),
+            ("e\u{301}\x08X", "X"),
+            ("e\x1b[31m\u{301}\x1b[0m\x08Xy", "Xy"),
+        ] {
+            let mut p = Printer::new(ViewStyle::Plain, Charset::Utf8);
+            assert_eq!(
+                printed(&mut p, line.as_bytes()),
+                want.as_bytes(),
+                "{line:?}"
+            );
+            assert!(
+                !printed(&mut color(), line.as_bytes()).is_empty(),
+                "{line:?}"
+            );
+        }
+        let mut p = Printer::new(ViewStyle::Raw, Charset::Utf8);
+        assert_eq!(printed(&mut p, b"a\x08a"), b"a^Ha");
+        let mut p = Printer::new(ViewStyle::Color, Charset::Ascii);
+        assert_eq!(
+            printed(&mut p, b"\xc3\xa9\x08\xc3\xa9"),
+            b"\x1b[0;1m<C3><A9>\x1b[0m"
+        );
+    }
+
     #[test]
     fn printer_end() {
         let tests: &[(&[&[u8]], &[u8])] = &[

@@ -39,6 +39,7 @@ mouse.
   and the cursor; click or drag it to scroll.
 - **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
   hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
+  Backspace overstrike, as man prints, is drawn bold and underlined.
 - **[Open commands](/docs/configuration.md#open_cmd).** Read each file
   through a command chosen by its type, to color or format it. With
   [`--highlight`](/docs/configuration.md#colors-only), a command only colors the

@@ -1,0 +1,20 @@
+A char struck over another with a backspace, as nroff prints bold and
+underline, is one char: N over N is N, and _ under a char is the char.
+A search finds the text, and a copy holds it.
+
+-- size --
+40x4
+-- input --
+NNAAMME
+  _v_e_d_i - a pager
+-- keys --
+/ "vedi" Enter
+-- screen --
+NAME
+  {{vedi}} - a pager
+~
+<stdin>  line 2/2  /vedi  1/1  wrap
+-- keys --
+Esc Shift+End y
+-- clipboard --
+vedi - a pager
