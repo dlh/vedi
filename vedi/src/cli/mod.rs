@@ -319,11 +319,23 @@ impl Options {
         Ok(Some(Box::new(move |_| vec![step.clone()])))
     }
 
-    /// The command `v` runs, split; `None` for $VISUAL's. The error is
-    /// a flag that does not split.
-    pub fn edit_cmd(&self, cfg: &Config) -> Result<Option<Vec<String>>, String> {
+    /// The command `v` runs, split; `None` for $VISUAL's, which is
+    /// `editor`. With less's flags and no edit_cmd, `lessedit`, the
+    /// value of `$LESSEDIT`, gives it. The error is a flag that does not
+    /// split.
+    pub fn edit_cmd(
+        &self,
+        cfg: &Config,
+        lessedit: &str,
+        editor: &str,
+    ) -> Result<Option<Vec<String>>, String> {
+        let less = || {
+            let asked = self.less_flags && !lessedit.is_empty();
+            // One that does not split is passed over, as less's flags are.
+            asked.then(|| words::split(&less::edit_cmd(lessedit, editor)).ok())?
+        };
         let argv = match &self.edit_cmd {
-            CmdFlag::Unset => cfg.edit_cmd.clone(),
+            CmdFlag::Unset => cfg.edit_cmd.clone().or_else(less),
             CmdFlag::Off => None,
             CmdFlag::Cmd(flag) => {
                 Some(words::split(flag).map_err(|e| format!("edit command: {e}"))?)
@@ -566,16 +578,27 @@ mod tests {
                 ..none()
             };
             let want = want.map(|w| w.iter().map(|s| s.to_string()).collect::<Vec<_>>());
-            assert_eq!(o.edit_cmd(&c).unwrap(), want, "{flag:?} {c:?}");
+            assert_eq!(o.edit_cmd(&c, "", "vi").unwrap(), want, "{flag:?} {c:?}");
         }
         let o = Options {
             edit_cmd: cmd("hx '%s"),
             ..none()
         };
         assert_eq!(
-            o.edit_cmd(&c).err(),
+            o.edit_cmd(&c, "", "vi").err(),
             Some("edit command: unclosed '".to_string())
         );
+        // $LESSEDIT is read with less's flags alone, after edit_cmd.
+        let less = Options {
+            less_flags: true,
+            ..none()
+        };
+        let argv = |o: &Options, c: &Config| o.edit_cmd(c, "%E ?lm+%lm. %g", "nvim -R").unwrap();
+        let want = |w: &[&str]| Some(w.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(argv(&less, &cfg("")), want(&["nvim", "-R", "+%l", "%s"]));
+        assert_eq!(argv(&less, &c), want(&["vim", "+%l", "%s"]));
+        assert_eq!(argv(&none(), &cfg("")), None);
+        assert_eq!(less.edit_cmd(&cfg(""), "'%g", "vi").unwrap(), None);
     }
 
     /// The flag decides the one open command for every file,

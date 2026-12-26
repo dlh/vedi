@@ -18,3 +18,26 @@ fn completed_name_with_line_breaks_is_not_saved() {
         "# vedi history 1\n.search\n.command\n.filter\n"
     );
 }
+
+// With less's flags, LESSHISTFILE=- or /dev/null keeps no history
+// file. Another value names less's own file, which vedi leaves alone.
+#[test]
+fn lesshistfile_turns_the_history_file_off() {
+    let cases: &[(&[&str], &str, bool)] = &[
+        (&["--less-flags"], "-", false),
+        (&["--less-flags"], "/dev/null", false),
+        (&["--less-flags"], "lesshst", true),
+        (&[], "-", true),
+    ];
+    for &(flags, value, kept) in cases {
+        let d = TempDir::new();
+        let f = d.file("f", "hello\n");
+        let mut c = vedi(&d.0, &[flags, &[&f]].concat());
+        c.current_dir(&d.0).env("LESSHISTFILE", value);
+        let out = on_pty(c, &[(b"hello", b"/h\rq")]);
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        let saved = d.0.join("vedi/history").exists();
+        assert_eq!(saved, kept, "{flags:?} LESSHISTFILE={value}");
+        assert!(!d.0.join("lesshst").exists());
+    }
+}

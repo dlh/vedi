@@ -8,6 +8,7 @@ less can run vedi instead.
 - [LESS and VEDI](#less-and-vedi)
 - [The prompt](#the-prompt)
 - [LESSOPEN](#lessopen)
+- [LESSEDIT and LESSHISTFILE](#lessedit-and-lesshistfile)
 - [Flags that do nothing](#flags-that-do-nothing)
 - [What has no flag](#what-has-no-flag)
 
@@ -127,6 +128,22 @@ through an [`open_cmd`](configuration.md#open_cmd):
 - `--open-cmd`, `--no-open-cmd` and an `open_cmd` line each replace it.
 - A `LESSOPEN` without the `|`, whose command prints the name of a file to
   read, is not run, and standard input is never read through it.
+
+## LESSEDIT and LESSHISTFILE
+
+With less flags, `LESSEDIT` is the command `v` runs, where no
+[`edit_cmd`](configuration.md#edit_cmd) is set:
+
+    export LESSEDIT='%E ?lm+%lm. %g'
+
+- `%E` is `$VISUAL`, else `$EDITOR`, else `vi`; `%f` and `%g` are the file, and
+  `%lm` the cursor's line.
+- `?lm` and `?f` take their first text, and any other condition its second.
+- Any other `%` is nothing.
+
+`LESSHISTFILE=-` or `LESSHISTFILE=/dev/null` keeps no
+[history](usage.md#history) file. Any other value names less's own file, which
+vedi neither reads nor writes: its history stays in its own.
 
 ## Flags that do nothing
 

@@ -315,6 +315,59 @@ fn prompt_branch(
     None
 }
 
+/// The edit command `lessedit`, the value of `$LESSEDIT`, asks for,
+/// as an edit_cmd: %E is `editor`, %f and %g the file and %l the line.
+/// A ? on the line or the file takes its first text, any other its
+/// second, and any other % is nothing.
+pub(super) fn edit_cmd(lessedit: &str, editor: &str) -> String {
+    let mut out = String::new();
+    let mut cs = lessedit.chars().peekable();
+    // Each open condition, and whether the text of its being read is
+    // left out: a false one's first, a true one's second.
+    let mut hidden: Vec<bool> = Vec::new();
+    while let Some(c) = cs.next() {
+        let shown = !hidden.contains(&true);
+        match c {
+            '\\' => {
+                if let (Some(c), true) = (cs.next(), shown) {
+                    out.push(c);
+                }
+            }
+            '?' => {
+                let Some(c) = cs.next() else { break };
+                if "bdlpP".contains(c) {
+                    cs.next_if(|p| "tmbBj".contains(*p));
+                }
+                hidden.push(!matches!(c, 'l' | 'f'));
+            }
+            ':' if !hidden.is_empty() => {
+                let last = hidden.last_mut().expect("a condition");
+                *last = !*last;
+            }
+            '.' if !hidden.is_empty() => {
+                hidden.pop();
+            }
+            '%' => {
+                let Some(c) = cs.next() else { break };
+                if "bdlpP".contains(c) {
+                    cs.next_if(|p| "tmbBj".contains(*p));
+                }
+                if shown {
+                    match c {
+                        'E' => out.push_str(editor),
+                        'f' | 'F' | 'g' => out.push_str("%s"),
+                        'l' => out.push_str("%l"),
+                        _ => {}
+                    }
+                }
+            }
+            c if shown => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
 /// The value at the start of `s`, after spaces, and what follows it.
 fn value(s: &str, takes: Takes) -> (&str, &str) {
     let s = s.trim_start_matches(' ');
@@ -725,6 +778,24 @@ mod tests {
         ] {
             let (o, files) = less(args, "");
             assert_eq!((o.lines, files), (vec![], oss(&["f"])), "{args:?}");
+        }
+    }
+
+    /// $LESSEDIT's %E, file and line are the editor and edit_cmd's %s
+    /// and %l; a condition on another thing takes its second text.
+    #[test]
+    fn edit_cmds() {
+        for (lessedit, want) in [
+            ("%E ?lm+%lm. %g", "vim +%l %s"),
+            ("%E %f", "vim %s"),
+            ("code -g %g:%lt", "code -g %s:%l"),
+            ("?x%x:%E. %f", "vim %s"),
+            ("?b%b:?lm+%lm.. %g", "+%l %s"),
+            ("?lm+%lm:none. %g", "+%l %s"),
+            ("?b?lm+%lm.:x. %g", "x %s"),
+            ("a\\%b %i", "a%b "),
+        ] {
+            assert_eq!(edit_cmd(lessedit, "vim"), want, "{lessedit:?}");
         }
     }
 

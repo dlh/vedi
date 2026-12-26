@@ -134,7 +134,12 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let squeeze = settings.squeeze_blank_lines;
     *charset = settings.charset();
     let open_cmd = opts.open_cmd(&cfg, &env::var("LESSOPEN").unwrap_or_default())?;
-    let edit_cmd = opts.edit_cmd(&cfg)?;
+    let editor = ["VISUAL", "EDITOR"]
+        .iter()
+        .find_map(|k| env::var(k).ok().filter(|v| !v.is_empty()))
+        .unwrap_or_else(|| "vi".to_string());
+    let lessedit = env::var("LESSEDIT").unwrap_or_default();
+    let edit_cmd = opts.edit_cmd(&cfg, &lessedit, &editor)?;
     // A glob brings directories among the files. One would open, fail
     // on its first read and end the text there, with no reload after.
     let (dirs, files): (Vec<OsString>, Vec<OsString>) = files
@@ -309,7 +314,10 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             ) as Opener
         }),
     };
-    let history_path = history::path().filter(|_| !opts.secure);
+    // less keeps no history file for these.
+    let less_off =
+        opts.less_flags && matches!(env::var("LESSHISTFILE").as_deref(), Ok("-" | "/dev/null"));
+    let history_path = history::path().filter(|_| !opts.secure && !less_off);
     let mut app_opts = opts.app(&files, &cfg, runtime);
     if let Some(p) = &history_path {
         app_opts.history = history::load(p, settings.history_size);

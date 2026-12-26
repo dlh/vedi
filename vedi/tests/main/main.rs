@@ -81,6 +81,8 @@ fn in_session(mut c: Command, home: &Path) -> Command {
         .env_remove("VEDI_SECURE")
         .env_remove("LESSSECURE")
         .env_remove("LESS")
+        .env_remove("LESSEDIT")
+        .env_remove("LESSHISTFILE")
         .env_remove("LESSOPEN")
         .env_remove("COLUMNS")
         .env_remove("LINES")

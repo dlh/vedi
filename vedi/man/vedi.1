@@ -1185,6 +1185,29 @@ read before those in
 .Ev VEDI
 with
 .Fl \-less\-flags .
+.It Ev LESSEDIT
+With
+.Fl \-less\-flags
+and no
+.Cm edit_cmd ,
+the command
+.Ic v
+runs:
+.Ql %E
+the editor,
+.Ql %f
+or
+.Ql %g
+the file and
+.Ql %lm
+the line.
+.It Ev LESSHISTFILE
+With
+.Fl \-less\-flags ,
+.Ql \-
+or
+.Pa /dev/null
+keeps no history file.
 .It Ev LESSOPEN
 With
 .Fl \-less\-flags ,
