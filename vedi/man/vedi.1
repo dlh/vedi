@@ -819,9 +819,40 @@ for
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm page_quits_at_end , Cm history_size , Cm utf8 , Cm menu_buttons ,
+.Cm status_format ,
 .Cm clipboard_cmd , Cm edit_cmd
 and
 .Cm open_cmd .
+.Cm status_format
+takes the status line's summary as text with fields:
+.Ql {name} ,
+.Ql {input} ,
+.Ql {line} ,
+.Ql {lines} ,
+.Ql {percent} ,
+.Ql {search} ,
+.Ql {wrap} ,
+.Ql {view}
+and
+.Ql {reading} .
+.Ql {? Ns Ar condition text Ns | Ns Ar else Ns }
+shows
+.Ar text
+while the condition holds, else what follows the bar:
+.Cm end
+with the cursor on the last line,
+.Cm files
+with several inputs,
+.Cm next
+with an input after the cursor's, and a field's name while it shows something.
+Two or more spaces set its parts apart, and a part whose fields and conditions
+all show nothing is left out.
+.Ql {{
+and
+.Ql }}
+are the braces themselves, and
+.Cm default
+is the summary with no line for it.
 .Cm menu_buttons
 takes up to 9 actions, or settings
 .Cm cycle

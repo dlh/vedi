@@ -1,0 +1,32 @@
+A {?condition text|else} in status_format shows its text while the
+condition holds, else what follows the |: end holds with the cursor on
+the last line, and a field's name while the field shows something. With
+nothing to show, its part is left out.
+
+-- size --
+40x4
+-- config --
+status_format {name}  {?end (END)|line {line}}  {?search found {search}}
+-- input --
+one
+two
+three
+-- screen --
+one
+two
+three
+<stdin>  line 1                   h help
+-- keys --
+j j
+-- screen --
+one
+two
+three
+<stdin>  (END)                    h help
+-- keys --
+? "tw" Enter
+-- screen --
+one
+{{tw}}o
+three
+<stdin>  line 2  found ?tw  1/1   h help

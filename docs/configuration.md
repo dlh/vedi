@@ -111,6 +111,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
+| [`status_format`](usage.md#the-status-line) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
 | [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |

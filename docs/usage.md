@@ -322,6 +322,33 @@ terminal nor prints it under `-F`. Instead:
 `status_line no` gives the text the bottom row; see
 [Configuration](configuration.md#status_line).
 
+`status_format` lays the summary out, in `vedi.conf` or at the `:` prompt:
+
+    status_format {name}  {percent}%  {search}  {reading}
+
+| Field | Shows |
+|---|---|
+| `{name}` | The input's name. |
+| `{input}` | Which input of how many, as `2/3`; nothing with one. |
+| `{line}`, `{lines}` | The cursor's line, and how many lines its input has. |
+| `{percent}` | How far through its input the cursor's line is. |
+| `{search}` | The search pattern and which match, while a search is highlighted. |
+| `{wrap}` | The wrap mode. |
+| `{view}` | `plain` or `raw` under those view styles. |
+| `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
+
+- Two or more spaces set the parts apart. A part whose fields all show nothing
+  is left out, text and all.
+- `{?end (END)|line {line}}` shows `(END)` while the condition `end` holds,
+  else what follows the `|`, which may be left out. `end` holds with the cursor
+  on its input's last line, `files` with several inputs, `next` with an input
+  after the cursor's, and a field's name while the field shows something.
+  Inside one, `||` is a `|`.
+- `{{` and `}}` are the braces themselves.
+- `status_format default` is the summary above:
+  `{name} {input}  line {line}/{lines}  {search}  {wrap}  {view}  {reading}`.
+- A message, the key hint and a filter's list keep their places.
+
 ## The menu
 
 The menu puts vedi's actions on screen, for a terminal with no keys at hand. A

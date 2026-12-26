@@ -1,0 +1,18 @@
+The cursor reaches the end of a file even while the next file is still arriving.
+
+-- args --
+--no-file-separators a b
+-- config --
+status_format {?end F|N}{?next +|-}
+-- size --
+6x3
+-- input --
+a
+-- next-file --
+-- input --
+b
+-- screen --
+a
+b
+F+
+-- eof --

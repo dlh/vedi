@@ -1,0 +1,36 @@
+status_format lays out the status line's summary: text with {fields},
+its parts two or more spaces apart. A part whose fields all show
+nothing is left out with its text, as the search's is with no search
+highlighted. The key hint keeps the right edge. default brings the
+summary back.
+
+-- size --
+40x4
+-- config --
+status_format {name}  {percent}% of {lines}  [{search}]
+-- input --
+one
+two
+three
+four
+-- keys --
+j
+-- screen --
+one
+two
+three
+<stdin>  50% of 4                 h help
+-- keys --
+: "status_format {{{line}/{lines}}}  {wrap}" Enter
+-- screen --
+one
+two
+three
+{2/4}  wrap                       h help
+-- keys --
+: "status_format default" Enter
+-- screen --
+one
+two
+three
+<stdin>  line 2/4  wrap           h help

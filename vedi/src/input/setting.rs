@@ -63,6 +63,8 @@ pub struct Settings {
     pub pin_line: usize,
     /// What an element no color line set is drawn in.
     pub default_colors: DefaultColors,
+    /// The parts of the status line's summary.
+    pub status_format: StatusFormat,
     /// The menu's home buttons, before More…; none for no home screen.
     pub menu_buttons: Vec<Button>,
     /// The built-in theme under the color lines; default for none.
@@ -117,6 +119,7 @@ impl Default for Settings {
             pin_lines: 0,
             pin_line: 0,
             default_colors: DefaultColors::Mixed,
+            status_format: StatusFormat::default(),
             menu_buttons: vec![
                 Button::Act(Action::Search),
                 Button::Act(Action::Filter),
@@ -310,6 +313,219 @@ pub enum Button {
     Act(Action),
     /// Steps this setting, as cycle does.
     Set(&'static str),
+}
+
+/// What a `{field}` of a status_format line shows.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum StatusField {
+    /// The input's name.
+    Name,
+    /// Which input of how many, with several.
+    Input,
+    /// The cursor's line, and how many its input has.
+    Line,
+    Lines,
+    /// How far through its input the cursor's line is.
+    Percent,
+    /// The search, while its highlight is on.
+    Search,
+    /// The wrap mode.
+    Wrap,
+    /// The view style, unless color.
+    View,
+    /// What is still being read.
+    Reading,
+}
+
+const STATUS_FIELDS: [(&str, StatusField); 9] = [
+    ("name", StatusField::Name),
+    ("input", StatusField::Input),
+    ("line", StatusField::Line),
+    ("lines", StatusField::Lines),
+    ("percent", StatusField::Percent),
+    ("search", StatusField::Search),
+    ("wrap", StatusField::Wrap),
+    ("view", StatusField::View),
+    ("reading", StatusField::Reading),
+];
+
+/// The status_format the summary has with no line for it.
+pub const STATUS_FORMAT: &str =
+    "{name} {input}  line {line}/{lines}  {search}  {wrap}  {view}  {reading}";
+
+/// What a `{?condition …}` of a status_format line asks.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub enum StatusCond {
+    /// The field shows something.
+    Field(StatusField),
+    /// The cursor is on the last line of its input, all read.
+    End,
+    /// There are several inputs.
+    Files,
+    /// An input follows the cursor's.
+    Next,
+}
+
+/// Text of a status_format line, a field of it, or text for when a
+/// condition holds and for when it does not.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum StatusPiece {
+    Text(String),
+    Field(StatusField),
+    If(StatusCond, Vec<StatusPiece>, Vec<StatusPiece>),
+}
+
+/// A status_format line: its parts, which two or more spaces set
+/// apart. A part whose fields and conditions all show nothing is left
+/// out with its text, so the summary has no gap for a search that is
+/// off.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct StatusFormat(pub Vec<Vec<StatusPiece>>);
+
+impl Default for StatusFormat {
+    fn default() -> StatusFormat {
+        status_format(STATUS_FORMAT).expect("the default parses")
+    }
+}
+
+/// What ended a run of a status_format line's pieces.
+#[derive(PartialEq, Eq)]
+enum StatusEnd {
+    /// The line.
+    Line,
+    /// Two or more spaces, outside any condition.
+    Gap,
+    /// A condition's | and }.
+    Else,
+    Close,
+}
+
+/// The pieces at the start of `rest`, up to what ends them; `inside`
+/// a condition that is its | or }, and spaces are text.
+fn status_pieces(rest: &mut &str, inside: bool) -> Result<(Vec<StatusPiece>, StatusEnd), String> {
+    let field = |name: &str| {
+        STATUS_FIELDS
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, f)| *f)
+    };
+    let mut pieces = Vec::new();
+    let mut lit = String::new();
+    let end = loop {
+        let Some(c) = rest.chars().next() else {
+            break StatusEnd::Line;
+        };
+        let after = &rest[c.len_utf8()..];
+        let doubled = after.starts_with(c);
+        match c {
+            ' ' if !inside && doubled => {
+                *rest = after.trim_start_matches(' ');
+                break StatusEnd::Gap;
+            }
+            '{' if doubled => {
+                lit.push('{');
+                *rest = &after[1..];
+            }
+            '}' if inside => {
+                *rest = after;
+                break StatusEnd::Close;
+            }
+            '}' if doubled => {
+                lit.push('}');
+                *rest = &after[1..];
+            }
+            '}' => return Err("status_format: unpaired }".to_string()),
+            '|' if inside && doubled => {
+                lit.push('|');
+                *rest = &after[1..];
+            }
+            '|' if inside => {
+                *rest = after;
+                break StatusEnd::Else;
+            }
+            '{' => {
+                if !lit.is_empty() {
+                    pieces.push(StatusPiece::Text(std::mem::take(&mut lit)));
+                }
+                let Some(name) = after.strip_prefix('?') else {
+                    let Some(close) = after.find('}') else {
+                        return Err("status_format: unpaired {".to_string());
+                    };
+                    let name = &after[..close];
+                    let Some(f) = field(name) else {
+                        let names: Vec<&str> = STATUS_FIELDS.iter().map(|(n, _)| *n).collect();
+                        return Err(format!(
+                            "status_format: unknown field {name:?}; takes {}",
+                            or_list(&names)
+                        ));
+                    };
+                    pieces.push(StatusPiece::Field(f));
+                    *rest = &after[close + 1..];
+                    continue;
+                };
+                let stop = name.find([' ', '|', '}']).unwrap_or(name.len());
+                let cond = match &name[..stop] {
+                    "end" => StatusCond::End,
+                    "files" => StatusCond::Files,
+                    "next" => StatusCond::Next,
+                    name => StatusCond::Field(field(name).ok_or_else(|| {
+                        format!(
+                            "status_format: unknown condition {name:?}; takes end, files, next \
+                             or a field"
+                        )
+                    })?),
+                };
+                *rest = &name[stop..];
+                *rest = rest.strip_prefix(' ').unwrap_or(rest);
+                let (then, mut end) = status_pieces(rest, true)?;
+                let mut otherwise = Vec::new();
+                if end == StatusEnd::Else {
+                    (otherwise, end) = status_pieces(rest, true)?;
+                }
+                if end != StatusEnd::Close {
+                    return Err("status_format: unpaired {".to_string());
+                }
+                pieces.push(StatusPiece::If(cond, then, otherwise));
+            }
+            c => {
+                lit.push(c);
+                *rest = after;
+            }
+        }
+    };
+    if !lit.is_empty() {
+        pieces.push(StatusPiece::Text(lit));
+    }
+    Ok((pieces, end))
+}
+
+/// The format a status_format line gives: text with `{field}`s and
+/// `{?condition text|else}`s, `{{` and `}}` for the braces themselves;
+/// `default` for `STATUS_FORMAT`.
+pub fn status_format(text: &str) -> Result<StatusFormat, String> {
+    let mut rest = match text.trim() {
+        "" => return Err("status_format takes text with {fields}".to_string()),
+        "default" => STATUS_FORMAT,
+        text => text,
+    };
+    let mut parts = Vec::new();
+    loop {
+        let (mut pieces, end) = status_pieces(&mut rest, false)?;
+        // A part's own ends carry no blanks.
+        if let Some(StatusPiece::Text(t)) = pieces.first_mut() {
+            *t = t.trim_start().to_string();
+        }
+        if let Some(StatusPiece::Text(t)) = pieces.last_mut() {
+            *t = t.trim_end().to_string();
+        }
+        pieces.retain(|p| !matches!(p, StatusPiece::Text(t) if t.is_empty()));
+        if !pieces.is_empty() {
+            parts.push(pieces);
+        }
+        if end == StatusEnd::Line {
+            return Ok(StatusFormat(parts));
+        }
+    }
 }
 
 /// The most buttons a menu_buttons line names: with More…, more
@@ -855,6 +1071,14 @@ pub const VERBS: &[Verb] = &[
         flag: false,
     },
     Verb {
+        name: "status_format",
+        cycle: Cycle::No,
+        field: None,
+        summarized: true,
+        prompt: true,
+        flag: false,
+    },
+    Verb {
         name: "map",
         cycle: Cycle::No,
         field: None,
@@ -1190,6 +1414,77 @@ mod tests {
             .filter(|&n| !verb(n).unwrap().takes_list())
             .collect();
         assert_eq!(alone, ["open_cmd"]);
+    }
+
+    /// Two or more spaces set the parts apart; a doubled brace is the
+    /// brace; `default` is the format with no line.
+    #[test]
+    fn status_formats() {
+        use StatusField::*;
+        use StatusPiece::{Field, Text};
+        let text = |s: &str| Text(s.to_string());
+        assert_eq!(
+            status_format(" {name}   {percent}% of {lines}  {{x}}  ")
+                .unwrap()
+                .0,
+            [
+                vec![Field(Name)],
+                vec![Field(Percent), text("% of "), Field(Lines)],
+                vec![text("{x}")],
+            ]
+        );
+        assert_eq!(status_format("default"), status_format(STATUS_FORMAT));
+        // A condition holds text and fields, for when it holds and
+        // when it does not; inside one, spaces are text.
+        assert_eq!(
+            status_format("{?end (END)|{line}  of {lines}}  {?files {?next more||}}").unwrap(),
+            StatusFormat(vec![
+                vec![StatusPiece::If(
+                    StatusCond::End,
+                    vec![Text("(END)".into())],
+                    vec![Field(Line), Text("  of ".into()), Field(Lines)],
+                )],
+                vec![StatusPiece::If(
+                    StatusCond::Files,
+                    vec![StatusPiece::If(
+                        StatusCond::Next,
+                        vec![Text("more|".into())],
+                        vec![],
+                    )],
+                    vec![],
+                )],
+            ])
+        );
+        assert_eq!(
+            status_format("{?search x}").unwrap(),
+            StatusFormat(vec![vec![StatusPiece::If(
+                StatusCond::Field(Search),
+                vec![Text("x".into())],
+                vec![],
+            )]])
+        );
+        for (bad, err) in [
+            ("{?end x", "status_format: unpaired {"),
+            ("{?end x|y", "status_format: unpaired {"),
+            (
+                "{?eof x}",
+                "status_format: unknown condition \"eof\"; takes end, files, next or a field",
+            ),
+        ] {
+            assert_eq!(status_format(bad), Err(err.to_string()), "{bad:?}");
+        }
+        for (bad, err) in [
+            ("", "status_format takes text with {fields}"),
+            ("{name", "status_format: unpaired {"),
+            ("name}", "status_format: unpaired }"),
+            (
+                "{col}",
+                "status_format: unknown field \"col\"; takes name, input, line, lines, \
+                 percent, search, wrap, view or reading",
+            ),
+        ] {
+            assert_eq!(status_format(bad), Err(err.to_string()), "{bad:?}");
+        }
     }
 
     /// The prompt takes every verb but those a running pager cannot

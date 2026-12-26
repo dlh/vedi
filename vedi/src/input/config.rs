@@ -273,6 +273,7 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
         }
         "open_cmd" => c.open_cmds.push(parse_open_cmd(rest)?),
         "menu_buttons" => c.settings.menu_buttons = setting::buttons(rest)?,
+        "status_format" => c.settings.status_format = setting::status_format(rest)?,
         _ => return Err(format!("unknown verb {verb:?}")),
     }
     Ok(Some(verb))

@@ -1,6 +1,8 @@
 //! The status line: a message, a read error, or the input's name and
 //! the cursor's line, with the help hint at the right edge.
 
+use std::fmt::Write as _;
+
 use crate::app::copy::By;
 use crate::app::draw::runes;
 use crate::app::help::help_glyphs;
@@ -11,6 +13,7 @@ use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind, STDIN};
 use crate::input::action::{Action, Command};
 use crate::input::keymap::Scope;
+use crate::input::setting::{StatusCond, StatusField, StatusPiece};
 use crate::input::{builtin, setting};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
@@ -88,6 +91,22 @@ impl Right {
 /// it.
 pub(super) fn summarizes(verb: &str) -> bool {
     setting::verb(verb).is_some_and(|v| v.summarized)
+}
+
+/// The input's name in a summary being written: fitted once the rest
+/// is known, it stands for itself until then.
+const NAME: char = '\0';
+
+/// What the fields of a status_format show.
+struct Shown<'a> {
+    /// The cursor's line in its input, from 1, and `+1` past the end.
+    line: usize,
+    past: &'a str,
+    lines: usize,
+    /// Which input, from 0, of how many.
+    input: usize,
+    inputs: usize,
+    search: &'a str,
 }
 
 impl<T: Terminal> App<T> {
@@ -504,7 +523,6 @@ impl<T: Terminal> App<T> {
     /// are several. After the line, the search while its highlight is
     /// on: the pattern and which match of how many.
     fn summary(&self, width: usize, at: At) -> String {
-        let tail = self.mode_and_reading();
         let search = self.search_part();
         // The end row is one past the last line, and no line.
         let past = if at.past { "+1" } else { "" };
@@ -512,6 +530,7 @@ impl<T: Terminal> App<T> {
         if self.views.role() == Role::List
             && let Some(f) = &self.filter
         {
+            let tail = self.mode_tail();
             let Some(li) = f.line(at) else {
                 let wait = if self.waits() { "  searching…" } else { "" };
                 return format!("{}  0/0{wait}  {tail}", f.said());
@@ -531,24 +550,129 @@ impl<T: Terminal> App<T> {
             );
         }
         let (k, lines) = self.views.counted(at);
-        let mut rest = String::new();
         let inputs = match self.views.role().is_config() {
             true => 1,
             false => self.names.len(),
         };
-        if inputs > 1 {
-            rest = format!(" {}/{inputs}", k + 1);
+        let line = at - lines.start + 1;
+        // Written in place: this runs for every draw.
+        let mut out = String::with_capacity(width);
+        let mut names = 0;
+        let shown = Shown {
+            line,
+            past,
+            lines: lines.len(),
+            input: k,
+            inputs,
+            search: search.trim_start(),
+        };
+        for part in &self.settings.status_format.0 {
+            let start = out.len();
+            if start > 0 {
+                out.push_str("  ");
+            }
+            let body = out.len();
+            if !self.push_pieces(part, &shown, &mut out, &mut names) {
+                out.truncate(start);
+                continue;
+            }
+            // A field that shows nothing may leave a blank at an end.
+            let kept = out[body..].trim();
+            if kept.len() != out.len() - body {
+                let kept = kept.to_string();
+                out.truncate(body);
+                out.push_str(&kept);
+            }
         }
-        rest.push_str(&format!(
-            "  line {}{past}/{}{search}  {tail}",
-            at - lines.start + 1,
-            lines.len()
-        ));
         let name = fit(
             &self.input_name(at),
-            width.saturating_sub(rest.chars().count()),
+            width.saturating_sub(out.chars().count() - names),
         );
-        format!("{name}{rest}")
+        match out.strip_prefix(NAME) {
+            Some(rest) if names == 1 => name + rest,
+            _ => out.replace(NAME, &name),
+        }
+    }
+
+    /// Writes `pieces` to `out`, counting the names in `names`. False
+    /// when they have fields or conditions and all showed nothing.
+    fn push_pieces(
+        &self,
+        pieces: &[StatusPiece],
+        s: &Shown,
+        out: &mut String,
+        names: &mut usize,
+    ) -> bool {
+        let (mut fields, mut shown) = (false, false);
+        for piece in pieces {
+            let before = out.len();
+            match piece {
+                StatusPiece::Text(t) => {
+                    out.push_str(t);
+                    continue;
+                }
+                StatusPiece::Field(f) => self.push_field(*f, s, out, names),
+                StatusPiece::If(cond, then, otherwise) => {
+                    let holds = match cond {
+                        // A file is all read once the next has begun.
+                        StatusCond::End => {
+                            let b = self.views.shown.buf();
+                            let read = b.finished().is_some() || s.input + 1 < b.parts().len();
+                            s.line == s.lines && read
+                        }
+                        StatusCond::Files => s.inputs > 1,
+                        StatusCond::Next => s.input + 1 < s.inputs,
+                        StatusCond::Field(f) => {
+                            let had = *names;
+                            self.push_field(*f, s, out, names);
+                            let holds = out.len() > before;
+                            out.truncate(before);
+                            *names = had;
+                            holds
+                        }
+                    };
+                    let branch = if holds { then } else { otherwise };
+                    self.push_pieces(branch, s, out, names);
+                }
+            }
+            fields = true;
+            shown |= out.len() > before;
+        }
+        shown || !fields
+    }
+
+    /// Writes what `f` shows.
+    fn push_field(&self, f: StatusField, s: &Shown, out: &mut String, names: &mut usize) {
+        let _ = match f {
+            StatusField::Name => {
+                *names += 1;
+                out.push(NAME);
+                Ok(())
+            }
+            StatusField::Input if s.inputs > 1 => write!(out, "{}/{}", s.input + 1, s.inputs),
+            StatusField::Input => Ok(()),
+            StatusField::Line => write!(out, "{}{}", s.line, s.past),
+            StatusField::Lines => write!(out, "{}", s.lines),
+            StatusField::Percent => {
+                write!(out, "{}", (s.line * 100 / s.lines.max(1)).min(100))
+            }
+            StatusField::Search => {
+                out.push_str(s.search);
+                Ok(())
+            }
+            StatusField::Wrap => {
+                out.push_str(self.wrap_mode());
+                Ok(())
+            }
+            StatusField::View => {
+                self.push_view(out);
+                Ok(())
+            }
+            StatusField::Reading => {
+                self.push_reading(out);
+                Ok(())
+            }
+        };
     }
 
     /// The search, while its highlight is on: the pattern after / or ?
@@ -569,33 +693,57 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// The wrap mode and view style, and what is still being read.
-    fn mode_and_reading(&self) -> String {
-        let mut mode = match (self.settings.mode, self.settings.wrap_style) {
+    /// The wrap mode, the view style and what is still being read, two
+    /// spaces between them.
+    fn mode_tail(&self) -> String {
+        let mut tail = self.wrap_mode().to_string();
+        for push in [Self::push_view, Self::push_reading] {
+            let at = tail.len();
+            tail.push_str("  ");
+            push(self, &mut tail);
+            if tail.len() == at + 2 {
+                tail.truncate(at);
+            }
+        }
+        tail
+    }
+
+    fn wrap_mode(&self) -> &'static str {
+        match (self.settings.mode, self.settings.wrap_style) {
             (WrapMode::NoWrap, _) => "nowrap",
             (_, WrapStyle::Word) => "word wrap",
             _ => "wrap",
         }
-        .to_string();
+    }
+
+    /// Adds the view style, unless color.
+    fn push_view(&self, out: &mut String) {
         if self.settings.view_style != ViewStyle::Color {
-            mode = format!("{mode}  {}", self.settings.view_style);
+            let _ = write!(out, "{}", self.settings.view_style);
         }
+    }
+
+    /// Adds what is still being read, if anything is.
+    fn push_reading(&self, out: &mut String) {
+        let from = out.len();
         // The list follows on its own, not with the text under it.
         let follower = match self.views.role() {
             Role::List => &self.views.shown,
             _ => self.views.text(),
         };
         if self.views.text().buf().finished().is_none() {
-            mode.push_str(if follower.following() {
-                "  following…"
+            out.push_str(if follower.following() {
+                "following…"
             } else {
-                "  reading…"
+                "reading…"
             });
         }
         if self.input.reloading().is_some() {
-            mode.push_str("  reloading…");
+            if out.len() > from {
+                out.push_str("  ");
+            }
+            out.push_str("reloading…");
         }
-        mode
     }
 
     /// What the status line calls the input line `at` came from: its
