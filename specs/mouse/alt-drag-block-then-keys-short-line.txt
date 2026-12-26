@@ -1,0 +1,14 @@
+Shift+Down keeps the dragged columns past the end of a short line.
+
+-- input --
+abcdef
+ab
+abcdef
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down y
+-- clipboard --
+cde
+
+cde

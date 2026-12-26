@@ -1,0 +1,23 @@
+A drag with Alt held selects a block: the cells from the pressed one
+through the one under the pointer, on each line between them, past the
+end of a line shorter than either. The release copies it, each line's
+part on a line of its own.
+
+-- size --
+50x5
+-- input --
+ID  NAME  CITY
+1   al
+2   bob   rome
+-- mouse --
+Alt+drag 2 6 0 4
+-- screen --
+ID  [NAM]E  CITY
+1   [al]
+2   [bob]   rome
+~
+<stdin>  line 1/3  wrap  block  [copied 3 lines]
+-- clipboard --
+NAM
+al
+bob

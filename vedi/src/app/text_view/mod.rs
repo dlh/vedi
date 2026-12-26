@@ -196,6 +196,7 @@ struct Tentative {
     selecting: bool,
     /// The selection is a block: the same cells of each of its lines.
     block: bool,
+    block_cells: Option<(Pos, usize, usize)>,
     whole_unit: Option<(Pos, Pos)>,
     top: Row,
     xoff: usize,
@@ -215,6 +216,14 @@ pub struct TextView {
     selecting: bool,
     /// The selection is a block: the same cells of each of its lines.
     block: bool,
+    /// A dragged block's cells, the anchor's side and the cursor's,
+    /// while its anchor is where the drag left it: either may be past
+    /// the end of a line, or inside a tab.
+    block_cells: Option<(Pos, usize, usize)>,
+    /// Where the cursor was when `block_cells` were set.
+    block_at: Pos,
+    /// The cell of its line the last press was on.
+    press_cell: usize,
     /// The start and end of a word or line selected whole, until a motion
     /// extends it or the selection is cleared or replaced.
     whole_unit: Option<(Pos, Pos)>,
@@ -264,6 +273,9 @@ impl TextView {
             anchor: None,
             selecting: false,
             block: false,
+            block_cells: None,
+            block_at: Pos::default(),
+            press_cell: 0,
             whole_unit: None,
             hidden: false,
             // The first row: line 0's separator, if it has one.
@@ -340,6 +352,7 @@ impl TextView {
             anchor: self.anchor,
             selecting: self.selecting,
             block: self.block,
+            block_cells: self.block_cells,
             whole_unit: self.whole_unit,
             top: self.top,
             xoff: self.xoff,
@@ -376,7 +389,7 @@ impl TextView {
         t.undone = true;
         (self.cur, self.anchor) = (t.cur, t.anchor);
         (self.selecting, self.whole_unit) = (t.selecting, t.whole_unit);
-        self.block = t.block;
+        (self.block, self.block_cells) = (t.block, t.block_cells);
         (self.top, self.xoff) = (t.top, t.xoff);
     }
 
@@ -975,9 +988,9 @@ impl TextView {
             if held.holds(x) {
                 return true;
             }
+            let mark = usize::from(marks && held.marks());
             let (first, end) = held.text;
             let right = if width > xoff + end { mark } else { 0 };
-            let mark = usize::from(marks && held.marks());
             x >= xoff + first + mark && x + w + right <= xoff + end
         };
         if fits(self, self.xoff) {

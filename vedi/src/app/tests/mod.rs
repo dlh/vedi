@@ -245,6 +245,7 @@ fn mouse(a: &mut App<TestTerminal>, kind: MouseKind, x: usize, y: usize) {
         x,
         y,
         shift: false,
+        alt: false,
     }));
     a.draw();
 }

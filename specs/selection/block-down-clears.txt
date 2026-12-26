@@ -1,0 +1,12 @@
+Down leaves a block made towards the lower left from its last row, just
+after its columns.
+
+-- input --
+abcdef
+abcdef
+abcdef
+abcdef
+-- keys --
+Down Right Right Right Right Shift+Down Shift+Left Shift+Left c Down
+-- cursor --
+3 4

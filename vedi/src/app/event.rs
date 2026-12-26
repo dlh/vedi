@@ -46,6 +46,7 @@ pub struct Mouse {
     pub x: usize,
     pub y: usize,
     pub shift: bool,
+    pub alt: bool,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]

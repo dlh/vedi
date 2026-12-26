@@ -1074,7 +1074,7 @@ impl<T: Terminal> App<T> {
             Action::ToggleBlockSelection => v.toggle_block_selection(),
             Action::Copy => return self.copy(copy::By::Key, copy::Then::Stay),
             Action::CopyAndQuit => {
-                if v.has_selection() {
+                if v.has_selection() && !v.selects_nothing() {
                     return self.copy(copy::By::Key, copy::Then::Quit);
                 }
                 v.go(Motion::Down, false);

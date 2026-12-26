@@ -38,8 +38,12 @@ impl<T: Terminal> App<T> {
     /// Starts sending the selection to the clipboard; with nothing
     /// selected, what to say. The selection stays either way.
     fn start_copy(&mut self, by: By, then: Then) -> Result<Copying, Flow> {
+        let nothing = || Err(Flow::Fail("nothing selected".into()));
+        if self.views.shown.selects_nothing() {
+            return nothing();
+        }
         let Some(sel) = self.views.shown.selection() else {
-            return Err(Flow::Fail("nothing selected".into()));
+            return nothing();
         };
         let mut out = Vec::new();
         sel.shown(self.views.shown.buf(), ViewStyle::Raw, &mut out);

@@ -1,0 +1,12 @@
+A search back to where a block's cursor was sets the block's side by
+the match, not by the cell the side was at before.
+
+-- input --
+abcdefghij
+a界X
+abYyz
+-- keys --
+c Right Right Down / Y Enter ? X Enter y
+-- clipboard --
+abc
+a界

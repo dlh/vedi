@@ -1,0 +1,37 @@
+Shift and Alt with a click make the selection a block, from the anchor
+through that cell when it lies past the anchor's cell and to it when
+before; the anchor is the cursor's place when nothing is selected.
+
+-- size --
+40x5
+-- config --
+copy_on_select no
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+-- mouse --
+click 0 4 Alt+Shift+click 2 6
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 7
+-- keys --
+y
+-- clipboard --
+NAM
+ann
+bob
+-- mouse --
+click 0 7 Alt+Shift+click 1 5
+-- cursor --
+1 5
+-- keys --
+y
+-- clipboard --
+AM
+nn

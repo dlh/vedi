@@ -1,0 +1,12 @@
+A block dragged where no line reaches holds no text, and copies
+nothing: the clipboard keeps what it had.
+
+-- input --
+ab
+ab
+-- keys --
+Shift+Right y
+-- mouse --
+Alt+drag 0 5 1 7
+-- clipboard --
+a

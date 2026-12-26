@@ -1,0 +1,15 @@
+After Shift+Up takes a dragged block off a line where its edge is inside
+a tab, the cursor is at that edge, not at the tab's end.
+
+-- config --
+copy_on_select no
+-- input --
+abcdefghi
+ab	z
+abcdefghi
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Up
+-- cursor --
+0 5

@@ -568,6 +568,7 @@ fn mouse(cb: u32, x: u32, y: u32, release: bool) -> Option<Input> {
         x: x.saturating_sub(1) as usize,
         y: y.saturating_sub(1) as usize,
         shift: cb & 4 != 0,
+        alt: cb & 8 != 0,
     }))
 }
 
@@ -899,6 +900,7 @@ mod tests {
             x: 3,
             y: 4,
             shift,
+            alt: false,
         })
     }
 
@@ -926,7 +928,26 @@ mod tests {
             (b"\x1b[<33;4;5M", at(MouseKind::Release, false)),
             // Ctrl and Alt on a click.
             (b"\x1b[<16;4;5M", at(MouseKind::Press, false)),
-            (b"\x1b[<8;4;5M", at(MouseKind::Press, false)),
+            (
+                b"\x1b[<8;4;5M",
+                Input::Mouse(Mouse {
+                    kind: MouseKind::Press,
+                    x: 3,
+                    y: 4,
+                    shift: false,
+                    alt: true,
+                }),
+            ),
+            (
+                b"\x1b[<40;4;5M",
+                Input::Mouse(Mouse {
+                    kind: MouseKind::Drag,
+                    x: 3,
+                    y: 4,
+                    shift: false,
+                    alt: true,
+                }),
+            ),
             // Buttons 8 to 11.
             (b"\x1b[<128;4;5M", at(MouseKind::Release, false)),
             (b"\x1b[<131;4;5M", at(MouseKind::Release, false)),
@@ -943,6 +964,7 @@ mod tests {
                     x: 0,
                     y: 0,
                     shift: false,
+                    alt: false,
                 }),
             ),
             // Ctrl+4 and Ctrl+7, which have no name.
@@ -995,6 +1017,7 @@ mod tests {
                     x: 3,
                     y: 5,
                     shift: false,
+                    alt: false,
                 }),
             ],
         );

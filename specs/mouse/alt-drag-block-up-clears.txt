@@ -1,0 +1,15 @@
+Up leaves a block dragged to the lower left from its first row and first column.
+
+-- config --
+copy_on_select no
+-- input --
+abcdef
+abcdef
+abcdef
+abcdef
+-- mouse --
+Alt+drag 1 4 2 2
+-- keys --
+Up
+-- cursor --
+0 2

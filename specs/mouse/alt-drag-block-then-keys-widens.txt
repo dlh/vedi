@@ -1,0 +1,14 @@
+Shift+Right widens a block after Shift+Down carries it past a short line.
+
+-- input --
+abcdef
+ab
+abcdef
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down Shift+Right y
+-- clipboard --
+cdef
+
+cdef

@@ -29,8 +29,8 @@ pub struct Origin {
     anchor: Option<(Spot, usize)>,
     /// The selection was a word or line selected whole.
     whole: bool,
-    /// The selection was a block.
-    block: bool,
+    /// The selection was a block, and a dragged one's cells.
+    block: (bool, Option<(Pos, usize, usize)>),
     matcher: Matcher,
     backward: bool,
     highlight: bool,
@@ -243,7 +243,7 @@ impl TextView {
             whole: self
                 .anchor
                 .is_some_and(|a| self.whole_unit == Some((a, self.cur))),
-            block: self.block,
+            block: (self.block, self.block_cells),
             matcher: self.matcher.clone(),
             backward: self.backward,
             highlight: self.highlight,
@@ -294,7 +294,10 @@ impl TextView {
             });
             self.whole_unit = (self.anchor.filter(|_| o.whole)).map(|a| (a, self.cur));
         }
-        self.block = self.anchor.is_some() && o.block;
+        (self.block, self.block_cells) = match self.anchor {
+            Some(_) => o.block,
+            None => (false, None),
+        };
         if self.edition != o.edition {
             if self.count.is_some() {
                 self.recount(step);
@@ -580,6 +583,7 @@ impl TextView {
         let line = pos.line.min(n - 1);
         let col = pos.col.min(self.line_len(line));
         self.cur = Pos { line, col };
+        self.block_cells = None;
         self.drop();
         self.center_cursor_row();
         self.scroll_to_cursor();
@@ -688,6 +692,8 @@ impl TextView {
         };
         let was = self.here();
         self.cur = f.pos;
+        // A block's sides are the match's now, back at the same char too.
+        self.block_cells = None;
         self.drop();
         let n = self.buf.len();
         // Lines read since the wrap may hold matches past the one reached.

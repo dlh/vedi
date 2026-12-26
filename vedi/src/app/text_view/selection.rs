@@ -6,7 +6,7 @@ use std::ops::{Deref, Range};
 use crate::text::ansi::{Link, ViewStyle};
 use crate::text::buffer::{Buffer, Line, Pos};
 use crate::view::charset::Charset;
-use crate::view::layout::{Layout, glyph_start};
+use crate::view::layout::{Layout, glyph_from};
 use crate::view::render::{osc8, sgr};
 use crate::view::style::Style;
 
@@ -35,15 +35,7 @@ impl Block {
     /// cells: a char with no cell of its own goes with the glyph it
     /// joins.
     fn cols(&self, xs: &[usize]) -> Range<usize> {
-        let chars = &xs[..xs.len() - 1];
-        let first = |cell: usize| {
-            let i = chars.partition_point(|&x| x < cell);
-            // Past the chars a glyph before the cell ends with.
-            (i..chars.len())
-                .find(|&i| glyph_start(xs, i))
-                .unwrap_or(chars.len())
-        };
-        first(self.cells.0)..first(self.cells.1)
+        glyph_from(xs, self.cells.0)..glyph_from(xs, self.cells.1)
     }
 }
 

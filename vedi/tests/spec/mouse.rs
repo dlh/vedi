@@ -40,12 +40,15 @@ pub struct MouseAction {
     pub x2: usize,
     pub dir: Option<Dir>,
     pub shift: bool,
+    /// Alt, on a press, a drag or a move.
+    pub alt: bool,
     pub n: usize,
 }
 
 /// Turns a "-- mouse --" body into actions: "click R C", "dblclick R C",
 /// "tripleclick R C", "rightclick R C", "press R C", "dblpress R C",
 /// "release R C", "move R C", "drag R C R C", each optionally with "Shift+",
+/// or "Alt+" for press, release, move and drag, or "Alt+Shift+" for click,
 /// "wheel [Shift+]up|down|left|right [N] [at R C]", "tick [N]" and
 /// "wait", rows and columns 0-based.
 pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
@@ -73,9 +76,13 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
     let mut i = 0;
     while i < f.len() {
         let word = f[i];
-        let (name, shift) = match word.strip_prefix("Shift+") {
+        let (name, alt) = match word.strip_prefix("Alt+") {
             Some(rest) => (rest, true),
             None => (word, false),
+        };
+        let (name, shift) = match name.strip_prefix("Shift+") {
+            Some(rest) => (rest, true),
+            None => (name, false),
         };
         let mut a = MouseAction {
             kind: Act::Click,
@@ -85,9 +92,14 @@ pub fn parse_mouse(s: &str) -> Result<Vec<MouseAction>, String> {
             x2: 0,
             dir: None,
             shift,
+            alt,
             n: 0,
         };
-        if shift && matches!(name, "wheel" | "tick" | "wait") {
+        if (shift && matches!(name, "wheel" | "tick" | "wait"))
+            || (alt
+                && !matches!(name, "press" | "drag" | "move" | "release")
+                && !(shift && name == "click"))
+        {
             return Err(format!("unknown mouse action {word:?}"));
         }
         i += 1;
@@ -153,7 +165,7 @@ mod tests {
     #[test]
     fn parse() {
         let acts = parse_mouse(
-            "click 1 2 dblclick 3 4 tripleclick 5 6 rightclick 7 8 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 wait Shift+click 1 2 Shift+drag 0 1 2 3",
+            "click 1 2 dblclick 3 4 tripleclick 5 6 rightclick 7 8 drag 0 1 2 3 wheel up wheel down 5 wheel left wheel Shift+right 2 wheel down 2 at 3 4 wheel up at 5 6 click 0 0 press 1 1 dblpress 0 4 release 2 0 move 5 0 tick tick 3 wait Shift+click 1 2 Shift+drag 0 1 2 3 Alt+drag 0 1 2 3",
         )
         .unwrap();
         let at = |kind, y, x| MouseAction {
@@ -164,6 +176,7 @@ mod tests {
             x2: 0,
             dir: None,
             shift: false,
+            alt: false,
             n: 0,
         };
         let wheel = |dir, n, shift| MouseAction {
@@ -221,6 +234,12 @@ mod tests {
                 shift: true,
                 ..at(Act::Drag, 0, 1)
             },
+            MouseAction {
+                y2: 2,
+                x2: 3,
+                alt: true,
+                ..at(Act::Drag, 0, 1)
+            },
         ];
         assert_eq!(acts, want);
         for bad in [
@@ -228,6 +247,8 @@ mod tests {
             "click a b",
             "drag 1 2 3",
             "wheel sideways",
+            "Alt+click 1 2",
+            "Shift+Alt+click 1 2",
             "wheel up at 1",
             "tap 1 1",
             "Shift+tick",

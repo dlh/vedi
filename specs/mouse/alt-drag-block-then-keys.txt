@@ -1,0 +1,15 @@
+Shift+Down extends a block dragged to the lower left by one row and
+keeps its width.
+
+-- input --
+abcdef
+abcdef
+abcdef
+-- mouse --
+Alt+drag 0 4 1 2
+-- keys --
+Shift+Down y
+-- clipboard --
+cde
+cde
+cde

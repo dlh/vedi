@@ -1,0 +1,20 @@
+A block dragged to past the end of a short line ends on that line, not
+on the one below.
+
+-- size --
+50x5
+-- input --
+abcdef
+ab
+abcdef
+-- mouse --
+Alt+drag 0 2 1 4
+-- screen --
+ab[cde]f
+ab
+abcdef
+~
+<stdin>  line 2/3  wrap  block  [copied 2 lines]
+-- clipboard --
+cde
+

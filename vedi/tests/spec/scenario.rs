@@ -503,33 +503,33 @@ impl Scenario<'_, '_> {
             Act::Click | Act::DblClick | Act::TripleClick => {
                 advance(&self.now, Duration::from_secs(1));
                 for _ in 0..presses {
-                    self.send(MouseKind::Press, a.x, a.y, a.shift);
-                    self.send(MouseKind::Release, a.x, a.y, a.shift);
+                    self.send(MouseKind::Press, a.x, a.y, a.shift, a.alt);
+                    self.send(MouseKind::Release, a.x, a.y, a.shift, a.alt);
                 }
             }
             Act::RightClick => {
                 let app = self.app.as_mut().expect("started");
                 self.quit = app.handle(Event::RightPress) == Flow::Quit;
                 app.draw();
-                self.send(MouseKind::Release, a.x, a.y, a.shift);
+                self.send(MouseKind::Release, a.x, a.y, a.shift, a.alt);
             }
             Act::Press => {
                 advance(&self.now, Duration::from_secs(1));
-                self.send(MouseKind::Press, a.x, a.y, a.shift);
+                self.send(MouseKind::Press, a.x, a.y, a.shift, a.alt);
             }
             Act::DblPress => {
                 advance(&self.now, Duration::from_secs(1));
-                self.send(MouseKind::Press, a.x, a.y, a.shift);
-                self.send(MouseKind::Release, a.x, a.y, a.shift);
-                self.send(MouseKind::Press, a.x, a.y, a.shift);
+                self.send(MouseKind::Press, a.x, a.y, a.shift, a.alt);
+                self.send(MouseKind::Release, a.x, a.y, a.shift, a.alt);
+                self.send(MouseKind::Press, a.x, a.y, a.shift, a.alt);
             }
-            Act::Release => self.send(MouseKind::Release, a.x, a.y, a.shift),
-            Act::Move => self.send(MouseKind::Drag, a.x, a.y, a.shift),
+            Act::Release => self.send(MouseKind::Release, a.x, a.y, a.shift, a.alt),
+            Act::Move => self.send(MouseKind::Drag, a.x, a.y, a.shift, a.alt),
             Act::Drag => {
                 advance(&self.now, Duration::from_secs(1));
-                self.send(MouseKind::Press, a.x, a.y, a.shift);
-                self.send(MouseKind::Drag, a.x2, a.y2, a.shift);
-                self.send(MouseKind::Release, a.x2, a.y2, a.shift);
+                self.send(MouseKind::Press, a.x, a.y, a.shift, a.alt);
+                self.send(MouseKind::Drag, a.x2, a.y2, a.shift, a.alt);
+                self.send(MouseKind::Release, a.x2, a.y2, a.shift, a.alt);
             }
             Act::Wheel => {
                 let (rows, cols) = match a.dir {
@@ -539,7 +539,7 @@ impl Scenario<'_, '_> {
                     Some(Dir::Right) | None => (0, 1),
                 };
                 for _ in 0..a.n {
-                    self.send(MouseKind::Wheel { rows, cols }, a.x, a.y, a.shift);
+                    self.send(MouseKind::Wheel { rows, cols }, a.x, a.y, a.shift, a.alt);
                 }
             }
             Act::Wait => advance(&self.now, Duration::from_secs(1)),
@@ -554,9 +554,15 @@ impl Scenario<'_, '_> {
         }
     }
 
-    fn send(&mut self, kind: MouseKind, x: usize, y: usize, shift: bool) {
+    fn send(&mut self, kind: MouseKind, x: usize, y: usize, shift: bool, alt: bool) {
         let app = self.app.as_mut().expect("started");
-        self.quit = app.handle(Event::Mouse(Mouse { kind, x, y, shift })) == Flow::Quit;
+        self.quit = app.handle(Event::Mouse(Mouse {
+            kind,
+            x,
+            y,
+            shift,
+            alt,
+        })) == Flow::Quit;
         app.draw();
     }
 

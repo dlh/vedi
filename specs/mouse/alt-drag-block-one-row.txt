@@ -1,0 +1,14 @@
+Shift+Up keeps the first row of a block dragged past a short line.
+
+-- config --
+copy_on_select no
+-- input --
+abcdef
+ab
+abcdef
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Up y
+-- clipboard --
+cde

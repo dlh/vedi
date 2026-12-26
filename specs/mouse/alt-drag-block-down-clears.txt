@@ -1,0 +1,15 @@
+Down leaves a block dragged to the lower left from the end of its last row.
+
+-- config --
+copy_on_select no
+-- input --
+abcdef
+abcdef
+abcdef
+abcdef
+-- mouse --
+Alt+drag 1 4 2 2
+-- keys --
+Down
+-- cursor --
+3 5

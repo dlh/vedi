@@ -40,7 +40,8 @@ mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
       mouse_map shift+left triplepress grabbed
 
   Each removes a kitty default.
-- Rex does not pass Shift+click to vedi, and has no setting for it.
+- Rex does not pass Shift+click to vedi, with Alt or without, and has no
+  setting for it. It does pass a drag with Alt.
 
 ## Scrollbar
 

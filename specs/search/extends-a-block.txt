@@ -1,0 +1,11 @@
+A search while a block is being made takes the block's side to the
+match, as a motion does.
+
+-- input --
+abcde
+abXde
+-- keys --
+c Right / X Enter y
+-- clipboard --
+ab
+ab

@@ -1,0 +1,20 @@
+Motion within the pressed cell leaves the block on the line visible
+there at the press, below the row opened for the cursor.
+
+-- size --
+6x6
+-- config --
+copy_on_select no
+-- input --
+abcdef
+ghijkl
+mnopqr
+-- keys --
+End
+-- mouse --
+Alt+Shift+press 2 2 Alt+Shift+move 2 2 Alt+Shift+release 2 2
+-- keys --
+y
+-- clipboard --
+cdef
+ijkl

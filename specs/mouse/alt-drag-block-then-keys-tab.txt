@@ -1,0 +1,14 @@
+Shift+Down keeps the dragged columns when the pointer ends inside a tab.
+
+-- input --
+abcdefghi
+ab	z
+abcdefghi
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down y
+-- clipboard --
+cde
+	
+cde

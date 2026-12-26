@@ -1,0 +1,17 @@
+A drag after a press with Shift and Alt goes on extending the block,
+with its columns kept.
+
+-- config --
+copy_on_select no
+-- input --
+abcd
+abcd
+abcd
+-- mouse --
+click 2 3 Alt+Shift+press 2 3 Alt+Shift+move 0 3 Alt+Shift+release 0 3
+-- keys --
+y
+-- clipboard --
+d
+d
+d

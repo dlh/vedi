@@ -59,6 +59,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | Key | Action |
 |---|---|
 | Click, drag | Move the cursor, select; with Shift, extend; held at an edge, scroll |
+| Alt+drag, Alt+Shift+click | Select a block of columns |
 | Double-, triple-click | Select the word, the line |
 | Wheel | Scroll; with Shift, sideways |
 | Right-click, long press, status line | Show the menu |

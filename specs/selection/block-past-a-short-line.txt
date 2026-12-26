@@ -1,0 +1,13 @@
+A block made with c keeps its columns over a shorter line, and Right
+takes its side past the end of the cursor's line.
+
+-- input --
+prefix a
+prefix ab
+prefix a
+-- keys --
+End Left c Right Right Down Down y
+-- clipboard --
+a
+ab
+a

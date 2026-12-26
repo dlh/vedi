@@ -1,0 +1,18 @@
+Shift+Up carries a dragged block above a line wrapped over two rows.
+
+-- size --
+8x7
+-- config --
+copy_on_select no
+-- input --
+abcdef
+abcdefghijkl
+abcdef
+-- mouse --
+Alt+drag 3 1 2 3
+-- keys --
+Shift+Up Shift+Up y
+-- clipboard --
+bcdef
+bcdefghijkl
+bcdef

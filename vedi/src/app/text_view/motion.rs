@@ -8,7 +8,7 @@ use unicode_width::UnicodeWidthChar;
 use crate::app::text_view::rows::Clamp;
 use crate::app::text_view::{Block, Jump, Lead, Paging, Row, Selection, TextView};
 use crate::text::buffer::Pos;
-use crate::view::layout::Mode;
+use crate::view::layout::{Mode, glyph_from};
 
 /// How far Left and Right scroll a view-led view sideways.
 const SIDE_STEP: isize = 8;
@@ -159,10 +159,90 @@ impl TextView {
         if self.lead == Lead::View {
             return self.scroll_by(m);
         }
+        let Some(a) = (self.anchor).filter(|_| self.block && (extend || self.selecting)) else {
+            return self.go_to(m, extend);
+        };
+        // Its sides are where a jump such as a search left its ends.
+        let (at, near, far) = self.kept().unwrap_or_else(|| {
+            let cell = |v: &mut TextView, p: Pos| {
+                let ln = v.line_layout(p.line);
+                let xs = ln.cells();
+                xs[p.col.min(xs.len() - 1)]
+            };
+            let cur = self.cur;
+            (a, cell(self, a), cell(self, cur))
+        });
+        // The char of the cursor's line at cell `x`, or its end.
+        let col = |v: &mut TextView, line: usize, x: usize| {
+            let ln = v.line_layout(line);
+            let xs = ln.cells();
+            glyph_from(xs, x)
+        };
+        // A block keeps its columns up and down, the cursor at
+        // its far side where the line reaches it. Any other motion
+        // moves that side, from the cell it is, which may be past the
+        // cursor's line or inside a tab.
+        let rows = matches!(
+            m,
+            Motion::Up
+                | Motion::Down
+                | Motion::PageUp
+                | Motion::PageDown
+                | Motion::HalfPageUp
+                | Motion::HalfPageDown
+        );
+        if rows {
+            let line = self.cur.line;
+            self.go_to(m, extend);
+            // Within a wrapped line the motion moved the cursor by a row.
+            if self.anchor == Some(at) && self.cur.line != line {
+                self.cur.col = col(self, self.cur.line, far);
+                self.scroll_to_cursor();
+            }
+            return self.keep(at, near, far);
+        }
+        let ln = self.line_layout(self.cur.line);
+        let xs = ln.cells();
+        let width = xs[xs.len() - 1];
+        // Past the line's end the side moves a cell, with no char to
+        // move the cursor to.
+        let past = match m {
+            Motion::Left if far > width => Some(far - 1),
+            Motion::Right if far >= width => Some(far + 1),
+            _ => None,
+        };
+        if let Some(far) = past {
+            return self.keep(at, near, far);
+        }
+        if far <= width {
+            self.cur.col = glyph_from(xs, far);
+        }
+        self.go_to(m, extend);
+        let ln = self.line_layout(self.cur.line);
+        let xs = ln.cells();
+        let far = xs[self.cur.col.min(xs.len() - 1)];
+        self.keep(at, near, far);
+    }
+
+    /// Holds a block's sides, for as long as its ends stay.
+    fn keep(&mut self, at: Pos, near: usize, far: usize) {
+        self.block_cells = (self.anchor == Some(at)).then_some((at, near, far));
+        self.block_at = self.cur;
+    }
+
+    /// The sides a block holds, unless either end has moved since.
+    fn kept(&self) -> Option<(Pos, usize, usize)> {
+        (self.block_cells)
+            .filter(|&(at, ..)| self.block && Some(at) == self.anchor && self.block_at == self.cur)
+    }
+
+    /// `go`, with a block's columns left as they are.
+    fn go_to(&mut self, m: Motion, extend: bool) {
         let extending = extend || self.selecting;
         if !extending && self.scroll_page(m) {
             return;
         }
+
         let page = self.page_rows(Paging::Cursor) as isize;
         let half = self.half_page_rows(Paging::Cursor) as isize;
         // Taken before a whole word or line turns to face `m`.
@@ -580,13 +660,19 @@ impl TextView {
                 let xs = ln.cells();
                 xs[p.col.min(xs.len() - 1)]
             };
-            let (x, y) = (cell(self, start), cell(self, end));
+            let cells = match self.kept() {
+                Some((_, near, far)) => (near.min(far), near.max(far)),
+                _ => {
+                    let (x, y) = (cell(self, start), cell(self, end));
+                    (x.min(y), x.max(y))
+                }
+            };
             return Some(Selection {
                 start,
                 end,
                 newline: false,
                 block: Some(Block {
-                    cells: (x.min(y), x.max(y)),
+                    cells,
                     layout: self.geom.layout(),
                 }),
             });
@@ -605,7 +691,27 @@ impl TextView {
     /// Whether anything is selected: an anchor apart from the cursor.
     #[inline]
     pub fn has_selection(&self) -> bool {
-        self.anchor.is_some_and(|a| a != self.cur)
+        // A dragged block of one row has both ends at one char.
+        let dragged = matches!(self.kept(), Some((_, near, far)) if near != far);
+        self.anchor.is_some_and(|a| a != self.cur || dragged)
+    }
+
+    /// Whether the selection holds no text: a block where no line of it
+    /// reaches.
+    pub fn selects_nothing(&mut self) -> bool {
+        let Some(s) = self.selection().filter(|s| s.block.is_some()) else {
+            return false;
+        };
+        let Some((from, to)) = s.block.map(|b| b.cells) else {
+            return false;
+        };
+        // The first line with text ends the look: a copy must not read
+        // its block twice.
+        (s.start.line..=s.end.line).all(|line| {
+            let ln = self.line_layout(line);
+            let xs = ln.cells();
+            glyph_from(xs, from) == glyph_from(xs, to)
+        })
     }
 
     /// Whether toggle_selection is on: every motion extends.
@@ -645,6 +751,7 @@ impl TextView {
     /// under it.
     pub fn extend_through(&mut self, to: Pos) {
         self.whole_unit = None;
+        self.block_cells = None;
         self.extend();
         self.cur = to;
         if self.anchor.is_some_and(|a| to >= a) {
@@ -698,6 +805,7 @@ impl TextView {
         self.selecting = false;
         self.whole_unit = None;
         self.block = false;
+        self.block_cells = None;
     }
 
     /// Selects the whole text. The view stays: the cursor goes to the end,
@@ -716,7 +824,21 @@ impl TextView {
         let Some(a) = self.anchor.filter(|_| self.has_selection()) else {
             return false;
         };
-        let (start, end) = (a.min(self.cur), a.max(self.cur));
+        let (mut start, mut end) = (a.min(self.cur), a.max(self.cur));
+        // A block's start and end are its corners, whichever were dragged.
+        if let Some((from, to)) = self
+            .selection()
+            .filter(|_| self.block)
+            .and_then(|s| s.block.map(|b| b.cells))
+        {
+            let col = |v: &mut TextView, line: usize, x: usize| {
+                let ln = v.line_layout(line);
+                let xs = ln.cells();
+                glyph_from(xs, x)
+            };
+            start.col = col(self, start.line, from);
+            end.col = col(self, end.line, to);
+        }
         let (to, done) = match m {
             Motion::Left => (start, true),
             Motion::Right => (end, true),
@@ -727,6 +849,7 @@ impl TextView {
         self.anchor = None;
         self.whole_unit = None;
         self.block = false;
+        self.block_cells = None;
         self.cur = to;
         done
     }
@@ -760,7 +883,18 @@ impl TextView {
             self.extend();
         }
         self.block = !self.block;
+        self.block_cells = None;
         self.whole_unit = None;
+        if let (true, Some(a)) = (self.block, self.anchor) {
+            let cell = |v: &mut TextView, p: Pos| {
+                let ln = v.line_layout(p.line);
+                let xs = ln.cells();
+                xs[p.col.min(xs.len() - 1)]
+            };
+            let cur = self.cur;
+            let (near, far) = (cell(self, a), cell(self, cur));
+            self.keep(a, near, far);
+        }
     }
 
     /// Whether the selection is a block.
@@ -783,6 +917,94 @@ impl TextView {
         let ln = self.line_layout(s.start.line);
         let xs = ln.cells();
         Some((xs[s.start.col], xs[s.end.col]))
+    }
+
+    /// The cell of its line under screen cell `x`, `y`, which may be
+    /// past the line's end.
+    fn cell_at(&mut self, x: usize, y: usize) -> usize {
+        let x = (self.geom.text_area().col(x)).min(self.geom.cols.saturating_sub(1));
+        if self.geom.mode == Mode::NoWrap {
+            return self.held().cell(x, self.xoff);
+        }
+        if self.buf.is_empty() {
+            return x;
+        }
+        let p = self.screen_row_at(y).pos();
+        let ln = self.line_layout(p.line);
+        let xs = ln.cells();
+        xs[p.col.min(xs.len() - 1)] + x
+    }
+
+    /// Notes the cell a press at screen cell `x`, `y` is on, for a
+    /// block dragged from it.
+    pub fn press_cell(&mut self, x: usize, y: usize) {
+        self.press_cell = self.cell_at(x, y);
+    }
+
+    /// Makes the selection a drag from the char at `from` to the one at
+    /// `to` a block when `at` is the screen cell it reached, as x and y,
+    /// else a run of text. The block holds the cells from the pressed
+    /// one through that one, past the end of a short line or inside a
+    /// tab too, and keeps them while motions take it up and down. Its
+    /// anchor and cursor are its corners, so any other motion extends
+    /// it as it does a block made with keys.
+    pub fn drag_block(&mut self, at: Option<(usize, usize)>, from: Pos, to: Pos) {
+        self.block = at.is_some();
+        self.block_cells = None;
+        let Some((x, y)) = at else {
+            return;
+        };
+        let (a, b) = (self.press_cell, self.cell_at(x, y));
+        // The far side of each end's cell is the cell after it.
+        let (near, far) = if b < a { (a + 1, b) } else { (a, b + 1) };
+        let corner = |v: &mut TextView, line: usize, cell: usize| {
+            let ln = v.line_layout(line);
+            let xs = ln.cells();
+            Pos {
+                line,
+                col: glyph_from(xs, cell),
+            }
+        };
+        self.anchor = Some(corner(self, from.line, near));
+        self.cur = corner(self, to.line, far);
+        if let Some(at) = self.anchor {
+            self.keep(at, near, far);
+        }
+    }
+
+    /// `block_through` the cell the last press was on, in `line`: where
+    /// the press was before it hid the cursor, which can move the rows.
+    pub fn block_through_press(&mut self, line: usize) {
+        self.block_to(line, self.press_cell);
+    }
+
+    /// Makes the selection a block from its anchor through the screen
+    /// cell at `x`, `y` when that is at or past the anchor's cell, and to
+    /// it when before, as a Shift+click with Alt does. Anchors at the
+    /// cursor with no selection. The view does not scroll, as in
+    /// `extend_through`.
+    pub fn block_through(&mut self, x: usize, y: usize) {
+        let (line, cell) = (self.cell_pos(x, y).line, self.cell_at(x, y));
+        self.block_to(line, cell);
+    }
+
+    fn block_to(&mut self, line: usize, cell: usize) {
+        self.whole_unit = None;
+        let at = *self.anchor.get_or_insert(self.cur);
+        let near = match self.kept() {
+            Some((_, near, _)) => near,
+            None => {
+                let ln = self.line_layout(at.line);
+                let xs = ln.cells();
+                xs[at.col.min(xs.len() - 1)]
+            }
+        };
+        let far = if cell < near { cell } else { cell + 1 };
+        let ln = self.line_layout(line);
+        let col = glyph_from(ln.cells(), far);
+        self.cur = Pos { line, col };
+        self.block = true;
+        self.keep(at, near, far);
     }
 
     /// Selects the word around the cursor, if it is on one.

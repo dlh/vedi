@@ -1,0 +1,14 @@
+Shift+Right widens a block by one cell after Shift+Down leaves a tab for plain text.
+
+-- input --
+abcdefghi
+ab	z
+abcdefghi
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down Shift+Right y
+-- clipboard --
+cdef
+	
+cdef

@@ -1,0 +1,16 @@
+Shift+Right adds the next letter to a dragged block that ends in a
+letter with a combining accent.
+
+-- config --
+copy_on_select no
+-- input --
+aéxy
+aéxy
+aéxy
+-- mouse --
+Alt+drag 0 0 1 1
+-- keys --
+Shift+Right y
+-- clipboard --
+aéx
+aéx

@@ -269,6 +269,10 @@ const SECTIONS: &[HelpSection] = {
                     &["Click, drag"],
                     "Move the cursor, select; with Shift, extend; held at an edge, scroll",
                 ),
+                fixed(
+                    &["Alt+drag", "Alt+Shift+click"],
+                    "Select a block of columns",
+                ),
                 fixed(&["Double-, triple-click"], "Select the word, the line"),
                 fixed(&["Wheel"], "Scroll; with Shift, sideways"),
                 fixed(&["Right-click, long press, status line"], "Show the menu"),

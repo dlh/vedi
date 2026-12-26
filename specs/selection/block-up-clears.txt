@@ -1,0 +1,12 @@
+Up leaves a block made towards the lower left from its first row and
+first column.
+
+-- input --
+abcdef
+abcdef
+abcdef
+abcdef
+-- keys --
+Down Right Right Right Right Shift+Down Shift+Left Shift+Left c Up
+-- cursor --
+0 2

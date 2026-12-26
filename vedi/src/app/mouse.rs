@@ -121,6 +121,10 @@ impl<T: Copy + PartialEq> Hold<T> {
 #[derive(Default)]
 pub(super) struct State {
     last_press: Option<Click>,
+    /// A press that extends the selection has yet to leave its cell.
+    extend_still: bool,
+    /// The selection was a block when a press extended it.
+    extend_block: bool,
     button: Button,
     /// The cell the drag last reached.
     drag_x: usize,
@@ -153,8 +157,17 @@ impl State {
     /// motion now drags from there. With `shift` the press extends the
     /// selection and counts toward no double click; else it is the next
     /// click on the cell within `DOUBLE_CLICK` of the last, or the
-    /// first.
-    pub fn press(&mut self, x: usize, y: usize, pos: Pos, now: Instant, shift: bool) -> Press {
+    /// first. `block` says the selection is one.
+    pub fn press(
+        &mut self,
+        x: usize,
+        y: usize,
+        pos: Pos,
+        now: Instant,
+        shift: bool,
+        block: bool,
+    ) -> Press {
+        (self.extend_still, self.extend_block) = (shift, shift && block);
         let n = match self.last_press {
             _ if shift => 0,
             Some(l) if (l.x, l.y) == (x, y) && now.duration_since(l.at) <= DOUBLE_CLICK => l.n + 1,
@@ -278,6 +291,13 @@ impl State {
         if self.still.on().is_some() {
             return None;
         }
+        // The press extended to its cell as the screen was then; the
+        // rows may have moved since, with the cursor hidden.
+        let pressed = self.last_press.is_some_and(|l| (l.x, l.y) == (x, y));
+        if self.extend_still && pressed {
+            return None;
+        }
+        self.extend_still = false;
         (self.drag_x, self.drag_y) = (x, y);
         if self.edge(h) != 0 && self.ticking.is_none() {
             self.ticking = Some(now + AUTO_SCROLL_TICK);
@@ -301,6 +321,11 @@ impl State {
             0 => None,
             d => Some((d, self.drag_x, self.drag_y)),
         }
+    }
+
+    /// Whether the selection was a block when a press extended it.
+    pub fn extends_block(&self) -> bool {
+        self.extend_block
     }
 
     /// Whether button 1 is down, and button 3.
@@ -424,14 +449,15 @@ impl<T: Terminal> App<T> {
                     return self.open_menu();
                 }
                 v.commit_press();
-                if dragged && v.has_selection() && self.settings.copy_on_select {
+                let copies = dragged && self.settings.copy_on_select;
+                if copies && v.has_selection() && !v.selects_nothing() {
                     return self.copy(By::Mouse, Then::Stay);
                 }
             }
             // Motion with the button down looks like a press.
             MouseKind::Press | MouseKind::Drag => match self.mouse.down() {
-                Down::Press => self.press(m.x, m.y, m.shift),
-                Down::Drag => self.drag(m.x, m.y),
+                Down::Press => self.press(m.x, m.y, m.shift, m.alt),
+                Down::Drag => self.drag(m.x, m.y, m.alt),
                 Down::Held => {
                     let on = m.y >= self.views.shown.rows();
                     self.mouse.moved_status(on);
@@ -468,8 +494,8 @@ impl<T: Terminal> App<T> {
     /// press there within `DOUBLE_CLICK` selects the word, a third the
     /// line, and a drag then extends that. With shift the selection
     /// extends through the cell instead, from the cursor when there is
-    /// none.
-    fn press(&mut self, x: usize, y: usize, shift: bool) {
+    /// none, as a block when `alt` is held too or the selection is one.
+    fn press(&mut self, x: usize, y: usize, shift: bool, alt: bool) {
         // Measured before act: clearing a message gives a hidden status
         // line's row back to the text, and the click was on the message.
         let rows = self.views.shown.rows();
@@ -485,11 +511,15 @@ impl<T: Terminal> App<T> {
         let now = self.now();
         let v = &mut self.views.shown;
         let pos = v.cell_pos(x, y);
-        let press = self.mouse.press(x, y, pos, now, shift);
+        v.press_cell(x, y);
+        let press = self.mouse.press(x, y, pos, now, shift, v.in_block());
         v.hide_cursor();
         let n = match press {
             Press::Extend => {
-                v.extend_through(pos);
+                match alt || v.in_block() {
+                    true => v.block_through_press(pos.line),
+                    false => v.extend_through(pos),
+                }
                 return;
             }
             Press::Click(n) => n,
@@ -533,19 +563,30 @@ impl<T: Terminal> App<T> {
 
     /// Selects from the pressed char, or extends from the selection's
     /// anchor, through the cell under the mouse, clamped to the text
-    /// rows. On the top row or the status row the view scrolls a row
-    /// per tick while the button stays held.
-    fn drag(&mut self, x: usize, y: usize) {
+    /// rows. Either is a `block` while Alt is held. On the
+    /// top row or the status row the view scrolls a row per tick while
+    /// the button stays held.
+    fn drag(&mut self, x: usize, y: usize, block: bool) {
         let (_, h) = self.screen.size();
         let anchor = self.mouse.drag(x, y, h, (self.clock)());
+        let was_block = self.mouse.extends_block();
         let v = &mut self.views.shown;
         if anchor.is_some() {
             v.commit_press();
         }
-        let to = v.cell_pos(x, y.min(v.rows().saturating_sub(1)));
+        let y = y.min(v.rows().saturating_sub(1));
+        let to = v.cell_pos(x, y);
         match anchor {
-            Some(Anchor::Pressed(from)) => v.select_through(from, to),
-            Some(Anchor::Selection) => v.extend_through(to),
+            Some(Anchor::Pressed(from)) => {
+                v.select_through(from, to);
+                v.drag_block(block.then_some((x, y)), from, to);
+            }
+            Some(Anchor::Selection) if block || was_block => v.block_through(x, y),
+            Some(Anchor::Selection) => {
+                // Alt let go: a block made since the press is a run again.
+                v.drag_block(None, to, to);
+                v.extend_through(to)
+            }
             None => {}
         }
     }
@@ -557,7 +598,8 @@ impl<T: Terminal> App<T> {
         if let Some((rows, x, y)) = self.mouse.due(h, (self.clock)()) {
             self.act();
             self.views.shown.scroll(rows);
-            self.drag(x, y);
+            let block = self.views.shown.in_block();
+            self.drag(x, y, block);
         }
     }
 }

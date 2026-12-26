@@ -85,9 +85,17 @@ A double-click selects a word.
   between them. With nothing selected, `c` starts a block that every motion
   extends until `c` or Esc. A block copies with each line's part on a line of
   its own. The status line says `block` while the selection is one.
+- A block keeps its columns over a shorter line, and Right widens it past the
+  end of the cursor's line.
 - Select all keeps the view where it is.
 - The mouse selects by drag, a word by double-click and a line by triple-click.
   It copies when the button comes up, unless `copy_on_select no`.
+- A drag with Alt held selects a block, from the pressed cell through the one
+  under the pointer, and a click with Alt and Shift makes the selection a
+  block that ends at the clicked cell; a block stays one under Shift alone.
+  A terminal that keeps Alt with the mouse for itself, as Terminal.app and
+  iTerm2 do, sends vedi neither: `c` after a drag makes what it selected a
+  block.
 - Ctrl+c, Cmd+c and `y` copy the selection.
 
 By default, copy sends plain text over OSC 52, so it works over SSH; see

@@ -1,0 +1,13 @@
+Shift with a click extends a block as a block, with its columns kept,
+with no Alt held.
+
+-- input --
+abcdef
+abcdef
+abcdef
+-- mouse --
+click 2 3 Alt+Shift+click 1 3 Shift+click 0 3
+-- clipboard --
+d
+d
+d

@@ -1,0 +1,15 @@
+Right clears a dragged block and puts the cursor just after its columns
+on its last row.
+
+-- config --
+copy_on_select no
+-- input --
+abcdefghi
+ab
+abcdefghi
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down Right
+-- cursor --
+2 5

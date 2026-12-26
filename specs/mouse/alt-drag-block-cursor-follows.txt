@@ -1,0 +1,15 @@
+After Shift+Down takes a dragged block past a short line, the cursor is
+at the block's moving edge again on a line that reaches it.
+
+-- config --
+copy_on_select no
+-- input --
+abcdefghi
+ab
+abcdefghi
+-- mouse --
+Alt+drag 0 2 1 4
+-- keys --
+Shift+Down
+-- cursor --
+2 5

@@ -135,6 +135,8 @@ Keys are separated by spaces. Each is one of:
 - `R C` is a screen cell, 0-based like `-- cursor --`.
 - `Shift+` goes before a cell's event, `Shift+click 1 1`, or on the wheel's
   direction, `wheel Shift+up`.
+- `Alt+` goes before `press`, `release`, `move` and `drag`, and `Alt+Shift+`
+  before `click`.
 - A second `click` is never a double-click: the clock moves on a second before
   each.
 

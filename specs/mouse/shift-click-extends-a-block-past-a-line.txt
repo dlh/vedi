@@ -1,0 +1,17 @@
+Shift with a click keeps the side of a block that lies past the end of
+its anchor's line.
+
+-- config --
+copy_on_select no
+-- input --
+ab
+abcdef
+abcdef
+-- mouse --
+Alt+drag 0 4 1 1 Shift+click 2 1
+-- keys --
+y
+-- clipboard --
+b
+bcde
+bcde

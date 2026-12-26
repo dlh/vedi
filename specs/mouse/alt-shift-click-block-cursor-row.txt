@@ -1,0 +1,20 @@
+Shift and Alt with a click end the block on the clicked line when the
+cursor had a row of its own above it, after a line as wide as the screen.
+
+-- size --
+6x6
+-- config --
+copy_on_select no
+-- input --
+abcdef
+ghijkl
+mnopqr
+-- keys --
+End
+-- mouse --
+Alt+Shift+click 2 2
+-- keys --
+y
+-- clipboard --
+cdef
+ijkl

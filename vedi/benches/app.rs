@@ -1,6 +1,6 @@
 //! The pager over a large colored input: taking the reader's data up,
 //! alone and with a +/ search, then a key, a wheel tick, a search, a resize, help and the filter,
-//! each drawn; a wheel tick at the top of text ending in a long line, and a key inside it; and a prompt holding one long cluster, edited and drawn.
+//! each drawn; a copy of a block; a wheel tick at the top of text ending in a long line, and a key inside it; and a prompt holding one long cluster, edited and drawn.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -157,6 +157,7 @@ fn wheel(a: &mut App<TestTerminal>, rows: i32) {
         x: 0,
         y: 0,
         shift: false,
+        alt: false,
     }));
     draw(a);
 }
@@ -429,8 +430,21 @@ fn selection(c: &mut Criterion) {
     c.bench_function("app/draw/selection", |b| b.iter(|| draw(&mut a)));
 }
 
+/// A copy of a block three cells wide over every line.
+fn copy_block(c: &mut Criterion) {
+    let mut a = app();
+    // The jump first: it would take the block's side to the line's end.
+    for key in [
+        "Right", "Right", "c", "Ctrl+End", "Home", "Right", "Right", "Right", "Right", "Right",
+    ] {
+        press(&mut a, key);
+    }
+    c.bench_function("app/copy/block", |b| b.iter(|| press(&mut a, "y")));
+}
+
 criterion_group!(
     benches,
+    copy_block,
     progress,
     start_search,
     keys,

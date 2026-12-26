@@ -1,0 +1,16 @@
+Dismissing a long press menu preserves both edges of an Alt-dragged block.
+
+-- input --
+abcdef
+abcdef
+-- mouse --
+Alt+drag 0 4 1 2
+-- mouse --
+press 0 0
+wait
+release 0 0
+-- keys --
+Esc y
+-- clipboard --
+cde
+cde

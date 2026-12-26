@@ -1,0 +1,17 @@
+A block made with keys holds the cells between its ends, whatever a
+block dragged before it held.
+
+-- size --
+50x3
+-- input --
+abcdefgh
+-- mouse --
+Alt+drag 0 2 0 4
+-- keys --
+Esc Home c Right Right Right Right Right y
+-- screen --
+[abcde]fgh
+~
+<stdin>  line 1/1  wrap  block  [copied 5 chars]
+-- clipboard --
+abcde

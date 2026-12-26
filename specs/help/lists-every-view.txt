@@ -43,6 +43,7 @@ h
 
   Click, drag                           Move the cursor, select; with Shift,
                                         extend; held at an edge, scroll.
+  ⌥drag  ⌥⇧click                        Select a block of columns.
   Double-, triple-click                 Select the word, the line.
   Wheel                                 Scroll; with Shift, sideways.
   Right-click, long press, status line  Show the menu.
@@ -73,5 +74,4 @@ h
   Tab                                   Complete; again, the next match.
   ⇧Tab                                  At the : prompt, complete; again, the
                                         match before.
-  Esc  ⌃G  ⌃C                           Cancel.
 help  motion scrolls, / searches, any other key returns

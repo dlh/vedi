@@ -305,6 +305,14 @@ pub fn glyph_start(xs: &[usize], col: usize) -> bool {
     col == 0 || col >= xs.len() - 1 || xs[col + 1] != xs[col]
 }
 
+/// The first char at or after cell `cell` that starts a glyph, or the
+/// newline: a char with no cell of its own goes with the glyph it joins.
+pub fn glyph_from(xs: &[usize], cell: usize) -> usize {
+    let n = xs.len() - 1;
+    let i = xs[..n].partition_point(|&x| x < cell);
+    (i..n).find(|&i| glyph_start(xs, i)).unwrap_or(n)
+}
+
 impl Laid {
     /// The cell columns, as `Layout::cells` gives them.
     pub fn cells(&self) -> &[usize] {

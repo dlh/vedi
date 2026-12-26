@@ -81,6 +81,7 @@ Down h
 
   Click, drag                             Move the cursor, select; with Shift,
                                           extend; held at an edge, scroll.
+  ⌥drag  ⌥⇧click                          Select a block of columns.
   Double-, triple-click                   Select the word, the line.
   Wheel                                   Scroll; with Shift, sideways.
   Right-click, long press, status line    Show the menu.
@@ -97,7 +98,6 @@ Down h
                                           lowercase; empty repeats.
   ?                                       Search backward.
   n  N  ⌘G  ⇧⌘G                           Next and previous match; ? swaps them.
-  &                                       Filter: list the lines that match;
 help  / searches, a about, c configs, other keys return
 -- cursor --
 hidden

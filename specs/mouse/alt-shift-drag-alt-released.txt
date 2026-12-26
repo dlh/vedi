@@ -1,0 +1,13 @@
+Releasing Alt during a Shift drag from the cursor returns to extending
+the run of text from the cursor.
+
+-- input --
+abcdef
+abcdef
+abcdef
+-- mouse --
+click 2 3 Alt+Shift+press 1 3 Shift+move 0 3 Shift+release 0 3
+-- clipboard --
+def
+abcdef
+abc

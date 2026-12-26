@@ -1,0 +1,15 @@
+With a block entirely past the text, copy_and_quit moves the cursor
+down one line.
+
+-- config --
+map Enter copy_and_quit
+-- input --
+ab
+ab
+ab
+-- mouse --
+click 0 2 Alt+Shift+click 0 4
+-- keys --
+Enter
+-- cursor --
+1 2

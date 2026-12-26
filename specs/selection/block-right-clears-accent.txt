@@ -1,0 +1,11 @@
+Right leaves a block after the accented letter it ends in, clear of the
+letter's combining mark.
+
+-- input --
+aéxy
+aéxy
+aéxy
+-- keys --
+Shift+Right Shift+Right Shift+Down c Right
+-- cursor --
+1 2
