@@ -19,6 +19,6 @@ a[bc ]
 ~
 ~
 ~
-<stdin>  line 2/2  wrap           h help
+<stdin>  line 2/2  wrap  select   h help
 -- cursor --
 1 3

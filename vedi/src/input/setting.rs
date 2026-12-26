@@ -388,7 +388,7 @@ pub enum StatusField {
     /// The wrap mode.
     Wrap,
     /// The mode keys are in, when it is not the usual one: a block
-    /// selection.
+    /// selection, or one that motions extend.
     Mode,
     /// The view style, unless color.
     View,

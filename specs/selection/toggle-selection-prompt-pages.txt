@@ -30,7 +30,7 @@ e
 f
 g
 h
-<stdin>  line 5/9  wrap  [copied 1 line]
+[copied 1 line]                     h help
 -- clipboard --
 a
 

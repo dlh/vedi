@@ -239,7 +239,8 @@ copy keys copy.
 With `extend_selection yes`, a motion without Shift extends a selection, however
 it was made, instead of clearing it, and may take its end across its start.
 Esc or a click clears the selection. A double-click selects a word and the
-arrows take it from there.
+arrows take it from there. The status line says `select` while there is a
+selection.
 
 ## clipboard_cmd
 
@@ -533,7 +534,7 @@ The [defaults](#defaults) below name every action but these:
   clearing it: `left` and `select_left`, `page_down` and `select_page_down`.
 - `toggle_selection` starts a selection that every motion then extends until
   `toggle_selection` again, `clear_selection` or a click ends it: vim's `v`,
-  emacs's `Ctrl+Space`.
+  emacs's `Ctrl+Space`. The status line says `select` meanwhile.
 - `cycle <setting> [value...]` steps a setting, as
   [`:cycle`](commands.md#cycle) does. It is the one action that takes an
   argument.

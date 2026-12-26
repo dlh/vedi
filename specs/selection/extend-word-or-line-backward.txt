@@ -21,7 +21,7 @@ one
 [three ]
 four
 ~
-<stdin>  line 2/4  wrap           h help
+<stdin>  line 2/4  wrap  select   h help
 -- cursor --
 1 0
 -- keys --
@@ -32,7 +32,7 @@ one
 [three ]
 four
 ~
-<stdin>  line 2/4  wrap           h help
+<stdin>  line 2/4  wrap  select   h help
 -- cursor --
 1 0
 -- mouse --
@@ -45,6 +45,6 @@ one[ ]
 three
 four
 ~
-<stdin>  line 1/4  wrap           h help
+<stdin>  line 1/4  wrap  select   h help
 -- cursor --
 0 3

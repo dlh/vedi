@@ -16,7 +16,7 @@ Left
 foo[ bar] baz
 ~
 ~
-<stdin>  line 1/1  wrap           h help
+<stdin>  line 1/1  wrap  select   h help
 -- cursor --
 0 3
 -- keys --
@@ -25,6 +25,6 @@ Right Right Right Right Right Right
 foo bar[ b]az
 ~
 ~
-<stdin>  line 1/1  wrap           h help
+<stdin>  line 1/1  wrap  select   h help
 -- cursor --
 0 9

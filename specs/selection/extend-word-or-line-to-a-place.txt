@@ -21,7 +21,7 @@ T
 [three] four
 five
 ~
-<stdin>  line 1/4  wrap           h help
+<stdin>  line 1/4  wrap  select   h help
 -- cursor --
 0 0
 -- mouse --
@@ -34,6 +34,6 @@ two
 three four
 five
 ~
-<stdin>  line 1/4  wrap           h help
+<stdin>  line 1/4  wrap  select   h help
 -- cursor --
 0 0

@@ -346,7 +346,7 @@ terminal nor prints it under `-F`. Instead:
 | `f.txt` | The input's name. |
 | `line 12/340` | The cursor's line, and how many lines there are. |
 | `/foo  3/17` | The search pattern and which match the cursor is in, while a search is highlighted. |
-| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. `block` follows while the selection is a block, and `plain` or `raw` under those view styles. |
+| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. `block` follows while the selection is a block, `select` while a motion without Shift extends the selection, and `plain` or `raw` under those view styles. |
 | `[copied 6 chars]` | A message, until the next key: what was done, or what could not be done. |
 | `h help` | The key that shows the key bindings. |
 
@@ -365,7 +365,7 @@ terminal nor prints it under `-F`. Instead:
 | `{percent}` | How far through its input the cursor's line is. |
 | `{search}` | The search pattern and which match, while a search is highlighted. |
 | `{wrap}` | The wrap mode. |
-| `{mode}` | `block`, while the selection is a [block](#selecting-and-copying). |
+| `{mode}` | `block`, while the selection is a [block](#selecting-and-copying); `select`, while a motion without Shift extends the selection. |
 | `{view}` | `plain` or `raw` under those view styles. |
 | `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
 

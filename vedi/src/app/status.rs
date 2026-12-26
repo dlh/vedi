@@ -670,9 +670,13 @@ impl<T: Terminal> App<T> {
                 Ok(())
             }
             StatusField::Mode => {
-                if self.views.shown.in_block() {
-                    out.push_str("block");
-                }
+                let v = &self.views.shown;
+                let extends = self.settings.extend_selection && v.anchored();
+                out.push_str(match (v.in_block(), v.selecting() || extends) {
+                    (true, _) => "block",
+                    (_, true) => "select",
+                    _ => "",
+                });
                 Ok(())
             }
             StatusField::View => {

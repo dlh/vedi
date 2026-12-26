@@ -13,6 +13,6 @@ Ctrl+Space Right Right
 ~
 ~
 ~
-<stdin>  line 1/1  wrap           h help
+<stdin>  line 1/1  wrap  select   h help
 -- cursor --
 0 2
