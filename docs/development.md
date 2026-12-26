@@ -117,6 +117,16 @@ regex, picks benchmarks:
 
     make bench-compare BENCH_FILTER='^(search/|app/search)'
 
+`BENCH_JOBS` runs that many benchmarks at once, each on a core of its own.
+
+    make bench-compare BENCH_JOBS=8
+
+Every job runs one side, then every job the other, so a benchmark's two sides
+run beside the same ones; which share a job, and a job's core, change each
+round. The same code on both sides then differs as it does one at a time. macOS
+holds no process to a core, so no more jobs than it has performance cores.
+`bin/bench-compare` takes it as `JOBS` in the environment.
+
 A round far off the others means the machine was busy, or the stack began where
 that benchmark is slow. Loops stay unaligned, so a steady shift where the change
 never reaches can still be layout; a build without the change's new work shows

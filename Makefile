@@ -23,11 +23,12 @@ BENCH_GIT_BRANCH ?= main
 BENCH_COUNT ?= 20
 BENCH_ROUNDS ?= 3
 BENCH_FILTER ?=
+BENCH_JOBS ?= 1
 
 # BENCH_FILTER, a regex, picks benchmarks. Its value is taken as given:
 # expanded, make would read a $ in it as a variable of its own.
 bench-compare:
-	bin/bench-compare $(BENCH_GIT_BRANCH) $(BENCH_COUNT) $(BENCH_ROUNDS) '$(value BENCH_FILTER)'
+	JOBS=$(BENCH_JOBS) bin/bench-compare $(BENCH_GIT_BRANCH) $(BENCH_COUNT) $(BENCH_ROUNDS) '$(value BENCH_FILTER)'
 
 # Needs less on PATH; takes a few minutes. BENCHFLAGS: --lines, --runs.
 bench-pagers: build

@@ -5,7 +5,13 @@
 # elsewhere moves no benchmark. The stack begins elsewhere each round, so
 # a benchmark that is slow at one place is off in one round. COUNT is the
 # sample size (default 20, at least 10); FILTER, a regex, picks benchmarks.
-# Usage: bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
+# JOBS in the environment (default 1) runs that many benchmarks at once,
+# each on a core of its own, held to it where taskset can. Every job runs
+# BASE's side, then every job the tree's, a job that is through busy
+# until the rest are: a benchmark's two sides run beside the same ones,
+# at the same clock speed. Which benchmarks share a job, and a job's
+# core, change each round.
+# Usage: [JOBS=N] bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
 set -eu
 base=${1:-main}
 count=${2:-20}
@@ -13,11 +19,46 @@ rounds=${3:-3}
 filter=${4:-}
 [ "$count" -ge 10 ] || { echo "COUNT must be at least 10" >&2; exit 2; }
 [ "$rounds" -ge 1 ] || { echo "ROUNDS must be at least 1" >&2; exit 2; }
+jobs=${JOBS:-1}
+[ "$jobs" -ge 1 ] || { echo "JOBS must be at least 1" >&2; exit 2; }
+pinned=
+if [ "$jobs" -gt 1 ]; then
+    if command -v taskset >/dev/null && command -v lscpu >/dev/null; then
+        pinned=1
+        # One CPU of each core, a core of each L3 cache before a second
+        # of any.
+        cores=$(lscpu -p=CPU,CORE,CACHE | awk -F, '!/^#/ && !($2 in seen) {
+                seen[$2] = 1; n = split($3, c, ":"); print rank[c[n]]++, c[n], $1
+            }' | sort -n -k1,1 -k2,2 | awk '{ print $3 }')
+    else
+        # macOS pins nothing to a core: its scheduler keeps as many busy
+        # processes as there are performance cores on them.
+        n=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null ||
+            sysctl -n hw.physicalcpu 2>/dev/null || getconf _NPROCESSORS_ONLN)
+        cores=$(awk -v n="$n" 'BEGIN { for (i = 0; i < n; i++) print i }')
+    fi
+    [ "$jobs" -le "$(echo "$cores" | wc -l)" ] || { echo "JOBS is more than the cores" >&2; exit 2; }
+fi
+# Runs a command on a core, where the system can hold it to one. Called
+# in the background alone: the command takes the place of its shell.
+on() {
+    cpu=$1
+    shift
+    # In the job's place, for the trap to reach the job itself.
+    if [ -n "$pinned" ]; then
+        exec taskset -c "$cpu" "$@"
+    else
+        exec "$@"
+    fi
+}
+say() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >&2
+}
 root=$(git rev-parse --show-toplevel)
 export CARGO_TARGET_DIR="$root/target/bench"
 export RUSTFLAGS="${RUSTFLAGS:-} -C llvm-args=-align-all-functions=7"
 tmp=$(mktemp -d)
-trap 'git -C "$root" worktree remove --force "$tmp/base" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+trap 'pkill -P $$ 2>/dev/null || true; git -C "$root" worktree remove --force "$tmp/base" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 export CRITERION_HOME="$tmp/criterion"
 
 # Copied aside: the other side's build overwrites them.
@@ -37,11 +78,12 @@ if git -C "$root" diff --quiet "$base" -- vedi Cargo.toml Cargo.lock; then
     echo "$base and the working tree have the same code" >&2
     exit 2
 fi
+say "comparing $base with the working tree: count $count, rounds $rounds, jobs $jobs, filter ${filter:-none}"
 git -C "$root" worktree add -q --detach "$tmp/base" "$base"
 [ -d "$tmp/base/vedi/benches" ] || { echo "$base has no criterion benches" >&2; exit 2; }
-echo "building $base" >&2
+say "building $base"
 (cd "$tmp/base" && build "$tmp/bin/base")
-echo "building working tree" >&2
+say "building working tree"
 (cd "$root" && build "$tmp/bin/tree")
 
 run() {
@@ -52,29 +94,118 @@ run() {
     done
 }
 
+# Lenient: a benchmark new since BASE has no baseline. A long name
+# has a line of its own. One with a throughput has its changes
+# under a heading, the time's first.
+changes() {
+    awk '/^[^ ]/ && (/ time: / || NF == 1) { name = $1 }
+        /change:$/ { headed = 1; next }
+        /change: \[/ || headed && / time: / {
+            sub(/.*(change|time): +\[[^ ]+ /, ""); print name, $1
+        }
+        { headed = 0 }'
+}
+
+if [ "$jobs" -gt 1 ]; then
+    for exe in "$tmp/bin/tree"/*; do
+        (cd "$root" && "$exe" --bench --list ${filter:+"$filter"}) 2>/dev/null |
+            sed -n "s|^\(.*\): benchmark\$|${exe##*/} \1|p"
+    done >"$tmp/names"
+    [ -s "$tmp/names" ] || { echo "no benchmark matches" >&2; exit 2; }
+fi
+
+# Each job's benchmarks for round $1, as an executable's name and a regex
+# of theirs: dealt round, so that each job has some of the long ones, and
+# each deal from a job further on every round, so that no two benchmarks
+# share a job in every round.
+deal() {
+    rm -f "$tmp"/job[0-9]*
+    awk -v jobs="$jobs" -v r="$1" -v dir="$tmp" '{
+            j = (NR - 1 + int((NR - 1) / jobs) * (r - 1)) % jobs
+            name = $2; gsub(/[][().*+?^$|\\{}]/, "\\\\&", name)
+            key = j " " $1
+            if (!(key in re)) order[++n] = key
+            re[key] = re[key] (re[key] == "" ? "" : "|") name
+        }
+        END { for (i = 1; i <= n; i++) { split(order[i], k, " "); print k[2], "^(" re[order[i]] ")$" >(dir "/job" k[1]) } }' \
+        "$tmp/names"
+}
+
+# One job: its benchmarks at one side, then at the other. Between the
+# two, and after, it is busy until every job is as far: a benchmark's
+# two sides then run beside the same ones.
+cat >"$tmp/job.sh" <<'EOF'
+tmp=$1 root=$2 count=$3 j=$4 r=$5
+cd "$root" || exit 1
+for side in base tree; do
+    case $side in
+    base) set -- --save-baseline base ;;
+    tree) set -- --baseline-lenient base ;;
+    esac
+    while read -r name re; do
+        # Left without its done file, for the wait to report.
+        "$tmp/bin/$side/$name" --bench --sample-size "$count" "$@" "$re" || exit 1
+    done <"$tmp/job$j" >"$tmp/out$r.$j.$side" 2>&1
+    : >"$tmp/done$r.$side.$j"
+    while [ ! -f "$tmp/go$r.$side" ]; do :; done
+done
+EOF
+
+# Waits for every job started to be through side $1 of the round, then
+# lets them on.
+through() {
+    while [ "$(ls "$tmp" | grep -c "^done$r\.$1\.")" -lt "$started" ]; do
+        # One that stopped early would be waited for without end.
+        for job in $pids; do
+            [ -f "$tmp/done$r.$1.${job%:*}" ] || kill -0 "${job#*:}" 2>/dev/null || {
+                say "job ${job%:*} stopped"
+                cat "$tmp/out$r.${job%:*}".* >&2 2>/dev/null
+                exit 1
+            }
+        done
+        sleep 1
+    done
+    : >"$tmp/go$r.$1"
+}
+
 r=1
 while [ "$r" -le "$rounds" ]; do
-    echo "round $r of $rounds" >&2
+    say "round $r of $rounds"
     # The environment's size sets where the stack begins. 1040 is 16 × 65:
     # no two rounds share a place in a page.
     STACK_PAD=$(printf '%*s' $((r * 1040)) '')
     export STACK_PAD
-    run base --save-baseline base >/dev/null 2>&1
-    # Lenient: a benchmark new since BASE has no baseline. A long name
-    # has a line of its own. One with a throughput has its changes
-    # under a heading, the time's first.
-    run tree --baseline-lenient base 2>&1 |
-        awk '/^[^ ]/ && (/ time: / || NF == 1) { name = $1 }
-            /change:$/ { headed = 1; next }
-            /change: \[/ || headed && / time: / {
-                sub(/.*(change|time): +\[[^ ]+ /, ""); print name, $1
-            }
-            { headed = 0 }' \
-            >"$tmp/round$r"
+    if [ "$jobs" -gt 1 ]; then
+        deal "$r"
+        # A job is on another core each round too.
+        j=0
+        pids=
+        for cpu in $(echo "$cores" | awk -v r="$r" '{ c[NR] = $1 } END { for (i = 0; i < NR; i++) print c[(i + r) % NR + 1] }'); do
+            [ "$j" -lt "$jobs" ] || break
+            if [ -f "$tmp/job$j" ]; then
+                on "$cpu" sh "$tmp/job.sh" "$tmp" "$root" "$count" "$j" "$r" &
+                pids="$pids $j:$!"
+            fi
+            j=$((j + 1))
+        done
+        started=$(echo "$pids" | wc -w)
+        through base
+        through tree
+        wait
+        cat "$tmp"/out"$r".*.tree | changes >"$tmp/round$r.unsorted"
+        # In the order listed, as one job gives them.
+        awk 'NR == FNR { change[$1] = $2; next } $2 in change { print $2, change[$2] }' \
+            "$tmp/round$r.unsorted" "$tmp/names" >"$tmp/round$r"
+        rm "$tmp/round$r.unsorted"
+    else
+        run base --save-baseline base >/dev/null 2>&1
+        run tree --baseline-lenient base 2>&1 | changes >"$tmp/round$r"
+    fi
     r=$((r + 1))
 done
+say "done"
 
 awk '!($1 in row) { names[++n] = $1 }
     { row[$1] = row[$1] "  " $2 }
     END { for (i = 1; i <= n; i++) printf "%-36s%s\n", names[i], row[names[i]] }' \
-    "$tmp"/round*
+    "$tmp"/round[0-9]*
