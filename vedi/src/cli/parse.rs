@@ -290,7 +290,6 @@ fn value_flag(name: &str) -> Option<Set> {
             o.open_cmd = CmdFlag::Cmd(v.to_string());
             Some(())
         },
-        // less's: the first N lines.
         "--header" => |o, v| {
             o.lines.push(match int(v, 0)? {
                 0 => "pin 0".to_string(),

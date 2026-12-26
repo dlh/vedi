@@ -222,7 +222,7 @@ in the file separators' color marks where they end. `P` again unpins them.
   fit, as many show as do, the cursor's line among them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
   `--pin 5` line 5 alone. `:pin 0` unpins.
-- `--header N` pins the first N lines, as less's does.
+- `--header N` pins the first N lines.
 - After `O`, they stay pinned only if their text is unchanged.
 
 ## Filter
