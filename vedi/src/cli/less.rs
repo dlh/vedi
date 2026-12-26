@@ -225,6 +225,96 @@ pub(super) fn open_argv(lessopen: &str) -> Option<Vec<String>> {
     Some(["sh", "-c", &script, "sh", "%s"].map(String::from).to_vec())
 }
 
+/// A prompt of less's -P as status_format text. What vedi has a field
+/// for becomes it: %f, %F and %g the name, %l the line, %L the lines
+/// and %p and %P the percentage, whichever line of the screen they ask
+/// for. Any other % shows nothing. ?e becomes the condition `end`. A ?
+/// on one of those fields is true, ?a is true after any text, and the
+/// rest are false: only `end` is decided as the status line is drawn.
+fn prompt_format(prompt: &str) -> String {
+    let mut out = String::new();
+    prompt_branch(&mut prompt.chars().peekable(), &mut out, false, false);
+    out
+}
+
+/// Writes a prompt's text to `out`, up to the : or . that ends this
+/// branch of a condition, which it returns; `inside` one, and `live`
+/// inside one status_format decides.
+fn prompt_branch(
+    cs: &mut std::iter::Peekable<std::str::Chars>,
+    out: &mut String,
+    inside: bool,
+    live: bool,
+) -> Option<char> {
+    // The letter after one of these says which line of the screen.
+    let position = |c: char, cs: &mut std::iter::Peekable<std::str::Chars>| {
+        if "bdlpP".contains(c) {
+            cs.next_if(|p| "tmbBj".contains(*p));
+        }
+    };
+    let text = |out: &mut String, c: char| match c {
+        '{' => out.push_str("{{"),
+        // A condition's text has no way to say one.
+        '}' if live => {}
+        '}' => out.push_str("}}"),
+        '|' if live => out.push_str("||"),
+        c if c.is_control() => {}
+        c => out.push(c),
+    };
+    while let Some(c) = cs.next() {
+        match c {
+            '\\' => {
+                if let Some(c) = cs.next() {
+                    text(out, c);
+                }
+            }
+            ':' | '.' if inside => return Some(c),
+            // Outside a condition they end nothing.
+            ':' | '.' => {}
+            '?' => {
+                let Some(c) = cs.next() else { break };
+                position(c, cs);
+                if c == 'e' {
+                    out.push_str("{?end ");
+                    if prompt_branch(cs, out, true, true) == Some(':') {
+                        out.push('|');
+                        prompt_branch(cs, out, true, true);
+                    }
+                    out.push('}');
+                    continue;
+                }
+                let yes = match c {
+                    'a' => !out.is_empty(),
+                    'f' | 'l' | 'L' | 'p' | 'P' => true,
+                    _ => false,
+                };
+                let mut unshown = String::new();
+                let (then, otherwise) = match yes {
+                    true => (&mut *out, &mut unshown),
+                    false => (&mut unshown, &mut *out),
+                };
+                if prompt_branch(cs, then, true, live) == Some(':') {
+                    prompt_branch(cs, otherwise, true, live);
+                }
+            }
+            '%' => {
+                let Some(c) = cs.next() else { break };
+                position(c, cs);
+                match c {
+                    'f' | 'F' | 'g' => out.push_str("{name}"),
+                    'l' => out.push_str("{line}"),
+                    'L' => out.push_str("{lines}"),
+                    'p' | 'P' => out.push_str("{percent}"),
+                    't' => out.truncate(out.trim_end_matches(' ').len()),
+                    _ => {}
+                }
+            }
+            c => text(out, c),
+        }
+    }
+    None
+}
+
 /// The value at the start of `s`, after spaces, and what follows it.
 fn value(s: &str, takes: Takes) -> (&str, &str) {
     let s = s.trim_start_matches(' ');
@@ -358,6 +448,27 @@ impl Options {
             "version" => return self.version = true,
             "quit-if-one-screen" => return self.quit_if_one_page = on,
             "no-lessopen" => return self.no_less_open = on,
+            "long-prompt" | "LONG-PROMPT" => {
+                self.less_prompt = match (on, opt.long) {
+                    (false, _) => 0,
+                    (true, "long-prompt") => 1,
+                    (true, _) => 2,
+                };
+                return self.less_status();
+            }
+            "prompt" => {
+                // Its first letter says which prompt; those for help,
+                // = and waiting are none vedi shows.
+                let (which, prompt) = match val.chars().next().filter(|_| on) {
+                    Some('s') => (0, &val[1..]),
+                    Some('m') => (1, &val[1..]),
+                    Some('M') => (2, &val[1..]),
+                    Some('h' | '=' | 'w') => return,
+                    _ => (0, val),
+                };
+                self.less_prompts[which] = on.then(|| prompt_format(prompt));
+                return self.less_status();
+            }
             "pattern" => {
                 let search = (on && !val.is_empty()).then(|| StartSearch::Search(Self::query(val)));
                 return self.less_start(|o| o.start_search = search);
@@ -429,6 +540,19 @@ impl Options {
         // A value vedi does not take, such as a list of tab stops, is
         // passed over.
         let _ = self.setting(opt.long, verb, &val);
+    }
+
+    /// Sets status_format to the prompt less shows, when -P gave it
+    /// one. A prompt with nothing vedi shows leaves the format as it
+    /// was.
+    fn less_status(&mut self) {
+        let format = self.less_prompts[self.less_prompt].clone();
+        let format = format.as_deref().unwrap_or("default");
+        let set = self.lines.iter().rev();
+        let now = set.flat_map(|l| l.strip_prefix("status_format ")).next();
+        if now.unwrap_or("default") != format {
+            let _ = self.setting("-P", "status_format", format);
+        }
     }
 
     /// A pattern as less reads one: a ! first asks for the lines
@@ -588,10 +712,10 @@ mod tests {
             &["-KMdf", "f"][..],
             &["-b", "64", "-h0", "-y", "3", "-z-2", "-#.5", "f"],
             &["-5", "f"],
-            &["-Pprompt -S", "-k", "keys", "-o", "log", "-t", "tag", "f"],
+            &["-Dd+r -S", "-k", "keys", "-o", "log", "-t", "tag", "f"],
             &["-Dd+r$Du+b", "-T", "tags", "f"],
             &["--mouse", "--wheel-lines=3", "--use-color", "f"],
-            &["--prompt", "-S", "--match-shift", ".5", "f"],
+            &["--color", "-S", "--match-shift", ".5", "f"],
             &["--mouse=1", "--no-such-option", "--no-such=1", "-Z", "f"],
             &["--", "f"],
             &["--color=d+r", "--", "f"],
@@ -601,6 +725,77 @@ mod tests {
         ] {
             let (o, files) = less(args, "");
             assert_eq!((o.lines, files), (vec![], oss(&["f"])), "{args:?}");
+        }
+    }
+
+    /// -P's prompt is the status_format, where vedi has its fields.
+    #[test]
+    fn prompts() {
+        for (prompt, want) in [
+            ("%f", "{name}"),
+            ("%F %g", "{name} {name}"),
+            ("line %lt-%lb/%L", "line {line}-{line}/{lines}"),
+            ("%pB\\% %Pt\\%", "{percent}% {percent}%"),
+            (
+                "byte %bB of %s, page %dt of %D, %i of %m %x%E%c",
+                "byte  of , page  of ,  of  ",
+            ),
+            ("a  %t.", "a"),
+            ("{%l}", "{{{line}}}"),
+            ("?f%f:none.", "{name}"),
+            ("?e(END):more.", "{?end (END)|more}"),
+            ("?ltline %lt:byte %bB.", "line {line}"),
+            ("?bBbyte %bB:?pB%pB\\%:none..", "{percent}%"),
+            ("?e(END) ?x- Next\\: %x.:%f.", "{?end (END) |{name}}"),
+            ("?ea|b}c.", "{?end a||bc}"),
+            ("?a,.x?a,.", "x,"),
+            ("a\\?b\\:c\\.d\\%", "a?b:c.d%"),
+            (
+                "?f%f .?n?m(%T %i of %m) ..?ltlines %lt-%lb?L/%L. :byte %bB?s/%s. .?e(END) ?x- Next\\: %x.:?pB%pB\\%..%t",
+                "{name} lines {line}-{line}/{lines} {?end (END) |{percent}%}",
+            ),
+            ("?e(END)", "{?end (END)}"),
+            ("%", ""),
+            ("?", ""),
+        ] {
+            assert_eq!(prompt_format(prompt), want, "{prompt:?}");
+        }
+    }
+
+    /// -P sets the short prompt, or the one its first letter names;
+    /// -m and -M say which shows.
+    #[test]
+    fn prompt_options() {
+        for (args, want) in [
+            (&["-P%f"][..], &["status_format {name}"][..]),
+            (&["-Ps%f"], &["status_format {name}"]),
+            (&["--prompt=%f"], &["status_format {name}"]),
+            (&["-P", "line %l"], &["status_format line {line}"]),
+            (&["-Pm%l"], &[]),
+            (&["-PM%l", "-Ph%f", "-P=%f", "-Pw%f"], &[]),
+            (&["-Pm%l", "-m"], &["status_format {line}"]),
+            (&["-M", "-PM%L"], &["status_format {lines}"]),
+            (
+                &["-P%f", "-m"],
+                &["status_format {name}", "status_format default"],
+            ),
+            (
+                &["-P%f", "-Pm%l", "-m", "-+m"],
+                &[
+                    "status_format {name}",
+                    "status_format {line}",
+                    "status_format {name}",
+                ],
+            ),
+            (
+                &["-P%f", "-+P", "x"],
+                &["status_format {name}", "status_format default"],
+            ),
+            (&["-P?e(END)"], &["status_format {?end (END)}"]),
+            (&["-P?x%x."], &[]),
+            (&["-m"], &[]),
+        ] {
+            assert_eq!(lines(args), strs(want), "{args:?}");
         }
     }
 
@@ -765,7 +960,7 @@ mod tests {
                 &["view_style color", "keep_view_on_quit yes"][..],
             ),
             ("-S -N", &[], &["wrap no", "line_numbers yes"]),
-            ("-Pprompt$-S", &[], &["wrap no"]),
+            ("-Pprompt$-S", &[], &["status_format prompt", "wrap no"]),
             (
                 "-x4 --wordwrap -i",
                 &[],
@@ -787,6 +982,7 @@ mod tests {
                 &["4", "-S"],
                 &["tab_stops none", "tab_width 4", "wrap no"],
             ),
+            ("-P", &["%f", "-S"], &["status_format {name}", "wrap no"]),
             ("--tabs=", &["4"], &["tab_stops none", "tab_width 4"]),
             ("-x ", &["-S"], &["wrap no"]),
         ] {

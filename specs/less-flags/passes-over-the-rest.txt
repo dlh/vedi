@@ -4,7 +4,7 @@ is not read as a file: a.txt is the one input.
 -- size --
 24x3
 -- args --
---less-flags -KM -j 5 --mouse --prompt=x a.txt
+--less-flags -KM -j 5 --mouse --color=d+r a.txt
 -- input --
 hello
 -- screen --

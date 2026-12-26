@@ -1,0 +1,20 @@
+less's -P gives the status line's summary, where vedi has a field for
+what the prompt asks: %f is the name, %l the line, %L the count of
+lines and %p the percentage. A condition on one of those takes its
+first text and any other its second, so ?e, the end, takes "line". What
+vedi has no field for, the byte, shows nothing.
+
+-- size --
+40x4
+-- args --
+--less-flags
+-- less-env --
+-P%f ?e(END):line %l/%L. %pt\%?b byte %b.
+-- input --
+one
+two
+-- screen --
+one
+two
+~
+<stdin> line 1/2 50%              h help

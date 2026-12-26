@@ -6,6 +6,7 @@ less can run vedi instead.
 - [Turning it on](#turning-it-on)
 - [Flags](#flags)
 - [LESS and VEDI](#less-and-vedi)
+- [The prompt](#the-prompt)
 - [LESSOPEN](#lessopen)
 - [Flags that do nothing](#flags-that-do-nothing)
 - [What has no flag](#what-has-no-flag)
@@ -60,6 +61,7 @@ read as a file. A flag vedi has a setting for sets it:
 | `+G`, `+F` | `+G` |
 | `+N`, `+Ng` | `+N` |
 | `+N%`, `+Np` | `+N%` |
+| `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](usage.md#the-status-line), in [part](#the-prompt) |
 | `-L`, `--no-lessopen` | Leave `LESSOPEN` unread |
 | `-?`, `--help` | `--help` |
 | `-V`, `--version` | `--version` |
@@ -84,20 +86,31 @@ read as a file. A flag vedi has a setting for sets it:
 - `LESSSECURE=1` puts vedi in [secure mode](pager.md#secure-mode), with less
   flags or without. So does `--secure` among less's flags.
 
-## Flags that do nothing
+## The prompt
 
-vedi reads these and their values, and sets nothing:
+`-P` sets the status line's summary, as far as vedi has a field for what the
+prompt shows:
 
-| Area | Flags |
+| less | vedi |
 |---|---|
-| Searching | `-a`, `-A`, `-g`, `-G`, `--hilite-target`, `--match-shift`, `--search-options`, `--no-search-headers`, `--no-search-header-lines`, `--no-search-header-columns` |
-| Scrolling | `-h`, `-y`, `-z`, `-#`, `--wheel-lines` |
-| The screen | `-c`, `-C`, `-d`, `-J`, `-w`, `-W`, `--status-col-width`, `--status-line`, `--line-num-width`, `--no-number-headers`, `--rscroll`, `--form-feed`, `--no-vbell`, `--end-prompt` |
-| Colors and control characters | `-D`, `--use-color`, `-u`, `-U`, `--proc-backspace`, `--proc-return`, `--proc-tab` |
-| Files | `-b`, `-B`, `-f`, `-o`, `-O`, `-t`, `-T`, `--follow-name`, `--exit-follow-on-close`, `--file-size`, `--modelines`, `--show-preproc-errors`, `--autosave`, `--save-marks`, `--no-histdups` |
-| Keys and the terminal | `-k`, `--lesskey-src`, `--lesskey-context`, `-K`, `--intr`, `--mouse`, `--MOUSE`, `--emouse`, `--no-paste`, `--no-keypad`, `--no-edit-warn`, `--use-backslash`, `-"` |
+| `%f`, `%F`, `%g` | `{name}` |
+| `%l` | `{line}`, whichever line of the screen it asks for |
+| `%L` | `{lines}` |
+| `%p`, `%P` | `{percent}` |
+| `%t` | Drops the spaces before it |
+| Any other `%`, such as `%b`, the byte | Nothing |
 
-A number alone, as `-5`, is less's `-z5` and does nothing either.
+    export LESS='-P%f line %l/%L'
+
+- `?e` becomes the condition `end`, decided as the status line is drawn: the
+  cursor on the last line, where less asks for the end on the screen.
+- Every other condition is settled once. `?f`, `?l`, `?L`, `?p` and `?P` take
+  their first text, `?a` does after any text, and the rest, such as `?m` with
+  several files, take their second.
+- `-Pm` and `-PM` set the prompts `-m` and `-M` show, as in less. `-m` and
+  `-M` without one keep vedi's summary.
+- The prompts for help, `=` and waiting, `-Ph`, `-P=` and `-Pw`, do nothing.
+- A prompt left with nothing to show keeps vedi's summary.
 
 ## LESSOPEN
 
@@ -115,10 +128,25 @@ through an [`open_cmd`](configuration.md#open_cmd):
 - A `LESSOPEN` without the `|`, whose command prints the name of a file to
   read, is not run, and standard input is never read through it.
 
+## Flags that do nothing
+
+vedi reads these and their values, and sets nothing:
+
+| Area | Flags |
+|---|---|
+| Searching | `-a`, `-A`, `-g`, `-G`, `--hilite-target`, `--match-shift`, `--search-options`, `--no-search-headers`, `--no-search-header-lines`, `--no-search-header-columns` |
+| Scrolling | `-h`, `-y`, `-z`, `-#`, `--wheel-lines` |
+| The screen | `-c`, `-C`, `-d`, `-J`, `-w`, `-W`, `--status-col-width`, `--status-line`, `--line-num-width`, `--no-number-headers`, `--rscroll`, `--form-feed`, `--no-vbell`, `--end-prompt` |
+| Colors and control characters | `-D`, `--use-color`, `-u`, `-U`, `--proc-backspace`, `--proc-return`, `--proc-tab` |
+| Files | `-b`, `-B`, `-f`, `-o`, `-O`, `-t`, `-T`, `--follow-name`, `--exit-follow-on-close`, `--file-size`, `--modelines`, `--show-preproc-errors`, `--autosave`, `--save-marks`, `--no-histdups` |
+| Keys and the terminal | `-k`, `--lesskey-src`, `--lesskey-context`, `-K`, `--intr`, `--mouse`, `--MOUSE`, `--emouse`, `--no-paste`, `--no-keypad`, `--no-edit-warn`, `--use-backslash`, `-"` |
+
+A number alone, as `-5`, is less's `-z5` and does nothing either.
+
 ## What has no flag
 
-- A prompt string, `-P`, `-m` or `-M`, does nothing: its format is not
-  vedi's. [`status_format`](usage.md#the-status-line) lays the status line out.
+- less's own prompts, as `-m` and `-M` show them: the status line keeps
+  vedi's summary until `-P` gives one.
 - Backspace overstrike, as man pages have, is always drawn bold and underlined;
   it needs no `-R`.
 - `LESSCLOSE`, `LESSKEY` and a lesskey file are not read.

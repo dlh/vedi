@@ -163,6 +163,11 @@ pub struct Options {
     pub secure: bool,
     /// less's -L: `$LESSOPEN` is not read.
     pub no_less_open: bool,
+    /// less's -P prompts as status_format text: the short one, -m's
+    /// and -M's.
+    pub less_prompts: [Option<String>; 3],
+    /// The prompt less shows: 1 after -m, 2 after -M.
+    pub less_prompt: usize,
     /// Show the about page alone, over no text: `parse` then returns no
     /// files or start position.
     pub about: bool,
