@@ -13,7 +13,7 @@ line 1
 line 1
 ~
 ~
-:menu_buttons search   [search]  search_back  search_case  [ ✕ ]
+:menu_buttons search   [search]  search_as_typed  search_b [ ✕ ]
 -- keys --
 Esc : "menu_buttons copy wr" Tab
 -- screen --

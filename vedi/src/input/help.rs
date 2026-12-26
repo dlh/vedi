@@ -151,6 +151,10 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("page_quits_at_end")],
                     "Toggle quitting on a page down at the end",
                 ),
+                bound(
+                    &[Cyc("search_as_typed")],
+                    "Toggle searching as the pattern is typed",
+                ),
             ],
         },
         HelpSection {

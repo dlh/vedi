@@ -1,0 +1,30 @@
+With search_as_typed no, typing at the / prompt leaves the text as it
+was, no match highlighted or counted; Enter searches.
+
+-- size --
+40x4
+-- args --
+--no-search-as-typed
+-- input --
+foo
+bar
+food
+l4
+l5
+end
+-- keys --
+/ "end"
+-- screen --
+foo
+bar
+food
+/end             smart   regex  not  [ ✕ ]
+-- keys --
+Enter
+-- screen --
+l4
+l5
+{{end}}
+<stdin>  line 6/6  /end  1/1  wrap
+-- cursor --
+2 0

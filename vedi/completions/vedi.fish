@@ -56,6 +56,8 @@ complete -c vedi -l hint-order -x -a 'top_down bottom_up' -d 'Number hints from 
 complete -c vedi -l search-case -x -a 'smart sensitive insensitive' -d 'Match case if the pattern has a capital, always or never'
 complete -c vedi -l search-regex -d 'Read search patterns as regular expressions'
 complete -c vedi -l no-search-regex -d 'Read search patterns as plain text'
+complete -c vedi -l search-as-typed -d 'Search at each key typed at the search prompt'
+complete -c vedi -l no-search-as-typed -d 'Search only at Enter'
 complete -c vedi -l jump-row -x -d 'Put a match found off the screen on this row, or this percent down'
 complete -c vedi -l line-numbers -d 'Number the lines'
 complete -c vedi -l no-line-numbers -d 'Do not number the lines'

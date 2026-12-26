@@ -119,6 +119,8 @@ however it is started.
                                         (default: smart)
       --[no-]search-regex               read search and filter patterns as regular expressions
                                         (default: off)
+      --[no-]search-as-typed            search at each key typed at / and ?, not only at Enter
+                                        (default: on)
       --jump-row N|N%                   put a match found off the screen, or +N's line, on row N or
                                         N percent down the screen (default: 1)
 

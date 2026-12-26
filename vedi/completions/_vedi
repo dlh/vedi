@@ -57,6 +57,8 @@ _arguments -S \
     '--search-case=[match case if the pattern has a capital, always or never]:case:(smart sensitive insensitive)' \
     '(--search-regex --no-search-regex)--search-regex[read search patterns as regular expressions]' \
     '(--search-regex --no-search-regex)--no-search-regex[read search patterns as plain text]' \
+    '(--search-as-typed --no-search-as-typed)--search-as-typed[search at each key typed at the search prompt]' \
+    '(--search-as-typed --no-search-as-typed)--no-search-as-typed[search only at Enter]' \
     '--jump-row=[put a match found off the screen on this row, or this percent down]:row:' \
     '(--line-numbers --no-line-numbers)--line-numbers[number the lines]' \
     '(--line-numbers --no-line-numbers)--no-line-numbers[do not number the lines]' \

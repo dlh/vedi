@@ -38,9 +38,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Help                                h ▌
- Quit                                q
+ Quit                                q [ ]
  Exit                           Ctrl+q [ ]
- Keep view on quit                     [ ]
+ Keep view on quit
  Print and quit                      Q
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -52,11 +52,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Open command: ''                    O
  Suspend                        Ctrl+z
  About
- Configs                               [ ]
-[ Page quits at end                     ▌]
+ Configs
+ Page quits at end                     [ ]
+[ Search as typed ✓                     ▌]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 press 10 39
@@ -69,9 +69,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Help                                h
- Quit                                q
+ Quit                                q [ ]
  Exit                           Ctrl+q [ ]
- Keep view on quit                     [ ]
+ Keep view on quit
  Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
@@ -84,9 +84,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Help                                h
- Quit                                q
+ Quit                                q [ ]
  Exit                           Ctrl+q [ ]
- Keep view on quit                     [ ]
+ Keep view on quit
  Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --

@@ -1029,6 +1029,11 @@ keys emacs
     }
 
     #[test]
+    fn search_as_typed() {
+        check_yes_no("search_as_typed", |s| s.search_as_typed);
+    }
+
+    #[test]
     fn page_quits_at_end() {
         check_yes_no("page_quits_at_end", |s| s.page_quits_at_end);
     }

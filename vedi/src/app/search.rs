@@ -92,11 +92,15 @@ impl<T: Terminal> App<T> {
     }
 
     /// Searches for the line as it is now, from the origin; empty, it
-    /// shows the origin as it was.
+    /// shows the origin as it was. With search_as_typed off the search
+    /// waits for Enter.
     pub(super) fn search_typed(&mut self, back: bool) {
         let Some(o) = &self.origin else {
             return;
         };
+        if !self.settings.search_as_typed {
+            return;
+        }
         let q = self.search.query();
         let mode = self.settings.search_mode();
         if q.pattern.is_empty() {

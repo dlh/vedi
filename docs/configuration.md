@@ -110,6 +110,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
+| `search_as_typed` | `no`, `yes` | `yes` | Search at each key typed at the `/` and `?` prompts; `no` waits for Enter. | `--[no-]search-as-typed` |
 | `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](usage.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`status_format`](usage.md#the-status-line) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |

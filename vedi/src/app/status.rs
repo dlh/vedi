@@ -351,7 +351,9 @@ impl<T: Terminal> App<T> {
                     None => Some(format!("{}/{total}", f.listed())),
                 }
             }
-            Focus::Prompting(Kind::Search { .. }) if !p.text().is_empty() => {
+            Focus::Prompting(Kind::Search { .. })
+                if !p.text().is_empty() && self.settings.search_as_typed =>
+            {
                 let v = &self.views.shown;
                 match v.matcher().error() {
                     _ if v.searching() => Some("searching…".to_string()),

@@ -95,6 +95,13 @@ Default:
 .It Fl \-search\-regex , Fl \-no\-search\-regex
 Read search and filter patterns as regular expressions.
 Default: off.
+.It Fl \-search\-as\-typed , Fl \-no\-search\-as\-typed
+Search at each key typed at the
+.Cm /
+and
+.Cm \&?
+prompts, not only at Enter.
+Default: on.
 .It Fl \-jump\-row Ar n | Ar n Ns Cm %
 Put a match found off the screen, or the line
 .Cm + Ns Ar n
@@ -833,7 +840,7 @@ for
 .Cm search_regex , Cm jump_row , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end , Cm history_size , Cm utf8 , Cm menu_buttons ,
+.Cm page_quits_at_end , Cm search_as_typed , Cm history_size , Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,
 .Cm clipboard_cmd , Cm edit_cmd
 and

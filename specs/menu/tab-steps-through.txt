@@ -37,9 +37,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- About
  Configs
-[ Page quits at end                      ]
+ Page quits at end
+[ Search as typed ✓                      ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Tab Tab

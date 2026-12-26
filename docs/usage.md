@@ -135,6 +135,7 @@ At the prompt:
 - Each key goes to the first match from where the prompt opened.
 - The right of the prompt row shows the match landed on and how many there are.
 - Esc puts the cursor back where it was.
+- With `search_as_typed no`, nothing is searched until Enter.
 - Enter with no pattern repeats the last search, negated only after Alt+n.
 
 After Enter:

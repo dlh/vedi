@@ -103,6 +103,7 @@ _vedi() {
             --status-line --no-status-line
             --view-style --utf8 --default-colors --theme --keys --hint-order
             --search-case --search-regex --no-search-regex --jump-row
+            --search-as-typed --no-search-as-typed
             --line-numbers --no-line-numbers --line-numbers-side
             --pin --header
             --config --about --completion
