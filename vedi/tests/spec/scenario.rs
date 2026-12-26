@@ -392,6 +392,17 @@ impl Scenario<'_, '_> {
                     return Err(fail(format!("cursor = {got}, want {want}")));
                 }
             }
+            "bell" => {
+                self.ready().map_err(fail)?;
+                self.settle();
+                let raw = (self.app.as_mut().expect("started"))
+                    .terminal_mut()
+                    .take_raw();
+                let (got, want) = (bells(&raw), sec.body.trim());
+                if got.to_string() != want {
+                    return Err(fail(format!("bell rang {got} times, want {want}")));
+                }
+            }
             "clipboard" => {
                 self.ready().map_err(fail)?;
                 self.settle();
@@ -955,6 +966,22 @@ impl Copier for Recorder {
         done(Ok(()));
         None
     }
+}
+
+/// The bells in `raw`: each BEL that does not end an OSC.
+fn bells(raw: &[u8]) -> usize {
+    let (mut n, mut osc, mut esc) = (0, false, false);
+    for &b in raw {
+        match b {
+            0x07 if osc => osc = false,
+            0x07 => n += 1,
+            b']' if esc => osc = true,
+            b'\\' if esc => osc = false,
+            _ => {}
+        }
+        esc = b == 0x1b;
+    }
+    n
 }
 
 /// The config a scenario starts from: the defaults, but for the

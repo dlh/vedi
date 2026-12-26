@@ -1,0 +1,23 @@
+With bell yes, an error rings the terminal's bell as the status line
+says what it is: n with no search pattern. A key that works rings
+nothing.
+
+-- size --
+40x4
+-- config --
+bell yes
+-- input --
+abc
+-- keys --
+n
+-- screen --
+abc
+~
+~
+[no search pattern]                 h help
+-- bell --
+1
+-- keys --
+/ "b" Enter
+-- bell --
+0

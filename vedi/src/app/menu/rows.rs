@@ -202,6 +202,7 @@ const ROWS: &[Row] = {
         Act(Configs, "Configs"),
         Set("page_quits_at_end", "Page quits at end"),
         Set("search_as_typed", "Search as typed"),
+        Set("bell", "Bell"),
     ]
 };
 

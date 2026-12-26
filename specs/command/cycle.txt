@@ -6,8 +6,8 @@ Anything but wrap, wrap_style, edge_markers, file_separators,
 end_markers, scroll_past_end, scrollbar, auto_reload, status_line,
 view_style, copy_on_select, extend_selection, default_colors,
 hint_order, search_case, search_regex, line_numbers, line_numbers_side,
-keep_view_on_quit, color_on_quit, page_quits_at_end, search_as_typed or
-open_cmd is an error; a setting without fixed values,
+keep_view_on_quit, color_on_quit, page_quits_at_end, search_as_typed, bell
+or open_cmd is an error; a setting without fixed values,
 tab_width, needs them given (cycle-values.txt).
 
 -- size --

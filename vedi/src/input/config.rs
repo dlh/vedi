@@ -1034,6 +1034,11 @@ keys emacs
     }
 
     #[test]
+    fn bell() {
+        check_yes_no("bell", |s| s.bell);
+    }
+
+    #[test]
     fn page_quits_at_end() {
         check_yes_no("page_quits_at_end", |s| s.page_quits_at_end);
     }

@@ -163,6 +163,9 @@ impl<T: Terminal> App<T> {
             Flow::Fail(m) => (Tone::Error, m),
             flow => return flow,
         };
+        if tone == Tone::Error && self.settings.bell {
+            self.screen.terminal_mut().write_raw(b"\x07");
+        }
         self.status = Some(Said { tone, msg, by });
         Flow::Continue
     }

@@ -46,6 +46,8 @@ pub struct Settings {
     pub jump_row: JumpRow,
     /// The / and ? prompts search at each key, not only at Enter.
     pub search_as_typed: bool,
+    /// An error rings the terminal's bell.
+    pub bell: bool,
     /// Each line's first row has its number.
     pub line_numbers: bool,
     pub line_numbers_side: Side,
@@ -113,6 +115,7 @@ impl Default for Settings {
             search_regex: false,
             jump_row: JumpRow::default(),
             search_as_typed: true,
+            bell: false,
             line_numbers: false,
             line_numbers_side: Side::Left,
             squeeze_blank_lines: false,
@@ -1107,6 +1110,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.search_as_typed),
             set: |s, a| {
                 s.search_as_typed = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "bell",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.bell),
+            set: |s, a| {
+                s.bell = a == "yes";
                 Ok(())
             },
         }),

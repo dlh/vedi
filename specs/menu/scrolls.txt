@@ -29,9 +29,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Configs
  Page quits at end
-[ Search as typed ✓                      ]
+ Search as typed ✓
+[ Bell                                   ]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 wheel up at 6 3
@@ -40,9 +40,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Open command: ''                     O
  Suspend                         Ctrl+z
  About
+ Configs
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+Home

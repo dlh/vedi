@@ -52,11 +52,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Suspend                        Ctrl+z
  About
  Configs
- Page quits at end                     [ ]
-[ Search as typed ✓                     ▌]
+ Page quits at end
+ Search as typed ✓                     [ ]
+[ Bell                                  ▌]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 press 10 39
@@ -68,11 +68,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Help                                h
- Quit                                q [ ]
+ Quit                                q
  Exit                           Ctrl+q [ ]
- Keep view on quit
- Print and quit                      Q ▌
+ Keep view on quit                     [ ]
+ Print and quit                      Q
+ Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -83,11 +83,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Help                                h
- Quit                                q [ ]
+ Quit                                q
  Exit                           Ctrl+q [ ]
- Keep view on quit
- Print and quit                      Q ▌
+ Keep view on quit                     [ ]
+ Print and quit                      Q
+ Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39

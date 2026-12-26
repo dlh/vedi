@@ -249,6 +249,9 @@ Default: on.
 Draw the status line.
 Off, it shows only for a prompt or a message.
 Default: on.
+.It Fl \-bell , Fl \-no\-bell
+Ring the terminal's bell on an error, as the status line says what it is.
+Default: off.
 .It Fl \-hint\-order Ar order
 Number the hints of
 .Ic s
@@ -840,7 +843,8 @@ for
 .Cm search_regex , Cm jump_row , Cm line_numbers , Cm line_numbers_side , Cm pin ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end , Cm search_as_typed , Cm history_size , Cm utf8 , Cm menu_buttons ,
+.Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm history_size ,
+.Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,
 .Cm clipboard_cmd , Cm edit_cmd
 and

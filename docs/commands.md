@@ -61,7 +61,7 @@ takes these settings:
 - `scroll_past_end`, `scrollbar`, `status_line`, `view_style`, `hint_order`
 - `auto_reload`, `copy_on_select`, `extend_selection`, `default_colors`,
   `keep_view_on_quit`, `color_on_quit`, `page_quits_at_end`,
-  `search_as_typed`
+  `search_as_typed`, `bell`
 - `open_cmd`
 
 `:cycle <setting> <value>...` steps through the values given instead:

@@ -155,6 +155,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Cyc("search_as_typed")],
                     "Toggle searching as the pattern is typed",
                 ),
+                bound(&[Cyc("bell")], "Toggle the bell"),
             ],
         },
         HelpSection {
