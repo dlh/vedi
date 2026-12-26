@@ -181,6 +181,15 @@ Draw a tab as
 .Ar n
 cells.
 Default: 8.
+.It Fl \-tab\-stops Ar columns
+Stop tabs at these columns, counted from 1 and set apart by commas, such as
+.Ql 9,17 :
+up to 8, rising.
+Past the last, tabs stop at each of its gap again.
+.Cm none
+gives tabs back to
+.Fl \-tab\-width .
+Default: none.
 .It Fl \-view\-style Ar style
 Draw the text in color
 .Pq Cm color ,
@@ -843,7 +852,8 @@ Set a setting, named as its flag with
 .Ql _
 for
 .Ql \- :
-.Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm edge_markers ,
+.Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm tab_stops ,
+.Cm edge_markers ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
 .Cm extend_selection ,

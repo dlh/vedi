@@ -34,6 +34,7 @@ _arguments -S \
     '(--open-cmd --no-open-cmd)--open-cmd=[read each file by running a command, %s the file]:command:_command_names -e' \
     '(--open-cmd --no-open-cmd)--no-open-cmd[read each file as it is]' \
     '--tab-width=[draw a tab as this many cells]:cells:' \
+    '--tab-stops=[stop tabs at these columns, such as 9,17]:columns:' \
     '(--edge-markers --no-edge-markers)--edge-markers[mark text off the sides and wrapped rows]' \
     '(--edge-markers --no-edge-markers)--no-edge-markers[do not mark text off the sides or wrapped rows]' \
     '(--squeeze-blank-lines --no-squeeze-blank-lines)--squeeze-blank-lines[show each run of blank lines as one]' \

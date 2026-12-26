@@ -1,0 +1,29 @@
+tab_stops gives the columns tabs stop at, counted from 1. Past the
+last, tabs stop at each of its gap again: after 5 and 7, at 9 and 11.
+tab_stops none gives tabs back to tab_width. This file holds raw tabs.
+
+-- size --
+80x4
+-- config --
+tab_stops 5,7
+-- input --
+a	b	c	d	e
+-- screen --
+a   b c d e
+~
+~
+<stdin>  line 1/1  wrap                                                   h help
+-- keys --
+: "tab_stops none" Enter
+-- screen --
+a       b       c       d       e
+~
+~
+<stdin>  line 1/1  wrap                                                   h help
+-- keys --
+: "tab_stops 7,5" Enter
+-- screen --
+a       b       c       d       e
+~
+~
+[tab_stops takes up to 8 rising columns from 2, such as 9,17, or none]      h help

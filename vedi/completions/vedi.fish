@@ -33,6 +33,7 @@ complete -c vedi -l no-extend-selection -d 'Clear a selection with a motion with
 complete -c vedi -l open-cmd -x -a '(__fish_complete_command)' -d 'Read each file by running a command, %s the file'
 complete -c vedi -l no-open-cmd -d 'Read each file as it is'
 complete -c vedi -l tab-width -x -d 'Draw a tab as N cells'
+complete -c vedi -l tab-stops -x -d 'Stop tabs at these columns, such as 9,17'
 complete -c vedi -l edge-markers -d 'Mark text off the sides and wrapped rows'
 complete -c vedi -l no-edge-markers -d 'Do not mark text off the sides or wrapped rows'
 complete -c vedi -l squeeze-blank-lines -d 'Show each run of blank lines as one'

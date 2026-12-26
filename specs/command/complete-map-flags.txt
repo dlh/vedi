@@ -94,7 +94,7 @@ line 1
 ~
 :map x delete_                                                                                             [ ✕ ]
 -- keys --
-Esc : "map --filter + cycle tab" Tab
+Esc : "map --filter + cycle tab_w" Tab
 -- screen --
 line 1
 ~

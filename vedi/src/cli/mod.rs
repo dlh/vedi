@@ -62,6 +62,8 @@ View:
   --[no-]edge-markers               mark text off the sides with < and >, a wrapped row with \
                                     (default: off)
   --tab-width N                     draw a tab as N cells (default: 8)
+  --tab-stops COLUMNS               stop tabs at these columns, such as 9,17, repeating the
+                                    last gap (default: none)
   --view-style color|plain|raw      draw the text's colors, drop them, or show its escapes as text
                                     (default: color)
   --utf8 auto|yes|no                whether the terminal decodes UTF-8; auto asks the locale; no

@@ -57,12 +57,67 @@ impl fmt::Display for WrapStyle {
 /// The tab width when `Layout::tab` is zero.
 pub const DEFAULT_TAB: usize = 8;
 
+/// The most stops a `TabStops` holds.
+pub const TAB_STOPS: usize = 8;
+
+/// The cells tabs stop at, rising, with zeros after the last; past
+/// it, a tab stops at each of the last gap again. All zero is none:
+/// `Layout::tab` then says where.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TabStops([u16; TAB_STOPS]);
+
+impl TabStops {
+    /// Stops at `columns`, counted from 1: up to `TAB_STOPS` of them,
+    /// rising from 2.
+    pub fn at(columns: &[u16]) -> Option<TabStops> {
+        if columns.is_empty() || columns.len() > TAB_STOPS || columns[0] < 2 {
+            return None;
+        }
+        if !columns.windows(2).all(|w| w[0] < w[1]) {
+            return None;
+        }
+        let mut stops = [0; TAB_STOPS];
+        for (s, c) in stops.iter_mut().zip(columns) {
+            *s = c - 1;
+        }
+        Some(TabStops(stops))
+    }
+
+    /// The stops' columns, counted from 1.
+    pub fn columns(&self) -> impl Iterator<Item = u16> {
+        self.0.into_iter().take_while(|&s| s > 0).map(|s| s + 1)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0[0] == 0
+    }
+
+    /// The cells a tab at cell `x` takes, with stops.
+    // Out of line: inlined, it slowed the loop that measures every char.
+    #[cold]
+    #[inline(never)]
+    fn width(&self, x: usize) -> usize {
+        let (mut before, mut last) = (0, 0);
+        for s in self.0.into_iter().take_while(|&s| s > 0) {
+            let s = usize::from(s);
+            if s > x {
+                return s - x;
+            }
+            (before, last) = (last, s);
+        }
+        let gap = last - before;
+        gap - (x - last) % gap
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Layout {
     pub width: usize,
     pub mode: Mode,
     /// Cells per tab stop; zero is `DEFAULT_TAB`.
     pub tab: usize,
+    /// Where tabs stop instead, when it has stops.
+    pub stops: TabStops,
     pub wrap_style: WrapStyle,
     /// With `Ascii`, a char above ASCII is a glyph of its own, spelled.
     pub charset: Charset,
@@ -97,6 +152,9 @@ impl Layout {
     /// to stand alone.
     pub fn char_width(&self, c: char, x: usize) -> usize {
         if c == '\t' {
+            if !self.stops.is_empty() {
+                return self.stops.width(x);
+            }
             let tab = if self.tab == 0 { DEFAULT_TAB } else { self.tab };
             return tab - x % tab;
         }
@@ -440,6 +498,7 @@ mod tests {
                     width: 4,
                     mode: Mode::NoWrap,
                     tab: 0,
+                    stops: TabStops::default(),
                     wrap_style: WrapStyle::Word,
                     charset: Charset::Utf8,
                 },
@@ -525,6 +584,7 @@ mod tests {
                             width,
                             mode,
                             tab: 0,
+                            stops: TabStops::default(),
                             wrap_style,
                             charset: Charset::Utf8,
                         };
@@ -606,6 +666,42 @@ mod tests {
         let ln = wrap(4).line(&chars("abcdefghij"));
         for (col, want) in [(0, 0), (3, 0), (4, 1), (8, 2), (10, 2)] {
             assert_eq!(ln.segment_at(col), want, "segment_at({col})");
+        }
+    }
+
+    #[test]
+    fn tab_stops() {
+        let stops = |cols: &[u16]| Layout {
+            stops: TabStops::at(cols).unwrap(),
+            ..wrap(40)
+        };
+        // Past the last stop, its gap from the one before repeats; one
+        // stop's gap is from the first column.
+        for (cols, input, want) in [
+            (
+                &[5, 7][..],
+                "a\tb\tc\td\te",
+                &[0, 1, 4, 5, 6, 7, 8, 9, 10, 11][..],
+            ),
+            (&[5, 7], "abcd\tx", &[0, 1, 2, 3, 4, 6, 7]),
+            (&[5, 7], "abcdefg\tx", &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+            (&[4], "\t\t\t", &[0, 3, 6, 9]),
+            (&[3, 11], "\t\t\t", &[0, 2, 10, 18]),
+        ] {
+            assert_eq!(stops(cols).cells(&chars(input)), want, "{cols:?} {input:?}");
+        }
+        assert_eq!(
+            TabStops::at(&[5, 7]).unwrap().columns().collect::<Vec<_>>(),
+            [5, 7]
+        );
+        for bad in [
+            &[][..],
+            &[1],
+            &[5, 5],
+            &[7, 5],
+            &[2, 3, 4, 5, 6, 7, 8, 9, 10],
+        ] {
+            assert_eq!(TabStops::at(bad), None, "{bad:?}");
         }
     }
 

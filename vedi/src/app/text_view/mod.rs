@@ -18,7 +18,7 @@ use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::jobs::{Slot, Step};
 use crate::text::search::{Matcher, Stopped};
 use crate::view::charset::{self, Charset};
-use crate::view::layout::{Layout, Mode, WrapStyle};
+use crate::view::layout::{Layout, Mode, TabStops, WrapStyle};
 use crate::view::screen::Region;
 pub use motion::Motion;
 pub(crate) use motion::is_word;
@@ -58,6 +58,7 @@ pub struct Geometry {
     pub wrap_width: usize,
     /// Cells per tab stop; zero is the default.
     pub tab: usize,
+    pub tab_stops: TabStops,
     pub wrap_style: WrapStyle,
     pub charset: Charset,
     pub separators: Separators,
@@ -131,6 +132,7 @@ impl Geometry {
             width,
             mode: self.mode,
             tab: self.tab,
+            stops: self.tab_stops,
             wrap_style: self.wrap_style,
             charset: self.charset,
         }

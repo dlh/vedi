@@ -6,7 +6,7 @@ use crate::input::builtin::{self, KEYS, THEMES};
 use crate::text::ansi::ViewStyle;
 use crate::text::search::{self, Case};
 use crate::view::charset::{Charset, Utf8};
-use crate::view::layout::{DEFAULT_TAB, Mode, WrapStyle};
+use crate::view::layout::{DEFAULT_TAB, Mode, TabStops, WrapStyle};
 use crate::view::mixed::Palette;
 use crate::view::style::{Element, Theme};
 
@@ -20,6 +20,8 @@ pub struct Settings {
     pub wrap_width: usize,
     /// Cells per tab stop; 0 for the default.
     pub tab_width: usize,
+    /// The columns tabs stop at instead, when it has any.
+    pub tab_stops: TabStops,
     /// Mark text off the sides with < and >, a wrapped row with \.
     pub edge_markers: bool,
     /// A row names each input, when there are several.
@@ -100,6 +102,7 @@ impl Default for Settings {
             wrap_style: WrapStyle::Char,
             wrap_width: 0,
             tab_width: 0,
+            tab_stops: TabStops::default(),
             edge_markers: false,
             file_separators: true,
             end_markers: true,
@@ -626,6 +629,18 @@ fn yes_no(b: bool) -> String {
 /// A number from 1 to 65535, or what the verb takes: a terminal has at
 /// most u16::MAX cells a row, and a wider tab overflows the layout's
 /// sums.
+/// The stops a tab_stops line gives: columns between commas, or
+/// `none`.
+fn tab_stops(arg: &str) -> Result<TabStops, &'static str> {
+    if arg == "none" {
+        return Ok(TabStops::default());
+    }
+    let columns: Option<Vec<u16>> = arg.split(',').map(|c| c.parse().ok()).collect();
+    columns
+        .and_then(|c| TabStops::at(&c))
+        .ok_or("up to 8 rising columns from 2, such as 9,17, or none")
+}
+
 fn positive(arg: &str) -> Result<usize, &'static str> {
     match arg.parse::<u16>() {
         Ok(n) if n > 0 => Ok(usize::from(n)),
@@ -765,6 +780,26 @@ pub const VERBS: &[Verb] = &[
             },
             set: |s, a| {
                 s.tab_width = positive(a)?;
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "tab_stops",
+        cycle: Cycle::No,
+        field: Some(Field {
+            get: |s| {
+                let columns: Vec<String> = s.tab_stops.columns().map(|c| c.to_string()).collect();
+                match columns.is_empty() {
+                    true => "none".to_string(),
+                    false => columns.join(","),
+                }
+            },
+            set: |s, a| {
+                s.tab_stops = tab_stops(a)?;
                 Ok(())
             },
         }),

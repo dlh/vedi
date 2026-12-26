@@ -97,6 +97,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`wrap_style`](#wrap_style) | `char`, `word` | `char` | Break rows at the screen's edge, or at spaces and tabs. | `--wrap-style` |
 | [`wrap_width`](#wrap_width) | A number | `0` | Wrap rows at this many cells when the screen is wider; `0` wraps at its edge. | `--wrap-width` |
 | `tab_width` | A number | `8` | Cells per tab stop. | `--tab-width` |
+| `tab_stops` | Columns such as `9,17`, or `none` | `none` | The columns tabs stop at, counted from 1, in place of `tab_width`: up to 8, rising. Past the last, tabs stop at each of its gap again. | `--tab-stops` |
 | [`edge_markers`](#edge_markers) | `no`, `yes` | `no` | Mark text that runs off the screen. | `--[no-]edge-markers` |
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |

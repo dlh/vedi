@@ -71,7 +71,7 @@ _vedi() {
     --search | --search-backward | --filter)
         return
         ;;
-    --one-page-rows-below | --history-size | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --wrap-width | --jump-row | --pin | --header)
+    --one-page-rows-below | --history-size | --scrolled-by | --cursor-row | --cursor-col | --tab-width | --tab-stops | --wrap-width | --jump-row | --pin | --header)
         return
         ;;
     --clipboard-cmd | --edit-cmd | --open-cmd)
@@ -93,7 +93,7 @@ _vedi() {
             --copy-on-select --no-copy-on-select
             --extend-selection --no-extend-selection
             --open-cmd --no-open-cmd
-            --tab-width
+            --tab-width --tab-stops
             --edge-markers --no-edge-markers
             --squeeze-blank-lines --no-squeeze-blank-lines
             --file-separators --no-file-separators

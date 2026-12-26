@@ -752,6 +752,7 @@ impl<T: Terminal> App<T> {
             mode: self.settings.mode,
             wrap_width: self.settings.wrap_width,
             tab: self.settings.tab_width,
+            tab_stops: self.settings.tab_stops,
             wrap_style: self.settings.wrap_style,
             charset: self.settings.charset(),
             separators: (self.views.role())

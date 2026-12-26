@@ -431,7 +431,7 @@ mod tests {
                 for name in setting::cycled() {
                     let ok = [
                         format!("{line} cycle {name}"),
-                        format!("{line} cycle {name} 1 2"),
+                        format!("{line} cycle {name} 2 3"),
                     ]
                     .iter()
                     .any(|l| parse_line(l, &mut Config::default()).is_ok());

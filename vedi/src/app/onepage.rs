@@ -5,7 +5,7 @@ use crate::text::ansi::{Parser, ViewStyle};
 use crate::text::buffer::{Buffer, Line, Pos, body};
 use crate::text::index::BLOCK_LINES;
 use crate::view::charset::{self, Charset};
-use crate::view::layout::{Layout, Mode, WrapStyle};
+use crate::view::layout::{Layout, Mode, TabStops, WrapStyle};
 
 /// -F's decision about the text read so far.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -46,6 +46,7 @@ pub fn one_page(
         width: w,
         mode: Mode::Wrap,
         tab: 0,
+        stops: TabStops::default(),
         wrap_style: WrapStyle::Char,
         charset: Charset::Utf8,
     };
