@@ -238,8 +238,10 @@ main; the repository's Pages source must be GitHub Actions.
 
 The docs pages are `docs/*.md`, the README's Install and Usage, and
 `CHANGELOG.md`, so edit those. The home page's speed figures are read from the
-tables in `docs/comparison.md`, by each table's first heading and a column's.
-The build fails on a link to a heading that does not exist.
+tables in `docs/comparison.md`, by each table's first heading and a column's. A
+table whose first heading ends in `ms` or `MB` gets a bar under each result,
+each column's lowest results in green and its failures in red. The build fails
+on a link to a heading that does not exist.
 
 After `make media`, `make site-posters` takes the stills shown until a recording
 plays.

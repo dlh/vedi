@@ -154,7 +154,8 @@ signal colors.
   underlines, play buttons, focus outlines, the current search match, and an
   error in the status row.
 - **Deep Route Red** (`route-deep`): hover on a red button, and red text on
-  white, such as a commit line or the current heading in a docs page's contents.
+  white, such as a commit line, the current heading in a docs page's contents or
+  a failure in a benchmark table.
 
 ### Secondary
 
@@ -165,8 +166,9 @@ signal colors.
 
 - **Match Blue** (`find`): search matches on a dark surface, as an underline, a
   scrollbar dot or a word in the docs results.
-- **Better Green** (`better`): the lower bar in a benchmark. Times under 10 ms
-  apart are even, and both bars are ink.
+- **Better Green** (`better`): the lower bar in a benchmark, and the lowest
+  results in a benchmark table's column with their bars. Results under 10 ms or
+  10 MB apart are even: both bars are ink, and in a table each is green.
 
 ### Neutral
 
@@ -272,8 +274,8 @@ Lines have fixed weights. The strip, the docs bar, table heads and the docs
 search have an ink edge (`edge`). Table rows have a 1px rule. Leaders are 5px
 and the rail is 4px.
 
-Icons are drawn as SVG in the text's color: copy has a 2px stroke, and play and
-stop are solid.
+Icons are drawn as SVG in the text's color: copy has a 2px stroke, and play,
+stop and the bomb are solid.
 
 ## Components
 
@@ -331,6 +333,12 @@ A table has an ink line under its head and a rule under each row, with no
 stripes, no side borders and numbers aligned right. A head that wraps rests on
 the ink line, and a last column of numbers ends at the table's edge. Tables in a
 row stand 2rem apart.
+
+In a benchmark table, each result has its bar under it, drawn to scale on a
+track one second or 1000 MB long that ends under the number. A bar longer than
+the track ends in an arrow. A column's lowest results are bold and green, a
+failure is red beside its icon, and the dash for a feature a pager lacks is soft
+ink. A line above the first table shows the track and says what the colors mean.
 
 ### Folds
 

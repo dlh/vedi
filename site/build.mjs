@@ -81,11 +81,48 @@ function link(href, page) {
   return `${to === page ? "" : `${to.slug}.html`}${hash ? `#${hash}` : ""}`;
 }
 
+// Nobody sees a few milliseconds or megabytes: results closer than this are even.
+const EVEN = 10;
+
+// A bomb, drawn beside the word where a benchmark has no result because the pager failed.
+const FAILED = {
+  fails: icon('<circle cx="8" cy="12.5" r="6.5" fill="currentColor" stroke="none"/><path d="M11.7 8.1l2.2-2.2" stroke-width="4.4"/><path d="M14.6 5.2q.7-3.4 4.4-2.6" stroke-width="1.8"/><path d="M4.6 11.6a3.8 3.8 0 0 1 2.7-2.7" stroke-width="1.5" style="stroke:var(--strip)"/>', "icon"),
+};
+
+// A bar's track is this long: one second, or 1000 MB.
+const TRACK = 1000;
+
+// A result's bar, drawn to scale. One longer than the track ends in an arrow.
+const bar = (part = 0) => `<i class="dist${part > 1 ? " over" : ""}" style="--part:${Math.min(part, 1).toFixed(4)}" aria-hidden="true"></i>`;
+
+// A benchmark's first heading ends in its unit, and less is better. Each cell
+// gets its kind: the lowest result in its column and any time even with it, a
+// failure, or a feature the pager lacks. A result also gets its part of the track.
+function benchmark(header, rows, source) {
+  const unit = header[0].text.match(/, (ms|MB)$/)?.[1];
+  if (!unit) return null;
+  const number = (c) => (/^[\d.]+$/.test(c.text) ? Number(c.text) : null);
+  return rows.map((row) =>
+    row.map((c, i) => {
+      if (!i) return null;
+      const n = number(c);
+      if (n === null) {
+        if (c.text === "–") return { kind: "none" };
+        if (c.text in FAILED) return { kind: "failed" };
+        throw new Error(`${source}: "${c.text}" under "${header[i].text}" is no result`);
+      }
+      const best = Math.min(...rows.map((r) => number(r[i]) ?? Infinity));
+      return { kind: n - best < EVEN ? "better" : "", part: n / TRACK };
+    }),
+  );
+}
+
 function render(page) {
   const id = slugger();
   const heads = [];
   let release;
   const sections = [{ title: page.title, url: `${page.slug}.html`, lines: [] }];
+  let keyed = false;
   const note = (html) => {
     const text = plain(html).replace(/\s+/g, " ").trim();
     if (text) sections.at(-1).lines.push(text);
@@ -127,12 +164,20 @@ function render(page) {
         // A key's cell in docs/keys.md is a bare list, "Up, Down".
         const keys = page.slug === "keys" && header[0].text === "Key";
         const key = (c) => c.text.split(", ").map((k) => `<kbd>${escape(k)}</kbd>`).join(" ");
-        const body = rows.map((row) => {
+        const marks = benchmark(header, rows, page.source);
+        const body = rows.map((row, r) => {
           note(row.map(cell).join("  "));
-          return `<tr>${row.map((c, i) => `<td${c.align ? ` class="${c.align}"` : ""}>${keys && !i ? key(c) : cell(c)}</td>`).join("")}</tr>`;
+          const mark = (i) => marks?.[r][i];
+          const of = (c, i) => [c.align, mark(i)?.kind].filter(Boolean).join(" ");
+          // A cell with no result has an empty bar, so the rows stay one height.
+          const result = (c, i) => (FAILED[c.text] ?? "") + cell(c) + bar(mark(i).part);
+          return `<tr>${row.map((c, i) => `<td${of(c, i) ? ` class="${of(c, i)}"` : ""}>${keys && !i ? key(c) : mark(i) ? result(c, i) : cell(c)}</td>`).join("")}</tr>`;
         });
+        // The bars and colors are the website's alone, so the page they are on says what they mean.
+        const says = marks && !keyed ? `<p class="key">${bar(1)}A bar this long is one second, or ${TRACK} MB. A bar with an arrow is cut short: the result is more than that. <b class="better">Green</b> is the lowest result in its column, and any less than ${EVEN} ms or ${EVEN} MB above it. <b class="failed">Red</b> is where a pager failed.</p>\n` : "";
+        keyed ||= !!marks;
         const top = header.every((c) => !c.text) ? "" : `<thead><tr>${header.map((c) => `<th scope="col"${c.align ? ` class="${c.align}"` : ""}>${cell(c)}</th>`).join("")}</tr></thead>`;
-        return `<div class="table${keys ? " keytable" : header[4]?.text === "Flag" ? " settings" : ""}" tabindex="0" role="region" aria-label="Table"><table>${top}<tbody>${body.join("")}</tbody></table></div>\n`;
+        return `${says}<div class="table${keys ? " keytable" : header[4]?.text === "Flag" ? " settings" : ""}" tabindex="0" role="region" aria-label="Table"><table>${top}<tbody>${body.join("")}</tbody></table></div>\n`;
       },
       link({ href, tokens }) {
         return `<a href="${escape(link(href, page))}">${this.parser.parseInline(tokens)}</a>`;
@@ -258,8 +303,7 @@ async function speed() {
   const longest = (unit) => Math.max(...found.filter((r) => r.unit === unit).flatMap((r) => [r.vedi, r.less]));
   const items = found.map(({ says, unit, vedi, less }) => {
     const max = longest(unit);
-    // Nobody sees a few milliseconds, so neither is drawn as the faster.
-    const even = unit === "ms" && Math.abs(vedi - less) < 10;
+    const even = Math.abs(vedi - less) < EVEN;
     const bar = (who, n) =>
       `<div${!even && n === Math.min(vedi, less) ? ' class="better"' : ""}><dt>${who}</dt><dd><i style="width:${((100 * n) / max).toFixed(2)}%"></i><span>${n.toFixed(1)} ${unit}</span></dd></div>`;
     return `<li${even ? ' class="even"' : ""}><h3>${says}</h3><dl>${bar("vedi", vedi)}${bar("less", less)}</dl></li>`;
