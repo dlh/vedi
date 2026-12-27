@@ -1,8 +1,9 @@
-//! Compares vedi with less, moor, ov and vim on a large file: time to
-//! the first screen, to the end, shown and ready, and back, for a
-//! search that fails and one that finds a line far down, to list the
-//! lines that match, many or one, and to the last of them, to the first
-//! screen from stdin and to its end, and peak memory.
+//! Compares vedi with less, moor, ov, streampager, bat's built-in pager
+//! and vim on a large file: time to the first screen, to the end, shown
+//! and ready, and back, for a search that fails and one that finds a
+//! line far down, to list the lines that match, many or one, and to the
+//! last of them, to the first screen from stdin and to its end, and
+//! peak memory.
 //!
 //! - `input` writes the generated file.
 //! - `scenario` holds each pager's command and keys, and times each row

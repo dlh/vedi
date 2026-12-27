@@ -175,11 +175,13 @@ fn openpty() -> io::Result<(File, File)> {
     Ok((master.into(), slave.into()))
 }
 
-/// The environment with LESS* and VEDI removed and TERM set, so each
-/// pager runs with its defaults and less writes no history. The config
-/// and state homes are `dir`, the pager's directory, which holds only
-/// the input: a vedi.conf of the user's, with an open_cmd say, is not
-/// found, and the search typed is not added to their history.
+/// The environment with LESS*, BAT_*, PAGER and VEDI removed and TERM
+/// set, so each pager runs with its defaults and less writes no
+/// history. The home and the config, state and data homes are `dir`,
+/// the pager's directory, which holds only the input: a vedi.conf of
+/// the user's, with an open_cmd say, is not found, and the search typed
+/// is not added to their history, which streampager keeps under the
+/// home on macOS.
 pub fn env(
     vars: impl IntoIterator<Item = (OsString, OsString)>,
     dir: Option<&Path>,
@@ -188,19 +190,23 @@ pub fn env(
         .into_iter()
         .filter(|(k, _)| {
             !k.as_bytes().starts_with(b"LESS")
+                && !k.as_bytes().starts_with(b"BAT_")
+                && k != "PAGER"
                 && k != "VEDI"
                 && k != "TERM"
-                && (dir.is_none() || (k != "XDG_CONFIG_HOME" && k != "XDG_STATE_HOME"))
+                && (dir.is_none() || !HOMES.iter().any(|h| k == h))
         })
         .collect();
     e.push(("TERM".into(), "xterm-256color".into()));
     e.push(("LESSHISTFILE".into(), "-".into()));
     if let Some(dir) = dir {
-        e.push(("XDG_CONFIG_HOME".into(), dir.into()));
-        e.push(("XDG_STATE_HOME".into(), dir.into()));
+        e.extend(HOMES.iter().map(|h| (h.into(), dir.into())));
     }
     e
 }
+
+/// The variables that name where a pager keeps its config and history.
+const HOMES: [&str; 4] = ["HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"];
 
 /// How long `Session::quit` waits before it types the keys again.
 const QUIT_AGAIN: Duration = Duration::from_millis(250);
@@ -371,31 +377,44 @@ mod tests {
     }
 
     /// Each pager runs with its defaults, so the variables that
-    /// configure less and vedi are dropped, TERM is fixed, and the
-    /// config and state homes are the pager's directory, which holds
-    /// no config and no history.
+    /// configure less, bat and vedi are dropped, TERM is fixed, and
+    /// the homes are the pager's directory, which holds no config and
+    /// no history.
     #[test]
     fn environment() {
         let given = [
             ("LESS", "-R"),
             ("LESSOPEN", "|cat %s"),
             ("VEDI", "-F -S"),
+            ("BAT_PAGER", "vedi"),
+            ("BAT_STYLE", "grid"),
+            ("PAGER", "vedi"),
             ("TERM", "dumb"),
+            ("HOME", "/home/me"),
             ("XDG_CONFIG_HOME", "/home/me/.config"),
             ("XDG_STATE_HOME", "/home/me/.local/state"),
+            ("XDG_DATA_HOME", "/home/me/.local/share"),
             ("KEEP", "1"),
         ];
         let vars = || given.map(|(k, v)| (k.into(), v.into()));
         let got: HashMap<OsString, OsString> =
             env(vars(), Some(Path::new("/work"))).into_iter().collect();
-        for k in ["LESS", "LESSOPEN", "VEDI"] {
+        for k in [
+            "LESS",
+            "LESSOPEN",
+            "VEDI",
+            "BAT_PAGER",
+            "BAT_STYLE",
+            "PAGER",
+        ] {
             assert!(!got.contains_key(OsStr::new(k)), "{k} kept");
         }
         let get = |k: &str| got.get(OsStr::new(k)).and_then(|v| v.to_str());
         assert_eq!(get("TERM"), Some("xterm-256color"));
         assert_eq!(get("LESSHISTFILE"), Some("-"));
-        assert_eq!(get("XDG_CONFIG_HOME"), Some("/work"));
-        assert_eq!(get("XDG_STATE_HOME"), Some("/work"));
+        for k in HOMES {
+            assert_eq!(get(k), Some("/work"), "{k}");
+        }
         assert_eq!(get("KEEP"), Some("1"));
         let got: HashMap<OsString, OsString> = env(vars(), None).into_iter().collect();
         assert_eq!(

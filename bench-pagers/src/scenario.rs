@@ -20,9 +20,10 @@ pub struct Pager {
     stdin: Option<&'static str>,
     /// What follows a marker once its line is drawn.
     drawn: &'static str,
-    /// What a failed search prints.
-    not_found: &'static str,
-    /// What shows once it is ready at the last of `{n}` lines.
+    /// What a failed search prints; None if it exits on one.
+    not_found: Option<&'static str>,
+    /// What shows once it is ready at the last of `{n}` lines; empty if
+    /// nothing but the line does.
     at_end: &'static str,
     /// The key for the last line.
     end: &'static str,
@@ -36,70 +37,110 @@ pub struct Pager {
     /// The keys before the text of the lines to list; None if it has
     /// no filter.
     filter: Option<&'static str>,
+    /// Whether it pages a pipe.
+    pipes: bool,
 }
 
 #[derive(Clone, Copy)]
 enum Query {
+    /// Keys, in one write with the prompt's.
     Typed,
     Pasted,
+    /// Keys, `PROMPT_PAUSE` after the prompt shows.
+    Prompted,
 }
 
 /// moor searches and filters as each character is typed, so its times
 /// cover a search per character: it takes a paste as keys. It prints
 /// nothing on a miss; the status line's hint changes after any search.
-/// ov draws a tilde row past the last line.
-pub static PAGERS: [Pager; 5] = [
+/// ov draws a tilde row past the last line. streampager's ruler counts
+/// the lines read, so it ends in `{n}` once all are. bat pages with
+/// minus, its built-in pager, which exits on a failed search and on a
+/// pipe.
+pub static PAGERS: [Pager; 7] = [
     Pager {
         name: "vedi",
         argv: &["{vedi}", "{file}"],
         stdin: None,
         drawn: "",
-        not_found: "not found:",
+        not_found: Some("not found:"),
         at_end: "{n}+1/{n}",
         end: "G",
         home: "g",
         quit: "q",
         query: Query::Pasted,
         filter: Some("&"),
+        pipes: true,
     },
     Pager {
         name: "less",
         argv: &["less", "-R", "{file}"],
         stdin: None,
         drawn: "",
-        not_found: "Pattern not found",
+        not_found: Some("Pattern not found"),
         at_end: "(END)",
         end: "G",
         home: "g",
         quit: "q",
         query: Query::Typed,
         filter: Some("&"),
+        pipes: true,
     },
     Pager {
         name: "moor",
         argv: &["moor", "{file}"],
         stdin: None,
         drawn: "",
-        not_found: "n/p to search",
+        not_found: Some("n/p to search"),
         at_end: "100%",
         end: "G",
         home: "<",
         quit: "q",
         query: Query::Typed,
         filter: Some("&"),
+        pipes: true,
     },
     Pager {
         name: "ov",
         argv: &["ov", "{file}"],
         stdin: None,
         drawn: "",
-        not_found: "not found:",
+        not_found: Some("not found:"),
         at_end: "~",
         end: "\x1b[F",
         home: "\x1b[H",
         quit: "q",
         query: Query::Typed,
         filter: Some("&"),
+        pipes: true,
+    },
+    Pager {
+        name: "streampager",
+        argv: &["sp", "{file}"],
+        stdin: None,
+        drawn: "",
+        not_found: Some("No matches"),
+        at_end: "/{n}",
+        end: "G",
+        home: "g",
+        quit: "q",
+        query: Query::Typed,
+        filter: None,
+        pipes: true,
+    },
+    Pager {
+        name: "bat",
+        argv: &["bat", "--pager=builtin", "--style=plain", "{file}"],
+        stdin: None,
+        drawn: "",
+        not_found: None,
+        at_end: "",
+        end: "G",
+        home: "g",
+        quit: "q",
+        query: Query::Prompted,
+        filter: None,
+        pipes: false,
     },
     Pager {
         name: "vim",
@@ -122,13 +163,14 @@ pub static PAGERS: [Pager; 5] = [
         ],
         stdin: Some("-"),
         drawn: FILLER.split_at(10).0,
-        not_found: "Pattern not found",
+        not_found: Some("Pattern not found"),
         at_end: "{n},1",
         end: "G",
         home: "gg",
         quit: ":q!\r",
         query: Query::Pasted,
         filter: None,
+        pipes: true,
     },
 ];
 
@@ -260,7 +302,7 @@ impl Bench {
     /// Measures p once on file, which has n lines: a session on the file
     /// for the rows down to "search-hit" and "rss file", one for each
     /// filter if p has one, the first of them for "rss filter", and one
-    /// on stdin for the rest. Pagers run in the file's directory and see
+    /// on stdin for the rest if p pages a pipe. Pagers run in the file's directory and see
     /// its base name, so a long path does not push their status off the
     /// screen.
     pub fn run(&self, p: &Pager, file: &Path, n: usize) -> Sample {
@@ -289,7 +331,9 @@ impl Bench {
             run.filter(keys);
             run.filter_once(keys);
         }
-        run.stdin();
+        if p.pipes {
+            run.stdin();
+        }
         out
     }
 }
@@ -365,8 +409,11 @@ impl Run<'_> {
             return;
         }
         // The whole file is read now, so each search covers all of it.
-        if !self.record(Row::SearchMiss, search_miss(&mut s, self.p, self.timeout())) {
-            return;
+        if let Some(not_found) = self.p.not_found {
+            let miss = search_miss(&mut s, self.p, not_found, self.timeout());
+            if !self.record(Row::SearchMiss, miss) {
+                return;
+            }
         }
         let hit = search_hit(&mut s, self.p, self.n, self.timeout());
         if !self.record(Row::SearchHit, hit) {
@@ -457,12 +504,14 @@ impl Run<'_> {
         if !self.record(Row::EndStdin, ready.map(|()| ms(t))) {
             return;
         }
-        // Home is not timed again; a failure there lands on the
-        // search's row.
-        let c = home(&mut s, self.p, self.timeout())
-            .and_then(|_| search_miss(&mut s, self.p, self.timeout()));
-        if !self.record(Row::SearchMissStdin, c) {
-            return;
+        if let Some(not_found) = self.p.not_found {
+            // Home is not timed again; a failure there lands on the
+            // search's row.
+            let c = home(&mut s, self.p, self.timeout())
+                .and_then(|_| search_miss(&mut s, self.p, not_found, self.timeout()));
+            if !self.record(Row::SearchMissStdin, c) {
+                return;
+            }
         }
         self.out
             .insert(Row::RssStdin, s.quit(self.p.quit, self.timeout()).map(mb));
@@ -502,27 +551,48 @@ fn home(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
 /// with the next ones.
 const HOME_AGAIN: Duration = Duration::from_millis(250);
 
-/// The keys that enter text after the keys in `before`.
-fn entered(p: &Pager, before: &str, text: &str) -> String {
+/// How long after its prompt shows a `Query::Prompted` pager is typed
+/// to: bat's pager takes the keys of the 100 ms after the `/` as
+/// commands.
+const PROMPT_PAUSE: Duration = Duration::from_millis(150);
+
+/// Enters text at the prompt the keys in `before` open, and returns
+/// when the clock starts: at the first key, or for `Query::Prompted` at
+/// the first of the text.
+fn enter(
+    s: &mut Session,
+    p: &Pager,
+    before: &str,
+    text: &str,
+    timeout: Duration,
+) -> Result<Instant, Error> {
+    let t = Instant::now();
     match p.query {
-        Query::Typed => format!("{before}{text}\r"),
-        Query::Pasted => format!("{before}\x1b[200~{text}\x1b[201~\r"),
+        Query::Typed => s.send(&format!("{before}{text}\r"))?,
+        Query::Pasted => s.send(&format!("{before}\x1b[200~{text}\x1b[201~\r"))?,
+        Query::Prompted => {
+            s.send(before)?;
+            s.wait(before, timeout)?;
+            thread::sleep(PROMPT_PAUSE);
+            let t = Instant::now();
+            s.send(&format!("{text}\r"))?;
+            return Ok(t);
+        }
     }
+    Ok(t)
 }
 
 /// Times a search for text that is not there.
-fn search_miss(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
-    let t = Instant::now();
-    s.send(&entered(p, "/", "zzzz"))?;
-    s.wait(p.not_found, timeout)?;
+fn search_miss(s: &mut Session, p: &Pager, not_found: &str, timeout: Duration) -> Cell {
+    let t = enter(s, p, "/", "zzzz", timeout)?;
+    s.wait(not_found, timeout)?;
     Ok(ms(t))
 }
 
 /// Times a search from the first line for the text one line of n has,
 /// far down.
 fn search_hit(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
-    let t = Instant::now();
-    s.send(&entered(p, "/", ONCE))?;
+    let t = enter(s, p, "/", ONCE, timeout)?;
     s.wait(&marker(once_at(n)), timeout)?;
     Ok(ms(t))
 }
@@ -537,8 +607,7 @@ fn filter(
     shown: &str,
     timeout: Duration,
 ) -> Cell {
-    let t = Instant::now();
-    s.send(&entered(p, keys, text))?;
+    let t = enter(s, p, keys, text, timeout)?;
     s.wait(shown, timeout)?;
     Ok(ms(t))
 }
@@ -630,8 +699,9 @@ mod tests {
 
     /// Every row is measured on vedi built from this tree, on the other
     /// pagers that are installed, and on vim when PLUGINS names the
-    /// directory of its plugin's checkout. A pager with no filter has
-    /// no filter rows.
+    /// directory of its plugin's checkout. A pager has no rows for a
+    /// filter it lacks, a failed search it exits on, or a pipe it does
+    /// not page.
     #[test]
     fn run() {
         let plugins = std::env::var_os("PLUGINS").map(PathBuf::from);
@@ -663,8 +733,19 @@ mod tests {
                     row,
                     Row::Filter | Row::FilterEnd | Row::FilterOnce | Row::RssFilter
                 );
+                let misses = matches!(row, Row::SearchMiss | Row::SearchMissStdin);
+                let piped = matches!(
+                    row,
+                    Row::Stdin
+                        | Row::EndStdin
+                        | Row::EndTotalStdin
+                        | Row::SearchMissStdin
+                        | Row::RssStdin
+                );
                 match got.get(&row) {
                     None if filters && p.filter.is_none() => {}
+                    None if misses && p.not_found.is_none() => {}
+                    None if piped && !p.pipes => {}
                     Some(Ok(v)) if *v > 0.0 => {}
                     c => panic!("{} {} = {c:?}", p.name, row.label()),
                 }
@@ -742,7 +823,8 @@ mod tests {
     fn command_stdin() {
         let vedi = PAGERS[0].command(Path::new("/v"), None, None);
         assert_eq!(vedi, [OsStr::new("/v")]);
-        let vim = PAGERS[4].command(Path::new("/v"), None, None);
+        let vim = PAGERS.iter().find(|p| p.name == "vim").unwrap();
+        let vim = vim.command(Path::new("/v"), None, None);
         assert_eq!(vim.last().map(OsString::as_os_str), Some(OsStr::new("-")));
     }
 }

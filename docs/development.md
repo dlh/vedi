@@ -39,7 +39,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make bench          criterion benchmarks
     make bench-compare  benchmarks here against BENCH_GIT_BRANCH (main); see below
     make install        cargo install --path vedi --locked
-    make bench-pagers   vedi, less, moor, ov and vim on a large file; needs them on PATH
+    make bench-pagers   vedi and six other pagers on a large file; needs them on PATH
     make release-check  validate .goreleaser.yaml (needs goreleaser and a git remote)
     make next-version   print the next tag, from the commits since the last
     make changelog      prepend the next release's entry to CHANGELOG.md, to edit before release-tag
@@ -163,11 +163,16 @@ How it runs:
   and cursor position, as a terminal would.
 - The harness reads the screen, since a pager may redraw only the cells that
   changed.
-- Each pager runs with its defaults: the config home is a directory without one.
+- Each pager runs with its defaults: its home and config home are a directory
+  that holds only the input.
 - The file is read through before each pager, so none reads it from disk.
 - Each filter runs in a session of its own, after the file is read to its end.
   Peak RSS for the file is the session with the searches, and for a filter the
-  one that keeps one line in a hundred. vim has no filter, so it skips these.
+  one that keeps one line in a hundred. A pager with no filter skips these.
+- streampager runs as `sp`, which `cargo install streampager` installs.
+- bat pages with its built-in pager, minus. That pager exits on a pipe and on a
+  failed search, so both are skipped, and its search is typed 150 ms after the
+  prompt shows, since it takes the keys of the first 100 ms as commands.
 - `BENCHFLAGS='--lines N --runs R'` changes the input and the repetitions.
 - vim runs with `--plugins DIR`, a directory holding a checkout of
   [vim-plugin-AnsiEsc](https://github.com/powerman/vim-plugin-AnsiEsc) under
