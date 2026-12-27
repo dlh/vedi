@@ -16,10 +16,10 @@ keys default  line 1/303  wrap                      [ ] step, Esc back, q closes
 keys vim
 keys vim  line 1/28  wrap                           [ ] step, Esc back, q closes
 -- keys --
-: "configs solarized-light" Enter ]
+: "configs vedi" Enter ]
 -- screen --
-theme solarized-light
-theme solarized-light  line 1/29  wrap                        Esc back, q closes
+theme vedi
+theme vedi  line 1/28  wrap    :theme vedi applies, [ ] step, Esc back, q closes
 -- keys --
 [ q
 -- screen --

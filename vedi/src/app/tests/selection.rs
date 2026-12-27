@@ -137,7 +137,7 @@ fn themes_show_text_in_the_selection_color() {
         let c = st.fg.contrast(bg, &[None; 16]);
         assert!(c >= Some(2.5), "{name}: {c:?}");
     }
-    assert_eq!(colored, 7);
+    assert_eq!(colored, 8);
 }
 
 /// Text in the selection's own palette color, or on a background close

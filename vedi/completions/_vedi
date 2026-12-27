@@ -56,7 +56,7 @@ _arguments -S \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
     '--utf8=[whether the terminal decodes UTF-8, or the locale says]:utf8:(auto yes no)' \
     '--default-colors=[mix default colors from the terminal, or use preset ANSI styles]:colors:(mixed palette)' \
-    '--theme=[draw in a built-in theme; color lines still win]:theme:(default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light)' \
+    '--theme=[draw in a built-in theme; color lines still win]:theme:(default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light vedi)' \
     '--keys=[bind keys as vim or emacs does; map lines still win]:keys:(default vim emacs)' \
     '--hint-order=[number hints from the top or the bottom]:order:(top_down bottom_up)' \
     '--search-case=[match case if the pattern has a capital, always or never]:case:(smart sensitive insensitive)' \

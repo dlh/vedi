@@ -33,7 +33,7 @@ Esc
 
 keys default
 keys vim
-configs  line 9/22  wrap        q closes
+configs  line 9/23  wrap        q closes
 -- keys --
 Esc
 -- screen --

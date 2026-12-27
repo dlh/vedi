@@ -13,7 +13,7 @@ h c
 Keys
 
 keys default
-configs  line 8/22  wrap                         Enter opens, Esc back, q closes
+configs  line 8/23  wrap                         Enter opens, Esc back, q closes
 -- keys --
 Esc
 -- screen --

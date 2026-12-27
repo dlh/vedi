@@ -45,7 +45,7 @@ _vedi() {
         return
         ;;
     --theme)
-        COMPREPLY=($(compgen -W 'default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light' -- "$cur"))
+        COMPREPLY=($(compgen -W 'default catppuccin-latte catppuccin-mocha dracula gruvbox-dark mono nord solarized-dark solarized-light vedi' -- "$cur"))
         return
         ;;
     --keys)

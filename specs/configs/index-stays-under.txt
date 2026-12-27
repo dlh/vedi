@@ -18,7 +18,7 @@ Esc
 Keys
 
 keys default
-configs  line 8/22  wrap        q closes
+configs  line 8/23  wrap        q closes
 -- keys --
 Esc
 -- screen --

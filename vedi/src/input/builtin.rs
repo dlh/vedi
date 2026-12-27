@@ -75,6 +75,7 @@ builtins![
         "nord",
         "solarized-dark",
         "solarized-light",
+        "vedi",
     ],
 ];
 

@@ -9,6 +9,7 @@
 - [nord](#nord)
 - [solarized-dark](#solarized-dark)
 - [solarized-light](#solarized-light)
+- [vedi](#vedi)
 
 Each theme is shown against the terminal background its config names; `mono`
 against a plain dark one.
@@ -72,3 +73,9 @@ terminal theme; see [Colors](configuration.md#colors).
     theme solarized-light
 
 ![vedi with the Solarized light theme](media/themes/solarized-light.png)
+
+## vedi
+
+    theme vedi
+
+![vedi with the vedi theme, in the website's colors](media/themes/vedi.png)

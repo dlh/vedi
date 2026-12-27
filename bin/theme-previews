@@ -18,6 +18,7 @@ terminal() {
         nord) echo '"nord"' ;;
         solarized-dark) echo '"Builtin Solarized Dark"' ;;
         solarized-light) echo '"Builtin Solarized Light"' ;;
+        vedi) sed -n 's/^Set Theme //p' docs/media/terminal/vedi.tape ;;
         *)
             echo "no terminal theme for $1" >&2
             exit 1
