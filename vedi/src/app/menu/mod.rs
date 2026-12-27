@@ -773,7 +773,7 @@ impl<T: Terminal> App<T> {
             return Flow::Continue;
         };
         self.end_drag();
-        (self.hint, self.marking) = (None, None);
+        (self.hint, self.marking, self.explaining) = (None, None, None);
         self.menu = Some(menu);
         Flow::Continue
     }

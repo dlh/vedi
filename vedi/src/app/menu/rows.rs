@@ -174,6 +174,7 @@ const ROWS: &[Row] = {
         Set("extend_selection", "Extend"),
         Head("View and files"),
         Act(Help, "Help"),
+        Act(Explain, "Explain key"),
         Act(Quit, "Quit"),
         Act(Exit, "Exit"),
         Set("keep_view_on_quit", "Keep view on quit"),

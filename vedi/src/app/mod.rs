@@ -5,7 +5,7 @@
 //! - `text_view` holds a text with its cursor, selection and scroll
 //!   position. It knows nothing about keys.
 //! - Each feature has its own module: `search`, `filter`, `marks`,
-//!   `hint`, `mouse`, `write` and so on.
+//!   `hint`, `explain`, `mouse`, `write` and so on.
 //! - `views` keeps the stack of views: the text, and the filter list or
 //!   a page (help, about, configs) shown over it.
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
@@ -25,6 +25,7 @@ mod complete;
 mod configs;
 mod copy;
 mod draw;
+mod explain;
 mod filter;
 mod help;
 mod hint;
@@ -70,6 +71,7 @@ use crate::text::jobs;
 use crate::text::reader::Gen;
 use crate::text::search::Matcher;
 use crate::view::screen::{Grid, Screen, Terminal};
+use explain::Explaining;
 use filter::Filter;
 use input::{Applied, Input};
 use marks::{Marking, Step};
@@ -153,6 +155,8 @@ pub struct App<T: Terminal> {
     hint: Option<hint::Hints>,
     /// What the next key does to a mark, after m or '.
     marking: Option<Marking>,
+    /// What explain waits for, after it ran.
+    explaining: Option<Explaining>,
     /// The menu, while it is open.
     menu: Option<menu::Menu>,
     /// The open prompt was opened by a tap: it has controls to tap.
@@ -270,6 +274,7 @@ impl<T: Terminal> App<T> {
             filter: None,
             hint: None,
             marking: None,
+            explaining: None,
             menu: None,
             tapped: false,
             tap: mouse::Hold::default(),
@@ -824,6 +829,7 @@ impl<T: Terminal> App<T> {
                     self.mouse.right_down();
                 }
                 (self.marking, self.hint, self.menu) = (None, None, None);
+                self.explaining = None;
                 self.close_filter();
             } else {
                 // A press held when the event came is told of it now,
@@ -915,6 +921,9 @@ impl<T: Terminal> App<T> {
                 _ => None,
             }
         });
+        if self.explaining.is_some() && self.focus == Focus::Viewing && self.menu.is_none() {
+            return self.explain_key(k, typed);
+        }
         let lookup = |keys: &Keymap, at| keys.lookup(k, at).or_else(|| keys.lookup(typed?, at));
         let view = self.views.key_scope();
         // exit quits from wherever a view's keys go. Where a key is
@@ -923,26 +932,18 @@ impl<T: Terminal> App<T> {
         // character, and the keys the menu reserves stay the menu's, as
         // Enter and Backspace stay a mark's.
         let exit = |c: Option<Command>| c.is_some_and(|c| c.action == Action::Exit);
-        let own = |keys: &Keymap| {
-            let held = |m| k.mods.contains(m);
-            let character = matches!(k.code, KeyCode::Char(_))
-                && !(held(Mods::CTRL) || held(Mods::ALT) || held(Mods::CMD));
-            !character && exit(keys.lookup(k, view))
-        };
         let awaited = self.hint.is_some() || self.marking.is_some();
         let quits = match self.focus {
             Focus::Prompting(_) => false,
             Focus::Viewing if self.menu.is_some() => {
-                Reserved::of(k.normalized()).is_none() && own(self.bindings.keymap())
+                Reserved::of(k.normalized()).is_none() && self.own_exit(k)
             }
             Focus::Viewing if self.views.role().is_page() => {
                 exit(lookup(self.bindings.keymap(), view))
             }
             Focus::Viewing => {
-                let plain = |code| k.normalized() == Key::new(code, Mods::NONE);
-                let marks = self.marking == Some(Marking::Set)
-                    && (plain(KeyCode::Enter) || plain(KeyCode::Backspace));
-                awaited && !marks && own(self.bindings.keymap())
+                let marks = self.marking.is_some_and(|m| m.asked(k).is_some());
+                awaited && !marks && self.own_exit(k)
             }
         };
         if quits {
@@ -982,6 +983,16 @@ impl<T: Terminal> App<T> {
                 }
             }
         }
+    }
+
+    /// Whether `k` quits where a key is awaited: its own binding is
+    /// exit, and it is no character, which is the awaited key's.
+    fn own_exit(&self, k: Key) -> bool {
+        let held = |m| k.mods.contains(m);
+        let character = matches!(k.code, KeyCode::Char(_))
+            && !(held(Mods::CTRL) || held(Mods::ALT) || held(Mods::CMD));
+        let bound = self.bindings.keymap().lookup(k, self.views.key_scope());
+        !character && bound.is_some_and(|c| c.action == Action::Exit)
     }
 
     /// Records that the user did something: startup positioning stops,
@@ -1106,6 +1117,7 @@ impl<T: Terminal> App<T> {
                 }
             }
             Action::Help => self.show_help(),
+            Action::Explain => return self.open_explain(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
             Action::Menu => return self.open_menu(),

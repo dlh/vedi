@@ -1,0 +1,89 @@
+explain, which no key is bound to by default, and :explain say what the
+next key does in the view shown, and that key runs nothing. A key that
+waits for another, as m and ' do, is explained with the key after it,
+as that key would run: extending under toggle_selection, and quitting
+when it is exit's. A mark key over a built-in config does nothing, and
+explain says so.
+
+-- size --
+60x4
+-- config --
+map X explain
+map V toggle_selection
+-- input --
+one
+two
+-- keys --
+: "explain" Enter
+-- screen --
+one
+two
+~
+<stdin>  line 1/2  wrap  [explain: type a key]          h help
+-- keys --
+j
+-- screen --
+one
+two
+~
+<stdin>  line 1/2  wrap  [j runs down: Move the cursor]
+-- cursor --
+0 0
+-- keys --
+j X x
+-- screen --
+one
+two
+~
+<stdin>  line 2/2  wrap  [x is not bound]               h help
+-- cursor --
+1 0
+-- keys --
+X '
+-- screen --
+one
+two
+~
+<stdin>  line 2/2  wrap  [explain ': type the key after it]
+-- keys --
+[
+-- screen --
+one
+two
+~
+<stdin>  line 2/2  wrap  [' [ goes to the previous mark]
+-- keys --
+X m Enter
+-- screen --
+one
+two
+~
+[m Enter marks the line as the first free letter]       h help
+-- keys --
+V X ' a
+-- screen --
+one
+two
+~
+[' a extends the selection to mark a]                   h help
+-- keys --
+V X m Ctrl+q
+-- screen --
+one
+two
+~
+[m Ctrl+q runs exit: Quit from anywhere]                h help
+-- keys --
+g & "o" Enter X Enter
+-- screen --
+{{o}}ne
+tw{o}
+~
+[Enter runs filter_jump: Go to the pointed line in the text]
+-- keys --
+Esc : "configs vim" Enter X m
+-- screen --
+keys vim
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[m runs mark, which does nothing here]      Esc back, q closes

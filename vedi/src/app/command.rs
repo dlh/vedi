@@ -47,6 +47,7 @@ const COMMANDS: &[(&str, Args)] = &[
     ("goto", Args::Line),
     ("cycle", Args::Cycle),
     ("help", Args::None),
+    ("explain", Args::None),
     ("about", Args::None),
     ("configs", Args::Configs),
     ("menu", Args::None),

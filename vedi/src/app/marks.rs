@@ -28,6 +28,43 @@ pub(super) enum Marking {
     },
 }
 
+/// What a key after m or ' asks for.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub(super) enum Asked {
+    /// The line's marks cleared.
+    ClearLine,
+    /// A mark set: the letter's, or the first free one.
+    Set(Option<char>),
+    Step(Step),
+    /// Before the last jump.
+    Back,
+    Go(char),
+}
+
+impl Marking {
+    /// What `k` asks for after m or '; `None` for a key that does
+    /// nothing.
+    pub(super) fn asked(self, k: Key) -> Option<Asked> {
+        let k = k.normalized();
+        let set = self == Marking::Set;
+        if set && k == Key::new(KeyCode::Backspace, Mods::NONE) {
+            return Some(Asked::ClearLine);
+        }
+        if k.mods != Mods::NONE {
+            return None;
+        }
+        match k.code {
+            KeyCode::Enter if set => Some(Asked::Set(None)),
+            KeyCode::Char(c) if set => c.is_ascii_alphabetic().then_some(Asked::Set(Some(c))),
+            KeyCode::Char('[') => Some(Asked::Step(Step::Prev)),
+            KeyCode::Char(']') => Some(Asked::Step(Step::Next)),
+            KeyCode::Char('\'') => Some(Asked::Back),
+            KeyCode::Char(c) if c.is_ascii_alphabetic() => Some(Asked::Go(c)),
+            _ => None,
+        }
+    }
+}
+
 // Marks are the text's (Role::has_marks): in the built-in configs they
 // do nothing.
 impl<T: Terminal> App<T> {
@@ -53,45 +90,35 @@ impl<T: Terminal> App<T> {
         let Some(m) = self.marking.take() else {
             return Flow::Continue;
         };
-        let at = self.mark_pos();
-        let k = k.normalized();
-        if m == Marking::Set && k == Key::new(KeyCode::Backspace, Mods::NONE) {
-            let Some(at) = at else {
-                return Flow::Fail("no line listed".to_string());
-            };
-            let on = self.views.text_mut().clear_line_marks(at.line);
-            return match &on[..] {
-                [] => Flow::Fail("no mark on this line".to_string()),
-                _ => Flow::Say(cleared(&on)),
-            };
-        }
-        if k.mods != Mods::NONE {
-            return Flow::Continue;
-        }
-        let c = match k.code {
-            KeyCode::Char(c) => c,
-            KeyCode::Enter if m == Marking::Set => return self.set_mark(None),
-            _ => return Flow::Continue,
-        };
-        let to = match m {
-            Marking::Set if c.is_ascii_alphabetic() => return self.set_mark(Some(c)),
-            Marking::Go { extend } if c == '[' => return self.step_mark(Step::Prev, extend),
-            Marking::Go { extend } if c == ']' => return self.step_mark(Step::Next, extend),
-            Marking::Go { .. } if c == '\'' => {
+        let extend = m == Marking::Go { extend: true };
+        let to = match m.asked(k) {
+            None => return Flow::Continue,
+            Some(Asked::ClearLine) => {
+                let Some(at) = self.mark_pos() else {
+                    return Flow::Fail("no line listed".to_string());
+                };
+                let on = self.views.text_mut().clear_line_marks(at.line);
+                return match &on[..] {
+                    [] => Flow::Fail("no mark on this line".to_string()),
+                    _ => Flow::Say(cleared(&on)),
+                };
+            }
+            Some(Asked::Set(c)) => return self.set_mark(c),
+            Some(Asked::Step(s)) => return self.step_mark(s, extend),
+            Some(Asked::Back) => {
                 if !self.views.text().jumped() {
                     return Flow::Fail("no previous position".to_string());
                 }
                 Motion::Back
             }
-            Marking::Go { .. } if c.is_ascii_alphabetic() => {
+            Some(Asked::Go(c)) => {
                 if !self.views.text().has_mark(c) {
                     return Flow::Fail(format!("no mark {c}"));
                 }
                 Motion::Mark(c)
             }
-            _ => return Flow::Continue,
         };
-        self.go_text(to, m == Marking::Go { extend: true });
+        self.go_text(to, extend);
         Flow::Continue
     }
 
@@ -178,15 +205,26 @@ impl<T: Terminal> App<T> {
         }
     }
 
+    /// Whether a key that extends does so going to a mark: not from the
+    /// list, whose selection is not the text's to extend.
+    fn extends_text(&self, extend: bool) -> bool {
+        extend && self.views.role() != Role::List
+    }
+
+    /// Whether going to a mark extends the text's selection, for a key
+    /// that extends if `extend`: toggle_selection there extends too.
+    pub(super) fn mark_extends(&self, extend: bool) -> bool {
+        self.extends_text(extend) || self.views.text().selecting()
+    }
+
     /// Moves by `to` in the text; from the list, showing the text, as
     /// Enter does.
     fn go_text(&mut self, to: Motion, extend: bool) {
-        let listing = self.views.role() == Role::List;
-        if listing {
+        let extend = self.extends_text(extend);
+        if self.views.role() == Role::List {
             self.park_list();
         }
-        // A selection in the list is not the text's to extend.
-        self.views.shown.go(to, extend && !listing);
+        self.views.shown.go(to, extend);
     }
 
     /// :mark_clear: the marks `letters` name, or every one.

@@ -95,6 +95,7 @@ const SECTIONS: &[HelpSection] = {
             name: "",
             rows: &[
                 bound(&[Act(Help)], "Show the key bindings"),
+                bound(&[Act(Explain)], "Say what the next key does"),
                 bound(&[Act(Quit)], "Quit"),
                 bound(&[Act(Exit)], "Quit from anywhere"),
                 bound(
@@ -603,7 +604,7 @@ fn row_for(c: &Command, at: Scope) -> Option<&'static HelpRow> {
 
 /// What `c` does `at` a view or prompt: the table's doc for it, else
 /// one naming it.
-fn doc(c: &Command, at: Scope) -> String {
+pub fn doc(c: &Command, at: Scope) -> String {
     let tabled = row_for(c, at);
     match (tabled, &c.cycle) {
         (Some(r), _) => r.doc.to_string(),
