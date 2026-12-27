@@ -288,6 +288,10 @@ main { position: relative; }
 
 .recording button { position: relative; display: block; width: calc(100% + 2 * var(--in) + 2 * var(--over)); margin: 0 calc(-1 * var(--in) - var(--over)); padding: 0; border: 0; background: #282a36; }
 .recording img { display: block; width: 100%; height: auto; }
+.strip > * + .recording { margin-top: 3rem; }
+/* A recording shows the features named above it. */
+.rest + .recording { margin-top: 0.4rem; }
+.recording + .rest { margin-top: 3rem; }
 .play { position: absolute; right: var(--over); top: 100%; display: grid; place-items: center; width: 72px; height: 72px; background: var(--route); color: #fff; transition: background 0.15s; }
 button:hover > .play { background: var(--route-deep); }
 .play .stop, .on .play .go { display: none; }
@@ -330,6 +334,7 @@ figcaption { margin-top: 0.9rem; min-height: 60px; padding-right: 80px; color: v
 .home .codeblock pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .rest div { padding: 1.1rem 0; }
+.rest:first-child > div:first-child { padding-top: 0; }
 .rest dt { font-weight: 700; font-size: 1.2rem; }
 .distances h3 { font-size: 1.15rem; }
 .distances li + li { margin-top: 2.4rem; }

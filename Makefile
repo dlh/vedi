@@ -46,6 +46,7 @@ media-gifs: $(GIFS)
 
 docs/media/demo.gif docs/media/menu.gif: docs/media/sample.txt
 docs/media/filter.gif: vedi/src/app/status.rs
+docs/media/pin.gif: docs/media/sample-table.txt
 $(GIFS): docs/media/terminal/dracula.tape vedi/src/input/builtin/themes/dracula.conf
 
 docs/media/%.gif: docs/media/%.tape | build
@@ -68,8 +69,10 @@ site-serve: site
 
 # The stills the website shows until a recording is played; needs ffmpeg.
 site-posters:
+	ffmpeg -v error -y -ss 8 -i docs/media/demo.gif -frames:v 1 site/src/img/demo.png
 	ffmpeg -v error -y -ss 4.6 -i docs/media/filter.gif -frames:v 1 site/src/img/filter.png
 	ffmpeg -v error -y -ss 3.6 -i docs/media/menu.gif -frames:v 1 site/src/img/menu.png
+	ffmpeg -v error -y -ss 17.8 -i docs/media/pin.gif -frames:v 1 site/src/img/pin.png
 
 fmt:
 	cargo fmt --all

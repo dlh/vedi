@@ -84,6 +84,7 @@
       <div><dt><kbd>m</kbd> <kbd>'</kbd></dt><dd>Mark, and go back</dd></div>
       <div><dt><kbd>v</kbd></dt><dd>Open in your editor</dd></div>
     </dl>
+    <p>vedi can stand in for less: with <code>--less-flags</code> it reads <a href="docs/less.html">less's flags, <code>LESS</code> and <code>LESSOPEN</code></a>.</p>
     <h3>Copying text</h3>
     <div class="versus">
       <div>
@@ -105,6 +106,10 @@
         <p>vedi highlights the selection as you make it. It can start partway through a line and run past the screen, and a wrapped line copies as one line.</p>
       </div>
     </div>
+    <figure class="recording">
+      <button type="button" data-gif="media/demo.gif" aria-label="Play the copy recording"><img src="img/demo.png" width="760" height="440" alt="vedi with a paragraph of colored text selected, and “copied 1 line” in its status line" loading="lazy">{{playicon}}</button>
+      <figcaption>A paragraph is selected, copied, and pasted as one line.</figcaption>
+    </figure>
     <p class="more"><a href="docs/comparison.html">vedi compared with less, moor, ov, tmux and vim</a></p>
   </div>
 </section>
@@ -116,7 +121,7 @@
   </div>
   <div class="strip">
     <figure class="recording">
-      <button type="button" data-gif="media/filter.gif" aria-label="Play the filter recording"><img src="img/filter.png" width="760" height="440" alt="vedi's filter listing the 30 lines of a Rust file that contain “fn”, out of 645" loading="lazy">{{playicon}}</button>
+      <button type="button" data-gif="media/filter.gif" aria-label="Play the filter recording"><img src="img/filter.png" width="760" height="440" alt="vedi's filter listing only the lines of a Rust file that contain “fn”" loading="lazy">{{playicon}}</button>
       <figcaption>Typing <code>&amp;fn</code> lists the lines of a source file that contain “fn”.</figcaption>
     </figure>
     <h3>What the scrollbar shows</h3>
@@ -202,13 +207,22 @@
     <h2>Other features</h2>
   </div>
   <div class="strip">
+    <dl class="rest">
+      <div><dt><a href="docs/usage.html#the-menu">The menu</a></dt><dd>A right-click, a long press or <kbd>Tab</kbd> opens it, for the mouse, a phone, or when you forget a key.</dd></div>
+    </dl>
     <figure class="recording">
       <button type="button" data-gif="media/menu.gif" aria-label="Play the menu recording"><img src="img/menu.png" width="760" height="440" alt="vedi's menu over some text, with buttons such as Search, Filter, Extend and Copy" loading="lazy">{{playicon}}</button>
       <figcaption>The menu puts vedi's actions on buttons.</figcaption>
     </figure>
     <dl class="rest">
-      <div><dt><a href="docs/usage.html#the-menu">The menu</a></dt><dd>A right-click, a long press or <kbd>Tab</kbd> opens it, for the mouse, a phone, or when you forget a key.</dd></div>
-      <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> keeps a table's header at the top as the rest scrolls.</dd></div>
+      <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> pins the cursor's line to the top of the screen, such as a table's header. With columns selected, it holds them at the left while the text scrolls sideways.</dd></div>
+      <div><dt><a href="docs/usage.html#selecting-and-copying">Block selection</a></dt><dd><kbd>c</kbd>, or a drag with <kbd title="Alt">⌥</kbd> held, selects a block of columns, such as one column of a table, to copy or to pin.</dd></div>
+    </dl>
+    <figure class="recording">
+      <button type="button" data-gif="media/pin.gif" aria-label="Play the pinning recording"><img src="img/pin.png" width="760" height="440" alt="vedi showing a table scrolled down and sideways, with its header and its column of names still in place" loading="lazy">{{playicon}}</button>
+      <figcaption>The header and the names stay while the rest scrolls.</figcaption>
+    </figure>
+    <dl class="rest">
       <div><dt><a href="docs/usage.html#files-and-titles">Files</a></dt><dd>Open several and step through them with <kbd>[</kbd> and <kbd>]</kbd>.</dd></div>
       <div><dt><a href="docs/configuration.html#settings">Reload</a></dt><dd>vedi reads a file again when it changes on disk. <kbd>R</kbd> reloads it at any time.</dd></div>
       <div><dt><a href="docs/commands.html">Commands</a></dt><dd><kbd>:</kbd> changes a setting for the run, and <code>:write FILE</code> saves the text or the selection.</dd></div>

@@ -301,7 +301,7 @@ for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fold.
 }
 await mkdir(join(dist, "media"));
 await cp(join(root, "docs/media/themes"), join(dist, "media/themes"), { recursive: true, filter: (f) => !f.endsWith(".tape") });
-for (const gif of ["filter.gif", "menu.gif"]) {
+for (const gif of ["demo.gif", "filter.gif", "menu.gif", "pin.gif"]) {
   await cp(join(root, "docs/media", gif), join(dist, "media", gif));
 }
 await cp(join(root, "docs/media/social/preview.png"), join(dist, "media/preview.png"));

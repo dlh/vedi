@@ -20,9 +20,9 @@ const HELP = [
   "/                search as you type",
   "n, N             next, previous match",
   "&                only lines that match",
+  "q                back to all the lines",
   "⌃C, ⌘C, y        copy the selection",
   "Esc              clear the selection",
-  "q                close this",
 ];
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -182,6 +182,14 @@ export class Pager {
     if (this.prompt) return !alt && this.type(key, ctrl || cmd);
     this.message = null;
     const v = this.view;
+    // Any key closes help: a browser or an extension may keep Esc for itself.
+    // Tab, a modifier alone and the browser's shortcuts are not the pager's.
+    if (v.help && !ctrl && !cmd) {
+      const typed = key.length === 1 && !alt;
+      if (!typed && !/^(Enter|Escape|Backspace|Arrow|Page|Home|End)/.test(key)) return false;
+      this.view = v.help;
+      return true;
+    }
     const { l, c } = v.cur;
     // Without Shift, an arrow leaves from the selection's edge on its side.
     const edge = (by) => {
@@ -249,13 +257,11 @@ export class Pager {
       case "g": v.move({ l: 0, c: 0 }, false); break;
       case "G": v.move({ l: v.lines.length - 1, c: Infinity }, false); break;
       case "/":
-        if (v.help) break;
         this.prompt = { kind: key, was: this.query, wasLit: this.lit, wasNth: this.nth, at: { ...v.cur }, top: v.top, anchor: v.anchor };
         this.query = "";
         this.lit = true;
         break;
       case "&": {
-        if (v.help) break;
         this.prompt = { kind: key };
         const was = v === this.text ? this.parked : v;
         const under = v.under ?? { query: this.query, lit: this.lit, nth: this.nth };
@@ -277,24 +283,20 @@ export class Pager {
         break;
       case "y": this.yank(); break;
       case "h":
-        if (!v.help) {
-          this.view = new View(HELP);
-          this.view.help = v;
-        }
+        this.view = new View(HELP);
+        this.view.help = v;
         break;
       case "Enter":
-        if (v === this.text || v.help) vertical(1, false);
+        if (v === this.text) vertical(1, false);
         else this.leave(true);
         break;
       case "Escape":
         if (v.range()) v.anchor = null;
-        else if (v.help) this.view = v.help;
         else if (v !== this.text) this.leave(false);
         else this.lit = false;
         break;
       case "q":
-        if (v.help) this.view = v.help;
-        else if (v !== this.text) this.leave(false);
+        if (v !== this.text) this.leave(false);
         break;
       default: return false;
     }
@@ -458,6 +460,6 @@ export class Pager {
     }
     const m = this.message;
     const note = m ? `<mark class="${m.error ? "bad" : ""}">${escape(m.text)}</mark>` : "";
-    return `<b>${parts.join("  ")}</b>${note}<em>${v.help ? "Esc back" : "h help"}</em>`;
+    return `<b>${parts.join("  ")}</b>${note}<em>${v.help ? "any key closes" : "h help"}</em>`;
   }
 }

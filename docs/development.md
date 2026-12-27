@@ -46,7 +46,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make release-notes  print the notes the next release carries: the first CHANGELOG.md entry
     make release-tag    commit the CHANGELOG.md entry and tag HEAD with the next version
     make aur            write the AUR packages to dist/aur/ (needs goreleaser and gh)
-    make media          record the README gifs and theme screenshots
+    make media          record the website's gifs and the theme screenshots
     make site           build the website into site/dist (needs node)
 
 CI runs `test`, `tidy`, `licenses` and `site` on every PR and push to main; run
@@ -183,6 +183,7 @@ after a change to the drawing or a theme, and commit what it rewrites.
 |---|---|
 | `demo.tape`, `menu.tape` | The checked-in `docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link |
 | `filter.tape` | `vedi/src/app/status.rs`, read through bat as the `open_cmd` |
+| `pin.tape` | The checked-in `docs/media/sample-table.txt`, a made-up table of a cluster's nodes, with SGR colors |
 
 The gifs are in the Dracula terminal and vedi theme, with bat in Dracula for
 `filter.tape`. The terminal colors are in `terminal/dracula.tape`, which the gif

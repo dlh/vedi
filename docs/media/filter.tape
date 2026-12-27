@@ -27,7 +27,8 @@ Enter
 Sleep 1.5s
 
 # &: each letter typed narrows the list to the lines that match; "fn "
-# leaves an outline of the file's functions, and "read" one of them.
+# leaves an outline of the file's functions, and "read" those whose
+# names start with it.
 Type "&"
 Sleep 400ms
 Type@200ms "fn "
@@ -36,7 +37,7 @@ Type@200ms "read"
 Sleep 1.2s
 
 # Enter keeps the list and gives it the keys, Enter again goes to the
-# match in the file, and 0 to the start of its line.
+# first match in the file, and 0 to the start of its line.
 Enter
 Sleep 600ms
 Enter
