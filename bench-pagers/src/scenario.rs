@@ -296,15 +296,24 @@ pub struct Bench {
     pub vedi: PathBuf,
     pub plugins: Option<PathBuf>,
     pub timeout: Duration,
+    /// How long a pager rests at a file's end before its home key is
+    /// timed.
+    pub rest: Duration,
 }
+
+/// The rest a run gives: a pager still busy from the jump to the end
+/// answers the home key faster than it does a person, who has read the
+/// screen first. bat's pager redraws in under 0.05 ms while busy, and
+/// in about half a millisecond after a rest.
+pub const HOME_REST: Duration = Duration::from_secs(1);
 
 impl Bench {
     /// Measures p once on file, which has n lines: a session on the file
-    /// for the rows down to "search-hit" and "rss file", one for each
-    /// filter if p has one, the first of them for "rss filter", and one
-    /// on stdin for the rest if p pages a pipe. Pagers run in the file's directory and see
-    /// its base name, so a long path does not push their status off the
-    /// screen.
+    /// for the rows down to "search-hit" and "rss file" but "home", one
+    /// for "home", one for each filter if p has one, the first of them
+    /// for "rss filter", and one on stdin for the rest if p pages a
+    /// pipe. Pagers run in the file's directory and see its base name,
+    /// so a long path does not push their status off the screen.
     pub fn run(&self, p: &Pager, file: &Path, n: usize) -> Sample {
         let mut out = Sample::new();
         // A bare name comes from PATH; a relative path would resolve in
@@ -327,6 +336,7 @@ impl Bench {
             out: &mut out,
         };
         run.file();
+        run.home();
         if let Some(keys) = p.filter {
             run.filter(keys);
             run.filter_once(keys);
@@ -405,7 +415,14 @@ impl Run<'_> {
             return;
         }
 
-        if !self.record(Row::Home, home(&mut s, self.p, self.timeout())) {
+        // Home is timed in a session of its own; a failure here lands on
+        // the first search's row.
+        let back = home(&mut s, self.p, self.timeout());
+        let first = match self.p.not_found {
+            Some(_) => Row::SearchMiss,
+            None => Row::SearchHit,
+        };
+        if self.check(first, back).is_none() {
             return;
         }
         // The whole file is read now, so each search covers all of it.
@@ -421,6 +438,26 @@ impl Run<'_> {
         }
         self.out
             .insert(Row::RssFile, s.quit(self.p.quit, self.timeout()).map(mb));
+    }
+
+    /// Times the home key in a session of its own, after a rest at the
+    /// file's end. The rest slows the next thing a pager does, so no
+    /// other row is timed after it.
+    fn home(&mut self) {
+        let end = self.start(self.file.file_name(), None).and_then(|mut s| {
+            to_end(&mut s, self.p, self.n, self.timeout())?;
+            Ok(s)
+        });
+        let Some(mut s) = self.check(Row::Home, end) else {
+            return;
+        };
+        thread::sleep(self.bench.rest);
+        if !self.record(Row::Home, home(&mut s, self.p, self.timeout())) {
+            return;
+        }
+        if let Err(e) = s.quit(self.p.quit, self.timeout()) {
+            self.out.insert(Row::Home, Err(e));
+        }
     }
 
     /// A session for a filter, with no search or filter before it:
@@ -719,6 +756,7 @@ mod tests {
                 vedi: vedi.clone(),
                 plugins: plugins.clone(),
                 timeout: Duration::from_secs(20),
+                rest: Duration::ZERO,
             };
             let argv0 = p
                 .command(&bench.vedi, Some(OsStr::new("in")), None)

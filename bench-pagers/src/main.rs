@@ -24,7 +24,7 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use scenario::{Bench, PAGERS, Row, Sample};
+use scenario::{Bench, HOME_REST, PAGERS, Row, Sample};
 
 const USAGE: &str = "usage: bench-pagers [flags]
   --lines N       lines of input (default 1000000)
@@ -93,6 +93,7 @@ fn bench(args: &Args) -> io::Result<HashMap<&'static str, Vec<Sample>>> {
         vedi: args.vedi.clone(),
         plugins: args.plugins.clone(),
         timeout: args.timeout,
+        rest: HOME_REST,
     };
     let mut results: HashMap<&str, Vec<Sample>> = HashMap::new();
     for i in 1..=args.runs {

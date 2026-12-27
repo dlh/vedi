@@ -159,6 +159,11 @@ How it runs:
 - To reach a file's end, vedi reads the rest of its index before the last line
   shows; less seeks and shows the line, then counts the lines. From stdin, both
   read the rest of the pipe.
+- The end key is pressed again every 5 ms until the last line shows, since a
+  pager such as bat's jumps to the end of what it has read so far.
+- The home key is timed in a session of its own, a second after the pager is
+  ready at the end. A pager still busy from the jump answers it faster than it
+  does a person, and the rest slows whatever the pager does next.
 - The pty answers the queries for device attributes, status, background color
   and cursor position, as a terminal would.
 - The harness reads the screen, since a pager may redraw only the cells that
