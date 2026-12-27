@@ -5,7 +5,7 @@
 <script type="module" src="home.js"></script>
 </head>
 <body class="home">
-<a class="skip" href="#less">Skip to the content</a>
+<a class="skip" href="#start">Skip to the content</a>
 <nav class="rail fold" aria-label="This page">
   <button type="button" aria-expanded="false" aria-controls="stops" hidden><span class="at">Start</span><span class="all">Sections <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5l7-7 7 7"/></svg></span></button>
   <ol id="stops">
@@ -133,7 +133,7 @@
       <div><dt class="k-file"></dt><dd>where the next file starts</dd></div>
     </dl>
     <p>Click it to jump there, or drag it.</p>
-    <p class="more"><a href="docs/usage.html#search">Search</a> <a href="docs/usage.html#filter">Filter</a> <a href="docs/usage.html#marks">Marks</a></p>
+    <p class="more"><a href="docs/usage.html#search">Search</a> <a href="docs/usage.html#filter">Filter</a> <a href="docs/usage.html#scrolling">Scrollbar</a> <a href="docs/usage.html#marks">Marks</a></p>
   </div>
 </section>
 
@@ -197,7 +197,7 @@
   <div class="strip">
     <p>Add this to your shell's startup file:</p>
     {{code:export PAGER="vedi -F"}}
-    <p>git and most other programs that page their output then open in vedi. <code>man</code> needs <a href="docs/pager.html#man">a line of its own</a>.</p>
+    <p>git, <a href="docs/pager.html#man">man</a> and most other programs that page their output then open in vedi.</p>
     <p class="more"><a href="docs/pager.html">Pager setup, by program</a> <a href="docs/pager.html#shell-completion">Shell completion</a></p>
   </div>
 </section>
@@ -216,17 +216,17 @@
     </figure>
     <dl class="rest">
       <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> pins the cursor's line to the top of the screen, such as a table's header. With columns selected, it holds them at the left while the text scrolls sideways.</dd></div>
-      <div><dt><a href="docs/usage.html#selecting-and-copying">Block selection</a></dt><dd><kbd>c</kbd>, or a drag with <kbd title="Alt">⌥</kbd> held, selects a block of columns, such as one column of a table, to copy or to pin.</dd></div>
+      <div><dt><a href="docs/usage.html#blocks">Block selection</a></dt><dd><kbd>c</kbd>, or a drag with <kbd title="Alt">⌥</kbd> held, selects a block of columns, such as one column of a table, to copy or to pin.</dd></div>
     </dl>
     <figure class="recording">
       <button type="button" data-gif="media/pin.gif" aria-label="Play the pinning recording"><img src="img/pin.png" width="760" height="440" alt="vedi showing a table scrolled down and sideways, with its header and its column of names still in place" loading="lazy">{{playicon}}</button>
       <figcaption>The header and the names stay while the rest scrolls.</figcaption>
     </figure>
     <dl class="rest">
-      <div><dt><a href="docs/usage.html#files-and-titles">Files</a></dt><dd>Open several and step through them with <kbd>[</kbd> and <kbd>]</kbd>.</dd></div>
+      <div><dt><a href="docs/usage.html#several-files">Files</a></dt><dd>Open several and step through them with <kbd>[</kbd> and <kbd>]</kbd>.</dd></div>
       <div><dt><a href="docs/configuration.html#settings">Reload</a></dt><dd>vedi reads a file again when it changes on disk. <kbd>R</kbd> reloads it at any time.</dd></div>
       <div><dt><a href="docs/commands.html">Commands</a></dt><dd><kbd>:</kbd> changes a setting for the run, and <code>:write FILE</code> saves the text or the selection.</dd></div>
-      <div><dt><a href="docs/configuration.html#keys">Your keys</a></dt><dd>Bind any key, or start from <code>keys vim</code> or <code>keys emacs</code>.</dd></div>
+      <div><dt><a href="docs/keys.html#rebinding">Your keys</a></dt><dd>Bind any key, or start from <code>keys vim</code> or <code>keys emacs</code>.</dd></div>
     </dl>
   </div>
 </section>
