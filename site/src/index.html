@@ -39,7 +39,7 @@
     <span class="select">select it,</span>
     <span class="copy">copy it.</span>
   </h1>
-  <p class="note select">Hold Shift and move. The text scrolls when the selection passes the edge.</p>
+  <p class="note select">Hold <kbd title="Shift">⇧</kbd> and move. The text scrolls when the selection passes the edge.</p>
   <p class="note copy">Press <kbd title="Ctrl+c">⌃C</kbd> or <kbd title="Cmd+c">⌘C</kbd>. Plain text lands on your own clipboard, even over SSH.</p>
   <i class="leader select" aria-hidden="true"></i>
   <i class="leader copy" aria-hidden="true"></i>
@@ -139,8 +139,8 @@
 
 <section id="clipboard">
   <div class="place">
-    <h2>Copying over SSH</h2>
-    <p>vedi copies by sending your terminal an OSC 52 escape sequence, which asks it to put the text on your local clipboard.</p>
+    <h2>Clipboard</h2>
+    <p>vedi copies by sending your terminal an OSC 52 escape sequence, which asks it to put the text on your local clipboard. So vedi needs no clipboard tool, wherever it runs, even over SSH.</p>
   </div>
   <div class="strip">
     <ol class="route">
@@ -208,14 +208,14 @@
   </div>
   <div class="strip">
     <dl class="rest">
-      <div><dt><a href="docs/usage.html#the-menu">The menu</a></dt><dd>A right-click, a long press or <kbd>Tab</kbd> opens it, for the mouse, a phone, or when you forget a key.</dd></div>
+      <div><dt><a href="docs/usage.html#the-menu">The menu</a></dt><dd>A right-click, a long press, a click on the status line or <kbd>Tab</kbd> opens it, for the mouse, a phone, or when you forget a key.</dd></div>
     </dl>
     <figure class="recording">
       <button type="button" data-gif="media/menu.gif" aria-label="Play the menu recording"><img src="img/menu.png" width="760" height="440" alt="vedi's menu over some text, with buttons such as Search, Filter, Extend and Copy" loading="lazy">{{playicon}}</button>
       <figcaption>The menu puts vedi's actions on buttons.</figcaption>
     </figure>
     <dl class="rest">
-      <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> pins the cursor's line to the top of the screen, such as a table's header. With columns selected, it holds them at the left while the text scrolls sideways.</dd></div>
+      <div><dt><a href="docs/usage.html#pinned-lines">Pinned lines</a></dt><dd><kbd>P</kbd> pins the cursor's line, such as a table's header, to the top of the screen. With columns selected, it holds them at the left while the text scrolls sideways.</dd></div>
       <div><dt><a href="docs/usage.html#blocks">Block selection</a></dt><dd><kbd>c</kbd>, or a drag with <kbd title="Alt">⌥</kbd> held, selects a block of columns, such as one column of a table, to copy or to pin.</dd></div>
     </dl>
     <figure class="recording">
