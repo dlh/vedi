@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.20.0 - 2026-12-27
+
+### Features
+
+- `--less-flags` reads less's flags and `-P` prompt, `$LESS`, `$LESSOPEN`, `$LESSEDIT` and `$LESSHISTFILE` ([7eb144a0](https://github.com/dlh/vedi/commit/7eb144a0), [db372e54](https://github.com/dlh/vedi/commit/db372e54), [7baa87ee](https://github.com/dlh/vedi/commit/7baa87ee), [7b58d68d](https://github.com/dlh/vedi/commit/7b58d68d))
+- backspace overstrike draws bold and underline ([9c463fa5](https://github.com/dlh/vedi/commit/9c463fa5))
+- `pin_columns` holds columns in place while text scrolls sideways ([54ad28f9](https://github.com/dlh/vedi/commit/54ad28f9))
+- `c` or a drag with Alt held selects a block of columns, which `P` pins ([7337089f](https://github.com/dlh/vedi/commit/7337089f), [ca909465](https://github.com/dlh/vedi/commit/ca909465))
+- `status_format` lays out the status line's summary ([38256e8b](https://github.com/dlh/vedi/commit/38256e8b))
+- `--secure` runs no command and writes no file ([387aa219](https://github.com/dlh/vedi/commit/387aa219))
+- `:explain` says what the next key does ([da71c22f](https://github.com/dlh/vedi/commit/da71c22f))
+- the terminal is told when vedi is reading, done or failed ([5d2d1952](https://github.com/dlh/vedi/commit/5d2d1952))
+- `+?PATTERN` and `--search-backward` start on the last match ([bdac552f](https://github.com/dlh/vedi/commit/bdac552f))
+- `--squeeze-blank-lines` shows each run of blank lines as one ([3d8f59de](https://github.com/dlh/vedi/commit/3d8f59de))
+- `--page-quits-at-end` quits on a page down at the end ([f2e62f46](https://github.com/dlh/vedi/commit/f2e62f46))
+- `jump_row` sets the row a match off the screen lands on ([5da62ce4](https://github.com/dlh/vedi/commit/5da62ce4))
+- `tab_stops` sets the columns tabs stop at ([33f9a47b](https://github.com/dlh/vedi/commit/33f9a47b))
+- `search_as_typed no` searches only at Enter ([f0dc6e12](https://github.com/dlh/vedi/commit/f0dc6e12))
+- `bell yes` rings the terminal's bell on an error ([b11d27fa](https://github.com/dlh/vedi/commit/b11d27fa))
+- the status line says `select` while motions extend the selection ([6c8ef932](https://github.com/dlh/vedi/commit/6c8ef932))
+
+### Fixes
+
+- help draws Shift as a glyph ([e681b0b9](https://github.com/dlh/vedi/commit/e681b0b9))
+
+Full diff: [v2.19.0...v2.20.0](https://github.com/dlh/vedi/compare/v2.19.0...v2.20.0)
+
 ## v2.19.0 - 2026-12-24
 
 ### Breaking changes
