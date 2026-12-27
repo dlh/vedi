@@ -202,6 +202,9 @@ pub fn env(
     e
 }
 
+/// How long `Session::quit` waits before it types the keys again.
+const QUIT_AGAIN: Duration = Duration::from_millis(250);
+
 impl Session {
     /// Types keys.
     pub fn send(&mut self, keys: &str) -> io::Result<()> {
@@ -237,13 +240,31 @@ impl Session {
         }
     }
 
+    /// Types the keys that quit, then waits as `finish` does. The keys
+    /// are typed again each QUIT_AGAIN: a pager busy with the key
+    /// before, as ov can be after a search, takes them for nothing.
+    pub fn quit(self, keys: &str, timeout: Duration) -> Result<u64, Error> {
+        self.finish_typing(Some(keys), timeout)
+    }
+
     /// Waits for the pager to exit and returns its peak RSS in bytes;
     /// after timeout it is killed.
-    pub fn finish(mut self, timeout: Duration) -> Result<u64, Error> {
+    #[cfg(test)]
+    pub fn finish(self, timeout: Duration) -> Result<u64, Error> {
+        self.finish_typing(None, timeout)
+    }
+
+    fn finish_typing(mut self, keys: Option<&str>, timeout: Duration) -> Result<u64, Error> {
         let deadline = Instant::now() + timeout;
+        let mut typed: Option<Instant> = None;
         let (status, usage) = loop {
             if let Some(done) = wait4(self.pid, libc::WNOHANG)? {
                 break done;
+            }
+            if let Some(keys) = keys.filter(|_| typed.is_none_or(|t| t.elapsed() >= QUIT_AGAIN)) {
+                // A pager on its way out may have closed the terminal.
+                let _ = self.send(keys);
+                typed = Some(Instant::now());
             }
             if Instant::now() >= deadline {
                 self.kill_group();

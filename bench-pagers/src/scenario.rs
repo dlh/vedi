@@ -372,9 +372,8 @@ impl Run<'_> {
         if !self.record(Row::SearchHit, hit) {
             return;
         }
-        let _ = s.send(self.p.quit);
         self.out
-            .insert(Row::RssFile, s.finish(self.timeout()).map(mb));
+            .insert(Row::RssFile, s.quit(self.p.quit, self.timeout()).map(mb));
     }
 
     /// A session for a filter, with no search or filter before it:
@@ -405,9 +404,8 @@ impl Run<'_> {
         if !self.record(Row::FilterEnd, end) {
             return;
         }
-        let _ = s.send(self.p.quit);
         self.out
-            .insert(Row::RssFilter, s.finish(self.timeout()).map(mb));
+            .insert(Row::RssFilter, s.quit(self.p.quit, self.timeout()).map(mb));
     }
 
     /// Lists the one line with `ONCE`: a pager that filters the lines
@@ -421,8 +419,7 @@ impl Run<'_> {
         if !self.record(Row::FilterOnce, once) {
             return;
         }
-        let _ = s.send(self.p.quit);
-        if let Err(e) = s.finish(self.timeout()) {
+        if let Err(e) = s.quit(self.p.quit, self.timeout()) {
             self.out.insert(Row::FilterOnce, Err(e));
         }
     }
@@ -467,9 +464,8 @@ impl Run<'_> {
         if !self.record(Row::SearchMissStdin, c) {
             return;
         }
-        let _ = s.send(self.p.quit);
         self.out
-            .insert(Row::RssStdin, s.finish(self.timeout()).map(mb));
+            .insert(Row::RssStdin, s.quit(self.p.quit, self.timeout()).map(mb));
     }
 
     /// Puts c in row and says whether it is a measurement.
@@ -485,13 +481,26 @@ impl Run<'_> {
     }
 }
 
-/// Times the home key, from the end to the first line.
+/// Times the home key, from the end to the first line. The key is
+/// pressed again after HOME_AGAIN: ov takes it for nothing when it reads
+/// it together with the last end key before it.
 fn home(s: &mut Session, p: &Pager, timeout: Duration) -> Cell {
     let t = Instant::now();
-    s.send(p.home)?;
-    s.wait(&marker(1), timeout)?;
-    Ok(ms(t))
+    let deadline = t + timeout;
+    loop {
+        s.send(p.home)?;
+        match s.wait(&marker(1), HOME_AGAIN.min(timeout)) {
+            Ok(()) => return Ok(ms(t)),
+            Err(Error::Timeout) if Instant::now() < deadline => {}
+            Err(e) => return Err(e),
+        }
+    }
 }
+
+/// How long home waits before it presses the home key again: long, so
+/// that a pager slow to go home is not sent a key it reads together
+/// with the next ones.
+const HOME_AGAIN: Duration = Duration::from_millis(250);
 
 /// The keys that enter text after the keys in `before`.
 fn entered(p: &Pager, before: &str, text: &str) -> String {
