@@ -251,7 +251,7 @@ async function speed() {
     // Nobody sees a few milliseconds, so neither is drawn as the faster.
     const even = unit === "ms" && Math.abs(vedi - less) < 10;
     const bar = (who, n) =>
-      `<div${!even && n === Math.min(vedi, less) ? ' class="better"' : ""}><dt>${who}</dt><dd><i style="width:${((100 * n) / max).toFixed(2)}%"></i><span>${n.toLocaleString("en")} ${unit}</span></dd></div>`;
+      `<div${!even && n === Math.min(vedi, less) ? ' class="better"' : ""}><dt>${who}</dt><dd><i style="width:${((100 * n) / max).toFixed(2)}%"></i><span>${n.toFixed(1)} ${unit}</span></dd></div>`;
     return `<li${even ? ' class="even"' : ""}><h3>${says}</h3><dl>${bar("vedi", vedi)}${bar("less", less)}</dl></li>`;
   });
   return `<ul class="distances">${items.join("\n    ")}</ul>`;
