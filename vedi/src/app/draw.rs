@@ -62,6 +62,8 @@ impl<T: Terminal> App<T> {
         let at = self.views.shown.at();
         let cur = self.draw_status(&mut g, at).or(cur).or(typing);
         let cur = cur.filter(|&(x, _)| x < w);
+        // After the rows are drawn: reading a line for one may fail.
+        self.report_frame();
         self.screen.present(&g, cur);
         self.frame = g;
         // Only the text's own rows show its new lines as they come: a

@@ -1,0 +1,24 @@
+F changes the report's message to following while input is still being
+read, and the key that stops following changes it back to reading.
+
+-- size --
+40x4
+-- input --
+line 1
+line 2
+-- program-status --
+working reading
+-- keys --
+F
+-- program-status --
+working following
+-- input --
+line 3
+-- program-status --
+-- keys --
+Up
+-- program-status --
+working reading
+-- eof --
+-- program-status --
+done 3 lines

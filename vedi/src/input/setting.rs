@@ -55,6 +55,8 @@ pub struct Settings {
     pub search_as_typed: bool,
     /// An error rings the terminal's bell.
     pub bell: bool,
+    /// The terminal is told how reading the input goes, with OSC 7501.
+    pub program_status: bool,
     /// Each line's first row has its number.
     pub line_numbers: bool,
     pub line_numbers_side: Side,
@@ -126,6 +128,7 @@ impl Default for Settings {
             jump_row: JumpRow::default(),
             search_as_typed: true,
             bell: false,
+            program_status: true,
             line_numbers: false,
             line_numbers_side: Side::Left,
             squeeze_blank_lines: false,
@@ -1202,6 +1205,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.bell),
             set: |s, a| {
                 s.bell = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "program_status",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.program_status),
+            set: |s, a| {
+                s.program_status = a == "yes";
                 Ok(())
             },
         }),

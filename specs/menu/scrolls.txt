@@ -29,9 +29,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Page quits at end
  Search as typed ✓
-[ Bell                                   ]
+ Bell
+[ Program status ✓                       ]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 wheel up at 6 3
@@ -40,9 +40,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Suspend                         Ctrl+z
  About
  Configs
+ Page quits at end
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+Home

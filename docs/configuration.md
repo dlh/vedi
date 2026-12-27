@@ -105,6 +105,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | `bell` | `no`, `yes` | `no` | Ring the terminal's bell on an error, such as a search that finds nothing. | `--[no-]bell` |
+| [`program_status`](terminals.md#program-status) | `no`, `yes` | `yes` | Tell the terminal how reading the input goes, with OSC 7501. | `--[no-]program-status` |
 | [`view_style`](#view_style) | `color`, `plain`, `raw` | `color` | Draw the text in color, without its colors, or with its escapes as text. | `--view-style` |
 | [`utf8`](#utf8) | `auto`, `yes`, `no` | `auto` | Whether the terminal decodes UTF-8; `auto` asks the locale. | `--utf8` |
 | `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or use preset styles in the 16 ANSI colors. | `--default-colors` |

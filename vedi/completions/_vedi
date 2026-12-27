@@ -51,6 +51,8 @@ _arguments -S \
     '(--status-line --no-status-line)--no-status-line[draw the status line only for a prompt or a message]' \
     '(--bell --no-bell)--bell[ring the bell on an error]' \
     '(--bell --no-bell)--no-bell[ring no bell]' \
+    '(--program-status --no-program-status)--program-status[tell the terminal how reading goes]' \
+    '(--program-status --no-program-status)--no-program-status[tell the terminal nothing]' \
     '--view-style=[draw the text in color, plain or with its escapes as text]:style:(color plain raw)' \
     '--utf8=[whether the terminal decodes UTF-8, or the locale says]:utf8:(auto yes no)' \
     '--default-colors=[mix default colors from the terminal, or use preset ANSI styles]:colors:(mixed palette)' \

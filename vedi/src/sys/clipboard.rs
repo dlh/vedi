@@ -40,11 +40,8 @@ pub struct Osc52<W: Write> {
 
 impl<W: Write> Osc52<W> {
     pub fn new(out: W, term: &str) -> Osc52<W> {
-        let legacy = term.starts_with("vt")
-            || term.contains("ansi")
-            || matches!(term, "linux" | "sun" | "sun-color");
         Osc52 {
-            out: (!legacy).then_some(out),
+            out: (!super::term::legacy(term)).then_some(out),
         }
     }
 }

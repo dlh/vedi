@@ -1,0 +1,15 @@
+Done counts the lines of a single file, then names it.
+
+-- size --
+40x6
+-- args --
+a.log
+-- input --
+one
+-- program-status --
+working reading a.log
+-- input --
+two
+-- eof --
+-- program-status --
+done 2 lines: a.log

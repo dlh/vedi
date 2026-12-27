@@ -1,0 +1,25 @@
+While the input is still being read, vedi tells the terminal it is
+working, in an OSC 7501 report whose message is the status line's word.
+At EOF it reports done, with how many lines it read, and once a key
+comes, idle. A state already
+reported is not reported again.
+
+-- size --
+40x4
+-- input --
+line 1
+-- program-status --
+working reading
+-- input --
+line 2
+-- program-status --
+-- eof --
+-- program-status --
+done 2 lines
+-- keys --
+j
+-- program-status --
+idle
+-- keys --
+k
+-- program-status --

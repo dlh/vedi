@@ -182,7 +182,7 @@ impl<T: Terminal> App<T> {
 
     /// The reader's error, else the first a line read hit: in the text,
     /// or in the view shown, since a list reads the text's bytes itself.
-    fn read_error(&self) -> Option<ReadError> {
+    pub(super) fn read_error(&self) -> Option<ReadError> {
         let buf = self.views.text().buf();
         match buf.finished() {
             Some(Err(e)) => Some(e),
@@ -738,20 +738,28 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Adds what is still being read, if anything is.
-    fn push_reading(&self, out: &mut String) {
-        let from = out.len();
+    /// What the status line says while the text is still being read.
+    pub(super) fn reading(&self) -> Option<&'static str> {
         // The list follows on its own, not with the text under it.
         let follower = match self.views.role() {
             Role::List => &self.views.shown,
             _ => self.views.text(),
         };
-        if self.views.text().buf().finished().is_none() {
-            out.push_str(if follower.following() {
+        let unread = self.views.text().buf().finished().is_none();
+        unread.then(|| {
+            if follower.following() {
                 "following…"
             } else {
                 "reading…"
-            });
+            }
+        })
+    }
+
+    /// Adds what is still being read, if anything is.
+    fn push_reading(&self, out: &mut String) {
+        let from = out.len();
+        if let Some(reading) = self.reading() {
+            out.push_str(reading);
         }
         if self.input.reloading().is_some() {
             if out.len() > from {

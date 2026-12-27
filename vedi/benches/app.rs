@@ -84,6 +84,7 @@ fn options() -> Options {
         home: None,
         stdout_tty: true,
         history: History::default(),
+        program_status: false,
     }
 }
 

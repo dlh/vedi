@@ -101,6 +101,7 @@ _vedi() {
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line --bell --no-bell
+            --program-status --no-program-status
             --view-style --utf8 --default-colors --theme --keys --hint-order
             --search-case --search-regex --no-search-regex --jump-row
             --search-as-typed --no-search-as-typed

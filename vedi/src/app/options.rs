@@ -129,6 +129,8 @@ pub struct Options {
     pub stdout_tty: bool,
     /// What the prompts recall from earlier runs.
     pub history: History,
+    /// Tell the terminal how reading the input goes, with OSC 7501.
+    pub program_status: bool,
 }
 
 /// What exists once the terminal and the loop do: the copier writes to

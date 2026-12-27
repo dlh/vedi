@@ -1,0 +1,31 @@
+Done names the first three files and counts the rest. The read names
+each file as it reaches it.
+
+-- size --
+40x8
+-- args --
+a.log b.log c.log d.log e.log
+-- input --
+one
+-- program-status --
+working reading a.log
+-- next-file --
+-- input --
+two
+-- next-file --
+-- input --
+three
+-- next-file --
+-- input --
+four
+-- next-file --
+-- input --
+five
+-- program-status --
+working reading b.log
+working reading c.log
+working reading d.log
+working reading e.log
+-- eof --
+-- program-status --
+done a.log, b.log, c.log and 2 more

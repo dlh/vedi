@@ -1,0 +1,22 @@
+Setting program_status no while work is reported reports idle: the
+terminal is not left showing work it will hear no more of. Set to yes
+again, the work still under way is reported.
+
+-- size --
+40x4
+-- input --
+line 1
+-- program-status --
+working reading
+-- keys --
+: "program_status no" Enter
+-- program-status --
+idle
+-- input --
+line 2
+-- program-status --
+-- keys --
+: "program_status yes" Enter
+-- program-status --
+working reading
+-- eof --

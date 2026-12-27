@@ -157,6 +157,10 @@ const SECTIONS: &[HelpSection] = {
                     "Toggle searching as the pattern is typed",
                 ),
                 bound(&[Cyc("bell")], "Toggle the bell"),
+                bound(
+                    &[Cyc("program_status")],
+                    "Toggle telling the terminal how reading goes",
+                ),
             ],
         },
         HelpSection {

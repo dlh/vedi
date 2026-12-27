@@ -1,0 +1,12 @@
+A vedi whose input is read before the first screen reports nothing,
+whatever is done in it.
+
+-- size --
+40x4
+-- input --
+alpha
+beta
+-- keys --
+j / "a" Enter q
+-- quit --
+-- program-status --

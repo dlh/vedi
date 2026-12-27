@@ -12,6 +12,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 use std::time::Instant;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use vedi::app::{
     App, Copied, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener,
     Options, Runtime, Sink, Verdict, one_page,
@@ -140,6 +142,10 @@ struct Scenario<'s, 'a> {
     slow: bool,
     held: Option<Hold>,
     quit: bool,
+    /// The bells and the OSC 7501 reports written since each was last
+    /// asserted.
+    bells: usize,
+    reports: Vec<String>,
     step: Option<&'s mut Stepper<'a>>,
 }
 
@@ -192,6 +198,8 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         held: None,
         pending_opts: None,
         quit: false,
+        bells: 0,
+        reports: Vec::new(),
         step,
     };
     let mut input_seen = false;
@@ -402,12 +410,20 @@ impl Scenario<'_, '_> {
             "bell" => {
                 self.ready().map_err(fail)?;
                 self.settle();
-                let raw = (self.app.as_mut().expect("started"))
-                    .terminal_mut()
-                    .take_raw();
-                let (got, want) = (bells(&raw), sec.body.trim());
+                self.take_raw();
+                let (got, want) = (std::mem::take(&mut self.bells), sec.body.trim());
                 if got.to_string() != want {
                     return Err(fail(format!("bell rang {got} times, want {want}")));
+                }
+            }
+            "program-status" => {
+                self.ready().map_err(fail)?;
+                self.settle();
+                self.take_raw();
+                let got = std::mem::take(&mut self.reports).join("\n");
+                let want = sec.body.trim_end();
+                if got != want {
+                    return Err(fail(format!("reported {got:?}, want {want:?}")));
                 }
             }
             "clipboard" => {
@@ -691,6 +707,15 @@ impl Scenario<'_, '_> {
         }
     }
 
+    /// Counts the bells and keeps the reports the app wrote since the
+    /// last call.
+    fn take_raw(&mut self) {
+        let app = self.app.as_mut().expect("started");
+        let raw = app.terminal_mut().take_raw();
+        self.bells += bells(&raw);
+        self.reports.extend(reports(&raw));
+    }
+
     fn ready(&mut self) -> Result<(), String> {
         self.start()?;
         match (&self.app, self.quit) {
@@ -830,6 +855,7 @@ impl Scenario<'_, '_> {
         opts.clock = Box::new(move || now.get());
         // As run at a shell, whatever cargo hands the tests.
         opts.stdout_tty = true;
+        opts.program_status = true;
         let (written, existing) = (Rc::clone(&self.written), files.clone());
         opts.write = Box::new(move |name, overwrite| {
             let name = name.to_string_lossy();
@@ -995,6 +1021,31 @@ fn bells(raw: &[u8]) -> usize {
         esc = b == 0x1b;
     }
     n
+}
+
+/// The OSC 7501 reports in `raw`: each one's state, then its message.
+fn reports(raw: &[u8]) -> Vec<String> {
+    let raw = String::from_utf8_lossy(raw);
+    let bodies = raw.split("\x1b]7501;").skip(1);
+    bodies
+        .map(|rest| {
+            let body = rest.split('\x1b').next().unwrap_or(rest);
+            let value = |key| {
+                let pairs = body.split(':').filter_map(|p| p.split_once('='));
+                pairs.filter(|&(k, _)| k == key).map(|(_, v)| v).next_back()
+            };
+            let msg = value("msg").map(|m| {
+                let text = STANDARD.decode(m).expect("msg is base64");
+                String::from_utf8(text).expect("msg is UTF-8")
+            });
+            let state = value("state").unwrap_or("no state");
+            [Some(state.to_string()), msg]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect()
 }
 
 /// The config a scenario starts from: the defaults, but for the

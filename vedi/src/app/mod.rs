@@ -11,6 +11,7 @@
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
 //!   over the rows above it, and `tap` gives a prompt it opened
 //!   controls to tap.
+//! - `program_status` tells the terminal how reading the input goes.
 //! - `options` holds the settings and the hooks to the system.
 
 pub mod event;
@@ -34,6 +35,7 @@ mod keep;
 mod marks;
 mod menu;
 mod mouse;
+mod program_status;
 mod prompt;
 mod scrollbar;
 mod search;
@@ -184,6 +186,8 @@ pub struct App<T: Terminal> {
     pin_spot: Option<Spot>,
     /// What a handler last said, until the next key.
     status: Option<Said>,
+    /// What the terminal was last told vedi is doing.
+    program: program_status::ProgramStatus,
     focus: Focus,
     /// The / and ? prompts' line.
     search: Prompt,
@@ -293,6 +297,7 @@ impl<T: Terminal> App<T> {
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
             clock,
+            program: program_status::ProgramStatus::new(opts.program_status),
             names: opts.names,
             bindings: Bindings::new(opts.maps, opts.settings.keys),
             settings: opts.settings,
@@ -600,6 +605,25 @@ impl<T: Terminal> App<T> {
     }
 
     fn handle_in_step(&mut self, ev: Event) -> Flow {
+        if matches!(
+            ev,
+            Event::Key(_)
+                | Event::KeyText(..)
+                | Event::Mouse(_)
+                | Event::RightPress
+                | Event::Paste(_)
+        ) {
+            self.program.seen();
+        }
+        let flow = self.handle_waited_then(ev);
+        if flow == Flow::Quit {
+            self.report_quit();
+        }
+        flow
+    }
+
+    /// Takes what waited for the list, once it is whole, then `ev`.
+    fn handle_waited_then(&mut self, ev: Event) -> Flow {
         while !self.waiting.is_empty()
             && !self.waits()
             && let Some(w) = self.waiting.pop_front()

@@ -52,11 +52,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- About
  Configs
  Page quits at end
- Search as typed ✓                     [ ]
-[ Bell                                  ▌]
+ Search as typed ✓
+ Bell                                  [ ]
+[ Program status ✓                      ▌]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 press 10 39
@@ -69,9 +69,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Quit                                q
- Exit                           Ctrl+q
+ Exit                           Ctrl+q [ ]
  Keep view on quit                     [ ]
- Print and quit                      Q [ ]
+ Print and quit                      Q
  Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
@@ -84,9 +84,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Quit                                q
- Exit                           Ctrl+q
+ Exit                           Ctrl+q [ ]
  Keep view on quit                     [ ]
- Print and quit                      Q [ ]
+ Print and quit                      Q
  Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --

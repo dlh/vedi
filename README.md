@@ -162,6 +162,8 @@ however it is started.
       --[no-]status-line                draw the status line; off, only for a prompt or a message
                                         (default: on)
       --[no-]bell                       ring the terminal's bell on an error (default: off)
+      --[no-]program-status             tell the terminal how reading goes, with OSC 7501
+                                        (default: on)
       --hint-order top_down|bottom_up   number the s key's hints from the top or the bottom
                                         (default: top_down)
 

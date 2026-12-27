@@ -5,6 +5,7 @@ mod copy;
 mod draw;
 mod highlight;
 pub(crate) mod list;
+mod program_status;
 mod reload;
 mod searching;
 mod selection;
@@ -102,7 +103,26 @@ fn options() -> Options {
         home: None,
         stdout_tty: true,
         history: History::default(),
+        program_status: false,
     }
+}
+
+/// Options with the OSC 7501 reports on.
+fn reporting() -> Options {
+    Options {
+        program_status: true,
+        ..options()
+    }
+}
+
+/// The OSC 7501 reports written since the last call, without their
+/// frame.
+fn reports(a: &mut App<TestTerminal>) -> Vec<String> {
+    let raw = String::from_utf8(a.terminal_mut().take_raw()).unwrap();
+    let bodies = raw.split("\x1b]7501;").skip(1);
+    bodies
+        .map(|b| b.split('\x1b').next().unwrap().to_string())
+        .collect()
 }
 
 fn runtime() -> Runtime {

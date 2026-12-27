@@ -322,6 +322,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     if let Some(p) = &history_path {
         app_opts.history = history::load(p, settings.history_size);
     }
+    app_opts.program_status = !term::legacy(&env::var("TERM").unwrap_or_default());
     let mut app = App::new(term, buf, 0, app_opts);
     if let Some(msg) = skipped {
         app.warn(msg);

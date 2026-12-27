@@ -56,6 +56,12 @@ const COLORS_QUERY: &[u8] = b"\x1b]10;?\x1b\\\x1b]11;?\x1b\\\
     \x1b]4;8;?\x1b\\\x1b]4;9;?\x1b\\\x1b]4;10;?\x1b\\\x1b]4;11;?\x1b\\\
     \x1b]4;12;?\x1b\\\x1b]4;13;?\x1b\\\x1b]4;14;?\x1b\\\x1b]4;15;?\x1b\\";
 
+/// Whether `$TERM` names a terminal that may show an OSC it does not
+/// know, rather than drop it.
+pub fn legacy(term: &str) -> bool {
+    term.starts_with("vt") || term.contains("ansi") || matches!(term, "linux" | "sun" | "sun-color")
+}
+
 /// What `Term::enter` asks besides the keyboard flags.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Ask {

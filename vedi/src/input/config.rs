@@ -1052,6 +1052,11 @@ keys emacs
     }
 
     #[test]
+    fn program_status() {
+        check_yes_no("program_status", |s| s.program_status);
+    }
+
+    #[test]
     fn page_quits_at_end() {
         check_yes_no("page_quits_at_end", |s| s.page_quits_at_end);
     }

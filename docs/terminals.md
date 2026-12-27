@@ -6,7 +6,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 |---|---|
 | kitty | [Shift+click](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
-| Rex | [Shift+click](#shiftclick) |
+| Rex | [Shift+click](#shiftclick), [Program status](#program-status) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
 
@@ -25,6 +25,36 @@ a terminal without it, set a command in the config:
 support OSC 52, so vedi uses `pbcopy` there by itself.
 
 In tmux, `set -g set-clipboard on` lets OSC 52 through.
+
+## Program status
+
+vedi tells the terminal how reading its input goes with
+[OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), so a
+tab that is not in front shows when a slow command behind a pipe has finished.
+Rex shows it; a terminal that does not know the sequence ignores it.
+
+| vedi | Reports | Message |
+|---|---|---|
+| The status line says `reading…` or `following…` | `working` | That word and the file the read has reached: `reading b.log` |
+| The read ends with no key pressed since | `done` | The lines read and the file: `340 lines: a.log` |
+| The status line shows a read error | `error` | The status line's message and the file, when it is known: `read error: Input/output error: b.log` |
+| A key or the mouse comes after a read was reported | `idle` | None |
+
+- A file is named as it was given. Input from a pipe has no name: its messages
+  are `reading` and `340 lines`.
+- With several inputs `done` names the files alone, as `a.log, b.log`: the
+  status line counts each one's lines apart. Past three files it counts the
+  rest, as `a.log, b.log, c.log and 2 more`.
+- A read error stays reported through keys and a quit, until a reload reads the
+  input.
+- A vedi whose input is read before its first screen reports nothing.
+- Quitting while reading, or before any other key since `done`, reports
+  `idle`.
+- `program_status no` or `--no-program-status` reports nothing. Set while
+  vedi runs, it reports `idle`.
+- With `-F`, text that fits the screen is printed with no report.
+- A `$TERM` of `linux`, `sun` or `sun-color`, one that starts with `vt` and one
+  that contains `ansi` get no report: such a terminal may show it.
 
 ## Shift+click
 

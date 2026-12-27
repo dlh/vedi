@@ -14,7 +14,16 @@ use crate::view::screen::Terminal;
 /// Draws and gives `app` its events until an action quits or `rx`
 /// closes, and returns `App::kept_view` on a quit.
 pub fn run<T: Terminal>(app: &mut App<T>, rx: Receiver<Event>) -> Option<Vec<u8>> {
-    app.draw();
+    // Progress queued while the terminal was set up is taken before the
+    // first frame: input already read is not reported as being read.
+    match rx.try_recv() {
+        Ok(ev) => {
+            if app.turn(ev, || rx.try_recv().ok()) == Flow::Quit {
+                return app.kept_view();
+            }
+        }
+        Err(_) => app.draw(),
+    }
     loop {
         let ev = next(app, &rx)?;
         if app.turn(ev, || rx.try_recv().ok()) == Flow::Quit {

@@ -204,6 +204,7 @@ const ROWS: &[Row] = {
         Set("page_quits_at_end", "Page quits at end"),
         Set("search_as_typed", "Search as typed"),
         Set("bell", "Bell"),
+        Set("program_status", "Program status"),
     ]
 };
 

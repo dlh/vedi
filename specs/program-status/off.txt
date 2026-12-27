@@ -1,0 +1,11 @@
+With program_status no, nothing is reported.
+
+-- size --
+40x4
+-- config --
+program_status no
+-- input --
+line 1
+-- program-status --
+-- eof --
+-- program-status --

@@ -1,0 +1,24 @@
+A report names the files as they were given. A read names the one it
+has reached, and done names them all, counting no lines: the status line
+counts each file's apart.
+
+-- size --
+40x6
+-- args --
+a.log b.log
+-- input --
+one
+-- program-status --
+working reading a.log
+-- next-file --
+-- input --
+two
+-- program-status --
+working reading b.log
+-- eof --
+-- program-status --
+done a.log, b.log
+-- keys --
+j
+-- program-status --
+idle
