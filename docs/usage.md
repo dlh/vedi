@@ -23,8 +23,8 @@ from it.
 Scrolling does not move the cursor, so the cursor can be off screen. The wheel
 scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
 their [other keys](keys.md#moving). Scrolling down stops with the last line at
-the bottom; `scroll_past_end yes` lets it go on. With `page_quits_at_end yes`, a page
-or half-page key that has nowhere left to scroll quits.
+the bottom; `scroll_past_end yes` lets it go on. With `page_quits_at_end yes`,
+a page or half-page down with nowhere left to scroll quits.
 
 A scrollbar sits right of the text: click it to jump, or drag its thumb. Text
 that fits shows it only while a line is marked. `scrollbar no` removes it. It
@@ -73,33 +73,41 @@ A double-click selects a word.
 
 ## Selecting and copying
 
-- Shift with a motion extends the selection. A motion without Shift clears it,
-  as does Esc. Left and Up leave from the selection's start, Right and Down
-  from its end.
+Shift with a motion extends the selection, and Ctrl+c, Cmd+c or `y` copies it.
+
+- A motion without Shift clears the selection, as does Esc. Left and Up leave
+  from the selection's start, Right and Down from its end.
 - With [`extend_selection yes`](configuration.md#extend_selection), a motion
   without Shift extends a selection too.
-- A word or line the mouse selected extends from its start for a motion heading
-  backward, such as Up or Left, and from its end for one heading forward.
-- `c` makes the selection a block: the cells between its ends, on each of its
-  lines, such as one column of a table. `c` again makes it the run of text
-  between them. With nothing selected, `c` starts a block that every motion
-  extends until `c` or Esc. A block copies with each line's part on a line of
-  its own. The status line says `block` while the selection is one.
-- A block keeps its columns over a shorter line, and Right widens it past the
-  end of the cursor's line.
 - Select all keeps the view where it is.
-- The mouse selects by drag, a word by double-click and a line by triple-click.
-  It copies when the button comes up, unless `copy_on_select no`.
-- A drag with Alt held selects a block, from the pressed cell through the one
-  under the pointer, and a click with Alt and Shift makes the selection a
-  block that ends at the clicked cell; a block stays one under Shift alone.
-  A terminal that keeps Alt with the mouse for itself, as Terminal.app and
-  iTerm2 do, sends vedi neither: `c` after a drag makes what it selected a
-  block.
-- Ctrl+c, Cmd+c and `y` copy the selection.
+
+The mouse selects by drag, a word by double-click and a line by triple-click.
+It copies when the button comes up, unless `copy_on_select no`. A word or line
+the mouse selected extends from its start for a motion heading backward, such
+as Up or Left, and from its end for one heading forward.
 
 By default, copy sends plain text over OSC 52, so it works over SSH; see
 [Terminals](terminals.md#clipboard). A wrapped line copies as one line.
+
+### Blocks
+
+A block is the same columns on each of its lines, such as one column of a
+table. It copies as one line for each of its lines.
+
+| To | Use |
+|---|---|
+| Start a block at the cursor, with nothing selected | `c`; motions then extend it until Esc |
+| Make the selection a block, or a block a plain selection again | `c` |
+| Select a block with the mouse | Alt+drag |
+| Make the selection a block that ends at a click | Alt+Shift+click |
+
+- Shift with a motion or a click extends a block as a block.
+- A block keeps its columns over a shorter line, and Right widens it past the
+  end of the cursor's line.
+- The status line says `block` while the selection is one.
+- Terminal.app and iTerm2 keep Alt with the mouse for themselves, so neither
+  Alt+drag nor Alt+Shift+click reaches vedi there. Drag without Alt, then
+  press `c`.
 
 ## Search
 
@@ -170,18 +178,21 @@ has a color of its own.
 The key bindings `h` shows are searched the same way. Esc clears the highlight
 there, and a second Esc returns to the text.
 
-A match found off the screen lands on the top row; [`jump_row`](configuration.md#settings)
-gives another row, such as `jump_row 50%` for the middle.
+A match found off the screen lands on the top row.
+[`jump_row`](configuration.md#settings) gives another row, such as
+`jump_row 50%` for the middle.
 
 ### From the command line
 
-`vedi +/foo` starts on the first match of `foo`, as `/foo` would land on it,
-once that line is read. `vedi '+?foo'` starts on the last match, once the text
-is all read, and `n` then goes to the match before it. `vedi '+&foo'`, quoted
-for the shell, starts at the [filter](#filter)'s prompt with `foo` typed.
-`--search foo`, `--search-backward foo` and `--filter foo` do the same, and
-`--search-negate` reads any of them as the lines without a match. All read the
-pattern as `--search-case` and `--search-regex` say.
+| Argument | vedi starts |
+|---|---|
+| `+/foo`, `--search foo` | On the first match of `foo`, as `/foo` would land on it, once that line is read. |
+| `'+?foo'`, `--search-backward foo` | On the last match of `foo`, once the text is all read. `n` then goes to the match before it. |
+| `'+&foo'`, `--filter foo` | At the [filter](#filter)'s prompt with `foo` typed. |
+
+- The quotes keep the shell from reading the `?` and the `&`.
+- `--search-negate` reads any of the three as the lines without a match.
+- All three read the pattern as `--search-case` and `--search-regex` say.
 
 ## Hints
 
@@ -236,19 +247,25 @@ in the file separators' color marks where they end. `P` again unpins them.
 - `--pin 5-8`, `:pin 5-8` or `pin 5-8` in the config pins lines 5 to 8, and
   `--pin 5` line 5 alone. `:pin 0` unpins.
 - `--header N` pins the first N lines.
-- `P` with part of one line selected, or a [block](#selecting-and-copying),
-  pins those columns: they hold in place at the left while unwrapped text
-  scrolls sideways past them. A whole line selected, or a selection over
-  several lines, pins the lines.
-  `P` again, with nothing selected, unpins them and any pinned lines.
-- `pin_columns 4` holds each row's first 4 columns in place while unwrapped text
-  scrolls sideways, such as a table's first column. The rest scrolls right of
-  them and of a rule in the file separators' color, which takes a column.
-  `pin_columns 5-10` holds columns 5 to 10: at the left once the text scrolls
-  past column 5, and at the right edge while column 10 is off it, so they
-  always show. Where they leave the text under three columns, its edge
+- After `O`, the lines stay pinned only if their text is unchanged.
+
+### Pinned columns
+
+Pinned columns hold in place at the left while unwrapped text scrolls sideways,
+such as a table's first column. The rest scrolls right of them and of a rule in
+the file separators' color, which takes a column.
+
+- `P` with part of one line selected, or a [block](#blocks), pins those
+  columns. A whole line selected, or a selection over several lines, pins the
+  lines instead.
+- `P` again, with nothing selected, unpins the columns and any pinned lines.
+- `pin_columns 4` pins each row's first 4 columns, and `pin_columns 5-10`
+  columns 5 to 10.
+- Columns 5 to 10 always show: they wait at the right edge while column 10 is
+  off it, and hold at the left once the text scrolls past column 5.
+- Where the pinned columns leave the text under three columns, its edge
   markers are not drawn.
-- After `O`, they stay pinned only if their text is unchanged.
+- After `O`, the columns stay pinned only if their text is unchanged.
 
 ## Filter
 
@@ -346,12 +363,18 @@ terminal nor prints it under `-F`. Instead:
 | `f.txt` | The input's name. |
 | `line 12/340` | The cursor's line, and how many lines there are. |
 | `/foo  3/17` | The search pattern and which match the cursor is in, while a search is highlighted. |
-| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. `block` follows while the selection is a block, `select` while a motion without Shift extends the selection, and `plain` or `raw` under those view styles. |
+| `wrap` | The wrap mode: `wrap`, `word wrap` or `nowrap`. |
 | `[copied 6 chars]` | A message, until the next key: what was done, or what could not be done. |
 | `h help` | The key that shows the key bindings. |
 
+After the wrap mode, the summary says `block` while the selection is a
+[block](#blocks), `select` while motions without Shift extend the selection,
+and `plain` or `raw` under those view styles.
+
 `status_line no` gives the text the bottom row; see
 [Configuration](configuration.md#status_line).
+
+### status_format
 
 `status_format` lays the summary out, in `vedi.conf` or at the `:` prompt:
 
@@ -365,22 +388,31 @@ terminal nor prints it under `-F`. Instead:
 | `{percent}` | How far through its input the cursor's line is. |
 | `{search}` | The search pattern and which match, while a search is highlighted. |
 | `{wrap}` | The wrap mode. |
-| `{mode}` | `block`, while the selection is a [block](#selecting-and-copying); `select`, while a motion without Shift extends the selection. |
+| `{mode}` | `block`, while the selection is a [block](#blocks); `select`, while motions without Shift extend the selection. |
 | `{view}` | `plain` or `raw` under those view styles. |
 | `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
 
-- Two or more spaces set the parts apart. A part whose fields all show nothing
-  is left out, text and all.
-- `{?end (END)|line {line}}` shows `(END)` while the condition `end` holds,
-  else what follows the `|`, which may be left out. `end` holds with the cursor
-  on its input's last line, `files` with several inputs, `next` with an input
-  after the cursor's, and a field's name while the field shows something.
-  Inside one, `||` is a `|`.
-- `{{` and `}}` are the braces themselves.
-- `status_format default` is the summary above:
-  `{name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}
-  {reading}`.
-- A message, the key hint and a filter's list keep their places.
+Two or more spaces set the parts apart. A part whose fields all show nothing
+is left out, text and all. The message and the key hint keep their places, and
+a filter's list keeps its own summary.
+
+`{?condition text|else}` shows `text` while the condition holds and `else`
+while it does not; the `|else` may be left out:
+
+    status_format {name}  {?end (END)|line {line}}
+
+| Condition | Holds |
+|---|---|
+| `end` | With the cursor on its input's last line. |
+| `files` | With several inputs. |
+| `next` | With an input after the cursor's. |
+| A field's name, such as `search` | While the field shows something. |
+
+`{{` and `}}` are the braces themselves, and `||` inside a condition is a `|`.
+
+`status_format default` brings back vedi's own summary, which is:
+
+    {name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {reading}
 
 ## The menu
 

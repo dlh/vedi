@@ -181,7 +181,7 @@ however it is started.
       --history-size N                  lines of each prompt's history kept between runs (default: 100)
 
     Other:
-      --less-flags                      read the flags after it, and $LESS, as less's
+      --less-flags                      read $LESS, then the flags after it, as less does
       --secure                          run no command and write no file: no editor, open_cmd,
                                         clipboard_cmd, :write or saved history
       --about                           show the version, license and changelog

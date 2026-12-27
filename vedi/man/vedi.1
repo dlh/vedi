@@ -184,8 +184,10 @@ Default: 8.
 .It Fl \-tab\-stops Ar columns
 Stop tabs at these columns, counted from 1 and set apart by commas, such as
 .Ql 9,17 :
-up to 8, rising.
-Past the last, tabs stop at each of its gap again.
+up to 8, in rising order.
+Past the last, the stops repeat its gap from the one before: after
+.Ql 9,17 ,
+at 25 and 33.
 .Cm none
 gives tabs back to
 .Fl \-tab\-width .
@@ -274,7 +276,7 @@ Ring the terminal's bell on an error, as the status line says what it is.
 Default: off.
 .It Fl \-program\-status , Fl \-no\-program\-status
 Tell the terminal how reading the input goes, in OSC 7501 reports:
-working, done, idle or failed.
+working, done, idle or error.
 Default: on.
 .It Fl \-hint\-order Ar order
 Number the hints of
@@ -395,19 +397,18 @@ Default: 100.
 .Ss Other
 .Bl -tag -width Ds
 .It Fl \-less\-flags
-Read the flags after it as
+Read
+.Ev LESS ,
+then the flags after this one, as
 .Xr less 1
-does, and those in
-.Ev LESS
-before them.
+does.
 It goes first on the command line, or in
 .Ev VEDI .
 Every flag of
 .Xr less 1
 is taken.
-These set what
-.Nm
-has for them:
+These set the matching setting of
+.Nm :
 .Fl F ,
 .Fl S ,
 .Fl N ,
@@ -449,10 +450,12 @@ Each file is read through the command in
 unless
 .Fl L
 is given or an open command is set.
-.Nm
-run by a name
+Run by a name that
 .Cm less_names
-gives reads them without this flag.
+lists,
+.Nm
+reads its flags this way without
+.Fl \-less\-flags .
 .It Fl \-secure
 Run no command and write no file: no editor, no open or clipboard command, no
 .Cm :write
@@ -564,6 +567,9 @@ Select a block of columns: the cells between the selection's ends, on each of
 its lines.
 .Ic c
 again selects the run of text between them.
+With nothing selected,
+.Ic c
+starts a block that motions extend until Esc.
 .It Ic Ctrl+a , Ic Cmd+a
 Select all.
 .It Ic Esc
@@ -862,11 +868,10 @@ What
 does.
 .It Cm explain
 Say on the status line what the next key does, without running it.
-After
 .Ic m
-or
-.Ic ' ,
-the key after it is explained with it.
+and
+.Ic '
+are explained with the key after them.
 .It Cm print_and_quit
 Quit and print the selection, or with none the lines in view, to standard
 output, as
@@ -995,21 +1000,25 @@ and
 .Ql {? Ns Ar condition text Ns | Ns Ar else Ns }
 shows
 .Ar text
-while the condition holds, else what follows the bar:
-.Cm end
-with the cursor on the last line,
-.Cm files
-with several inputs,
-.Cm next
-with an input after the cursor's, and a field's name while it shows something.
-Two or more spaces set its parts apart, and a part whose fields and conditions
-all show nothing is left out.
+while the condition holds, else what follows the bar.
+The conditions are
+.Cm end ,
+with the cursor on the last line;
+.Cm files ,
+with several inputs;
+.Cm next ,
+with an input after the cursor's; and a field's name, while the field shows
+something.
+Two or more spaces set the summary's parts apart, and a part whose fields and
+conditions all show nothing is left out.
 .Ql {{
 and
 .Ql }}
 are the braces themselves, and
 .Cm default
-is the summary with no line for it.
+is the summary
+.Nm
+shows without this setting.
 .Cm menu_buttons
 takes up to 9 actions, or settings
 .Cm cycle
@@ -1191,12 +1200,12 @@ The first set and not empty names the locale, whose codeset
 reads: UTF-8, or else ASCII.
 With none set, the locale is C, and ASCII.
 .It Ev LESS
-Flags of
+With
+.Fl \-less\-flags ,
+flags of
 .Xr less 1 ,
 read before those in
-.Ev VEDI
-with
-.Fl \-less\-flags .
+.Ev VEDI .
 .It Ev LESSEDIT
 With
 .Fl \-less\-flags
@@ -1206,7 +1215,7 @@ the command
 .Ic v
 runs:
 .Ql %E
-the editor,
+is the editor,
 .Ql %f
 or
 .Ql %g
@@ -1228,9 +1237,10 @@ a command each file is read through, as through an
 .Ql |
 and then a command line for
 .Xr sh 1 ,
+with
 .Ql %s
-the file's name.
-A file it prints nothing for is read as it is.
+for the file's name.
+When the command prints nothing, the file is read as it is.
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 .It Ev VISUAL

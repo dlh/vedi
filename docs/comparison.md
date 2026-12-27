@@ -120,7 +120,7 @@ columns of colored text each, and reports the median of five runs.
 | filter | 6.6 | 2.5 | 361.1 | 229.1 | – |
 | stdin | 37.6 | 94.4 | 328.6 | 228.1 | 175.1 |
 
-- Both times to the last line of a file count from the key press, and the totals
+- Both times to a file's last line count from the key press. The totals count
   from launch until the line shows.
 - Searches run once the whole input is read.
 - The first filter keeps one line in a hundred. The peak memory for a filter is

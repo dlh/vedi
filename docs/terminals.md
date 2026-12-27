@@ -33,28 +33,28 @@ vedi tells the terminal how reading its input goes with
 tab that is not in front shows when a slow command behind a pipe has finished.
 Rex shows it; a terminal that does not know the sequence ignores it.
 
-| vedi | Reports | Message |
+| When | vedi reports | With the message |
 |---|---|---|
 | The status line says `reading…` or `following…` | `working` | That word and the file the read has reached: `reading b.log` |
-| The read ends with no key pressed since | `done` | The lines read and the file: `340 lines: a.log` |
+| The read ends | `done` | The lines read and the file: `340 lines: a.log` |
 | The status line shows a read error | `error` | The status line's message and the file, when it is known: `read error: Input/output error: b.log` |
-| A key or the mouse comes after a read was reported | `idle` | None |
+| A key or the mouse comes as the read ends, or after it | `idle` | None |
 
 - A file is named as it was given. Input from a pipe has no name: its messages
   are `reading` and `340 lines`.
-- With several inputs `done` names the files alone, as `a.log, b.log`: the
-  status line counts each one's lines apart. Past three files it counts the
-  rest, as `a.log, b.log, c.log and 2 more`.
+- With several inputs, `done` names the files and counts no lines, as
+  `a.log, b.log`: the status line counts each file's lines apart. Past three
+  files, `done` counts the rest, as `a.log, b.log, c.log and 2 more`.
 - A read error stays reported through keys and a quit, until a reload reads the
   input.
-- A vedi whose input is read before its first screen reports nothing.
-- Quitting while reading, or before any other key since `done`, reports
-  `idle`.
-- `program_status no` or `--no-program-status` reports nothing. Set while
-  vedi runs, it reports `idle`.
-- With `-F`, text that fits the screen is printed with no report.
+- Quitting while reading, or as the first key after `done`, reports `idle`.
+- vedi reports nothing when its input is all read before its first screen, or
+  when `-F` prints text that fits the screen.
+- `program_status no` or `--no-program-status` reports nothing.
+  `:program_status no` while a report stands reports `idle` first.
 - A `$TERM` of `linux`, `sun` or `sun-color`, one that starts with `vt` and one
-  that contains `ansi` get no report: such a terminal may show it.
+  that contains `ansi` get no report: such a terminal may print the report as
+  text.
 
 ## Shift+click
 

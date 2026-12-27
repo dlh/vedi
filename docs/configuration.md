@@ -97,7 +97,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`wrap_style`](#wrap_style) | `char`, `word` | `char` | Break rows at the screen's edge, or at spaces and tabs. | `--wrap-style` |
 | [`wrap_width`](#wrap_width) | A number | `0` | Wrap rows at this many cells when the screen is wider; `0` wraps at its edge. | `--wrap-width` |
 | `tab_width` | A number | `8` | Cells per tab stop. | `--tab-width` |
-| `tab_stops` | Columns such as `9,17`, or `none` | `none` | The columns tabs stop at, counted from 1, in place of `tab_width`: up to 8, rising. Past the last, tabs stop at each of its gap again. | `--tab-stops` |
+| `tab_stops` | Columns such as `9,17`, or `none` | `none` | Stop tabs at these columns, counted from 1, in place of `tab_width`: up to 8, in rising order. Past the last, the stops repeat its gap from the one before: after `9,17`, at 25 and 33. | `--tab-stops` |
 | [`edge_markers`](#edge_markers) | `no`, `yes` | `no` | Mark text that runs off the screen. | `--[no-]edge-markers` |
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
@@ -116,13 +116,13 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `search_as_typed` | `no`, `yes` | `yes` | Search at each key typed at the `/` and `?` prompts; `no` waits for Enter. | `--[no-]search-as-typed` |
 | `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](usage.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
-| [`status_format`](usage.md#the-status-line) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
+| [`status_format`](usage.md#status_format) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
 | [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |
-| [`pin_columns`](usage.md#pinned-lines) | A number of columns, or columns such as `5-10` | `0` | Hold the first columns, or these, in place while unwrapped text scrolls sideways. | `--pin-columns` |
-| `squeeze_blank_lines` | `no`, `yes` | `no` | Show each run of blank lines as one. The lines are numbered as shown and `:write` saves them so, and a file is read whole, not paged from disk. | `--[no-]squeeze-blank-lines` |
+| [`pin_columns`](usage.md#pinned-columns) | A number of columns, or columns such as `5-10` | `0` | Hold that many of the first columns, or those columns, in place while unwrapped text scrolls sideways. | `--pin-columns` |
+| `squeeze_blank_lines` | `no`, `yes` | `no` | Show each run of blank lines as one. Lines are numbered as shown, `:write` saves them as shown, and a file is read whole, not paged from disk. | `--[no-]squeeze-blank-lines` |
 | `one_page_rows_below` | A number | `1` | Rows `-F` leaves below the text, for the shell's prompt. | `--one-page-rows-below` |
 | [`keep_view_on_quit`](pager.md#keeping-the-view) | `no`, `yes` | `no` | Leave the lines in view on the screen after quitting. | `--[no-]keep-view-on-quit` |
 | [`color_on_quit`](pager.md#keeping-the-view) | `auto`, `always`, `never` | `auto` | Keep colors in what `Q` and `keep_view_on_quit` print: only to a terminal, always or never. | `--color-on-quit` |
@@ -132,7 +132,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
 | [`open_cmd`](#open_cmd) | A command |  | Read each file through a command, or color it with one. | `--[no-]open-cmd` |
-| [`less_names`](less.md#turning-it-on) | File names | `vediless less` | Read [less's flags](less.md) when vedi is run by one of these names, a link to it. |  |
+| [`less_names`](less.md#turning-it-on) | File names | `vediless less` | Read [less's flags](less.md) when vedi is run through a link with one of these names. |  |
 
 Where a value is set, strongest first:
 

@@ -16,8 +16,8 @@ less can run vedi instead.
 
 Some programs run the pager with flags for less, or set `LESS` for it: git sets
 `LESS=FRX` when it is unset. `--less-flags`, first on the command line or in
-`VEDI`, has vedi read the flags after it as less does, and those in `LESS`
-before them:
+`VEDI`, has vedi read `LESS`, then the flags after `--less-flags`, as less
+does:
 
     export PAGER="vedi --less-flags"
 
@@ -26,9 +26,10 @@ can stand in for less itself:
 
     ln -s "$(command -v vedi)" ~/.local/bin/less
 
-`less_names` in `vedi.conf` gives the link's names instead, such as
-`less_names vediless` to leave a link named `less` reading vedi's flags. vedi
-reads it from the default config file, or the one `--config` in `VEDI` names.
+`less_names` in `vedi.conf` names the links instead: after
+`less_names vediless`, a link named `less` reads vedi's flags. vedi reads
+`less_names` from the default config file, or the one `--config` in `VEDI`
+names.
 
 ## Flags
 
@@ -46,7 +47,7 @@ read as a file. A flag vedi has a setting for sets it:
 | `-I`, `--IGNORE-CASE` | `--search-case insensitive` |
 | `-R`, `-r` | `--view-style color` |
 | `-x N`, `--tabs=N` | `--tab-width N` |
-| `-x N,M`, `--tabs=N,M` | `--tab-stops`, each stop a column on: less counts them from 0 |
+| `-x N,M`, `--tabs=N,M` | `--tab-stops` with each stop one higher: less counts columns from 0, vedi from 1 |
 | `--header=L,C,N` | `--pin` with the `L` lines from line `N`, and `--pin-columns C` |
 | `-j N`, `--jump-target=N` | `--jump-row N`; `-j.5` is `--jump-row 50%` |
 | `--incsearch` | `--search-as-typed` |
@@ -62,7 +63,7 @@ read as a file. A flag vedi has a setting for sets it:
 | `+G`, `+F` | `+G` |
 | `+N`, `+Ng` | `+N` |
 | `+N%`, `+Np` | `+N%` |
-| `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](usage.md#the-status-line), in [part](#the-prompt) |
+| `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](usage.md#status_format), in [part](#the-prompt) |
 | `-L`, `--no-lessopen` | Leave `LESSOPEN` unread |
 | `-?`, `--help` | `--help` |
 | `-V`, `--version` | `--version` |
@@ -76,7 +77,8 @@ read as a file. A flag vedi has a setting for sets it:
 - A setting no flag sets keeps vedi's default: a pattern is a regular
   expression only with `search_regex yes`.
 - A flag may follow a file. After `--`, every argument is a file.
-- A flag that ends `LESS` without its value takes the first argument as it.
+- When `LESS` ends in a flag that lacks its value, the first argument is the
+  value.
 
 ## LESS and VEDI
 
@@ -105,9 +107,10 @@ prompt shows:
 
 - `?e` becomes the condition `end`, decided as the status line is drawn: the
   cursor on the last line, where less asks for the end on the screen.
-- Every other condition is settled once. `?f`, `?l`, `?L`, `?p` and `?P` take
-  their first text, `?a` does after any text, and the rest, such as `?m` with
-  several files, take their second.
+- Every other condition is settled once, as the prompt is read. `?f`, `?l`,
+  `?L`, `?p` and `?P` take their first text, as `?a` does when text comes
+  before it. The rest take their second, such as `?m`, which asks for several
+  files.
 - `-Pm` and `-PM` set the prompts `-m` and `-M` show, as in less. `-m` and
   `-M` without one keep vedi's summary.
 - The prompts for help, `=` and waiting, `-Ph`, `-P=` and `-Pw`, do nothing.
@@ -120,14 +123,16 @@ through an [`open_cmd`](configuration.md#open_cmd):
 
     export LESSOPEN="|lesspipe.sh %s"
 
-- `sh` runs the command, `%s` the file's name. One without exactly one `%s`
-  is not run; `%%` is a `%`.
-- A file the command prints nothing for is read as it is. After `||` in place
-  of `|`, it is empty when the command succeeds.
+- `sh` runs the command, with the file's name for `%s`. A command without
+  exactly one `%s` is not run; `%%` is a `%`.
+- When the command prints nothing, the file is read as it is. With `||` in
+  place of `|`, the file is read as empty when the command succeeds and prints
+  nothing.
 - `O` switches between the command's text and the file as it is.
-- `--open-cmd`, `--no-open-cmd` and an `open_cmd` line each replace it.
-- A `LESSOPEN` without the `|`, whose command prints the name of a file to
-  read, is not run, and standard input is never read through it.
+- `--open-cmd`, `--no-open-cmd` and an `open_cmd` line each replace `LESSOPEN`.
+- A `LESSOPEN` without the `|` is not run: its command prints the name of a
+  file to read, not the text.
+- Standard input is never read through `LESSOPEN`.
 
 ## LESSEDIT and LESSHISTFILE
 
@@ -143,7 +148,7 @@ With less flags, `LESSEDIT` is the command `v` runs, where no
 
 `LESSHISTFILE=-` or `LESSHISTFILE=/dev/null` keeps no
 [history](usage.md#history) file. Any other value names less's own file, which
-vedi neither reads nor writes: its history stays in its own.
+vedi neither reads nor writes: vedi's history stays in vedi's file.
 
 ## Flags that do nothing
 

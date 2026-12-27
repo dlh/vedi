@@ -48,7 +48,8 @@ height in rows, blank lines included:
 Without a terminal, `-F` measures against `COLUMNS` and `LINES`, else 80×25, and
 prints what fits.
 
-For longer text, `--page-quits-at-end` has Space quit once the last line is on screen.
+For longer text, `--page-quits-at-end` has Space quit once the last line is on
+screen.
 
 ## Keeping the view
 
@@ -138,10 +139,10 @@ man reads `MANPAGER`, then `PAGER`:
     export MANPAGER="vedi -F"
 
 Where man marks bold and underline with backspaces (overstrike), vedi draws
-them so: a char struck over itself is bold, and a char struck over or under
-`_` is underlined. The text is searched and copied without the backspaces.
-`view_style plain` drops the bold and underline, and `raw` shows each
-backspace as `^H`.
+them as bold and underline: `a`, backspace, `a` is a bold `a`, and `_`,
+backspace, `a`, in either order, is an underlined one. The text is searched and
+copied without the backspaces. `view_style plain` drops the bold and underline,
+and `raw` shows each backspace as `^H`.
 
 ## Secure mode
 

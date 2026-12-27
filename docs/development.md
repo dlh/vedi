@@ -121,11 +121,12 @@ regex, picks benchmarks:
 
     make bench-compare BENCH_JOBS=8
 
-Every job runs one side, then every job the other, so a benchmark's two sides
-run beside the same ones; which share a job, and a job's core, change each
-round. The same code on both sides then differs as it does one at a time. macOS
-holds no process to a core, so no more jobs than it has performance cores.
-`bin/bench-compare` takes it as `JOBS` in the environment.
+All the jobs run one side, then all run the other, so both sides of a
+benchmark run beside the same benchmarks. Each round changes which benchmarks
+share a job, and which core a job has. The same code on both sides then differs
+no more than it does with one job. macOS holds no process to a core, so give it
+no more jobs than it has performance cores. `bin/bench-compare` takes the
+number as `JOBS` in the environment.
 
 A round far off the others means the machine was busy, or the stack began where
 that benchmark is slow. Loops stay unaligned, so a steady shift where the change
@@ -133,7 +134,8 @@ never reaches can still be layout; a build without the change's new work shows
 it.
 
 `bin/bench-commits BASE` runs the comparison for each commit after `BASE`
-against its parent, to find the commit a slowdown came with:
+against its parent, to find the commit a slowdown came with. After `BASE` come
+the last commit, the sample size, the rounds and the filter:
 
     bin/bench-commits main HEAD 20 3 '^app/key'
 
@@ -144,9 +146,7 @@ reports the median time for each of these, with peak RSS:
 
 - the first screen, from a file and from stdin
 - to the end and back; to the end of a file is timed until the last line shows,
-  then until the pager is ready: the rest of the index for vedi, and for less a
-  seek, then a count of the lines; from stdin it is the rest of the pipe for
-  both
+  then until the pager is ready
 - from launch until the last line shows, on each input
 - a failed search, on each input
 - a search for the one line that matches, nine tenths of the way down
@@ -156,6 +156,9 @@ reports the median time for each of these, with peak RSS:
 
 How it runs:
 
+- To reach a file's end, vedi reads the rest of its index before the last line
+  shows; less seeks and shows the line, then counts the lines. From stdin, both
+  read the rest of the pipe.
 - The pty answers the queries for device attributes, status, background color
   and cursor position, as a terminal would.
 - The harness reads the screen, since a pager may redraw only the cells that
@@ -222,9 +225,9 @@ main; the repository's Pages source must be GitHub Actions.
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
 
 The docs pages are `docs/*.md`, the README's Install and Usage, and
-`CHANGELOG.md`, so edit those.
-The home page's speed figures are read from `docs/comparison.md`. The build fails
-on a link to a heading that does not exist.
+`CHANGELOG.md`, so edit those. The home page's speed figures are read from
+`docs/comparison.md`. The build fails on a link to a heading that does not
+exist.
 
 After `make media`, `make site-posters` takes the stills shown until a recording
 plays.

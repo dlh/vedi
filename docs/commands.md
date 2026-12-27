@@ -14,7 +14,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:prev_file`, `:next_file` | What `[` and `]` do. |
 | `:menu` | Open the [menu](usage.md#the-menu), as Alt+m does. |
 | `:hint` | What `s` does. |
-| `:explain` | Say on the status line what the next key does, without running it. After `m` or `'`, the key after it is explained with it: `'[` goes to the previous mark. |
+| `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |
 | `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
 | `:about` | Show the version, license and changelog; any key returns. `vedi --about` shows them without a file. |
 | `:configs` | List the [built-in configs](#configs). |
