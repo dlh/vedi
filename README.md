@@ -11,39 +11,46 @@ See vedi in action, and try a live demo, at
 
 ## Features
 
-- **[Select and copy](/docs/usage.md#selecting-and-copying).** Shift with the
-  arrows selects, and Ctrl+c or Cmd+c copies. The mouse selects too, and copies
-  when the button comes up. `c`, or a drag with Alt held, selects a block of
-  columns, such as one column of a table.
-- **[Copy over OSC 52](/docs/terminals.md#clipboard).** Copy reaches your
-  local clipboard, even over SSH, with no clipboard tool.
+- **[Select and copy](/docs/usage.md#selecting-and-copying).** `⇧` (`Shift`)
+  with the arrows selects, and `⌃C` (`Ctrl+c`) or `⌘C` copies. The mouse
+  selects too, and copies when the button comes up. `c`, or a drag with
+  `⌥` (`Alt`) held, selects a block of columns, such as one column of a
+  table.
+- **[Clipboard](/docs/terminals.md#clipboard).** vedi copies through your
+  terminal, with OSC 52, so it needs no clipboard tool, and the text reaches
+  your local clipboard wherever vedi runs, even over SSH.
 - **[Search](/docs/usage.md#search).** `/` searches as you type, for text or a
   regex.
 - **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
   to a match, or select and copy from the list.
-- **Colors.** SGR colors and attributes, including 24-bit color, OSC 8
-  hyperlinks, and CSI cursor forward and repeat are drawn as the terminal would.
-  Backspace overstrike, as man prints, is drawn bold and underlined.
-- **[Open commands](/docs/configuration.md#open_cmd).** Read each file
-  through a command chosen by its type, to color or format it. With
-  [`--highlight`](/docs/configuration.md#colors-only), a command only colors the
-  file, so a large file opens at once and its colors follow.
+- **[Open commands](/docs/configuration.md#open_cmd).** vedi can run a command
+  on each file, chosen by the file's name, to color or format it. With
+  [`--highlight`](/docs/configuration.md#colors-only), the command only colors
+  the file, so a large file opens at once and its colors follow.
 - **[Scrollbar](/docs/usage.md#scrolling).** The scrollbar shows matches, marks
   and the cursor; click or drag it to scroll.
 - **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back to it.
-- **[Pinned lines](/docs/usage.md#pinned-lines).** `P` pins the cursor's line to
-  the top of the screen, such as a table's header. With columns selected, it
-  holds them at the left while the text scrolls sideways.
-- **[Menu](/docs/usage.md#the-menu).** Vedi's actions as clickable buttons.
-  Tab, Alt+m, a right-click, a long press or a click on the status line opens
+- **[Pinned lines](/docs/usage.md#pinned-lines).** `P` pins the cursor's line,
+  such as a table's header, to the top of the screen. With columns selected,
+  it holds them at the left while the text scrolls sideways.
+- **[Menu](/docs/usage.md#the-menu).** The menu puts vedi's actions on buttons.
+  `Tab`, `⌥M`, a right-click, a long press or a click on the status line opens
   it.
-- **Reload.** A file that changes on disk is read again.
-- **[Commands](/docs/commands.md).** `:` changes any setting for the rest of the
-  run, and `:write FILE` saves the text or the selection.
-- **[Themes](/docs/themes.md).** Each color vedi draws itself, from the
-  selection to the status line, can be set, and vedi has several themes built
-  in.
+- **[Reload](/docs/configuration.md#settings).** vedi reads a file again when
+  it changes on disk.
+- **[Commands](/docs/commands.md).** `:` changes most settings for the rest of
+  the run, and `:write FILE` saves the text or the selection.
+- **[Colors and links](/docs/configuration.md#view_style).** ANSI colors,
+  24-bit color and hyperlinks are drawn as your terminal would draw them, and
+  a man page's bold and underline too.
+- **[Themes](/docs/themes.md).** vedi mixes its own colors from your
+  terminal's. Set any of them, or pick a built-in theme.
+- **[Performance](/docs/comparison.md#benchmarks).** vedi opens, reads and
+  searches large inputs fast, in little memory.
+- **[less compatibility](/docs/less.md).** With `--less-flags`, or run through
+  a link named `less`, vedi reads less's flags, `LESS` and `LESSOPEN`, so a
+  program that expects less can run vedi instead.
 
 ## Install
 

@@ -180,6 +180,16 @@ With `status_line no`:
 
 ### view_style
 
+`color`, the default, draws the text as the terminal would:
+
+- SGR sets its colors and attributes, 24-bit color included, and OSC 8 its
+  links.
+- A CSI cursor forward is drawn as spaces, and a CSI repeat as more of the
+  char before it. A terminal's captured screen can hold both.
+- A char struck over with a backspace is drawn bold or underlined, as
+  [man](pager.md#man) prints them.
+- Any other escape sequence is left out.
+
 `plain` draws the text in the terminal's default colors:
 
 - Its SGR colors and attributes are left out. Links stay.
