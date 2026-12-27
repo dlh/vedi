@@ -206,7 +206,7 @@ Read the docs at [dlh.github.io/vedi](https://dlh.github.io/vedi/), or here:
 | [Pager](/docs/pager.md) | vedi as the pager for the shell, git, man, bat and delta; shell completion |
 | [less compatibility](/docs/less.md) | less's flags, `LESS` and `LESSOPEN`, and a link to vedi named `less` |
 | [Terminals](/docs/terminals.md) | The clipboard, Terminal.app's keys, Option as Alt and kitty's scrollback |
-| [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, tmux, vim and neovim, with [benchmarks](/docs/comparison.md#speed-and-memory) |
+| [Comparison](/docs/comparison.md) | How vedi differs from less, moor, ov, bat, lnav, tmux, vim and neovim, with [benchmarks](/docs/comparison.md#benchmarks) |
 | [Development](/docs/development.md) | Checks, commits and releases |
 | [Decisions](/docs/decisions.md) | Why vedi is the way it is, and what it chose not to be |
 | [Changelog](/CHANGELOG.md) | What changed in each release |

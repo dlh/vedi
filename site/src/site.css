@@ -418,13 +418,26 @@ article .codeblock pre { font-size: 0.95rem; }
 article img { display: block; width: 100%; height: auto; }
 .anchor { margin-left: 0.4em; color: var(--ink-soft); text-decoration: none; font-weight: 400; opacity: 0; }
 :is(h2, h3, h4):hover .anchor, .anchor:focus-visible { opacity: 1; }
+/* A section folded under its first sentence. Its prose keeps the measure, and a table in it runs as wide as one outside. */
+article summary { position: relative; max-width: 42rem; padding-left: 1.6rem; list-style: none; cursor: pointer; }
+article summary::-webkit-details-marker { display: none; }
+article summary::before { content: ""; position: absolute; left: 0.1rem; top: 0.5em; width: 0.5rem; height: 0.5rem; border: solid var(--route); border-width: 3px 3px 0 0; rotate: 45deg; transition: rotate 0.3s var(--ease); }
+article summary:hover::before { border-color: var(--route-deep); }
+article details[open] > summary::before { rotate: 135deg; }
+article details > :not(summary) { margin: 1.15rem 0 0 1.6rem; }
+article details > :is(p, ul:not(.index), ol) { max-width: 40.4rem; }
 .table { overflow-x: auto; scrollbar-width: thin; }
 table { border-collapse: collapse; width: 100%; font-size: 1.03rem; line-height: 1.5; }
-th { text-align: left; font-weight: 700; border-bottom: var(--edge) solid var(--ink); }
-th, td { padding: 0.6rem 1.4rem 0.55rem 0; vertical-align: top; }
+th { text-align: left; font-weight: 700; border-bottom: var(--edge) solid var(--ink); vertical-align: bottom; }
+td { vertical-align: top; }
+th, td { padding: 0.6rem 1.4rem 0.55rem 0; }
 td { border-bottom: 1px solid var(--rule); }
 td:first-child { min-width: 8.5rem; }
 td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
+/* A number stays on a line with its unit; a table too wide for that scrolls. */
+td.right { white-space: nowrap; }
+.right:last-child { padding-right: 0; }
+.table + .table { margin-top: 2rem; }
 .settings table { table-layout: fixed; min-width: 44rem; font-size: 0.97rem; overflow-wrap: anywhere; }
 .settings th:nth-child(1), .settings th:nth-child(5) { width: 21%; }
 .settings th:nth-child(2) { width: 16%; }
@@ -568,6 +581,8 @@ td.right, th.right { text-align: right; font-variant-numeric: tabular-nums; }
   article h1 { font-size: 2.5rem; }
   article h2, article h3, article h4 { scroll-margin-top: 140px; }
   .keytable td:first-child { width: 55%; min-width: 0; }
+  .table:has(.right) td:first-child { min-width: 0; }
+  .table:has(.right) :is(th, td):not(:last-child) { padding-right: 0.9rem; }
 }
 @media (max-width: 560px) {
   html { font-size: 1.0625rem; }

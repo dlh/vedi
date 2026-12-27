@@ -108,6 +108,11 @@ function render(page) {
         note(html);
         return `<p>${html}</p>\n`;
       },
+      // A folded section's first sentence is its summary, which the search reads too.
+      html({ text }) {
+        note(text.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? "");
+        return text;
+      },
       listitem(item) {
         const html = this.parser.parse(item.tokens);
         note(html.split(/<(?:ul|ol|div)/)[0]);
@@ -223,25 +228,30 @@ async function docs() {
 const index = (up) =>
   PAGES.map((p) => `<li><a href="${up}${p.slug}.html">${escape(p.title)}</a><span>${escape(p.covers)}</span></li>`).join("\n      ");
 
-// Rows of the table in docs/comparison.md, drawn to scale. The figures are
+// Cells of the tables in docs/comparison.md, drawn to scale. The figures are
 // read from it, so they cannot fall behind.
 async function speed() {
-  const text = await read("docs/comparison.md");
-  const rows = [
+  const lines = (await read("docs/comparison.md")).split("\n");
+  const cells = (line) => line.split("|").slice(1, -1).map((c) => c.trim());
+  const wanted = [
     ["Stdin, ms", "first screen", "First screen"],
     ["Stdin, ms", "then to the last line", "Then to the last line"],
-    ["Stdin, ms", "a search that finds nothing", "A search that finds nothing"],
+    ["Search, ms", "stdin, no match", "A search that finds nothing"],
     ["Peak memory, MB", "stdin", "Peak memory"],
   ];
-  if (!/^\| \| vedi \| less \|/m.test(text)) throw new Error("docs/comparison.md: the table's columns changed");
-  const found = rows.map(([group, label, says]) => {
-    // The same label can be in more than one group.
-    const rest = text.split(`| **${group}** |`)[1]?.split("| **")[0];
-    const row = rest?.split("\n").find((l) => l.startsWith(`| ${label} |`));
-    if (!row) throw new Error(`docs/comparison.md has no row "${label}" under "${group}"`);
-    const unit = group.split(", ")[1];
-    const [vedi, less] = row.split("|").slice(2, 4).map(Number);
-    if (!(vedi > 0 && less > 0)) throw new Error(`docs/comparison.md: row "${label}"`);
+  const found = wanted.map(([table, column, says]) => {
+    // A table's first heading names it and its unit, and each row is a pager.
+    const head = lines.findIndex((l) => l.startsWith(`| ${table} |`));
+    const at = head < 0 ? -1 : cells(lines[head]).indexOf(column);
+    if (at < 0) throw new Error(`docs/comparison.md has no column "${column}" in a table "${table}"`);
+    const of = (pager) => {
+      for (let i = head + 2; lines[i]?.startsWith("|"); i++) {
+        if (cells(lines[i])[0] === pager) return Number(cells(lines[i])[at]);
+      }
+    };
+    const unit = table.split(", ")[1];
+    const [vedi, less] = [of("vedi"), of("less")];
+    if (!(vedi > 0 && less > 0)) throw new Error(`docs/comparison.md: "${column}" in "${table}"`);
     return { says, unit, vedi, less };
   });
   // The times share a scale, so a bar's length means the same in each row.

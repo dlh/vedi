@@ -183,8 +183,9 @@ How it runs:
   [vim-plugin-AnsiEsc](https://github.com/powerman/vim-plugin-AnsiEsc) under
   that name, which colors the escapes. Without it, vim is left out.
 
-The table in `docs/comparison.md` comes from a run with the defaults and the
-plugin.
+The tables in `docs/comparison.md` come from a run with the defaults and the
+plugin. A cell with no result is `–` where the pager lacks the feature, and
+`fails` where it failed.
 
 ## Media
 
@@ -236,9 +237,9 @@ main; the repository's Pages source must be GitHub Actions.
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
 
 The docs pages are `docs/*.md`, the README's Install and Usage, and
-`CHANGELOG.md`, so edit those. The home page's speed figures are read from
-`docs/comparison.md`. The build fails on a link to a heading that does not
-exist.
+`CHANGELOG.md`, so edit those. The home page's speed figures are read from the
+tables in `docs/comparison.md`, by each table's first heading and a column's.
+The build fails on a link to a heading that does not exist.
 
 After `make media`, `make site-posters` takes the stills shown until a recording
 plays.

@@ -328,7 +328,16 @@ scroll in docs.
 ### Tables
 
 A table has an ink line under its head and a rule under each row, with no
-stripes, no side borders and numbers aligned right.
+stripes, no side borders and numbers aligned right. A head that wraps rests on
+the ink line, and a last column of numbers ends at the table's edge. Tables in a
+row stand 2rem apart.
+
+### Folds
+
+A fold shows a section's first sentence beside a red chevron. Opened, the
+chevron points down and the rest follows, indented to the sentence. Hover
+deepens the red. A link to the section's heading opens its fold. Prose in a fold
+keeps the measure, and a table in one runs as wide as a table outside.
 
 ### The Screen
 

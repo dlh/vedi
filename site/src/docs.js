@@ -153,6 +153,15 @@ addEventListener("keydown", (e) => {
   input.select();
 });
 
+// A link to a heading unfolds the section folded under it.
+function unfold() {
+  const at = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const under = at?.nextElementSibling;
+  if (under instanceof HTMLDetailsElement) under.open = true;
+}
+addEventListener("hashchange", unfold);
+unfold();
+
 // The contents mark the section being read.
 
 // A heading jumped to rests as low as 140px, its scroll margin.
