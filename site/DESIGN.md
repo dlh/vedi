@@ -275,7 +275,7 @@ search have an ink edge (`edge`). Table rows have a 1px rule. Leaders are 5px
 and the rail is 4px.
 
 Icons are drawn as SVG in the text's color: copy has a 2px stroke, and play,
-stop and the bomb are solid.
+pause and the bomb are solid.
 
 ## Components
 
@@ -288,7 +288,8 @@ Buttons are flat signs that change color, never size or position.
 - **Key action:** a white key on ink, with a 700 label beside it. Hover turns
   the key red.
 - **Play:** a red square that hangs from the bottom right of a recording, 72px,
-  or 56px on a phone. It becomes a stop sign while the recording plays.
+  or 56px on a phone. It becomes a pause sign while the recording plays, and
+  a paused recording keeps its frame.
 
 Focus elsewhere is a 3px red outline, 3px away.
 

@@ -1,8 +1,8 @@
 # Recorded by `make media`, as demo.tape is, from the repository root:
 # the text is one of vedi's own source files, colored by bat as the
-# open_cmd. Regenerates filter.gif.
+# open_cmd. Regenerates filter.mp4.
 
-Output docs/media/filter.gif
+Output docs/media/filter.mp4
 
 Set Shell bash
 Set FontSize 14
@@ -10,14 +10,14 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
-Source docs/media/terminal/dracula.tape
+Source docs/media/terminal/vedi.tape
 
 # As in demo.tape: the copy lands in a temp file that pbpaste reads.
 # vhs cannot send Alt+Shift+Down, so a temp config binds its
-# select_paragraph_down to P, and includes the Dracula theme; bat
-# colors in Dracula too.
+# select_paragraph_down to P, and includes the vedi theme; bat
+# colors from the terminal's palette.
 Hide
-Type `clip=$(mktemp) && conf=$(mktemp) && echo 'theme dracula' > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p --theme=Dracula %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
+Type `clip=$(mktemp) && conf=$(mktemp) && echo 'theme vedi' > "$conf" && echo 'map P select_paragraph_down' >> "$conf" && export VEDI="--clipboard-cmd 'cat > $clip' --open-cmd 'bat --color=always -p --theme=ansi %s' --config $conf" && pbpaste() { cat "$clip"; } && clear`
 Enter
 Show
 
@@ -32,7 +32,10 @@ Sleep 1.5s
 Type "&"
 Sleep 400ms
 Type@200ms "fn "
-Sleep 1.5s
+Sleep 500ms
+# The still the website shows.
+Screenshot site/src/img/filter.png
+Sleep 1s
 Type@200ms "read"
 Sleep 1.2s
 

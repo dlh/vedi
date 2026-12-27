@@ -8,7 +8,7 @@ Set Width 700
 Set Height 450
 Set Padding 24
 Set TypingSpeed 0
-Set Theme {"name":"vedi","background":"#10261e","foreground":"#eaf4e6","selection":"#ffb81c","cursor":"#eaf4e6","black":"#10261e","red":"#ffa3a9","green":"#a8dda0","yellow":"#ffb81c","blue":"#7fd3ee","magenta":"#ffa3a9","cyan":"#7fd3ee","white":"#eaf4e6","brightBlack":"#9dbdac","brightRed":"#ffa3a9","brightGreen":"#a8dda0","brightYellow":"#ffb81c","brightBlue":"#7fd3ee","brightMagenta":"#ffa3a9","brightCyan":"#7fd3ee","brightWhite":"#ffffff"}
+Source docs/media/terminal/vedi.tape
 
 Hide
 Type `cd docs/media/social && export VEDI="--clipboard-cmd 'cat >/dev/null' --open-cmd 'bat --color=always -p --theme=ansi %s'" && clear`

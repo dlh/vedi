@@ -1,4 +1,4 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-gifs media-themes media-social site site-serve site-posters fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -34,23 +34,27 @@ bench-compare:
 bench-pagers: build
 	cargo run --release -q -p bench-pagers -- --vedi $(CURDIR)/target/release/vedi $(BENCHFLAGS)
 
-# Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). A gif is
-# recorded when its tape or input is newer; -B forces it. The config home holds
-# no vedi.conf, so the demos run with the defaults.
+# Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). A video
+# is recorded when its tape or input is newer; -B forces it. The config home
+# holds no vedi.conf, so the demos run with the defaults.
 MEDIA_ENV = PATH="$(CURDIR)/target/release:$$PATH" XDG_CONFIG_HOME="$(CURDIR)/docs/media"
-GIFS = $(patsubst %.tape,%.gif,$(wildcard docs/media/*.tape))
+VIDEOS = $(patsubst %.tape,%.mp4,$(wildcard docs/media/*.tape))
 
-media: media-gifs media-themes
+media: media-videos media-themes
 
-media-gifs: $(GIFS)
+media-videos: $(VIDEOS)
 
-docs/media/demo.gif docs/media/menu.gif: docs/media/sample.txt
-docs/media/filter.gif: vedi/src/app/status.rs
-docs/media/pin.gif: docs/media/sample-table.txt
-$(GIFS): docs/media/terminal/dracula.tape vedi/src/input/builtin/themes/dracula.conf
+docs/media/demo.mp4 docs/media/menu.mp4: docs/media/sample.txt
+docs/media/filter.mp4: vedi/src/app/status.rs
+docs/media/pin.mp4: docs/media/sample-table.txt
+$(VIDEOS): docs/media/terminal/vedi.tape vedi/src/input/builtin/themes/vedi.conf
 
-docs/media/%.gif: docs/media/%.tape | build
+# ffmpeg encodes it again: vhs's own mp4 is half again the size, and its
+# index is at the end, where a browser must fetch it before the first frame.
+docs/media/%.mp4: docs/media/%.tape | build
 	$(MEDIA_ENV) vhs $<
+	ffmpeg -v error -y -i $@ -an -c:v libx264 -preset veryslow -tune animation -crf 28 -pix_fmt yuv420p -movflags +faststart $(@:.mp4=.small.mp4)
+	mv $(@:.mp4=.small.mp4) $@
 
 media-themes: build
 	$(MEDIA_ENV) bin/theme-previews
@@ -66,13 +70,6 @@ SITE_PORT ?= 8000
 
 site-serve: site
 	python3 -m http.server $(SITE_PORT) --bind 127.0.0.1 --directory site/dist
-
-# The stills the website shows until a recording is played; needs ffmpeg.
-site-posters:
-	ffmpeg -v error -y -ss 8 -i docs/media/demo.gif -frames:v 1 site/src/img/demo.png
-	ffmpeg -v error -y -ss 4.6 -i docs/media/filter.gif -frames:v 1 site/src/img/filter.png
-	ffmpeg -v error -y -ss 3.6 -i docs/media/menu.gif -frames:v 1 site/src/img/menu.png
-	ffmpeg -v error -y -ss 17.8 -i docs/media/pin.gif -frames:v 1 site/src/img/pin.png
 
 fmt:
 	cargo fmt --all

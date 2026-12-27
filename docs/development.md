@@ -46,7 +46,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make release-notes  print the notes the next release carries: the first CHANGELOG.md entry
     make release-tag    commit the CHANGELOG.md entry and tag HEAD with the next version
     make aur            write the AUR packages to dist/aur/ (needs goreleaser and gh)
-    make media          record the website's gifs and the theme screenshots
+    make media          record the website's videos and the theme screenshots
     make site           build the website into site/dist (needs node)
 
 CI runs `test`, `tidy`, `licenses` and `site` on every PR and push to main; run
@@ -189,7 +189,7 @@ plugin. A cell with no result is `–` where the pager lacks the feature, and
 
 ## Media
 
-`make media` records the gifs with
+`make media` records the website's videos with
 [vhs](https://github.com/charmbracelet/vhs), then the theme screenshots. Run it
 after a change to the drawing or a theme, and commit what it rewrites.
 
@@ -199,10 +199,10 @@ after a change to the drawing or a theme, and commit what it rewrites.
 | `filter.tape` | `vedi/src/app/status.rs`, read through bat as the `open_cmd` |
 | `pin.tape` | The checked-in `docs/media/sample-table.txt`, a made-up table of a cluster's nodes, with SGR colors |
 
-The gifs are in the Dracula terminal and vedi theme, with bat in Dracula for
-`filter.tape`. The terminal colors are in `terminal/dracula.tape`, which the gif
-tapes and `bin/theme-previews` read. vedi runs with its defaults otherwise: the
-config home is `docs/media`, which holds no config.
+The videos are in the website's colors: the `vedi` theme, in the terminal of
+`terminal/vedi.tape`, which their tapes, `shot.tape` and `bin/theme-previews`
+read. bat colors `filter.tape` from the terminal's palette. vedi runs with its
+defaults otherwise: the config home is `docs/media`, which holds no config.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
 `vedi/src/input/builtin/themes/`, and for no theme in a dark and a light
@@ -217,10 +217,10 @@ in the repository's settings.
 
 | Command | Records |
 |---|---|
-| `make media-gifs` | The gifs |
+| `make media-videos` | The videos |
 | `make media-themes` | The theme screenshots |
 | `make media-social` | The social preview |
-| `make docs/media/menu.gif` | One gif, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
+| `make docs/media/menu.mp4` | One video, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
 
 ## Website
 
@@ -243,8 +243,8 @@ table whose first heading ends in `ms` or `MB` gets a bar under each result,
 each column's lowest results in green and its failures in red. The build fails
 on a link to a heading that does not exist.
 
-After `make media`, `make site-posters` takes the stills shown until a recording
-plays.
+Each video's tape also takes the still shown until the video plays,
+`site/src/img/NAME.png`.
 
 ## Commits
 

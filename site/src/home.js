@@ -181,17 +181,20 @@ if (!still.matches && scrollY < 200) play();
 
 follow(() => innerHeight / 3);
 
-// Recordings play when asked, and stop when asked again.
+// Recordings play when asked, and pause on the frame they are at when asked
+// again.
 
-for (const b of $$("[data-gif]")) {
-  const img = $("img", b);
-  const poster = img.src;
+for (const b of $$(".recording button")) {
+  const video = $("video", b);
   const label = b.getAttribute("aria-label");
-  b.addEventListener("click", () => {
-    const on = b.classList.toggle("on");
-    img.src = on ? b.dataset.gif : poster;
-    b.setAttribute("aria-label", on ? label.replace("Play", "Stop") : label);
-  });
+  b.addEventListener("click", () => (video.paused ? video.play() : video.pause()));
+  // The button shows the video's state, which a browser may also change.
+  const show = () => {
+    b.classList.toggle("on", !video.paused);
+    b.setAttribute("aria-label", video.paused ? label : label.replace("Play", "Pause"));
+  };
+  video.addEventListener("play", show);
+  video.addEventListener("pause", show);
 }
 
 // Themes.
@@ -200,10 +203,10 @@ const shot = $("#theme-shot");
 for (const r of $$(".themes input")) {
   r.addEventListener("change", () => {
     shot.src = `media/themes/${r.value}.png`;
-    shot.alt = `vedi in ${r.dataset.name}, with a search, a selection and a mark`;
-    $("#theme-line").textContent = r.value.startsWith("default-")
-      ? "# no line needed: this is the default"
-      : `theme ${r.value}`;
+    const preset = !r.value.startsWith("default-");
+    const colors = preset ? `the ${r.dataset.name} theme` : `its default colors on a ${r.value.slice(8)} terminal`;
+    shot.alt = `vedi in ${colors}, with a search, a selection and a mark`;
+    $("#theme-line").textContent = preset ? `theme ${r.value}` : "# no line needed: this is the default";
   });
 }
 

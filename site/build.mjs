@@ -62,7 +62,7 @@ const slugger = () => {
 const icon = (paths, name) =>
   `<svg class="${name}" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${paths}</svg>`;
 const COPY = icon('<path d="M7 7h10v10H7z"/><path d="M13 7V3H3v10h4"/>', "icon");
-const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 20 20" width="28" height="28"><path class="go" d="M5 3l12 7-12 7z" fill="currentColor"/><path class="stop" d="M4 4h12v12H4z" fill="currentColor"/></svg></span>';
+const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 20 20" width="28" height="28"><path class="go" d="M5 3l12 7-12 7z" fill="currentColor"/><path class="pause" d="M4 3h4.5v14H4zM11.5 3H16v14h-4.5z" fill="currentColor"/></svg></span>';
 const code = (text) =>
   `<div class="codeblock"><pre tabindex="0"><code>${escape(text)}</code></pre><button type="button" data-copy="${escape(text)}" aria-label="Copy this">${COPY}<span class="said" aria-live="polite"></span></button></div>`;
 
@@ -324,6 +324,7 @@ const THEMES = [
   ["catppuccin-latte", "Catppuccin Latte"], ["catppuccin-mocha", "Catppuccin Mocha"],
   ["dracula", "Dracula"], ["gruvbox-dark", "Gruvbox dark"], ["mono", "Mono"], ["nord", "Nord"],
   ["solarized-dark", "Solarized dark"], ["solarized-light", "Solarized light"],
+  ["vedi", "vedi"],
 ];
 
 async function home() {
@@ -360,8 +361,8 @@ for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fold.
 }
 await mkdir(join(dist, "media"));
 await cp(join(root, "docs/media/themes"), join(dist, "media/themes"), { recursive: true, filter: (f) => !f.endsWith(".tape") });
-for (const gif of ["demo.gif", "filter.gif", "menu.gif", "pin.gif"]) {
-  await cp(join(root, "docs/media", gif), join(dist, "media", gif));
+for (const video of ["demo.mp4", "filter.mp4", "menu.mp4", "pin.mp4"]) {
+  await cp(join(root, "docs/media", video), join(dist, "media", video));
 }
 await cp(join(root, "docs/media/social/preview.png"), join(dist, "media/preview.png"));
 await docs();

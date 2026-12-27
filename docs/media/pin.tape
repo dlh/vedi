@@ -1,7 +1,7 @@
 # Recorded by `make media`, as the other tapes are, from the repository
-# root. Regenerates pin.gif.
+# root. Regenerates pin.mp4.
 
-Output docs/media/pin.gif
+Output docs/media/pin.mp4
 
 Set Shell bash
 Set FontSize 14
@@ -9,11 +9,11 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
-Source docs/media/terminal/dracula.tape
+Source docs/media/terminal/vedi.tape
 
-# The temp config only includes the Dracula theme.
+# The temp config only includes the vedi theme.
 Hide
-Type `conf=$(mktemp) && echo 'theme dracula' > "$conf" && cd docs/media && export VEDI="--config $conf" && clear`
+Type `conf=$(mktemp) && echo 'theme vedi' > "$conf" && cd docs/media && export VEDI="--config $conf" && clear`
 Enter
 Show
 
@@ -70,11 +70,29 @@ Ctrl+Right
 Sleep 220ms
 Sleep 2s
 
-# d scrolls half a page down under the header.
-Type "d"
+# Ctrl+Left goes back along the header to KERNEL-VERSION, and Down to a
+# row near the bottom of the screen. c starts a block, Right takes it
+# over the version, and Down over the rows below: past the last row the
+# text scrolls under the header.
+Ctrl+Left
+Sleep 220ms
+Ctrl+Left
+Sleep 220ms
+Ctrl+Left
+Sleep 220ms
+Ctrl+Left
+Sleep 400ms
+Down@40ms 21
+Sleep 500ms
+Type "c"
+Sleep 300ms
+Right@40ms 16
+Sleep 400ms
+Down@250ms 8
+Sleep 1s
+# The still the website shows.
+Screenshot site/src/img/pin.png
 Sleep 1.5s
-Type "d"
-Sleep 2s
 
 Type "q"
 Sleep 1s

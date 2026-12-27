@@ -1,7 +1,7 @@
 # Recorded by `make media`, as the other tapes are, from the repository
-# root. Regenerates menu.gif.
+# root. Regenerates menu.mp4.
 
-Output docs/media/menu.gif
+Output docs/media/menu.mp4
 
 Set Shell bash
 Set FontSize 14
@@ -9,12 +9,12 @@ Set Width 760
 Set Height 440
 Set Padding 12
 Set TypingSpeed 60ms
-Source docs/media/terminal/dracula.tape
+Source docs/media/terminal/vedi.tape
 
 # vedi's default menu is the one shown; the temp config only includes the
-# Dracula theme.
+# vedi theme.
 Hide
-Type `conf=$(mktemp) && echo 'theme dracula' > "$conf" && cd docs/media && export VEDI="--wrap-style word --config $conf" && clear`
+Type `conf=$(mktemp) && echo 'theme vedi' > "$conf" && cd docs/media && export VEDI="--wrap-style word --config $conf" && clear`
 Enter
 Show
 
@@ -28,7 +28,10 @@ Sleep 2s
 # More…, and Enter opens the full list. Typing filters it to Hint, and
 # Enter shows the hints.
 Tab
-Sleep 2s
+Sleep 1s
+# The still the website shows.
+Screenshot site/src/img/menu.png
+Sleep 1s
 Shift+Tab
 Sleep 800ms
 Enter
