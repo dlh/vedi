@@ -89,11 +89,16 @@ const FAILED = {
   fails: icon('<circle cx="8" cy="12.5" r="6.5" fill="currentColor" stroke="none"/><path d="M11.7 8.1l2.2-2.2" stroke-width="4.4"/><path d="M14.6 5.2q.7-3.4 4.4-2.6" stroke-width="1.8"/><path d="M4.6 11.6a3.8 3.8 0 0 1 2.7-2.7" stroke-width="1.5" style="stroke:var(--strip)"/>', "icon"),
 };
 
-// A bar's track is this long: one second, or 1000 MB.
-const TRACK = 1000;
+// A bar's track is this long: a quarter of a second, or 250 MB. Most results
+// are under it, so their bars differ by a length the eye can see.
+const TRACK = 250;
 
-// A result's bar, drawn to scale. One longer than the track ends in an arrow.
-const bar = (part = 0) => `<i class="dist${part > 1 ? " over" : ""}" style="--part:${Math.min(part, 1).toFixed(4)}" aria-hidden="true"></i>`;
+// A result's bar, drawn to scale on its track. One longer than the track ends
+// in an arrow. A cell with no result has no track: an empty one would say zero.
+const bar = (part) =>
+  part === undefined
+    ? '<i class="dist blank" aria-hidden="true"></i>'
+    : `<i class="dist${part > 1 ? " over" : ""}" style="--part:${Math.min(part, 1).toFixed(4)}" aria-hidden="true"></i>`;
 
 // A benchmark's first heading ends in its unit, and less is better. Each cell
 // gets its kind: the lowest result in its column and any time even with it, a
@@ -169,12 +174,12 @@ function render(page) {
           note(row.map(cell).join("  "));
           const mark = (i) => marks?.[r][i];
           const of = (c, i) => [c.align, mark(i)?.kind].filter(Boolean).join(" ");
-          // A cell with no result has an empty bar, so the rows stay one height.
+          // A cell with no result keeps the bar's room, so the rows stay one height.
           const result = (c, i) => (FAILED[c.text] ?? "") + cell(c) + bar(mark(i).part);
           return `<tr>${row.map((c, i) => `<td${of(c, i) ? ` class="${of(c, i)}"` : ""}>${keys && !i ? key(c) : mark(i) ? result(c, i) : cell(c)}</td>`).join("")}</tr>`;
         });
         // The bars and colors are the website's alone, so the page they are on says what they mean.
-        const says = marks && !keyed ? `<p class="key">${bar(1)}A bar this long is one second, or ${TRACK} MB. A bar with an arrow is cut short: the result is more than that. <b class="better">Green</b> is the lowest result in its column, and any less than ${EVEN} ms or ${EVEN} MB above it. <b class="failed">Red</b> is where a pager failed.</p>\n` : "";
+        const says = marks && !keyed ? `<p class="key">${bar(1)}A bar this long is ${TRACK} ms, or ${TRACK} MB. A bar with an arrow is cut short: the result is more than that. <b class="better">Green</b> is the lowest result in its column, and any less than ${EVEN} ms or ${EVEN} MB above it. <b class="failed">Red</b> is where a pager failed.</p>\n` : "";
         keyed ||= !!marks;
         const top = header.every((c) => !c.text) ? "" : `<thead><tr>${header.map((c) => `<th scope="col"${c.align ? ` class="${c.align}"` : ""}>${cell(c)}</th>`).join("")}</tr></thead>`;
         return `${says}<div class="table${keys ? " keytable" : header[4]?.text === "Flag" ? " settings" : ""}" tabindex="0" role="region" aria-label="Table"><table>${top}<tbody>${body.join("")}</tbody></table></div>\n`;

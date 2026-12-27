@@ -443,13 +443,18 @@ td.right { white-space: nowrap; }
 .failed { color: var(--route-deep); }
 td.failed svg { width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.17em; }
 td.none { color: var(--ink-soft); }
-/* A result's bar, drawn to scale on a track one second or 1000 MB long that ends under the number. */
-.dist { position: relative; display: block; width: 6.5rem; height: 5px; margin: 0.35rem 0 0.1rem auto; }
+/* A result's bar, drawn to scale on a track 250 ms or 250 MB long that ends under the number.
+   The track shows, so a short bar at its start still reads as its own column's. */
+.dist { position: relative; display: block; width: 5rem; height: 5px; margin: 0.35rem 0 0.1rem auto; background: var(--rule); }
+.dist:is(.blank, .over) { background: none; }
 .dist::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--part) * 100%); background: var(--ink); }
 .better .dist::before { background: var(--better); }
 .dist.over::before { width: calc(100% - 7px); }
 .dist.over::after { content: ""; position: absolute; right: 0; top: -3px; border: solid transparent; border-width: 5.5px 0 5.5px 7px; border-left-color: var(--ink); }
 .key .dist { display: inline-block; margin: 0 0.6rem 0.2em 0; vertical-align: middle; }
+/* A pager's name is short, so its column gives the results its room, and a head wraps into even lines. */
+.table:has(.dist) td:first-child { min-width: 0; }
+.table:has(.dist) th { text-wrap: balance; }
 .settings table { table-layout: fixed; min-width: 44rem; font-size: 0.97rem; overflow-wrap: anywhere; }
 .settings th:nth-child(1), .settings th:nth-child(5) { width: 21%; }
 .settings th:nth-child(2) { width: 16%; }
@@ -599,6 +604,7 @@ td.none { color: var(--ink-soft); }
   .table:has(.failed) :is(th, td):not(:last-child) { padding-right: 0.6rem; }
   td.failed svg { margin-right: 0.25em; }
   .dist { width: 4rem; }
+  .table:has(.dist) th { text-wrap: wrap; }
 }
 @media (max-width: 560px) {
   html { font-size: 1.0625rem; }

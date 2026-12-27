@@ -177,8 +177,8 @@ signal colors.
 - **Strip White** (`strip`): the strip, and text on red or ink.
 - **Ink** (`ink`): text, edges, and the fill of keys and chosen options.
 - **Soft Ink** (`ink-soft`): captions, descriptions, placeholders and dates.
-- **Rule Green** (`rule`): row lines in tables, and the edge of an unchosen
-  option.
+- **Rule Green** (`rule`): row lines in tables, the track of a benchmark
+  table's bar, and the edge of an unchosen option.
 - **Wash Green** (`wash`): the ground of a code block on the strip.
 - **Screen** (`screen`), **Screen Ink** (`screen-ink`) and **Soft Screen Ink**
   (`screen-soft`): the dark ground, its text and its quieter text. The status
@@ -335,10 +335,12 @@ the ink line, and a last column of numbers ends at the table's edge. Tables in a
 row stand 2rem apart.
 
 In a benchmark table, each result has its bar under it, drawn to scale on a
-track one second or 1000 MB long that ends under the number. A bar longer than
-the track ends in an arrow. A column's lowest results are bold and green, a
-failure is red beside its icon, and the dash for a feature a pager lacks is soft
-ink. A line above the first table shows the track and says what the colors mean.
+track 250 ms or 250 MB long that ends under the number. The track shows in rule
+green, so a short bar at its start reads as its own column's; a cell with no
+result has no track. A bar longer than the track ends in an arrow. A column's
+lowest results are bold and green, a failure is red beside its icon, and the
+dash for a feature a pager lacks is soft ink. A line above the first table
+shows the track and says what the colors mean.
 
 ### Folds
 
