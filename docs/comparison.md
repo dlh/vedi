@@ -100,25 +100,25 @@ columns of colored text each, and reports the median of five runs.
 | | vedi | less | moor | ov | vim |
 |---|---:|---:|---:|---:|---:|
 | **File, ms** | | | | | |
-| first screen | 4.4 | 5.5 | 31.8 | 64.1 | 558.7 |
-| then until the last line shows | 55.5 | 0.3 | 106.5 | 2.0 | 4.5 |
-| then until ready at the last line | 55.5 | 235.1 | 106.5 | 2.0 | 4.5 |
-| launch to last line, total | 59.8 | 5.8 | 139.3 | 66.1 | 563.1 |
-| then back to the first | 0.1 | 0.3 | 0.4 | 0.2 | 4.6 |
-| a search that finds nothing | 14.9 | 995.3 | 114.2 | 1745.4 | 24.2 |
-| a search for a line nine tenths down | 29.1 | 915.2 | 6.3 | 1568.2 | 40.9 |
-| a filter's first screen | 1.0 | 0.9 | 113.4 | 48.3 | – |
-| then to its last line | 41.6 | 39.6 | 1.0 | 1872.2 | – |
-| a filter one line matches | 32.2 | 4784.8 | 112.2 | 1598.9 | – |
+| first screen | 4.3 | 5.4 | 32.0 | 63.6 | 557.5 |
+| then until the last line shows | 55.5 | 0.3 | 105.4 | 2.0 | 4.6 |
+| then until ready at the last line | 55.5 | 234.5 | 105.4 | 2.0 | 4.6 |
+| launch to last line, total | 59.8 | 5.6 | 137.4 | 65.6 | 562.1 |
+| then back to the first | 0.1 | 0.3 | 0.4 | 0.2 | 4.7 |
+| a search that finds nothing | 14.7 | 996.5 | 117.2 | 1741.1 | 24.2 |
+| a search for a line nine tenths down | 28.9 | 913.3 | 6.0 | 1558.8 | 40.7 |
+| a filter's first screen | 1.0 | 0.9 | 109.6 | 48.4 | – |
+| then to its last line | 41.2 | 40.8 | 0.9 | 1856.6 | – |
+| a filter one line matches | 31.8 | 4734.1 | 107.4 | 1598.5 | – |
 | **Stdin, ms** | | | | | |
-| first screen | 4.4 | 6.1 | 24.1 | 63.4 | 674.4 |
-| then to the last line | 62.0 | 463.6 | 124.2 | 6.4 | 9.4 |
-| launch to last line, total | 66.3 | 469.6 | 148.3 | 69.4 | 683.9 |
-| a search that finds nothing | 10.8 | 985.5 | 114.6 | 1722.5 | 21.9 |
+| first screen | 4.0 | 6.1 | 23.5 | 63.3 | 673.6 |
+| then to the last line | 67.6 | 461.1 | 123.7 | 6.2 | 9.6 |
+| launch to last line, total | 71.6 | 466.8 | 147.3 | 69.3 | 683.4 |
+| a search that finds nothing | 11.0 | 977.7 | 114.7 | 1722.1 | 22.1 |
 | **Peak memory, MB** | | | | | |
-| file | 5.3 | 2.5 | 351.0 | 76.9 | 99.4 |
-| filter | 6.5 | 2.5 | 353.6 | 228.6 | – |
-| stdin | 37.5 | 94.4 | 347.2 | 227.8 | 175.0 |
+| file | 5.5 | 2.5 | 347.5 | 76.8 | 99.4 |
+| filter | 6.6 | 2.5 | 361.1 | 229.1 | – |
+| stdin | 37.6 | 94.4 | 328.6 | 228.1 | 175.1 |
 
 - Both times to the last line of a file count from the key press, and the totals
   from launch until the line shows.
@@ -152,9 +152,9 @@ The table at the top comes from this run:
 
 | Run | |
 |---|---|
-| Date | 2026-12-25 |
+| Date | 2026-12-27 |
 | Machine | Apple M3 Max, macOS 26.3 |
-| vedi | 2.19.1 |
+| vedi | 2.20.0 |
 | less | 710 |
 | moor | 2.20.0 |
 | ov | 0.55.0 |
