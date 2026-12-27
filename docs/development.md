@@ -198,10 +198,11 @@ config home is `docs/media`, which holds no config.
 terminal, and writes a screenshot beside it. A new theme needs its terminal
 colors added to the script.
 
-`bin/social-preview` makes `preview.png`, the repository's social preview on
-GitHub, in `docs/media/social/`. It records `shot.tape`, vedi showing
-`hello.diff` in the website's colors, and sets the shot in `card.html`. It needs
-bat and Chrome. After the png changes, upload it in the repository's settings.
+`bin/social-preview` makes `preview.png`, the README's image and the
+repository's social preview on GitHub, in `docs/media/social/`. It records
+`shot.tape`, vedi showing `hello.diff` in the website's colors, and sets the
+shot in `card.html`. It needs bat and Chrome. After the png changes, upload it
+in the repository's settings.
 
 | Command | Records |
 |---|---|
