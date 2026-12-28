@@ -236,6 +236,14 @@ fn bat_prints_or_pages() {
     let out = at_terminal(c, &[(ENTER, b""), (b"two", b"q")]);
     assert_eq!(out.code, 0);
     assert_eq!(left_behind(&out).matches("one").count(), 0);
+
+    // It reads the version as a less that needs no --no-init with -F,
+    // so nothing stays.
+    let long = d.file("long", "1\n2\n3\n4\n5\n6\n");
+    let c = pages_with_vedi(&d, &bat, &[&plain[..], &[&long]].concat());
+    let out = at_terminal(c, &[(ENTER, b""), (b"4", b"q")]);
+    assert_eq!(out.code, 0);
+    assert_eq!(left_behind(&out).matches('4').count(), 0);
 }
 
 // systemd's tools set LESS=FRSXMK: S cuts long lines, and X keeps the

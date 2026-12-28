@@ -109,7 +109,15 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         return Ok(());
     }
     if opts.version {
-        let _ = writeln!(stdout, "vedi {}", vedi::VERSION);
+        let _ = match by_name {
+            true => writeln!(
+                stdout,
+                "less {} (vedi {})",
+                cli::LESS_VERSION,
+                vedi::VERSION
+            ),
+            false => writeln!(stdout, "vedi {}", vedi::VERSION),
+        };
         return Ok(());
     }
     // A flag says the charset for an error about the config; the config

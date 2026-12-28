@@ -13,11 +13,24 @@ fn less() -> Option<PathBuf> {
         let version = || {
             let out = Command::new(bin).arg("--version").output().ok()?;
             let version = String::from_utf8_lossy(&out.stdout);
+            // vedi by a less name gives the version of less too.
+            if version.contains("(vedi ") {
+                return None;
+            }
             let n = version.strip_prefix("less ")?;
             n.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
         };
-        version().is_some_and(|n: u32| n >= 710)
+        version().is_some_and(|n: u32| n >= vedi::cli::LESS_VERSION)
     })
+}
+
+// The less docs/less.md says vedi takes the flags of is the one it
+// gives as its version.
+#[test]
+fn docs_name_the_less_version() {
+    let docs = include_str!("../../../docs/less.md");
+    let claim = format!("every flag of less {}:", vedi::cli::LESS_VERSION);
+    assert!(docs.contains(&claim), "{claim}");
 }
 
 /// Each word a case passes as a value is a file too, holding its own

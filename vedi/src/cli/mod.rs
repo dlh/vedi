@@ -19,6 +19,7 @@ use crate::sys::history::History;
 use crate::sys::{save, words};
 
 pub use completion::completion;
+pub use less::VERSION as LESS_VERSION;
 pub use parse::{parse, parse_invoked, utf8_flag};
 
 pub const USAGE: &str = r#"usage: vedi [flags] [file...]

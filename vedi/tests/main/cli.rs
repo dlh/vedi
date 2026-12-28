@@ -14,14 +14,23 @@ fn help() {
     assert_eq!(printed(&out), USAGE);
 }
 
-// -V is less's flag for the version, and no flag of vedi's.
+// -V is less's flag for the version, and no flag of vedi's. Run by a
+// less name, vedi gives the version of less first, as a program that
+// asks less its version reads it; --less-flags keeps vedi's alone.
 #[test]
 fn less_name_takes_less_flags() {
     let d = TempDir::new();
     for name in ["vediless", "less"] {
-        let out = run(linked(&d, name, &["-V"]), None);
-        assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
+        for flag in ["-V", "--version"] {
+            let out = run(linked(&d, name, &[flag]), None);
+            assert_eq!(
+                printed(&out),
+                format!("less 710 (vedi {})\n", vedi::VERSION)
+            );
+        }
     }
+    let out = run(vedi(&d.0, &["--less-flags", "-V"]), None);
+    assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
     let out = run(vedi(&d.0, &["-V"]), None);
     assert_eq!(out.code, 1);
     let out = run(linked(&d, "other", &["-V"]), None);
@@ -35,16 +44,17 @@ fn less_name_from_the_config() {
     let d = TempDir::new();
     fs::create_dir(d.0.join("vedi")).unwrap();
     d.file("vedi/vedi.conf", "less_names pg more\n");
+    let as_less = format!("less 710 (vedi {})\n", vedi::VERSION);
     for name in ["pg", "more"] {
         let out = run(linked(&d, name, &["-V"]), None);
-        assert_eq!(printed(&out), format!("vedi {}\n", vedi::VERSION));
+        assert_eq!(printed(&out), as_less);
     }
     let out = run(linked(&d, "vediless", &["-V"]), None);
     assert_eq!(out.code, 1);
     let conf = d.file("other.conf", "less_names vl\n");
     let mut c = linked(&d, "vl", &["-V"]);
     c.env("VEDI", format!("--config {conf}"));
-    assert_eq!(printed(&run(c, None)), format!("vedi {}\n", vedi::VERSION));
+    assert_eq!(printed(&run(c, None)), as_less);
 }
 
 // LESS is read when vedi takes less's flags, and only then.

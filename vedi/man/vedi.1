@@ -1,4 +1,4 @@
-.Dd December 27, 2026
+.Dd December 28, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -455,7 +455,16 @@ Run by a name that
 lists,
 .Nm
 reads its flags this way without
-.Fl \-less\-flags .
+.Fl \-less\-flags ,
+and
+.Fl \-version
+prints
+.Ql less 710
+before the version of
+.Nm ,
+for a program that asks
+.Xr less 1
+its version.
 .It Fl \-secure
 Run no command and write no file: no editor, no open or clipboard command, no
 .Cm :write

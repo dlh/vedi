@@ -31,6 +31,11 @@ Run through a link named `vediless` or `less`, vedi reads less's flags without
 
     less_names vediless less example
 
+Run through such a link, `--version` prints the version of less before vedi's
+own, for example `less 710 (vedi v2.20.0)`. Some programs ask less its version
+to choose the flags they run it with, and treat a version they cannot read as
+an old less.
+
 vedi checks its name before it reads the command line, so a `--config` there
 does not choose the file `less_names` comes from. It comes from the default
 config file, or from the file `--config` in `VEDI` names.
@@ -70,7 +75,7 @@ taken for a file. These flags set vedi's own setting:
 | `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](usage.md#status_format); see [The prompt](#the-prompt) |
 | `-L`, `--no-lessopen` | Leave `LESSOPEN` unread |
 | `-?`, `--help` | `--help` |
-| `-V`, `--version` | `--version` |
+| `-V`, `--version` | `--version`; through a link, [less's version first](#turning-it-on) |
 
 - A pattern that starts with `!` finds the lines without a match.
 - `-+` before a flag, as in `-+S`, sets it back to less's default.

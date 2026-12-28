@@ -10,6 +10,11 @@ use crate::app::{StartLine, StartSearch};
 use crate::cli::Options;
 use crate::text::search::Query;
 
+/// The less whose options are read here. Run by a less name, vedi
+/// gives it as its version: bat and delta ask less its version, and
+/// take one they cannot read for a less too old for some flags.
+pub const VERSION: u32 = 710;
+
 /// What follows an option.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Takes {
