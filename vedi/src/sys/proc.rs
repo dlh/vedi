@@ -237,6 +237,12 @@ impl Killers {
 /// A program runs on the terminal in vedi's place.
 static HANDED_OVER: AtomicBool = AtomicBool::new(false);
 
+/// A SIGINT and a SIGQUIT that came with no program in vedi's place.
+/// Set as the signal arrives: the thread that ends vedi hears of it
+/// later, when a program that ran then may have ended.
+static OWN_INT: AtomicBool = AtomicBool::new(false);
+static OWN_QUIT: AtomicBool = AtomicBool::new(false);
+
 /// Runs `cmd` on the terminal in vedi's place and waits for it. In
 /// vedi's process group, so it has the terminal's keys and a stop
 /// stops the job. Meanwhile Ctrl+C and Ctrl+\ are its alone.
@@ -256,15 +262,28 @@ pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
     let heeded = [SIGHUP, SIGINT, SIGQUIT, SIGTERM]
         .into_iter()
         .filter(|&sig| !ignored(sig));
-    let Ok(mut signals) = Signals::new(heeded) else {
+    let Ok(mut signals) = Signals::new([0; 0]) else {
         return;
     };
+    for sig in heeded {
+        let own = match sig {
+            SIGINT => Some(&OWN_INT),
+            SIGQUIT => Some(&OWN_QUIT),
+            _ => None,
+        };
+        heed(sig, &HANDED_OVER, own, |sig| signals.add_signal(sig));
+    }
     thread::Builder::new()
         .name("vedi-signal".into())
         .spawn(move || {
             for sig in signals.forever() {
                 // The terminal's keys, for the program in vedi's place.
-                if matches!(sig, SIGINT | SIGQUIT) && HANDED_OVER.load(Ordering::SeqCst) {
+                let own = match sig {
+                    SIGINT => OWN_INT.load(Ordering::SeqCst),
+                    SIGQUIT => OWN_QUIT.load(Ordering::SeqCst),
+                    _ => true,
+                };
+                if !own {
                     continue;
                 }
                 cleanup();
@@ -274,6 +293,35 @@ pub fn on_ending_signal(cleanup: impl FnOnce() + Send + 'static) {
             }
         })
         .expect("spawn signal thread");
+}
+
+/// Has `add` hear `sig`. With `own`, each arrival while `handed_over`
+/// is unset sets it first, so whoever `add` wakes finds it set.
+/// A signal `add` refuses, or whose arrival goes unnoted, is left to
+/// end vedi by itself: caught, it would be passed over.
+fn heed(
+    sig: libc::c_int,
+    handed_over: &'static AtomicBool,
+    own: Option<&'static AtomicBool>,
+    add: impl FnOnce(libc::c_int) -> io::Result<()>,
+) {
+    // SAFETY: the action only loads and stores atomics.
+    let noted = own.map(|own| unsafe {
+        signal_hook::low_level::register(sig, || {
+            if !handed_over.load(Ordering::SeqCst) {
+                own.store(true, Ordering::SeqCst);
+            }
+        })
+    });
+    let Ok(noted) = noted.transpose() else {
+        return;
+    };
+    if let (Err(_), Some(id)) = (add(sig), noted) {
+        signal_hook::low_level::unregister(id);
+        // Unregistering leaves a handler that does nothing.
+        // SAFETY: signal touches no memory.
+        unsafe { libc::signal(sig, libc::SIG_DFL) };
+    }
 }
 
 /// Catches SIGXFSZ, so a write past the limit on a file's size fails
@@ -371,6 +419,47 @@ mod tests {
     use std::sync::mpsc;
 
     use super::*;
+
+    // A signal that came while a program ran in vedi's place is not
+    // vedi's, though the program has ended since; the next one is. On
+    // SIGUSR1, which nothing else here catches.
+    #[test]
+    fn signal_in_a_handover_stays_the_programs() {
+        static HANDED_OVER: AtomicBool = AtomicBool::new(true);
+        static OWN: AtomicBool = AtomicBool::new(false);
+        heed(libc::SIGUSR1, &HANDED_OVER, Some(&OWN), |_| Ok(()));
+        // SAFETY: raise touches no memory; the action is run before it
+        // returns.
+        unsafe { libc::raise(libc::SIGUSR1) };
+        HANDED_OVER.store(false, Ordering::SeqCst);
+        assert!(!OWN.load(Ordering::SeqCst));
+        // SAFETY: as above.
+        unsafe { libc::raise(libc::SIGUSR1) };
+        assert!(OWN.load(Ordering::SeqCst));
+    }
+
+    // On SIGUSR2, which nothing else here catches.
+    #[test]
+    fn refused_signal_keeps_its_default() {
+        static HANDED_OVER: AtomicBool = AtomicBool::new(false);
+        static OWN: AtomicBool = AtomicBool::new(false);
+        let mut asked = false;
+        heed(libc::SIGUSR2, &HANDED_OVER, Some(&OWN), |_| {
+            asked = true;
+            Err(io::Error::other("refused"))
+        });
+        assert!(asked);
+        // SAFETY: as in `ignored`.
+        let now = unsafe {
+            let mut now: libc::sigaction = std::mem::zeroed();
+            assert_eq!(
+                libc::sigaction(libc::SIGUSR2, std::ptr::null(), &mut now),
+                0
+            );
+            now.sa_sigaction
+        };
+        assert_eq!(now, libc::SIG_DFL);
+    }
 
     fn sh(script: &str) -> Group {
         let mut cmd = Command::new("sh");
