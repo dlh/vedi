@@ -11,6 +11,7 @@ mod history;
 mod less;
 mod one_page;
 mod open_cmd;
+mod pagers;
 mod terminal;
 
 use std::fs;
@@ -253,6 +254,8 @@ fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]
     let mut w = parent.try_clone().unwrap();
     let mut r = parent;
     let vedi = c.spawn().unwrap();
+    // It holds the pty open through the streams it was given.
+    drop(c);
     let all = Arc::new(Mutex::new(Vec::new()));
     let (done_tx, done) = mpsc::channel::<()>();
     let all_w = all.clone();
@@ -295,6 +298,20 @@ fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]
     let _ = done.recv_timeout(Duration::from_secs(2));
     out.pty = all.lock().unwrap().clone();
     out
+}
+
+/// `name`, where it is a file in a directory of PATH.
+fn on_path(name: &str) -> Option<PathBuf> {
+    all_on_path(name).into_iter().next()
+}
+
+/// Each `name` on PATH, in its order.
+fn all_on_path(name: &str) -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .map(|d| d.join(name))
+        .filter(|p| p.is_file())
+        .collect()
 }
 
 /// An executable script in `d`, for `$VISUAL`.

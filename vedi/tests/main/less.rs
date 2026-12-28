@@ -6,21 +6,18 @@
 use super::*;
 
 /// less, when it is on PATH and no older than 710: 668 splits some of
-/// these command lines another way, a flag after a file among them.
+/// these command lines another way, a flag after a file among them. A
+/// `less` that is a link to vedi is passed over for the next.
 fn less() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    let bin = std::env::split_paths(&path)
-        .map(|d| d.join("less"))
-        .find(|p| p.is_file())?;
-    let out = Command::new(&bin).arg("--version").output().ok()?;
-    let version = String::from_utf8_lossy(&out.stdout);
-    let n: u32 = version
-        .strip_prefix("less ")?
-        .split(|c: char| !c.is_ascii_digit())
-        .next()?
-        .parse()
-        .ok()?;
-    (n >= 710).then_some(bin)
+    all_on_path("less").into_iter().find(|bin| {
+        let version = || {
+            let out = Command::new(bin).arg("--version").output().ok()?;
+            let version = String::from_utf8_lossy(&out.stdout);
+            let n = version.strip_prefix("less ")?;
+            n.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+        };
+        version().is_some_and(|n: u32| n >= 710)
+    })
 }
 
 /// Each word a case passes as a value is a file too, holding its own
