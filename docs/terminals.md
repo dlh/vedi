@@ -153,7 +153,13 @@ to the rows you were looking at, with the cursor where it was:
 
     map <shortcut> launch --type overlay --stdin-source=@screen_scrollback --stdin-add-formatting vedi --hint-order bottom_up --scrolled-by @scrolled-by --cursor-row @cursor-y --cursor-col @cursor-x
 
+vedi's scrollbar takes a column, so a line that fills kitty's width wraps to a
+second row; `--no-scrollbar` keeps every row as kitty had it.
+
 **The `scrollback_pager`.** This gets one line per screen row. `-S` keeps them
 so, but a wrapped line then copies with a newline at each wrap:
 
     scrollback_pager vedi --hint-order bottom_up -S +INPUT_LINE_NUMBER
+
+The cursor starts on the top row of the view, not where kitty had it: bind
+kitty's `show_scrollback` key to the launch variant above for that.
