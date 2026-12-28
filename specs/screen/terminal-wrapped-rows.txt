@@ -1,0 +1,25 @@
+The rows are the terminal's, wrapped at its full width. The scrollbar
+takes a column, so a line that filled a terminal row wraps to two here:
+the view keeps the terminal's top row, less the one the status line
+takes, and the cursor stays on its text.
+
+-- size --
+12x5
+-- config --
+scrollbar yes
+-- args --
+--cursor-row 2 --cursor-col 3
+-- input --
+one
+> x
+------------
+foot
+end
+-- screen --
+> x        ▌
+-----------[ ]
+-          [ ]
+foot       [ ]
+<stdin>  lin
+-- cursor --
+0 2

@@ -1,0 +1,22 @@
+With -S the rows are still the terminal's: a line it wrapped to two
+rows is one row here. The text then ends above the bottom row, so the
+view takes a line more at the top, and the cursor stays on its text.
+
+-- size --
+12x5
+-- args --
+-S --cursor-row 2 --cursor-col 3
+-- input --
+zero
+one
+> x
+aaaaaaaaaaaabbb
+end
+-- screen --
+one
+> x
+aaaaaaaaaaaa
+end
+<stdin>  lin
+-- cursor --
+1 2

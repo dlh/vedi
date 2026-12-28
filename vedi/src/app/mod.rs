@@ -767,14 +767,15 @@ impl<T: Terminal> App<T> {
     }
 
     fn geometry(&self) -> Geometry {
-        let (width, height) = self.screen.size();
+        let (screen_width, height) = self.screen.size();
         // The scrollbar keeps its column whether the text fits or not,
         // so the text does not shift as the text or the view changes.
-        let width = width - usize::from(self.settings.scrollbar && width > 1);
+        let width = screen_width - usize::from(self.settings.scrollbar && screen_width > 1);
         let gutter = self.gutter(width);
         Geometry {
             rows: self.text_rows(),
             height,
+            width: screen_width,
             cols: width - gutter,
             gutter,
             side: self.settings.line_numbers_side,

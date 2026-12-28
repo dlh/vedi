@@ -47,6 +47,8 @@ pub struct Geometry {
     pub rows: usize,
     /// The screen's rows.
     pub height: usize,
+    /// The screen's columns.
+    pub width: usize,
     /// The columns the text has: the screen's, less the line numbers'.
     pub cols: usize,
     /// The line numbers' cells, a blank between them and the text
@@ -136,6 +138,20 @@ impl Geometry {
             _ if self.gutter == 0 => None,
             Side::Left => Some(0),
             Side::Right => Some(self.guide_col().map_or(self.cols, |g| g + 1) + 1),
+        }
+    }
+
+    /// The geometry a terminal wraps in: at its edge, with every
+    /// column the text's.
+    pub fn terminal(&self) -> Geometry {
+        Geometry {
+            mode: Mode::Wrap,
+            cols: self.width.max(self.cols),
+            gutter: 0,
+            wrap_width: 0,
+            wrap_style: WrapStyle::Char,
+            edge_markers: false,
+            ..*self
         }
     }
 
@@ -895,10 +911,30 @@ impl TextView {
     /// status line's row comes off the top of the screenful, and the
     /// cursor row moves up with it. When scrolled, the cursor was below
     /// the view and goes to the top.
+    ///
+    /// The rows are the terminal's, counted as it wrapped them: the
+    /// scrollbar, line numbers or wrap markers leave the text fewer
+    /// columns, and a line may wrap to more rows here, or to one
+    /// unwrapped. The view then keeps the terminal's top row, short of
+    /// leaving rows empty below the text, and the cursor its place in
+    /// the text.
     fn show_screen(&mut self, s: StartScreen) {
         if self.buf.is_empty() {
             return;
         }
+        let geom = self.geom;
+        self.geom = geom.terminal();
+        self.show_terminal_rows(s);
+        self.geom = geom;
+        let top = self.snap_top();
+        self.top = self.clamp_top(top);
+        if s.scrolled_by > 0 || s.cursor_row == 0 {
+            self.cur = self.top.pos();
+        }
+    }
+
+    /// show_screen, in the terminal's geometry.
+    fn show_terminal_rows(&mut self, s: StartScreen) {
         let rows = self.geom.rows;
         let mut top = self.last_top();
         for _ in 0..s.scrolled_by {
