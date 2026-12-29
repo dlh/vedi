@@ -38,6 +38,7 @@
   --screen: #10261e;
   --screen-ink: #eaf4e6;
   --screen-soft: #9dbdac;
+  --bezel: #29493c;
   --route: #d3263a;
   --route-deep: #a5162a;
   --mark: #ffb81c;
@@ -100,6 +101,11 @@ kbd {
   --fs: min(clamp(2.8rem, 4.6vw, 4.2rem), var(--row) * 2.4);
   --cols: minmax(0, 41fr) minmax(0, 50fr);
   --in: 44px;
+  /* The screen is 18 rows tall and vedi has 24 in it: room for its help and
+     its about page. The stops are at the row selected and at the status row. */
+  --vrow: calc(var(--row) * 0.75);
+  --sel: calc(var(--row) * 7 + var(--vrow) * 13.5);
+  --cop: calc(var(--row) * 7 + var(--vrow) * 23.5);
   overflow-x: clip;
 }
 main { position: relative; }
@@ -169,13 +175,13 @@ main { position: relative; }
 .hero h1 span { white-space: nowrap; }
 .hero h1 { font: 900 var(--fs)/1 var(--sans); letter-spacing: -0.035em; }
 .hero h1 span, .note, .leader { position: absolute; left: var(--pad); }
-.hero h1 .see { top: calc(var(--row) * 14.4 - var(--fs) * 1.5); }
-.hero h1 .select { top: calc(var(--row) * 15.5); translate: 0 -0.5em; }
-.hero h1 .copy { top: calc(var(--row) * 24.5); translate: 0 -0.5em; }
+.hero h1 .see { top: calc(var(--sel) - var(--row) * 1.1 - var(--fs) * 1.5); }
+.hero h1 .select { top: calc(var(--sel)); translate: 0 -0.5em; }
+.hero h1 .copy { top: calc(var(--cop)); translate: 0 -0.5em; }
 .note { width: min(25rem, 32vw); }
 .note.intro { top: calc(var(--row) * 3); }
-.note.select { top: calc(var(--row) * 15.5 + var(--fs) * 0.65); }
-.note.copy { top: calc(var(--row) * 24.5 + var(--fs) * 0.65); }
+.note.select { top: calc(var(--sel) + var(--fs) * 0.65); }
+.note.copy { top: calc(var(--cop) + var(--fs) * 0.65); }
 .act {
   display: inline-flex;
   align-items: center;
@@ -195,75 +201,44 @@ main { position: relative; }
 .said:empty { display: none; }
 .icon { flex: none; }
 .get { display: flex; align-items: center; gap: 1.1rem; margin-top: calc(var(--row) * 0.6); font-size: 1rem; }
-.leader { z-index: 2; min-width: 60px; left: calc(var(--pad) + var(--fs) * 4.15); right: calc(100% - (100% - var(--rail)) * 41 / 91 - var(--in) + 22px); height: 5px; background: var(--route); transform-origin: right; transition: scale 0.6s var(--ease), opacity 0.3s; }
-.leader.select { top: calc(var(--row) * 15.5 - 2px); }
-.leader.copy { top: calc(var(--row) * 24.5 - 1px); left: calc(var(--pad) + var(--fs) * 3.5); }
+.leader { z-index: 2; min-width: 60px; left: calc(var(--pad) + var(--fs) * 4.15); right: calc(100% - (100% - var(--rail)) * 41 / 91 + var(--over) + 18px); height: 5px; background: var(--route); transform-origin: right; transition: scale 0.6s var(--ease), opacity 0.3s; }
+.leader.select { top: calc(var(--sel) - 2px); }
+.leader.copy { top: calc(var(--cop) - 1px); left: calc(var(--pad) + var(--fs) * 3.5); }
 .leader::after { content: ""; position: absolute; right: -7px; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--route); }
 .playing .leader { scale: 0 1; }
 .selected .leader.select { scale: 1; }
 .taken .leader { opacity: 0; }
 
 .demo { grid-area: 1 / 2; position: relative; font-size: min(1.0625rem, var(--row) * 0.69); min-width: 0; }
-.rows { line-height: var(--row); white-space: pre; }
 .ran { position: absolute; left: var(--in); top: calc(var(--row) * 5.2); line-height: var(--row); font-weight: 700; }
 .ran span { margin-left: 1ch; color: var(--ink-soft); font-weight: 400; }
-.r { display: block; height: var(--row); overflow: hidden; }
-.r i, .bar i, .status i { font-style: normal; }
-.r i { display: inline-block; height: 100%; vertical-align: top; }
-.r .sel, .r.whole { background: var(--mark); color: var(--ink); }
 
+/* vedi draws all of it, as cells: the rows, the scrollbar and the status row. */
 .screen {
   position: absolute;
   left: calc(-1 * var(--over));
   right: calc(-1 * var(--over));
   top: calc(var(--row) * 7);
+  /* A bezel, lighter than the screen: the page's, so that vedi's cells have
+     room at the edge and nothing of the room reads as vedi's. */
+  --frame: 2px;
+  height: calc(var(--row) * 18 + 2 * var(--frame));
+  margin-top: calc(-1 * var(--frame));
+  border: var(--frame) solid var(--bezel);
+  overflow: hidden;
+  font-size: calc(var(--vrow) / 1.5);
   background: var(--screen);
   color: var(--screen-ink);
-  cursor: text;
-  user-select: none;
-  touch-action: pan-y;
 }
-.screen { caret-color: transparent; }
-.screen:focus-visible, .screen:focus { outline: 5px solid var(--route); outline-offset: 0; }
-.screen .rows { padding-left: calc(var(--in) + 28px - 8px); margin-right: calc(var(--in) - 8px); }
-.screen .r { padding-left: 8px; }
-.screen .commit { color: #ffa3a9; }
-.screen .date { color: var(--screen-soft); }
-.screen .whole { color: var(--ink); }
-.screen .r .hit { box-shadow: inset 0 -4px var(--find); font-weight: 700; }
-.screen .r .now { background: var(--route); color: #fff; font-weight: 700; }
-.screen .cur { background: var(--screen-ink); color: var(--screen); }
-.screen .sel.cur { background: var(--screen); color: var(--mark); }
-.r .cell-wide { width: calc(1ch / 0.72); font-size: 0.72em; }
-.tilde { color: var(--screen-soft); }
+.screen:focus-within { outline: 5px solid var(--route); outline-offset: 0; }
+.screen .vedi { display: block; font: inherit; line-height: var(--vrow); --row: var(--vrow); --bg: var(--screen); --fg: var(--screen-ink); touch-action: pan-y; }
+/* The red outline is the screen's focus ring: vedi's own would show at its left edge alone. */
+.screen .vedi:focus, .screen .vedi:has(+ .vedi-keys:focus) { box-shadow: none; }
 .cell { position: absolute; visibility: hidden; }
-.bar { position: absolute; right: 0; top: 0; width: 12px; }
-.bar i { position: relative; display: block; height: var(--row); background: #1c382d; }
-.bar .thumb { background: #41685a; }
-.bar .sel { background: linear-gradient(90deg, var(--mark) 50%, #41685a 50%); }
-.bar .at { background: linear-gradient(90deg, var(--screen-ink) 50%, #41685a 50%); }
-.bar .hit::after { content: ""; position: absolute; left: 3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--find); }
-.status {
-  display: flex;
-  gap: 1.5ch;
-  height: calc(var(--row) + 2px);
-  line-height: calc(var(--row) + 2px);
-  padding: 0 14px 0 calc(var(--in) + 28px);
-  background: var(--screen-ink);
-  color: var(--ink);
-  white-space: pre;
-  overflow: hidden;
-}
-.status b { font-weight: 400; min-width: 0; overflow: hidden; }
-.status em, .status mark { flex: none; }
-.status em { font-style: normal; margin-left: auto; }
-.status mark { background: var(--ink); color: #fff; padding: 0 1ch; }
-.status mark.bad { background: var(--route); color: #fff; }
-.status .cur { display: inline-block; background: var(--ink); }
 .try { position: absolute; left: var(--in); right: var(--in); top: calc(var(--row) * 26.4); font-size: 1rem; }
 .try > p { color: var(--ink-soft); }
-.try .caveat { margin-top: 0.5rem; }
 .keys { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 0.4rem; }
+.keys[hidden] { display: none; }
 .keys button { padding: 0.35rem 0; border: 0; background: none; font-weight: 700; }
 .keys kbd { padding: 0.25em 0.6em 0.15em; background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 400; transition: background 0.15s; }
 .keys button:hover kbd { background: var(--route); border-color: var(--route); }
@@ -382,7 +357,7 @@ article .index li > * + * { margin-top: 0; }
 #results a span { margin-left: 0.8rem; color: var(--screen-soft); font-size: 1rem; }
 #results a p { font-size: 1rem; line-height: 1.45; color: var(--screen-soft); overflow-wrap: anywhere; }
 #results a:hover { background: #1c382d; }
-#results a[aria-selected="true"] { background: #29493c; }
+#results a[aria-selected="true"] { background: var(--bezel); }
 #results mark { background: none; color: var(--find); }
 
 .sheet { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 54rem) minmax(12rem, 1fr); }
@@ -511,8 +486,6 @@ td.none { color: var(--ink-soft); }
   .note.select, .note.copy { position: static; order: 1; width: auto; padding: 0 var(--in) 0.8rem; font-size: 1.2rem; }
   .ran { top: calc(var(--row) * 0.7); }
   .screen { top: calc(var(--row) * 2.4); }
-  .screen .rows { padding-left: calc(var(--in) + var(--over) - 8px); margin-right: 12px; }
-  .status { padding-left: calc(var(--in) + var(--over)); }
   .try { top: calc(var(--row) * 21.4); right: var(--in); }
   .keys { font-size: 1rem; }
 }
@@ -610,10 +583,9 @@ td.none { color: var(--ink-soft); }
   html { font-size: 1.0625rem; }
   #stops { width: 100%; border-right: 0; }
   .home { --side: 9px; --in: 14px; }
-  .home .hero { --row: 20px; --fs: min(2.2rem, 9.6vw); }
+  .home .hero { --row: 22px; --vrow: 16.5px; --fs: min(2.2rem, 9.6vw); }
   .demo { font-size: min(0.76rem, 3.4vw); height: calc(var(--row) * 22 + 12rem); }
-  .screen .rows { margin-right: 0; }
-  .status em { display: none; }
+  .screen { font-size: 11.5px; }
   .known { columns: 1; }
   .versus { grid-template-columns: 1fr; }
   .play { width: 56px; height: 56px; }

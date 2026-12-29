@@ -352,9 +352,12 @@ keeps the measure, and a table in one runs as wide as a table outside.
 
 ### The Screen
 
-The screen is a working copy of vedi with no window frame. It has rows, a 12px
-scrollbar that maps the text, and a status row in reversed colors. The command
-that opened it is on the strip above. The page opens with one commit's
+The screen is vedi itself, compiled to WebAssembly, in a 2px line a shade lighter
+than the screen (`bezel`, #29493c), with no title bar. It has 24 rows in the
+height of 18 of the page's, so that vedi's help and about pages fit. vedi
+draws all of it as cells: the rows, a scrollbar one cell wide that maps the
+text, and a status row in reversed colors. The cells fill the screen from edge to
+edge, with no padding around them: the text is sized so they fit its width. The command that opened it is on the strip above. The page opens with one commit's
 subject selected and the copy reported in the status row. Its focus outline is
 5px red.
 
@@ -386,7 +389,9 @@ in order. The last stop is filled red.
 
 - **Don't** use yellow for anything but selection, or blue for anything but
   search matches.
-- **Don't** put a title bar, border or shadow around a screen.
+- **Don't** put a title bar or shadow around a screen. The live screen alone
+  has a line around it, which sets vedi's cells apart from the page; a recording and a
+  screenshot have none.
 - **Don't** fit a screen inside the strip.
 - **Don't** split the strip into cards.
 - **Don't** round a button, input, code block or screen.

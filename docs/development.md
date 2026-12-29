@@ -228,14 +228,15 @@ in the repository's settings.
 ## Website
 
 `make site` builds the website into `site/dist`, and `make site-serve` serves it
-on port 8000. Both need node. The `pages` workflow publishes it on a push to
+on port 8000. Both need node, and `make web`, which they run: the home page's
+screen is vedi itself. The `pages` workflow publishes it on a push to
 main; the repository's Pages source must be GitHub Actions.
 
 | File in `site/` | Holds |
 |---|---|
 | `src/index.html` | The home page |
 | `src/docs.html` | The frame of a docs page |
-| `src/pager.js` | The small copy of vedi on the home page |
+| `src/pose.js` | What the home page's screen opens on |
 | `build.mjs` | The build |
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
 

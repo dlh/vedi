@@ -82,8 +82,9 @@ media-social: build
 	$(MEDIA_ENV) bin/social-preview
 
 # Builds the website into site/dist; needs node.
-site:
-	cd site && npm ci --no-audit --no-fund && node build.mjs
+# The home page runs vedi itself, which web wrote.
+site: web
+	web="$$(cd "$(WEB)" && pwd)" && cd site && npm ci --no-audit --no-fund && VEDI_WEB="$$web" node build.mjs
 
 SITE_PORT ?= 8000
 

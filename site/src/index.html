@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 {{head}}
+<link rel="stylesheet" href="vedi/vedi.css">
+<link rel="modulepreload" href="vedi/pager.js">
+<link rel="modulepreload" href="vedi/vedi.js">
 <script type="module" src="home.js"></script>
 </head>
 <body class="home">
@@ -46,22 +49,19 @@
 
   <div class="demo" data-log="{{log}}">
     <p class="ran mono">$ git log <span># opens in vedi</span></p>
-    <div class="screen mono" tabindex="0" role="application" aria-label="A small copy of vedi, showing part of its own git log" aria-describedby="demo-help">
-      <span class="cell" aria-hidden="true">0000000000</span>
-      <div class="rows">{{screen}}</div>
-      <div class="bar" aria-hidden="true">{{scrollbar}}</div>
-      <div class="status">{{status}}</div>
+    <div class="screen mono">
+      <span class="cell" aria-hidden="true">00000000000000000000000000000000000000000000000000</span>
+      <pre class="vedi" role="application" aria-label="vedi, showing part of its own git log" aria-describedby="demo-help">{{screen}}</pre>
     </div>
     <div class="try">
-      <p id="demo-help">This is a live demo. Click it and use vedi's keys, or these:</p>
+      <p id="demo-help">This is vedi itself, as WebAssembly. Click it and use its keys, or these:</p>
       <div class="keys">
-        <button type="button" data-key="J"><kbd title="Shift+Down">⇧↓</kbd> Extend</button>
+        <button type="button" data-key="Shift+Down"><kbd title="Shift+Down">⇧↓</kbd> Extend</button>
         <button type="button" data-key="y"><kbd title="Ctrl+c">⌃C</kbd> Copy</button>
         <button type="button" data-find="/" data-query="menu"><kbd>/</kbd> Search</button>
         <button type="button" data-find="&amp;" data-query="menu"><kbd>&amp;</kbd> Filter</button>
-        <button type="button" data-key="Escape"><kbd>Esc</kbd> Clear</button>
+        <button type="button" data-key="Esc"><kbd>Esc</kbd> Clear</button>
       </div>
-      <p class="caveat">It is a simplified vedi, and may have bugs.</p>
       <p class="live" aria-live="polite"></p>
     </div>
   </div>

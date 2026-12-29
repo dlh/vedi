@@ -4,14 +4,16 @@
 
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Marked } from "marked";
-import { Pager } from "./src/pager.js";
+import { colored, CONFIG, ROWS, SELECT, TO, YANK } from "./src/pose.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const dist = join(here, "dist");
 const read = (path) => readFile(join(root, path), "utf8");
+// vedi for a page, which `make web` wrote.
+const WEB = process.env.VEDI_WEB ?? join(root, "target/vedi-web");
 
 const REPO = "https://github.com/dlh/vedi";
 const SITE = process.env.SITE_URL ?? "https://dlh.github.io/vedi/";
@@ -327,10 +329,20 @@ const THEMES = [
   ["vedi", "vedi"],
 ];
 
+// The screen the page opens on, drawn by vedi itself. It is wider than any
+// window, and the page shows what fits: the page's own vedi then draws it
+// to size.
+async function posed(log) {
+  const { load } = await import(pathToFileURL(join(WEB, "vedi.js")));
+  const v = await load(await readFile(join(WEB, "vedi_web.wasm")));
+  v.open(colored(log), CONFIG, 160, ROWS);
+  for (const k of [...TO, SELECT, YANK]) v.key(k);
+  v.copied().done(true);
+  return v.html();
+}
+
 async function home() {
   const log = await read("site/src/log.txt");
-  const pager = new Pager(log);
-  pager.pose();
   await writeFile(
     join(dist, "index.html"),
     fill(await read("site/src/index.html"), {
@@ -344,9 +356,7 @@ async function home() {
       log: escape(log),
       copyicon: COPY,
       playicon: PLAY,
-      screen: pager.screen(),
-      scrollbar: pager.scrollbar(),
-      status: pager.status(),
+      screen: await posed(log),
       speed: await speed(),
       docs: index("docs/"),
       themes: THEMES.map(([value, name], i) => `<label><input type="radio" name="theme" value="${value}" data-name="${name}"${i ? "" : " checked"}><span>${name}</span></label>`).join("\n      "),
@@ -356,8 +366,11 @@ async function home() {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const f of ["site.css", "pager.js", "home.js", "docs.js", "copy.js", "fold.js", "fonts", "img", "404.html"]) {
+for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "fonts", "img", "404.html"]) {
   await cp(join(here, "src", f), join(dist, f), { recursive: true });
+}
+for (const f of ["pager.js", "vedi.js", "vedi.css", "vedi_web.wasm"]) {
+  await cp(join(WEB, f), join(dist, "vedi", f));
 }
 await mkdir(join(dist, "media"));
 await cp(join(root, "docs/media/themes"), join(dist, "media/themes"), { recursive: true, filter: (f) => !f.endsWith(".tape") });

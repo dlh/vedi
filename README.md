@@ -6,8 +6,9 @@ mouse.
 <a href="https://dlh.github.io/vedi/"><img src="/docs/media/social/preview.png"
   width="720" alt="vedi showing a diff, with one line selected and copied"></a>
 
-See vedi in action, and try a live demo, at
-[dlh.github.io/vedi](https://dlh.github.io/vedi/).
+See vedi in action, and try it in your browser, at
+[dlh.github.io/vedi](https://dlh.github.io/vedi/). The page runs vedi itself,
+compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
 
 ## Features
 
