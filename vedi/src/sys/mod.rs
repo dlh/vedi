@@ -11,8 +11,8 @@
 //! - `spill` makes the file large piped input is kept in.
 //! - `words` splits a line into words as a shell would.
 //!
-//! What needs Unix is in `unix`. No other module asks which system it is
-//! built for.
+//! What needs Unix is in `unix`; `stub` stands in for it elsewhere. No
+//! other module asks which system it is built for.
 //!
 //! This is the only place unsafe code is allowed.
 
@@ -20,8 +20,15 @@ pub mod history;
 pub mod input;
 pub mod words;
 
+#[cfg(unix)]
 mod unix;
+#[cfg(unix)]
 pub use unix::*;
+
+#[cfg(not(unix))]
+mod stub;
+#[cfg(not(unix))]
+pub use stub::*;
 
 #[cfg(test)]
 mod tests {
@@ -49,8 +56,9 @@ mod tests {
         }
     }
 
-    /// `main.rs` is the Unix program and unit tests run on Unix alone:
-    /// both may.
+    /// The library builds where there is no Unix, as for the web, so
+    /// long as only `sys` needs one. `main.rs` is the Unix program and
+    /// unit tests run on Unix alone: both may.
     #[test]
     fn only_sys_names_the_system() {
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
