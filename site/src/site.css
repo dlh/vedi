@@ -199,10 +199,17 @@ main { position: relative; }
 /* The links are spaced and set in from the right alike on every page. */
 .top nav { display: flex; align-items: baseline; gap: 1rem; }
 /* The scheme button is a stop, half filled; night turns it over. */
-.scheme { align-self: center; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px; padding: 0; border: 0; background: none; transition: color 0.15s; }
-.scheme svg { transition: rotate 0.35s var(--ease); }
-.scheme.night svg { rotate: 180deg; }
-.scheme:hover { color: var(--route-ink); }
+.scheme { position: relative; align-self: center; margin: -6px; }
+.scheme > button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; transition: color 0.15s; }
+.scheme > button svg { transition: rotate 0.35s var(--ease); }
+.scheme.night > button svg { rotate: 180deg; }
+.scheme > button:is(:hover, [aria-expanded="true"]) { color: var(--route-ink); }
+.scheme [role="menu"] { position: absolute; z-index: 7; top: calc(100% + 8px); right: 0; min-width: 8.5rem; font-size: 1rem; background: var(--strip); border: var(--edge) solid var(--ink); }
+.scheme [role="menu"] button { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.45rem 0.8rem; border: 0; background: none; font-weight: 700; text-align: left; }
+.scheme [role="menu"] button:not([aria-checked="true"]):hover { background: var(--wash); }
+.scheme [role="menu"] [aria-checked="true"] { background: var(--ink); color: var(--strip); }
+.scheme [role="menu"] button:focus-visible { outline-offset: -3px; }
+.scheme [role="menu"] svg { width: 18px; height: 18px; }
 .hero h1 span { white-space: nowrap; }
 .hero h1 { font: 900 var(--fs)/1 var(--sans); letter-spacing: -0.035em; }
 .hero h1 span, .note, .leader { position: absolute; left: var(--pad); }

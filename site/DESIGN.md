@@ -320,8 +320,8 @@ search have an ink edge (`edge`). Table rows have a 1px rule. Leaders are 5px
 and the rail is 4px (`line`), as a stop's ring is; a route's ring is 5px
 (`ring`).
 
-Icons are drawn as SVG in the text's color: copy and the scheme button have a
-2px stroke, and play, pause and the bomb are solid.
+Icons are drawn as SVG in the text's color: copy, the scheme button and its menu have
+a 2px stroke, and play, pause and the bomb are solid.
 
 ## Components
 
@@ -374,9 +374,10 @@ scroll in docs.
   every page, in the same place and spacing. On the home page they stand on
   the land above the rail.
 - **Scheme button:** a stop, half filled, after the links of the top
-  navigation. Night turns it over, and hover makes it red. It switches the
-  colors and keeps the choice; a choice that matches the system's is
-  forgotten, so the page follows the system again.
+  navigation. Night turns it over, and hover makes it red. It opens a menu of
+  Day, Night and System under it: a strip panel with an ink edge, each choice
+  beside its icon, and the current one filled with ink. Day and Night are
+  kept; System follows the system again.
 - **Rail:** the home page's stops, as ringed circles on an ink line. The current
   stop is filled red, grows by 1.4, and its name is 900.
 - **Folded rail:** a land bar with an ink edge, 51px high, fixed to the bottom of
