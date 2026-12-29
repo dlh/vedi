@@ -39,6 +39,9 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make bench          criterion benchmarks
     make bench-compare  benchmarks here against BENCH_GIT_BRANCH (main); see below
     make install        cargo install --path vedi --locked
+    make web            write vedi for a page to target/vedi-web (wasm32-wasip1)
+    make web-test       run that build without a page (needs node)
+    make web-check      compare the page's pixels with vedi's cells (needs node and firefox)
     make bench-pagers   vedi and six other pagers on a large file; needs them on PATH
     make release-check  validate .goreleaser.yaml (needs goreleaser and a git remote)
     make next-version   print the next tag, from the commits since the last

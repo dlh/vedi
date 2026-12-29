@@ -1,7 +1,26 @@
-.PHONY: build install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build web web-test web-check install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
+
+TARGET = $(or $(CARGO_TARGET_DIR),target)
+WEB = $(TARGET)/vedi-web
+
+# Writes vedi for a page to WEB, a module a site serves as it is. Without
+# rustup, the target comes from the system: rust-wasm on Arch.
+web:
+	cargo build --profile web -p vedi-web --target wasm32-wasip1
+	rm -rf "$(WEB)"
+	mkdir -p "$(WEB)"
+	cp "$(TARGET)/wasm32-wasip1/web/vedi_web.wasm" $(addprefix vedi-web/web/,pager.js vedi.js vedi.css package.json) vedi-web/README.md LICENSE "$(WEB)/"
+
+# Runs what web wrote; needs node.
+web-test: web
+	node vedi-web/web/test.mjs "$(WEB)" site/src/log.txt
+
+# Compares the page's pixels with vedi's cells; needs node and firefox.
+web-check: web
+	node vedi-web/web/check.mjs "$(WEB)"
 
 install:
 	cargo install --path vedi --locked

@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vedi in the browser</title>
+<style>
+  /* The site's fonts, from site/src/fonts. */
+  @font-face { font-family: Overpass; font-weight: 400 900; font-display: swap; src: url(fonts/overpass-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113; }
+  @font-face { font-family: Overpass; font-weight: 400 900; font-display: swap; src: url(fonts/overpass-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Overpass Mono"; font-weight: 400 700; font-display: swap; src: url(fonts/overpass-mono-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113; }
+  @font-face { font-family: "Overpass Mono"; font-weight: 400 700; font-display: swap; src: url(fonts/overpass-mono-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  body { margin: 24px; background: #0a1913; color: #eaf4e6; font: 400 1.125rem/1.6 Overpass, "Helvetica Neue", Arial, sans-serif; }
+  #screen { font-family: "Overpass Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 17px; }
+  /* For check.mjs: the screen at the page's corner, its rows whole pixels tall. */
+  .check body { margin: 0; }
+  .check p { display: none; }
+  .check #screen { box-shadow: none; }
+  #touch { display: none; gap: 6px; margin: 8px 0 0; flex-wrap: wrap; }
+  #touch button { min-width: 44px; height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: #1c382d; color: #eaf4e6; font: 700 1rem "Overpass Mono", ui-monospace, monospace; }
+  @media (pointer: coarse) { #touch { display: flex; } }
+  @media (max-width: 700px) { body { margin: 8px; } p { margin: 0 0 8px; font-size: 1rem; line-height: 1.3; } #screen { font-size: 13px; } }
+</style>
+<p>The real vedi, compiled to WebAssembly. Click the screen, then use its keys. <span id="said"></span></p>
+<pre id="screen"></pre>
+<div id="touch">
+  <button type="button" id="kb">Keyboard</button>
+  <button type="button" data-key="Esc">Esc</button>
+  <button type="button" data-key="Tab">Tab</button>
+  <button type="button" data-key="Up">↑</button>
+  <button type="button" data-key="Down">↓</button>
+  <button type="button" data-key="Left">←</button>
+  <button type="button" data-key="Right">→</button>
+  <button type="button" data-key="Shift+Down">⇧↓</button>
+  <button type="button" data-key="PgDn">PgDn</button>
+  <button type="button" data-key="PgUp">PgUp</button>
+</div>
+<script type="module">
+import { mount } from "./pager.js";
+
+const q = new URLSearchParams(location.search);
+const screen = document.getElementById("screen");
+const touch = document.getElementById("touch");
+const check = q.has("check");
+if (check) {
+  document.documentElement.classList.add("check");
+  const [font, row] = q.get("check").split(",");
+  Object.assign(screen.style, { fontSize: font + "px" }).setProperty("--row", row + "px");
+  // check.mjs holds this back until the keys are drawn: the screenshot is taken at load.
+  document.body.append(Object.assign(new Image(), { src: "/drawn" }));
+}
+const pager = await mount(screen, {
+  text: await fetch(q.get("text") ?? "log.txt").then((r) => r.text()),
+  name: (q.get("text") ?? "log.txt").split("/").pop(),
+  config: "theme vedi\n",
+  cols: Number(q.get("cols")) || undefined,
+  rows: Number(q.get("rows")) || undefined,
+  below: () => touch.offsetHeight + 16,
+});
+document.getElementById("kb").addEventListener("click", pager.keyboard);
+for (const b of touch.querySelectorAll("[data-key]")) {
+  // The keyboard stays up: the button does not take the focus.
+  b.addEventListener("pointerdown", (e) => e.preventDefault());
+  b.addEventListener("click", () => pager.key(b.dataset.key));
+}
+for (const k of (q.get("keys") ?? "").split(",").filter(Boolean)) pager.key(k);
+document.getElementById("said").textContent = "Loaded.";
+if (check) requestAnimationFrame(() => requestAnimationFrame(() => fetch("/draw")));
+</script>

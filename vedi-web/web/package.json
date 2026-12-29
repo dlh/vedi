@@ -1,0 +1,14 @@
+{
+  "name": "vedi-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The vedi pager on a web page",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./pager.js",
+    "./vedi.js": "./vedi.js",
+    "./vedi.css": "./vedi.css",
+    "./vedi_web.wasm": "./vedi_web.wasm"
+  }
+}

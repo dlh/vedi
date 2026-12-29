@@ -545,6 +545,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "vedi-web"
+version = "0.0.0"
+dependencies = [
+ "vedi",
+]
+
+[[package]]
 name = "vt100"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

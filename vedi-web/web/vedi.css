@@ -1,0 +1,26 @@
+/* What pager.js draws. The page sets the font, a monospace one, and may
+   set --bg, --fg and --p0 to --p15, the terminal's 16 colors. */
+.vedi { display: inline-block; margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+  --bg: #10261e; --fg: #eaf4e6;
+  --p0: #10261e; --p1: #d3263a; --p2: #7fc98f; --p3: #ffb81c; --p4: #7fd3ee; --p5: #ffa3a9; --p6: #9dbdac; --p7: #eaf4e6;
+  --p8: #41685a; --p9: #ff6b7a; --p10: #a8e6b4; --p11: #ffd166; --p12: #a9e4f7; --p13: #ffc4c8; --p14: #c4dccf; --p15: #ffffff;
+  --row: 1.35em; line-height: var(--row); font-variant-ligatures: none; white-space: pre;
+  cursor: text; outline: none; user-select: none; touch-action: none; }
+/* A cell's background fills its row: an inline box is only as tall as the font. */
+.vedi span { display: inline-block; height: var(--row); vertical-align: top; }
+/* A glyph from another font keeps to its cells. */
+.vedi i { display: inline-flex; justify-content: center; width: 1ch; height: 100%; vertical-align: top; font-style: inherit; }
+.vedi i.g2 { width: 2ch; }
+/* Blocks and lines are painted, not set in a font: a glyph need not fill its cell. */
+.vedi i[class^="u"] { --ink: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; }
+.vedi .u258c { background-image: var(--ink); background-size: 50% 100%; }
+.vedi .u259b { background-image: var(--ink), var(--ink); background-size: 50% 100%, 100% 50%; }
+.vedi .u2588 { background-image: var(--ink); }
+.vedi .u2501 { background-image: var(--ink); background-size: 100% 2px; background-position: center; }
+.vedi .u2502 { background-image: var(--ink); background-size: 1px 100%; background-position: center; }
+.vedi .u2503 { background-image: var(--ink); background-size: 2px 100%; background-position: center; }
+.vedi a { color: inherit; text-decoration: none; }
+.vedi a:hover { text-decoration: underline; cursor: pointer; }
+.vedi:focus, .vedi:has(+ .vedi-keys:focus) { box-shadow: 0 0 0 3px var(--p4); }
+/* 16px, or iOS zooms in on it. */
+.vedi-keys { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
