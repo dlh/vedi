@@ -194,10 +194,106 @@ impl Indexer {
         if let Some(&id) = self.ids.get(&self.parser) {
             return id;
         }
+        self.number(self.parser.clone(), out)
+    }
+
+    fn number(&mut self, parser: Parser, out: &mut Indexed) -> u32 {
         let id = self.ids.len() as u32;
-        self.ids.insert(self.parser.clone(), id);
-        out.parsers.push(self.parser.clone());
+        self.ids.insert(parser.clone(), id);
+        out.parsers.push(parser);
         id
+    }
+
+    /// How many bytes of `chunk`, fed next, end the block being
+    /// indexed, so the line after them starts one: `None` when the
+    /// block ends past the chunk.
+    pub fn block_end(&self, chunk: &[u8]) -> Option<usize> {
+        let left = match (self.lines % BLOCK_LINES, self.mid_line()) {
+            (0, false) => return Some(0),
+            (n, _) => BLOCK_LINES - n,
+        };
+        let at = memchr::memchr_iter(b'\n', chunk).nth(left - 1)?;
+        Some(at + 1)
+    }
+
+    /// The parser after the last line indexed.
+    pub fn into_parser(self) -> Parser {
+        self.parser
+    }
+
+    /// Indexes `lines`, whole lines that start a block here, from what
+    /// an indexer of their own made of them: `theirs`, which left its
+    /// parser as `after`. That one started in a style and link guessed
+    /// and in no title, where these lines may start in any, so:
+    ///
+    /// - The blocks up to one that starts in the style and link theirs
+    ///   took it to start in are read again: none, when the guess was
+    ///   right.
+    /// - A title set before the lines stays until they set one.
+    pub fn join(&mut self, lines: &[u8], theirs: &Indexed, after: &Parser) -> Indexed {
+        debug_assert!(self.pending.is_empty() && self.samples());
+        debug_assert_eq!(theirs.blocks.len(), theirs.lines.div_ceil(BLOCK_LINES));
+        let mut out = Indexed::default();
+        let state = |b: &Block| &theirs.parsers[b.parser as usize];
+        let mut from = 0;
+        while let Some(b) = theirs.blocks.get(from)
+            && !self.parser.styled_as(state(b))
+        {
+            let end = (theirs.blocks.get(from + 1)).map_or(lines.len(), |b| b.start as usize);
+            out.extend(self.feed(&lines[b.start as usize..end]));
+            from += 1;
+        }
+        let Some(first) = theirs.blocks.get(from) else {
+            return out;
+        };
+        let skipped = from * BLOCK_LINES;
+        let (line, offset) = (self.lines - skipped, self.offset - first.start);
+        // Their lines before the first to set a title have the one in
+        // effect here.
+        let untitled = theirs.titled.first().map_or(theirs.lines, |&li| li + 1);
+        // What each of their states is numbered here, with their title
+        // and with this one.
+        let mut ids = vec![[None; 2]; theirs.parsers.len()];
+        for (k, b) in theirs.blocks[from..].iter().enumerate() {
+            let ours = skipped + k * BLOCK_LINES < untitled;
+            let id = *ids[b.parser as usize][usize::from(ours)].get_or_insert_with(|| {
+                let mut p = state(b).clone();
+                if ours {
+                    p.title_from(&self.parser);
+                }
+                match self.ids.get(&p) {
+                    Some(&id) => id,
+                    None => self.number(p, &mut out),
+                }
+            });
+            out.blocks.push(Block {
+                start: offset + b.start,
+                parser: id,
+            });
+        }
+        let rest = |lines: &[usize]| {
+            let at = lines.partition_point(|&li| li < skipped);
+            lines[at..]
+                .iter()
+                .map(move |li| line + li)
+                .collect::<Vec<_>>()
+        };
+        out.apart.extend(rest(&theirs.apart));
+        out.titled.extend(rest(&theirs.titled));
+        out.lines += theirs.lines - skipped;
+        self.lines = line + theirs.lines;
+        self.offset = offset + lines.len() as u64;
+        self.end = self.offset;
+        out.end = self.end;
+        let mut parser = after.clone();
+        if theirs.titled.is_empty() {
+            parser.title_from(&self.parser);
+        }
+        self.parser = parser;
+        // Of the block the last line is in, should the next be too.
+        let last = state(&theirs.blocks[theirs.blocks.len() - 1]);
+        self.first = (!last.plain()).then(|| last.state());
+        out
     }
 }
 
@@ -322,6 +418,110 @@ mod tests {
             ],
         );
         assert_eq!(all.titled, [1, 3, 4]);
+    }
+
+    /// `lines` indexed `unit` blocks at a time, each by an indexer of
+    /// its own, and joined; the lines past the last whole block fed.
+    /// Each starts in no style, or when `known`, in the one the lines
+    /// before it left.
+    fn joined(lines: &[Vec<u8>], unit: usize, known: bool) -> (Indexed, Indexer) {
+        let mut ix = Indexer::new();
+        let mut all = Indexed::default();
+        let whole = lines.len() - lines.len() % BLOCK_LINES;
+        for unit in lines[..whole].chunks(unit * BLOCK_LINES) {
+            let bytes = unit.concat();
+            let mut theirs = Indexer::new();
+            if known {
+                theirs.set_state(ix.state());
+            }
+            let indexed = theirs.feed(&bytes);
+            all.extend(ix.join(&bytes, &indexed, &theirs.into_parser()));
+        }
+        all.extend(ix.feed(&lines[whole..].concat()));
+        all.extend(ix.finish());
+        (all, ix)
+    }
+
+    // Lines indexed apart start in no style or in the one the lines
+    // before them left on, and in no title: joined, they are indexed
+    // as lines fed in order are.
+    #[test]
+    fn join_indexes_as_feed_does() {
+        let b = BLOCK_LINES;
+        let colored = |i: usize| format!("{i}\x1b[32mgreen\x1b[m\n").into_bytes();
+        let plain = |i: usize| format!("{i}\n").into_bytes();
+        type Case = (
+            &'static str,
+            fn(usize) -> Vec<u8>,
+            Vec<(usize, &'static [u8])>,
+        );
+        let cases: Vec<Case> = vec![
+            ("each line ends its colors", colored, vec![]),
+            (
+                "a color on over a cut, off blocks later",
+                colored,
+                vec![(2 * b - 1, b"\x1b[31mon\n"), (3 * b + 6, b"off\x1b[m\n")],
+            ),
+            (
+                "a color on and never off",
+                plain,
+                vec![(5, b"\x1b[1mbold\n"), (b + 9, b"\x1b[31mred\x1b[39m\n")],
+            ),
+            (
+                "a link over a cut",
+                colored,
+                vec![
+                    (2 * b - 3, b"\x1b]8;;http://x\x1b\\link\n"),
+                    (2 * b + 3, b"end\x1b]8;;\x1b\\\n"),
+                ],
+            ),
+            (
+                "a title before a cut, and another after",
+                colored,
+                vec![
+                    (3, b"\x1b]2;one\x07a\n"),
+                    (4 * b + 5, b"\x1b]2;two\x07b\n"),
+                    (4 * b + 70, b"\x1b]2;\x07none\n"),
+                ],
+            ),
+            (
+                "a title in lines read again",
+                colored,
+                vec![
+                    (2 * b - 1, b"\x1b[31mon\n"),
+                    (2 * b + 4, b"\x1b]2;t\x07\n"),
+                    (2 * b + 9, b"off\x1b[m\n"),
+                ],
+            ),
+        ];
+        for (name, line, set) in cases {
+            let mut lines: Vec<Vec<u8>> = (0..6 * b + 10).map(line).collect();
+            for (at, text) in set {
+                lines[at] = text.to_vec();
+            }
+            let mut ix = Indexer::new();
+            let fed = feed_all(&mut ix, &[&lines.concat()]);
+            for (unit, known) in [(1, false), (2, false), (4, false), (1, true), (2, true)] {
+                let (all, theirs) = joined(&lines, unit, known);
+                assert_eq!(all, fed, "{name}, {unit} blocks at a time, {known}");
+                assert_eq!(theirs.offset(), ix.offset(), "{name}");
+                assert_eq!(theirs.parser, ix.parser, "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn block_end_is_where_the_next_block_starts() {
+        let mut ix = Indexer::new();
+        assert_eq!(ix.block_end(b"a\nb\n"), Some(0));
+        ix.feed(b"a\nb");
+        let rest = b"\n".repeat(BLOCK_LINES);
+        assert_eq!(ix.block_end(&rest), Some(BLOCK_LINES - 1));
+        assert_eq!(ix.block_end(&rest[..BLOCK_LINES - 2]), None);
+        // A line begun is the next block's first.
+        let mut ix = Indexer::new();
+        ix.feed(b"a");
+        assert_eq!(ix.block_end(&rest), Some(BLOCK_LINES));
     }
 
     #[test]

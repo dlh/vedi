@@ -73,6 +73,18 @@ impl Parser {
         (self.style, self.link) = (style, link);
     }
 
+    /// Whether `other` has the style and link in effect here, whatever
+    /// its title.
+    #[inline]
+    pub fn styled_as(&self, other: &Parser) -> bool {
+        self.style == other.style && self.link == other.link
+    }
+
+    /// Puts the title of `other` in effect.
+    pub fn title_from(&mut self, other: &Parser) {
+        self.title = Arc::clone(&other.title);
+    }
+
     /// The window title in effect after the last line: "" for none, or
     /// one cleared since.
     pub fn title(&self) -> &str {
