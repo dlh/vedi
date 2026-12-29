@@ -43,6 +43,8 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - Ask before a `feat:` commit: it bumps the minor version. Commit types and
   messages are in `docs/development.md`.
 - A claim about speed comes from `make bench-compare`, not a single run.
+- `make bench-compare` runs with `BENCH_JOBS` at 8 or more, cores allowing, and
+  writes its output to a file, not through `tail`, to be read while it runs.
 - `docs/development.md` says how to check, commit and release.
 - When updating the benchmarks in `docs/comparison.md`, its vedi version is the
   one `make -s next-version` prints, without the `v`; when it fails, the last
