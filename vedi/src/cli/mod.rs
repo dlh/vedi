@@ -127,7 +127,7 @@ Flags in $VEDI apply to every run; the command line wins.
 Keys: arrows move, Shift+arrows select, Ctrl+C or y copy, / search,
 n/N next/prev, w wrap, h help, q quit.
 
-Docs: https://github.com/dlh/vedi
+Docs: https://vedi.dlh.dev
 "#;
 
 /// Whether the environment asks for --secure: `VEDI_SECURE` set to

@@ -125,7 +125,7 @@ fn about_page_link() {
     let mut a = app(80, 15, "abc", options());
     a.run_command("about");
     a.draw();
-    assert_eq!(row(&a, 10).trim(), "https://github.com/dlh/vedi");
+    assert_eq!(row(&a, 10).trim(), "https://vedi.dlh.dev");
     let url = |x| {
         a.terminal()
             .cell(x, 10)
@@ -133,10 +133,10 @@ fn about_page_link() {
             .as_ref()
             .map(|l| l.url.to_string())
     };
-    assert_eq!(url(26).as_deref(), Some("https://github.com/dlh/vedi"));
-    assert_eq!(url(52).as_deref(), Some("https://github.com/dlh/vedi"));
+    assert_eq!(url(26).as_deref(), Some("https://vedi.dlh.dev"));
+    assert_eq!(url(45).as_deref(), Some("https://vedi.dlh.dev"));
     assert_eq!(url(25), None);
-    assert_eq!(url(53), None);
+    assert_eq!(url(46), None);
     assert_eq!(style(&a, 26, 10), Style::default().with(Attrs::UNDERLINE));
     assert_eq!(style(&a, 25, 10), Style::default());
 }
@@ -186,7 +186,7 @@ fn about_shine_keeps_to_the_logo() {
         a.handle(Event::Tick);
         a.draw();
         for (y, x) in (10..15).flat_map(|y| (0..80).map(move |x| (y, x))) {
-            let want = if y == 10 && (26..53).contains(&x) {
+            let want = if y == 10 && (26..46).contains(&x) {
                 Style::default().with(Attrs::UNDERLINE)
             } else {
                 Style::default()

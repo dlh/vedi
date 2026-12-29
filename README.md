@@ -3,11 +3,11 @@
 A fast pager for reading, selecting and copying text, with the keyboard or
 mouse.
 
-<a href="https://dlh.github.io/vedi/"><img src="/docs/media/social/preview.png"
+<a href="https://vedi.dlh.dev/"><img src="/docs/media/social/preview.png"
   width="720" alt="vedi showing a diff, with one line selected and copied"></a>
 
 See vedi in action, and try it in your browser, at
-[dlh.github.io/vedi](https://dlh.github.io/vedi/). The page runs vedi itself,
+[vedi.dlh.dev](https://vedi.dlh.dev/). The page runs vedi itself,
 compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
 
 ## Features
@@ -202,7 +202,7 @@ however it is started.
 
 ## Documentation
 
-Read the docs at [dlh.github.io/vedi](https://dlh.github.io/vedi/), or here:
+Read the docs at [vedi.dlh.dev](https://vedi.dlh.dev/), or here:
 
 | Doc | Covers |
 |---|---|

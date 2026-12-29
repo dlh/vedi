@@ -16,7 +16,7 @@ const read = (path) => readFile(join(root, path), "utf8");
 const WEB = process.env.VEDI_WEB ?? join(root, "target/vedi-web");
 
 const REPO = "https://github.com/dlh/vedi";
-const SITE = process.env.SITE_URL ?? "https://dlh.github.io/vedi/";
+const SITE = process.env.SITE_URL ?? "https://vedi.dlh.dev/";
 
 const readme = await read("README.md");
 const section = (name) => {

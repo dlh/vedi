@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 description = "Fast pager for reading, selecting and copying text with the keyboard or mouse"
 repository = "https://github.com/dlh/vedi"
+homepage = "https://vedi.dlh.dev/"
 readme = "../README.md"
 keywords = ["pager", "terminal", "ansi", "less", "tui"]
 categories = ["command-line-utilities"]

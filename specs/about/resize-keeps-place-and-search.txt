@@ -38,7 +38,7 @@ g / "GNU" Enter
 
                 vedi VERSION
 
-                https://github.com/dlh/vedi
+                https://vedi.dlh.dev
 
                 Copyright (C) 2026 Daniel Lee Harple
                 {{GNU}} General Public License, version 3 only
@@ -56,7 +56,7 @@ about  Esc clears the search, q closes
 
         vedi VERSION
 
-        https://github.com/dlh/vedi
+        https://vedi.dlh.dev
 
         Copyright (C) 2026 Daniel Lee Harple
         {{GNU}} General Public License, version 3 only
@@ -74,7 +74,7 @@ Esc
 
         vedi VERSION
 
-        https://github.com/dlh/vedi
+        https://vedi.dlh.dev
 
         Copyright (C) 2026 Daniel Lee Harple
         GNU General Public License, version 3 only
@@ -94,7 +94,7 @@ about  motion scrolls, / searches, any other key r
 
                           vedi VERSION
 
-                          https://github.com/dlh/vedi
+                          https://vedi.dlh.dev
 
                           Copyright (C) 2026 Daniel Lee Harple
                           GNU General Public License, version 3 {{only}}
@@ -112,7 +112,7 @@ about  Esc clears the search, q closes
 
         vedi VERSION
 
-        https://github.com/dlh/vedi
+        https://vedi.dlh.dev
 
         Copyright (C) 2026 Daniel Lee Harple
         GNU General Public License, version 3 {{only}}

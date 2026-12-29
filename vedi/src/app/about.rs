@@ -160,7 +160,7 @@ fn logo_col(cols: usize) -> usize {
     cols.saturating_sub(widest) / 2
 }
 
-const URL: &str = "https://github.com/dlh/vedi";
+const URL: &str = "https://vedi.dlh.dev";
 
 /// The lines under the logo, after the name and version.
 const LINES: [&str; 4] = [

@@ -71,7 +71,7 @@ notarize:
 nfpms:
   - package_name: vedi
     file_name_template: '{{ .ConventionalFileName }}'
-    homepage: https://github.com/dlh/vedi
+    homepage: https://vedi.dlh.dev/
     description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     maintainer: Daniel Lee Harple <git@dlh.dev>
     license: GPL-3.0-only
@@ -119,7 +119,7 @@ homebrew_casks:
     commit_author:
       name: Daniel Lee Harple
       email: git@dlh.dev
-    homepage: https://github.com/dlh/vedi
+    homepage: https://vedi.dlh.dev/
     description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     completions:
       bash: completions/vedi.bash
@@ -131,7 +131,7 @@ homebrew_casks:
 # Publish a source package to the AUR; skipped without the key.
 aur_sources:
   - name: vedi
-    homepage: https://github.com/dlh/vedi
+    homepage: https://vedi.dlh.dev/
     description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     license: GPL-3.0-only
     maintainers: ['Daniel Lee Harple <git@dlh.dev>']
@@ -166,7 +166,7 @@ aur_sources:
 # Publish a binary package from the linux archives; skipped without the key.
 aurs:
   - name: vedi-bin
-    homepage: https://github.com/dlh/vedi
+    homepage: https://vedi.dlh.dev/
     description: Fast pager for reading, selecting and copying text with the keyboard or mouse
     license: GPL-3.0-only
     maintainers: ['Daniel Lee Harple <git@dlh.dev>']
