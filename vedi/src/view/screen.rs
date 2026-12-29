@@ -7,9 +7,106 @@ use crate::text::ansi::Link;
 use crate::view::layout::cluster_width;
 use crate::view::style::Style;
 
+/// A cell's text: one cluster, kept in the cell when it is short. A
+/// frame is thousands of cells, and a `String` each would be as many
+/// allocations for the first.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Glyph(Repr);
+
+/// The bytes a cluster may have to be kept in its cell.
+const SHORT: usize = 22;
+
+/// `Short` has zeros past its `len` bytes, and `Long` is longer than
+/// `SHORT`: two are equal as their fields are.
+#[derive(Clone, PartialEq, Eq)]
+enum Repr {
+    Short { len: u8, bytes: [u8; SHORT] },
+    Long(Box<str>),
+}
+
+impl Glyph {
+    #[inline]
+    pub fn as_bytes(&self) -> &[u8] {
+        match &self.0 {
+            Repr::Short { len, bytes } => &bytes[..usize::from(*len)],
+            Repr::Long(s) => s.as_bytes(),
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        match &self.0 {
+            Repr::Short { .. } => std::str::from_utf8(self.as_bytes()).expect("set from a str"),
+            Repr::Long(s) => s,
+        }
+    }
+
+    #[inline]
+    pub fn is_ascii(&self) -> bool {
+        self.as_bytes().is_ascii()
+    }
+}
+
+impl Glyph {
+    #[inline]
+    fn set(&mut self, text: &str) {
+        // Most puts: one byte over one byte, with nothing past it to
+        // zero.
+        if let (Repr::Short { len, bytes }, &[b]) = (&mut self.0, text.as_bytes())
+            && *len <= 1
+        {
+            (*len, bytes[0]) = (1, b);
+            return;
+        }
+        *self = text.into();
+    }
+}
+
+impl From<&str> for Glyph {
+    #[inline]
+    fn from(text: &str) -> Glyph {
+        let mut bytes = [0; SHORT];
+        match text.as_bytes() {
+            // Most cells: no call to copy one byte.
+            &[b] => bytes[0] = b,
+            t if t.len() <= SHORT => bytes[..t.len()].copy_from_slice(t),
+            _ => return Glyph(Repr::Long(text.into())),
+        }
+        Glyph(Repr::Short {
+            len: text.len() as u8,
+            bytes,
+        })
+    }
+}
+
+impl std::ops::Deref for Glyph {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl PartialEq<&str> for Glyph {
+    fn eq(&self, other: &&str) -> bool {
+        self.as_bytes() == other.as_bytes()
+    }
+}
+
+impl std::fmt::Debug for Glyph {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
+impl std::fmt::Display for Glyph {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
 #[derive(PartialEq, Eq, Debug)]
 pub struct Cell {
-    pub text: String,
+    pub text: Glyph,
     pub style: Style,
     pub link: Option<Link>,
     /// 1 or 2 for a cluster's first cell; 0 for the cell after a
@@ -53,8 +150,7 @@ impl Cell {
     }
 
     fn set(&mut self, text: &str, style: Style, link: Option<Link>, width: u8) {
-        self.text.clear();
-        self.text.push_str(text);
+        self.text.set(text);
         self.style = style;
         self.link = link;
         self.width = width;
@@ -488,7 +584,7 @@ mod tests {
         assert_eq!(put(&mut g, 0, 0, "日"), 0);
         assert_eq!(put(&mut g, 0, 0, "a"), 1);
         let cells: Vec<_> = g.cells().map(|(x, y, c)| (x, y, c.text.clone())).collect();
-        assert_eq!(cells, vec![(0, 0, "a".to_string())]);
+        assert_eq!(cells, vec![(0, 0, "a".into())]);
     }
 
     #[test]

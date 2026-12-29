@@ -315,7 +315,7 @@ mod tests {
             width: 2,
         };
         let cont = Cell {
-            text: String::new(),
+            text: "".into(),
             style: st,
             link: None,
             width: 0,
