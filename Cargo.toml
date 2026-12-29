@@ -13,3 +13,5 @@ unsafe_code = "deny"
 
 [profile.release]
 strip = true
+# One unit, so what is inlined does not turn on which module code is in.
+codegen-units = 1
