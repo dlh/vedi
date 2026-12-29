@@ -23,7 +23,7 @@ use vedi::run;
 use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
-use vedi::sys::{clipboard, edit, history, opencmd, tty};
+use vedi::sys::{clipboard, edit, history, history_file, opencmd, tty};
 use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, ReadError, Storage};
 use vedi::text::jobs::Pool;
@@ -349,7 +349,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let (added, size) = app.added_history();
     drop(app);
     if let Some(p) = &history_path
-        && let Err(e) = history::save(p, &added, size)
+        && let Err(e) = history_file::save(p, &added, size)
     {
         let msg = format!("save history to {}: {e}", p.display());
         say(&spelled(&msg, *charset));

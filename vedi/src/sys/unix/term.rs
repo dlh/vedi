@@ -9,9 +9,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use super::input::{Input, Parser, Slot};
 use super::tty;
 use crate::app::Event;
+use crate::sys::input::{Input, Parser, Slot};
 use crate::view::charset::Charset;
 use crate::view::mixed::TermColors;
 use crate::view::render::Renderer;

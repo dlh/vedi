@@ -6,7 +6,6 @@ use std::fmt;
 use std::fs::File;
 use std::io::{self, Write};
 use std::ops::Range;
-use std::os::unix::fs::{FileExt, MetadataExt};
 use std::sync::Arc;
 use std::time::SystemTime;
 
@@ -158,8 +157,7 @@ struct Stamp(u64, Option<SystemTime>, (i64, i64));
 impl Stamp {
     fn of(file: &File) -> Option<Stamp> {
         let m = file.metadata().ok()?;
-        let changed = (m.ctime(), m.ctime_nsec());
-        Some(Stamp(m.len(), m.modified().ok(), changed))
+        Some(Stamp(m.len(), m.modified().ok(), crate::sys::changed(&m)))
     }
 
     /// Whether the two are of one size and time of writing.
@@ -1243,7 +1241,7 @@ fn read_full(file: &File, pos: u64, len: u64, dst: &mut Vec<u8>) -> Result<u64, 
     dst.resize(base + len as usize, 0);
     let mut n = 0;
     while n < len as usize {
-        match file.read_at(&mut dst[base + n..], pos + n as u64) {
+        match crate::sys::read_at(file, &mut dst[base + n..], pos + n as u64) {
             Ok(0) => break,
             Ok(k) => n += k,
             Err(e) if e.kind() == io::ErrorKind::Interrupted => {}

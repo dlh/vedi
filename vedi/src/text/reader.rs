@@ -2,7 +2,6 @@
 
 use std::fs::File;
 use std::io;
-use std::os::unix::fs::FileExt;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -86,7 +85,7 @@ impl Spill {
             Some(f) => f,
             None => self.file.insert(Arc::new((self.create)()?)),
         };
-        file.write_all_at(data, self.written)?;
+        crate::sys::write_all_at(file, data, self.written)?;
         let start = self.written;
         self.written += data.len() as u64;
         Ok(Piece::File {
@@ -189,6 +188,7 @@ pub fn spawn(
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::os::unix::fs::FileExt;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
 

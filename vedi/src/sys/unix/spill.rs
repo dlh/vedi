@@ -98,7 +98,7 @@ mod tests {
             assert_eq!(err.raw_os_error(), Some(libc::EFBIG));
             return;
         }
-        let name = "sys::spill::tests::write_past_the_size_limit_fails";
+        let name = "sys::unix::spill::tests::write_past_the_size_limit_fails";
         let again = process::Command::new("sh")
             .args(["-c", "ulimit -f 0 && exec \"$0\" \"$@\""])
             .arg(env::current_exe().unwrap())
