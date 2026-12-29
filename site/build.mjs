@@ -207,7 +207,8 @@ const head = ({ title, about, up, path }) => `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(about)}">
-<meta name="theme-color" content="#bfdcb6">
+<meta name="theme-color" content="#bfdcb6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c3a2d" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(about)}">
@@ -216,7 +217,8 @@ const head = ({ title, about, up, path }) => `<meta charset="utf-8">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${up}img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="${up}fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${up}site.css">`;
+<link rel="stylesheet" href="${up}site.css">
+<script>try { const s = localStorage.getItem("scheme"); if (s) document.documentElement.dataset.scheme = s; } catch {}</script>`;
 
 const fill = (template, values) =>
   template
@@ -366,7 +368,7 @@ async function home() {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "fonts", "img", "404.html"]) {
+for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "scheme.js", "fonts", "img", "404.html"]) {
   await cp(join(here, "src", f), join(dist, f), { recursive: true });
 }
 for (const f of ["pager.js", "vedi.js", "vedi.css", "vedi_web.wasm"]) {

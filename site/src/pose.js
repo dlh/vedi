@@ -7,7 +7,9 @@ export const colored = (log) => log.replace(/^commit .*/gm, "\x1b[35m$&\x1b[m").
 export const ROWS = 24;
 // The fewest cells across: TO counts rows, and no line it passes wraps in these.
 export const COLS = 40;
-export const CONFIG = "theme vedi\n";
+// The status row and a note in it are in four of the terminal's colors, which
+// the page sets: the theme's own status row would glare at night.
+export const CONFIG = "theme vedi\ncolor status 0 on 7\ncolor note 15 on 8\n";
 // To the subject of the third commit on the screen.
 export const TO = [..."jjjjjjjjjjjjj", "Right", "Right", "Right", "Right"];
 export const SELECT = "Shift+End";

@@ -147,3 +147,4 @@ for (const r of $$(".themes input")) {
 }
 
 import "./copy.js";
+import "./scheme.js";
