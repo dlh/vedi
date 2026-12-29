@@ -123,7 +123,8 @@ pub struct Term {
 }
 
 impl Term {
-    /// Takes the terminal over, to write in `charset`.
+    /// Takes the terminal over, to write in `charset`, and asks it
+    /// what `answered` reads.
     pub fn enter(device: Device, ask: Ask, charset: Charset) -> io::Result<(Term, Events)> {
         let tty = device.out;
         let (hold, holding) = (device.hold, device.holding);
@@ -164,6 +165,14 @@ impl Term {
         // its own.
         t.out.extend_from_slice(KEYS_QUERY);
         t.flush()?;
+        Ok((t, events))
+    }
+
+    /// Reads what `enter` asked, and turns the keys on as the terminal
+    /// has them. Apart from `enter`, so vedi sets up while the
+    /// terminal answers; before `events` is read for anything else.
+    pub fn answered(&mut self, events: &mut Events) -> io::Result<()> {
+        let t = self;
         if events.keyboard_flags()?.is_some() {
             write!(t.keys_on, "\x1b[>{KEYS}u")?;
             t.out.extend_from_slice(&t.keys_on);
@@ -181,8 +190,7 @@ impl Term {
             }
         }
         t.out.extend_from_slice(SHIFT_ESCAPE_ON);
-        t.flush()?;
-        Ok((t, events))
+        t.flush()
     }
 
     /// A writer for the clipboard's OSC 52. Its bytes go out with the

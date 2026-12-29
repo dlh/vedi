@@ -244,12 +244,11 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     } else {
         Ask::KeyboardOnly
     };
-    let (term, events) = device
+    // What follows, down to `answered`, needs none of the terminal's
+    // answers: it is done while they come.
+    let (mut term, mut events) = device
         .and_then(|d| Term::enter(d, ask, *charset))
         .map_err(|e| e.to_string())?;
-    cfg.settings.set_mixed(Theme::mixed(&events.colors));
-    cfg.settings.palette = events.colors.palette;
-    cfg.settings.truecolor = truecolor;
     // Once the terminal is up: until then a stop has nothing to undo.
     let stopping = [readers.0.clone(), copies.clone(), slices.clone()];
     let continuing = stopping.clone();
@@ -326,9 +325,22 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let less_off =
         opts.less_flags && matches!(env::var("LESSHISTFILE").as_deref(), Ok("-" | "/dev/null"));
     let history_path = history::path().filter(|_| !opts.secure && !less_off);
+    let history = history_path
+        .as_ref()
+        .map(|p| history::load(p, settings.history_size));
+    let watch = on_disk.then(|| {
+        let tx = tx.clone();
+        stamped.watch(move || {
+            let _ = tx.send(Event::Changed);
+        })
+    });
+    term.answered(&mut events).map_err(|e| e.to_string())?;
+    cfg.settings.set_mixed(Theme::mixed(&events.colors));
+    cfg.settings.palette = events.colors.palette;
+    cfg.settings.truecolor = truecolor;
     let mut app_opts = opts.app(&files, &cfg, runtime);
-    if let Some(p) = &history_path {
-        app_opts.history = history::load(p, settings.history_size);
+    if let Some(history) = history {
+        app_opts.history = history;
     }
     app_opts.program_status = !term::legacy(&env::var("TERM").unwrap_or_default());
     let mut app = App::new(term, buf, 0, app_opts);
@@ -336,12 +348,6 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         app.warn(msg);
     }
     events.spawn(tx.clone());
-    let watch = on_disk.then(|| {
-        let tx = tx.clone();
-        stamped.watch(move || {
-            let _ = tx.send(Event::Changed);
-        })
-    });
     drop(tx);
     let kept = run::run(&mut app, rx);
     // The watch ends before the terminal is put back.
