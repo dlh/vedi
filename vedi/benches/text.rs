@@ -1,14 +1,19 @@
 //! Parsing, indexing, decoding and searching a large colored input.
 
+use std::fs::File;
 use std::hint::black_box;
-use std::sync::Arc;
+use std::io::Write;
+use std::os::fd::OwnedFd;
+use std::sync::{Arc, mpsc};
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use vedi::text::ansi::{self, Parser};
 use vedi::text::buffer::{Buffer, Pos, Progress, Storage};
 use vedi::text::index::{BLOCK_LINES, Indexer};
 use vedi::text::jobs::{Pool, Slot, Step};
+use vedi::text::reader::{self, Keep, SPILL_AFTER};
 use vedi::text::search::{self, Case, Matcher, Mode};
+use vedi::text::source::Concat;
 
 const LINES: usize = 100_000;
 /// The reader's buffer, so the indexer sees chunks as it does live.
@@ -283,5 +288,89 @@ fn search(c: &mut Criterion) {
     g.finish();
 }
 
-criterion_group!(benches, parse, strip, index, decode, colored, search);
+/// Reads `file` to its end on the reader's threads, and returns the
+/// lines it indexed.
+fn read(file: File, keep: Keep) -> usize {
+    let (tx, rx) = mpsc::channel();
+    let src = Concat::new(vec![Box::new(file)]);
+    reader::spawn(src, keep, 0, move |_, p| tx.send(p).is_ok())
+        .join()
+        .unwrap();
+    rx.into_iter()
+        .map(|p| match p {
+            Progress::Data { indexed, .. } | Progress::Pieces { indexed, .. } => indexed.lines,
+            _ => 0,
+        })
+        .sum()
+}
+
+/// `input`'s lines after one that leaves bold on, their own color
+/// ended without a reset: no line starts in no style.
+fn left_on(n: usize) -> Vec<u8> {
+    let mut out = b"\x1b[1mbold from here\n".to_vec();
+    for i in 1..n {
+        out.extend_from_slice(
+            format!("{i:08}:\x1b[32msome plain text about\x1b[39m sixty bold columns wide\n")
+                .as_bytes(),
+        );
+    }
+    out
+}
+
+/// `input`'s bytes in lines of 500 of its own each: few lines to a
+/// read.
+fn long_lines(n: usize) -> Vec<u8> {
+    let mut out = input(n);
+    let mut seen = 0;
+    for b in &mut out {
+        if *b == b'\n' {
+            seen += 1;
+            if seen % 500 != 0 {
+                *b = b' ';
+            }
+        }
+    }
+    out
+}
+
+/// A million lines read to the end: as files of several kinds, and as
+/// a pipe a command fills.
+fn reader(c: &mut Criterion) {
+    let lines = 10 * LINES;
+    let path = std::env::temp_dir().join(format!("vedi-bench-{}", std::process::id()));
+    let mut g = c.benchmark_group("reader");
+    type Text = fn(usize) -> Vec<u8>;
+    let files: [(&str, Text, usize); 4] = [
+        ("file/colored", input, lines),
+        ("file/plain", uncolored, lines),
+        ("file/left-on", left_on, lines),
+        ("file/long-lines", long_lines, lines / 500),
+    ];
+    for (name, text, want) in files {
+        let text = text(lines);
+        std::fs::write(&path, &text).unwrap();
+        g.throughput(Throughput::Bytes(text.len() as u64));
+        g.bench_function(name, |b| {
+            b.iter(|| assert_eq!(read(File::open(&path).unwrap(), Keep::InPlace), want))
+        });
+    }
+    std::fs::remove_file(&path).unwrap();
+    let input = Arc::<[u8]>::from(input(lines));
+    g.throughput(Throughput::Bytes(input.len() as u64));
+    g.bench_function("pipe/colored", |b| {
+        b.iter(|| {
+            let (r, mut w) = std::io::pipe().unwrap();
+            let input = Arc::clone(&input);
+            let writer = std::thread::spawn(move || w.write_all(&input).unwrap());
+            let keep = Keep::Pieces { spill: SPILL_AFTER };
+            assert_eq!(read(File::from(OwnedFd::from(r)), keep), lines);
+            writer.join().unwrap();
+        })
+    });
+    g.finish();
+}
+
+criterion_group!(
+    benches, parse, strip, index, decode, colored, search, reader
+);
 criterion_main!(benches);
