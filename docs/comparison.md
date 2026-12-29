@@ -4,7 +4,7 @@
 - [less](#less)
 - [moor](#moor)
 - [ov](#ov)
-- [bat](#bat)
+- [minus](#minus)
 - [lnav](#lnav)
 - [tmux copy mode](#tmux-copy-mode)
 - [vim and other editors](#vim-and-other-editors)
@@ -29,54 +29,65 @@ columns of colored text each, and reports the median of five runs.
 
 | File, ms | first screen | last line shows | ready at the last line | back to the first | launch to last line |
 |---|---:|---:|---:|---:|---:|
-| vedi | 4.8 | 55.7 | 55.7 | 1.1 | 60.6 |
-| less | 5.4 | 0.3 | 235.6 | 1.5 | 5.6 |
-| moor | 32.5 | 111.2 | 111.2 | 2.4 | 143.7 |
-| ov | 64.2 | 2.0 | 2.0 | 1.5 | 66.2 |
-| streampager | 40.6 | 0.2 | 0.2 | 1.0 | 40.7 |
-| bat | 12.1 | 9268.5 | 9268.5 | 0.5 | 9280.5 |
-| vim | 553.1 | 4.6 | 4.6 | 19.6 | 557.7 |
+| vedi | 3.0 | 17.7 | 17.7 | 0.9 | 20.7 |
+| less | 1.7 | 0.3<sup>[†](#resets-colors)</sup> | 277.5 | 0.7 | 2.1 |
+| moor | 43.5 | 250.5 | 250.6 | 1.7 | 294.0 |
+| ov | 64.9 | 5.8<sup>[†](#resets-colors)</sup> | 5.9 | 1.0 | 71.3 |
+| streampager | 55.6 | 0.3<sup>[†](#resets-colors)</sup> | 0.3 | 0.7 | 55.8 |
+| minus | 3.0 | 48.5<sup>[†](#resets-colors)</sup> | 48.5 | 1.3 | 51.4 |
+| vim | 655.1 | 14.8<sup>[†](#resets-colors)</sup> | 14.8 | 6.2 | 670.5 |
 
 | Stdin, ms | first screen | then to the last line | launch to last line |
 |---|---:|---:|---:|
-| vedi | 4.0 | 61.5 | 65.4 |
-| less | 6.4 | 466.1 | 472.3 |
-| moor | 24.2 | 121.4 | 145.6 |
-| ov | 63.7 | 5.9 | 69.5 |
-| streampager | 8.2 | 2237.1 | 2244.6 |
-| bat | fails | fails | fails |
-| vim | 670.4 | 9.9 | 680.3 |
+| vedi | 2.8 | 62.0 | 64.7 |
+| less | 2.2 | 554.4<sup>[†](#resets-colors)</sup> | 555.5 |
+| moor | 26.9 | 267.2 | 293.7 |
+| ov | 67.4 | 157.0<sup>[†](#resets-colors)</sup> | 224.4 |
+| streampager | fails | 395.3<sup>[†](#resets-colors)</sup> | 499.3 |
+| minus | 102.5 | 0.3<sup>[†](#resets-colors)</sup> | 102.7 |
+| vim | 860.9 | 14.8<sup>[†](#resets-colors)</sup> | 875.2 |
 
 | Search, ms | file, no match | file, a line nine tenths down | stdin, no match |
 |---|---:|---:|---:|
-| vedi | 15.4 | 29.3 | 11.3 |
-| less | 1003.2 | 911.9 | 986.7 |
-| moor | 118.7 | 6.1 | 118.1 |
-| ov | 1740.9 | 1565.0 | 1726.6 |
-| streampager | 297.0 | 294.2 | 276.8 |
-| bat | fails | 767.9 | fails |
-| vim | 24.3 | 40.6 | 22.0 |
+| vedi | 24.8 | 53.7 | 18.0 |
+| less | 1017.7 | 949.7 | 1045.9 |
+| moor | 163.3 | 15.2 | 156.5 |
+| ov | 2826.1 | 2552.0 | 2716.5 |
+| streampager | 555.5 | 502.3 | 411.3 |
+| minus | 152.0 | 171.9 | – |
+| vim | 50.7 | 67.3 | 46.0 |
 
 | Filter, ms | first screen | then its last line | one line matches |
 |---|---:|---:|---:|
-| vedi | 1.2 | 42.8 | 32.3 |
-| less | 0.9 | 41.9 | 5085.4 |
-| moor | 116.0 | 0.9 | 105.7 |
-| ov | 46.2 | 1884.8 | 1647.9 |
+| vedi | 1.8 | 71.5 | 60.2 |
+| less | 1.1 | 50.2 | 6324.1 |
+| moor | 155.5 | 1.7 | 144.0 |
+| ov | 44.3 | 3080.6 | 2593.7 |
 
 | Peak memory, MB | file | filter | stdin |
 |---|---:|---:|---:|
-| vedi | 5.4 | 6.8 | 37.6 |
-| less | 2.5 | 2.5 | 94.4 |
-| moor | 348.6 | 355.1 | 348.8 |
-| ov | 76.4 | 235.6 | 227.9 |
-| streampager | 38.0 | – | 90.9 |
-| bat | 1466.8 | – | fails |
-| vim | 99.5 | – | 175.0 |
+| vedi | 8.6 | 9.5 | 39.5 |
+| less | 5.1 | 5.1 | 74.1 |
+| moor | 361.6 | 353.5 | 367.8 |
+| ov | 59.7 | 262.0 | 244.1 |
+| streampager | 31.1 | – | 86.2 |
+| minus | 4.2 | – | 80.9 |
+| vim | 93.0 | – | 161.4 |
 
-- `–` stands where a pager lacks the feature.
-- `fails` stands where bat's pager gave no result. It exits at once when its
-  input is a pipe, and crashes on a search that finds nothing: see [bat](#bat).
+### Legend
+
+<details>
+<summary>What †, <code>–</code> and <code>fails</code> mean.</summary>
+
+- <span id="resets-colors">†</span> means the pager drops a color an earlier
+  line left on, so it can show the last line without reading the lines before
+  it. vedi and moor keep the color, as a terminal does.
+- `–` means the pager lacks the feature.
+- `fails` means streampager drew nothing from the pipe in a run: now and then it
+  stays at `loading paused`. Its other stdin results are from the runs that
+  drew.
+
+</details>
 
 ### Method
 
@@ -103,13 +114,14 @@ screen is full.
 [streampager](https://github.com/markbt/streampager) runs as `sp`, last released
 in 2022. jj and cargo-nextest page with a later fork of it. It has no filter.
 
-bat pages with its built-in pager, [minus](https://github.com/AMythicDev/minus),
-by `--pager=builtin`, and with `--style=plain`. That pager has no filter.
+[minus](#minus) is a library, so it runs as a program of its own,
+`bench-pagers/minus-pager`, which hands minus the file, or appends stdin to its
+text as it arrives. minus has no filter.
 
-- Its end key goes to the end of what it has read so far, so its time to the
-  last line is the time it takes to read the file.
-- It takes the keys of the 100 ms after `/` as commands, so its search is typed
-  after them and timed from its first key.
+- minus looks at its text again every 100 ms. When its first look at a pipe
+  finds nothing, the first screen takes that long, and the pipe is read by then.
+  When it finds text, the first screen takes about 3 ms.
+- minus reads its search prompt from stdin, so it cannot search a pipe.
 
 vim has no filter. It runs with its plugin and no other configuration.
 
@@ -128,17 +140,17 @@ before the first screen. Past runs, to the first screen:
 ### Date and versions
 
 <details>
-<summary>The benchmark tables come from a run on 2026-12-27.</summary>
+<summary>The benchmark tables come from a run on 2026-12-29.</summary>
 
 | Run | |
 |---|---|
-| Machine | Apple M3 Max, macOS |
-| vedi | 2.20.0 |
+| Machine | AMD Ryzen 9 3950X, Arch Linux |
+| vedi | 2.20.2 |
 | less | 710 |
 | moor | 2.20.0 |
 | ov | 0.55.0 |
 | streampager | 0.10.3 |
-| bat | 0.27.0, with minus 5.7.2 |
+| minus | 6.0.0 |
 | vim | 9.2, AnsiEsc 13i, powerman's fork of 2019-04-07 |
 
 </details>
@@ -189,22 +201,23 @@ command, as vedi does.
 
 </details>
 
-## bat
+## minus
 
 <details>
-<summary>bat highlights source code and pages it through less or its built-in
-pager, minus.</summary>
+<summary>minus is a pager that programs build in, bat among them, and selects
+with the mouse.</summary>
 
-With `--pager=builtin`, [bat](https://github.com/sharkdp/bat) pages with
-[minus](https://github.com/AMythicDev/minus). minus has no cursor. It takes the
-mouse, and a drag selects text, but bat builds minus without its clipboard, so
-nothing copies the selection.
+[minus](https://github.com/AMythicDev/minus) is a library: a program pages its
+own output with it. [bat](https://github.com/sharkdp/bat) does with
+`--pager=builtin`. minus has no cursor. It takes the mouse, and a drag selects
+text, but bat builds minus without its clipboard, so nothing copies the
+selection.
 
 In bat 0.27.0, which has minus 5.7.2:
 
 - Text piped to bat is not shown. bat exits at once, with status 0.
 - A search that finds nothing crashes minus. bat exits with status 0 and leaves
-  the panic's message on the screen.
+  the panic's message on the screen. minus 5.9.0 fixes the crash.
 
 [Pager](pager.md#bat) has how to page what bat prints with vedi, and how to have
 vedi run bat.

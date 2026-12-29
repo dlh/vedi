@@ -102,13 +102,19 @@ const bar = (part) =>
     ? '<i class="dist blank" aria-hidden="true"></i>'
     : `<i class="dist${part > 1 ? " over" : ""}" style="--part:${Math.min(part, 1).toFixed(4)}" aria-hidden="true"></i>`;
 
+// A note's mark after a result.
+const MARK = /<sup>.*<\/sup>$/;
+
 // A benchmark's first heading ends in its unit, and less is better. Each cell
 // gets its kind: the lowest result in its column and any time even with it, a
 // failure, or a feature the pager lacks. A result also gets its part of the track.
 function benchmark(header, rows, source) {
   const unit = header[0].text.match(/, (ms|MB)$/)?.[1];
   if (!unit) return null;
-  const number = (c) => (/^[\d.]+$/.test(c.text) ? Number(c.text) : null);
+  const number = (c) => {
+    const text = c.text.replace(MARK, "");
+    return /^[\d.]+$/.test(text) ? Number(text) : null;
+  };
   return rows.map((row) =>
     row.map((c, i) => {
       if (!i) return null;
@@ -300,7 +306,7 @@ async function speed() {
     if (at < 0) throw new Error(`docs/comparison.md has no column "${column}" in a table "${table}"`);
     const of = (pager) => {
       for (let i = head + 2; lines[i]?.startsWith("|"); i++) {
-        if (cells(lines[i])[0] === pager) return Number(cells(lines[i])[at]);
+        if (cells(lines[i])[0] === pager) return Number(cells(lines[i])[at].replace(MARK, ""));
       }
     };
     const unit = table.split(", ")[1];

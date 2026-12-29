@@ -89,6 +89,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 p, li, dd { text-wrap: pretty; }
 a { color: inherit; text-decoration-skip-ink: none; text-decoration-thickness: 2px; text-underline-offset: 0.3em; text-decoration-color: var(--route); }
 a:hover { text-decoration-thickness: 4px; }
+/* A note's mark is too small to stand on a line: it shows one on hover alone, as navigation does. */
+sup a:not(:hover) { text-decoration-color: transparent; }
 :focus-visible { outline: 3px solid var(--route); outline-offset: 3px; }
 ::selection { background: var(--mark); color: var(--mark-ink); }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -424,6 +426,8 @@ article > * + * { margin-top: 1.15rem; }
 article h1 { font: 900 3rem/1.05 var(--sans); letter-spacing: -0.03em; }
 article h1 + * { margin-top: 1.6rem; }
 article h2, article h3, article h4 { position: relative; scroll-margin-top: 96px; }
+/* A note a mark links to stops under the bar, as a heading does. */
+article span[id] { scroll-margin-top: 96px; }
 article h2 { margin-top: 3.8rem; font: 900 1.85rem/1.15 var(--sans); letter-spacing: -0.02em; }
 article h3 { margin-top: 2.6rem; font: 700 1.35rem/1.25 var(--sans); }
 article h4 { font: 700 1.125rem/1.3 var(--sans); margin-top: 2rem; }
@@ -465,6 +469,9 @@ td.right { white-space: nowrap; }
 .failed { color: var(--route-ink); }
 td.failed svg { width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.17em; }
 td.none { color: var(--ink-soft); }
+/* A note's mark hangs past a result, so the column's numbers stay aligned. Out of the line it is
+   not raised as a superscript is, so it is moved up. */
+td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-height: 1; translate: 0 -0.15em; }
 /* A result's bar, drawn to scale on a track 250 ms or 250 MB long that ends under the number.
    The track shows, so a short bar at its start still reads as its own column's. */
 .dist { position: relative; display: block; width: 5rem; height: 5px; margin: 0.35rem 0 0.1rem auto; background: var(--track); }
@@ -625,7 +632,7 @@ td.none { color: var(--ink-soft); }
   .pages details:not([open])::details-content { content-visibility: hidden; display: none; }
   #content { border-width: var(--edge) 0; padding: 2.2rem 1.2rem 3.5rem; }
   article h1 { font-size: 2.5rem; }
-  article h2, article h3, article h4 { scroll-margin-top: 140px; }
+  article h2, article h3, article h4, article span[id] { scroll-margin-top: 140px; }
   .keytable td:first-child { width: 55%; min-width: 0; }
   .table:has(.right) td:first-child { min-width: 0; }
   .table:has(.right) :is(th, td):not(:last-child) { padding-right: 0.9rem; }

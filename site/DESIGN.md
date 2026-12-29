@@ -348,7 +348,8 @@ outline is 1px in soft ink.
 ### Links
 
 Links keep the text's color under a 2px red line, which grows to 4px on hover.
-On yellow the line is ink. Navigation shows its line on hover alone.
+On yellow the line is ink. Navigation shows its line on hover alone, and so
+does a note's mark.
 
 ### Code Blocks
 
@@ -399,7 +400,8 @@ track 250 ms or 250 MB long that ends under the number. The track shows, in
 result has no track. A bar longer than the track ends in an arrow. A column's
 lowest results are bold and green, a failure is red beside its icon, and the
 dash for a feature a pager lacks is soft ink. A line above the first table
-shows the track and says what the colors mean.
+shows the track and says what the colors mean. A note's mark after a result is
+raised and hangs past it, so the column's numbers stay aligned.
 
 ### Folds
 

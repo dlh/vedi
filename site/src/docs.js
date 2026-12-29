@@ -163,6 +163,14 @@ function unfold() {
 addEventListener("hashchange", unfold);
 unfold();
 
+// A mark's link unfolds the notes its note is folded in. The press does it, not
+// the address: a page that opens at the note leaves them folded.
+addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  const fold = a && document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest("details");
+  if (fold) fold.open = true;
+});
+
 // The contents mark the section being read.
 
 // A heading jumped to rests as low as 140px, its scroll margin.
