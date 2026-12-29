@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.20.1 - 2026-12-29
+
+### Fixes
+
+- `Ctrl+C` in the editor never quits vedi ([5ca46d86](https://github.com/dlh/vedi/commit/5ca46d86))
+- `--version` under the name `less` leads with a less version ([2aa7a23b](https://github.com/dlh/vedi/commit/2aa7a23b))
+- `--cursor-row` counts rows as the terminal wrapped them ([82a97ba7](https://github.com/dlh/vedi/commit/82a97ba7))
+- `Ctrl+z` says when no shell would resume vedi ([d364b365](https://github.com/dlh/vedi/commit/d364b365))
+- `theme vedi` gives vedi the website's colors ([8f7cee70](https://github.com/dlh/vedi/commit/8f7cee70))
+
+### Performance
+
+- a search with no match, a filter and ASCII lines take 5 to 14% less time ([c7846208](https://github.com/dlh/vedi/commit/c7846208))
+
+Full diff: [v2.20.0...v2.20.1](https://github.com/dlh/vedi/compare/v2.20.0...v2.20.1)
+
 ## v2.20.0 - 2026-12-27
 
 ### Features
