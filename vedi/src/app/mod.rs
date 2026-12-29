@@ -1150,10 +1150,11 @@ impl<T: Terminal> App<T> {
             Action::Edit => return self.edit(),
             Action::Quit | Action::Exit => return Flow::Quit,
             Action::Suspend => {
-                if let Some(stop) = &self.suspend {
-                    self.screen.terminal_mut().suspend(&**stop);
-                    self.resumed();
-                }
+                let Some(stop) = &self.suspend else {
+                    return Flow::Fail("no shell to suspend to".to_string());
+                };
+                self.screen.terminal_mut().suspend(&**stop);
+                self.resumed();
             }
             // The config binds these at prompts alone.
             Action::HistoryPrev

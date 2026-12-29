@@ -1,0 +1,25 @@
+Ctrl+z and :suspend say so where no shell would bring vedi back: one
+without job control started it, or none did.
+
+-- size --
+32x4
+-- input --
+line 1
+line 2
+line 3
+-- keys --
+Ctrl+z
+-- screen --
+line 1
+line 2
+line 3
+[no shell to suspend to]    h help
+-- keys --
+Down : "suspend" Enter
+-- screen --
+line 1
+line 2
+line 3
+[no shell to suspend to]    h help
+-- cursor --
+1 0

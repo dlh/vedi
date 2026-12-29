@@ -89,11 +89,16 @@ fn suspend_redraws_all() {
     assert_eq!((stops.get(), a.terminal().suspends()), ((1, 2), 3));
 }
 
-// Without job control Ctrl+z keeps the terminal.
+// Without job control Ctrl+z keeps the terminal, and says why.
 #[test]
 fn ctrl_z_without_job_control() {
-    let mut a = app(10, 3, "ab\n", options());
+    let mut a = app(40, 3, "ab\n", options());
     assert_eq!(press(&mut a, "Ctrl+z"), Flow::Continue);
+    assert!(
+        row(&a, 2).contains("no shell to suspend to"),
+        "{:?}",
+        row(&a, 2)
+    );
     assert_eq!(a.terminal().suspends(), 0);
 }
 
