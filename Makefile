@@ -49,9 +49,12 @@ BENCH_JOBS ?= 1
 bench-compare:
 	JOBS=$(BENCH_JOBS) bin/bench-compare $(BENCH_GIT_BRANCH) $(BENCH_COUNT) $(BENCH_ROUNDS) '$(value BENCH_FILTER)'
 
+MINUS_PAGER := bench-pagers/minus-pager
+
 # Needs less on PATH; takes a few minutes. BENCHFLAGS: --lines, --runs.
 bench-pagers: build
-	cargo run --release -q -p bench-pagers -- --vedi $(CURDIR)/target/release/vedi $(BENCHFLAGS)
+	cargo build --release -q --locked --manifest-path $(MINUS_PAGER)/Cargo.toml
+	cargo run --release -q -p bench-pagers -- --vedi $(CURDIR)/target/release/vedi --minus $(CURDIR)/$(MINUS_PAGER)/target/release/minus-pager $(BENCHFLAGS)
 
 # Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). A video
 # is recorded when its tape or input is newer; -B forces it. The config home

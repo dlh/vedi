@@ -23,6 +23,8 @@ pub enum Error {
     /// The pager exited before the text showed.
     Exited(String),
     DidNotQuit,
+    /// The pager drew in no color a line that sets one.
+    NoColor,
     /// The pager exited badly.
     Status(String),
     /// Not on PATH, or a path that is not there.
@@ -36,6 +38,7 @@ impl fmt::Display for Error {
             Error::Timeout => f.write_str("timeout"),
             Error::Exited(text) => write!(f, "exited before {text:?}"),
             Error::DidNotQuit => f.write_str("did not quit"),
+            Error::NoColor => f.write_str("no color"),
             Error::Status(s) => f.write_str(s),
             Error::NotFound(name) => write!(f, "{}: not found", name.to_string_lossy()),
             Error::Io(e) => e.fmt(f),
@@ -175,10 +178,10 @@ fn openpty() -> io::Result<(File, File)> {
     Ok((master.into(), slave.into()))
 }
 
-/// The environment with LESS*, BAT_*, PAGER and VEDI removed and TERM
+/// The environment with LESS*, PAGER and VEDI removed and TERM
 /// set, so each pager runs with its defaults and less writes no
 /// history. The home and the config, state and data homes are `dir`,
-/// the pager's directory, which holds only the input: a vedi.conf of
+/// the pager's directory, which holds only its inputs: a vedi.conf of
 /// the user's, with an open_cmd say, is not found, and the search typed
 /// is not added to their history, which streampager keeps under the
 /// home on macOS.
@@ -190,7 +193,6 @@ pub fn env(
         .into_iter()
         .filter(|(k, _)| {
             !k.as_bytes().starts_with(b"LESS")
-                && !k.as_bytes().starts_with(b"BAT_")
                 && k != "PAGER"
                 && k != "VEDI"
                 && k != "TERM"
@@ -244,6 +246,12 @@ impl Session {
                 Err(RecvTimeoutError::Disconnected) => self.exited = true,
             }
         }
+    }
+
+    /// Whether text on the screen starts in a color of its own; None if
+    /// it is not there.
+    pub fn colored(&self, text: &str) -> Option<bool> {
+        self.screen.colored(text)
     }
 
     /// Types the keys that quit, then waits as `finish` does. The keys
@@ -377,7 +385,7 @@ mod tests {
     }
 
     /// Each pager runs with its defaults, so the variables that
-    /// configure less, bat and vedi are dropped, TERM is fixed, and
+    /// configure less and vedi are dropped, TERM is fixed, and
     /// the homes are the pager's directory, which holds no config and
     /// no history.
     #[test]
@@ -386,8 +394,6 @@ mod tests {
             ("LESS", "-R"),
             ("LESSOPEN", "|cat %s"),
             ("VEDI", "-F -S"),
-            ("BAT_PAGER", "vedi"),
-            ("BAT_STYLE", "grid"),
             ("PAGER", "vedi"),
             ("TERM", "dumb"),
             ("HOME", "/home/me"),
@@ -399,14 +405,7 @@ mod tests {
         let vars = || given.map(|(k, v)| (k.into(), v.into()));
         let got: HashMap<OsString, OsString> =
             env(vars(), Some(Path::new("/work"))).into_iter().collect();
-        for k in [
-            "LESS",
-            "LESSOPEN",
-            "VEDI",
-            "BAT_PAGER",
-            "BAT_STYLE",
-            "PAGER",
-        ] {
+        for k in ["LESS", "LESSOPEN", "VEDI", "PAGER"] {
             assert!(!got.contains_key(OsStr::new(k)), "{k} kept");
         }
         let get = |k: &str| got.get(OsStr::new(k)).and_then(|v| v.to_str());

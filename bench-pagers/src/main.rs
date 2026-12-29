@@ -1,9 +1,9 @@
-//! Compares vedi with less, moor, ov, streampager, bat's built-in pager
-//! and vim on a large file: time to the first screen, to the end, shown
-//! and ready, and back, for a search that fails and one that finds a
-//! line far down, to list the lines that match, many or one, and to the
-//! last of them, to the first screen from stdin and to its end, and
-//! peak memory.
+//! Compares vedi with less, moor, ov, streampager, minus and vim on a
+//! large file: time to the first screen, to the end, shown and ready,
+//! and back, for a search that fails and one that finds a line far
+//! down, to list the lines that match, many or one, and to the last of
+//! them, to the first screen from stdin and to its end, peak memory,
+//! and whether a color carries across lines.
 //!
 //! - `input` writes the generated file.
 //! - `scenario` holds each pager's command and keys, and times each row
@@ -28,6 +28,7 @@ use scenario::{Bench, HOME_REST, PAGERS, Row, Sample};
 
 const USAGE: &str = "usage: bench-pagers [flags]
   --lines N       lines of input (default 1000000)
+  --minus PATH    the minus-pager binary; minus runs when given
   --plugins DIR   a directory of plugin checkouts; vim runs when given
   --runs N        runs per pager; the median is reported (default 5)
   --timeout SECS  give up on a screen after this long (default 60)
@@ -40,6 +41,7 @@ struct Args {
     lines: usize,
     runs: usize,
     timeout: Duration,
+    minus: Option<PathBuf>,
     plugins: Option<PathBuf>,
 }
 
@@ -91,6 +93,7 @@ fn bench(args: &Args) -> io::Result<HashMap<&'static str, Vec<Sample>>> {
         .output();
     let bench = Bench {
         vedi: args.vedi.clone(),
+        minus: args.minus.clone(),
         plugins: args.plugins.clone(),
         timeout: args.timeout,
         rest: HOME_REST,
@@ -99,6 +102,9 @@ fn bench(args: &Args) -> io::Result<HashMap<&'static str, Vec<Sample>>> {
     for i in 1..=args.runs {
         for p in &PAGERS {
             if p.needs_plugins() && args.plugins.is_none() {
+                continue;
+            }
+            if p.needs_minus() && args.minus.is_none() {
                 continue;
             }
             eprintln!("{} run {i}/{}", p.name, args.runs);
@@ -117,6 +123,7 @@ fn parse(argv: impl IntoIterator<Item = String>) -> Result<Args, Usage> {
         lines: 1_000_000,
         runs: 5,
         timeout: Duration::from_secs(60),
+        minus: None,
         plugins: None,
     };
     let mut argv = argv.into_iter();
@@ -134,7 +141,7 @@ fn parse(argv: impl IntoIterator<Item = String>) -> Result<Args, Usage> {
             Some((n, v)) => (n, Some(v.to_string())),
             None => (flag, None),
         };
-        if !["vedi", "lines", "runs", "timeout", "plugins"].contains(&name) {
+        if !["vedi", "lines", "runs", "timeout", "minus", "plugins"].contains(&name) {
             return Err(Usage::Bad(format!("unknown flag --{name}")));
         }
         let value = value
@@ -143,6 +150,7 @@ fn parse(argv: impl IntoIterator<Item = String>) -> Result<Args, Usage> {
         let bad = || Usage::Bad(format!("bad --{name} {value:?}"));
         match name {
             "vedi" => args.vedi = value.into(),
+            "minus" => args.minus = Some(value.into()),
             "plugins" => {
                 args.plugins = Some(value.clone())
                     .filter(|v| !v.is_empty())
@@ -213,7 +221,11 @@ fn summarize(samples: &[Sample], row: Row) -> String {
         return "-".into();
     }
     vs.sort_by(f64::total_cmp);
-    format!("{:.1}", vs[vs.len() / 2])
+    let median = vs[vs.len() / 2];
+    if row == Row::Carries {
+        return if median > 0.0 { "yes" } else { "no" }.into();
+    }
+    format!("{median:.1}")
 }
 
 /// A directory removed when dropped.
@@ -283,8 +295,16 @@ search-miss stdin ms  -     -
 rss file MB           -     -
 rss filter MB         -     -
 rss stdin MB          -     -
+carries color         -     -
 ";
         assert_eq!(out, want);
+    }
+
+    #[test]
+    fn carries_color_reads_yes_or_no() {
+        let one = |v| Sample::from([(Row::Carries, Ok(v))]);
+        assert_eq!(summarize(&[one(1.0)], Row::Carries), "yes");
+        assert_eq!(summarize(&[one(0.0)], Row::Carries), "no");
     }
 
     #[test]
@@ -298,6 +318,7 @@ rss stdin MB          -     -
             "--timeout=90",
             "--plugins",
             "p",
+            "--minus=m",
         ]);
         assert_eq!(
             got,
@@ -306,6 +327,7 @@ rss stdin MB          -     -
                 lines: 10,
                 runs: 1,
                 timeout: Duration::from_secs(90),
+                minus: Some("m".into()),
                 plugins: Some("p".into()),
             })
         );
@@ -314,6 +336,7 @@ rss stdin MB          -     -
         assert_eq!((defaults.lines, defaults.runs), (1_000_000, 5));
         assert_eq!(defaults.timeout, Duration::from_secs(60));
         assert_eq!(defaults.plugins, None);
+        assert_eq!(defaults.minus, None);
         assert_eq!(args(&["-h"]), Err(Usage::Help));
         assert_eq!(args(&["--x"]), Err(Usage::Bad("unknown flag --x".into())));
         assert_eq!(

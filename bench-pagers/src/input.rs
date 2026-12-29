@@ -51,6 +51,21 @@ pub fn write_input(path: &Path, n: usize) -> io::Result<()> {
     w.flush()
 }
 
+/// The lines `write_carry` writes: more than a screen, so its last line
+/// shows without the first.
+pub const CARRY_LINES: usize = 200;
+
+/// Writes `CARRY_LINES` lines to path. The first opens a color and no
+/// line closes it, so a terminal shows them all in it.
+pub fn write_carry(path: &Path) -> io::Result<()> {
+    let mut w = BufWriter::new(File::create(path)?);
+    write!(w, "\x1b[31m")?;
+    for i in 1..=CARRY_LINES {
+        writeln!(w, "{}{FILLER}", marker(i))?;
+    }
+    w.flush()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,6 +84,27 @@ mod tests {
         let mut s = Screen::new(1, 80);
         s.write(lines[0].as_bytes());
         assert_eq!(s.to_string().trim_end().len(), 54);
+    }
+
+    /// One escape, before the first line's marker.
+    #[test]
+    fn carry() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("carry");
+        write_carry(&path).unwrap();
+        let data = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(data.lines().count(), CARRY_LINES);
+        assert!(data.starts_with(&format!("\x1b[31m{}", marker(1))));
+        assert_eq!(data.matches('\x1b').count(), 1);
+        let mut s = Screen::new(2, 80);
+        s.write(
+            data.lines()
+                .take(2)
+                .collect::<Vec<_>>()
+                .join("\r\n")
+                .as_bytes(),
+        );
+        assert_eq!(s.colored(&marker(2)), Some(true));
     }
 
     /// A filter has every hundredth line to keep, and a search one line

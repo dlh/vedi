@@ -160,6 +160,7 @@ reports the median time for each of these, with peak RSS:
 - a filter that keeps one line in a hundred: to its first screen, then to its
   last line
 - a filter that keeps one line
+- whether a color a line leaves open carries to the lines after it
 
 How it runs:
 
@@ -167,7 +168,7 @@ How it runs:
   shows; less seeks and shows the line, then counts the lines. From stdin, both
   read the rest of the pipe.
 - The end key is pressed again every 1 ms until the last line shows, since a
-  pager such as bat's jumps to the end of what it has read so far.
+  pager may jump to the end of what it has read so far.
 - The home key is timed in a session of its own, a second after the pager is
   ready at the end. A pager still busy from the jump answers it faster than it
   does a person, and the rest slows whatever the pager does next.
@@ -181,10 +182,16 @@ How it runs:
 - Each filter runs in a session of its own, after the file is read to its end.
   Peak RSS for the file is the session with the searches, and for a filter the
   one that keeps one line in a hundred. A pager with no filter skips these.
+- The color check opens a file of 200 lines whose first opens a color that none
+  closes, goes to its end, and reads the last line's color. A pager that draws
+  the first line in no color gets `no color`.
 - streampager runs as `sp`, which `cargo install streampager` installs.
-- bat pages with its built-in pager, minus. That pager exits on a pipe and on a
-  failed search, so both are skipped, and its search is typed 150 ms after the
-  prompt shows, since it takes the keys of the first 100 ms as commands.
+- minus is a library, so it runs as `minus-pager`, a crate in
+  `bench-pagers/minus-pager` with a lockfile of its own, which
+  `make bench-pagers` builds and passes as `--minus PATH`. Without it, minus is left out. A file is minus's `FileSource`;
+  stdin is appended to its `InMemorySource` as it is read. Its search is typed
+  150 ms after the prompt shows, since it loses the keys typed with the `/`. It
+  reads the prompt's line from stdin, so a pipe is not searched.
 - `BENCHFLAGS='--lines N --runs R'` changes the input and the repetitions.
 - vim runs with `--plugins DIR`, a directory holding a checkout of
   [vim-plugin-AnsiEsc](https://github.com/powerman/vim-plugin-AnsiEsc) under

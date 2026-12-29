@@ -24,6 +24,20 @@ impl Screen {
             .rows(0, cols.get())
             .any(|row| row.contains(text))
     }
+
+    /// Whether text, where a row first shows it, starts in a color of
+    /// its own; None if no row shows it. The text is ASCII, so its byte
+    /// in the row is its column.
+    pub fn colored(&self, text: &str) -> Option<bool> {
+        let screen = self.0.screen();
+        let (_, cols) = screen.size();
+        let (row, col) = screen
+            .rows(0, cols.get())
+            .enumerate()
+            .find_map(|(r, row)| Some((r, row.find(text)?)))?;
+        let cell = screen.cell(row as u16, col as u16)?;
+        Some(cell.fgcolor() != vt100::Color::Default)
+    }
 }
 
 /// A line per row, for a failure message.
@@ -163,6 +177,16 @@ impl Queries {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colored() {
+        let mut s = Screen::new(3, 20);
+        s.write(b"plain\r\n\x1b[31mred\x1b[0m after");
+        assert_eq!(s.colored("plain"), Some(false));
+        assert_eq!(s.colored("red"), Some(true));
+        assert_eq!(s.colored("after"), Some(false));
+        assert_eq!(s.colored("absent"), None);
+    }
 
     fn shown(s: &Screen) -> String {
         s.to_string().trim_end_matches('\n').to_string()

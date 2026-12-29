@@ -1,0 +1,20 @@
+[package]
+name = "minus-pager"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+# A workspace of its own: minus and what it depends on stay out of the
+# lockfile vedi is built and audited from.
+[workspace]
+
+[dependencies]
+minus = { version = "6.0.0", features = ["dynamic_output", "search"] }
+
+[lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+strip = true
+codegen-units = 1
