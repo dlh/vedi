@@ -131,6 +131,10 @@ no more than it does with one job. macOS holds no process to a core, so give it
 no more jobs than it has performance cores. `bin/bench-compare` takes the
 number as `JOBS` in the environment.
 
+A benchmark that runs on several threads would take as long on either side
+held to one core. The `reader` benchmarks do, so they run after the jobs, one
+at a time, on any core. `THREADED` in the environment, a regex, names them.
+
 A round far off the others means the machine was busy, or the stack began where
 that benchmark is slow. Loops stay unaligned, so a steady shift where the change
 never reaches can still be layout; a build without the change's new work shows

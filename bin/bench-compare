@@ -10,7 +10,9 @@
 # BASE's side, then every job the tree's, a job that is through busy
 # until the rest are: a benchmark's two sides run beside the same ones,
 # at the same clock speed. Which benchmarks share a job, and a job's
-# core, change each round.
+# core, change each round. A benchmark that runs on several threads would
+# take as long on either side held to one core: those THREADED matches, a
+# regex (default ^reader/), run after the jobs, one at a time, on any core.
 # Usage: [JOBS=N] bin/bench-compare [BASE] [COUNT] [ROUNDS] [FILTER]
 set -eu
 base=${1:-main}
@@ -20,6 +22,7 @@ filter=${4:-}
 [ "$count" -ge 10 ] || { echo "COUNT must be at least 10" >&2; exit 2; }
 [ "$rounds" -ge 1 ] || { echo "ROUNDS must be at least 1" >&2; exit 2; }
 jobs=${JOBS:-1}
+threaded=${THREADED:-^reader/}
 [ "$jobs" -ge 1 ] || { echo "JOBS must be at least 1" >&2; exit 2; }
 pinned=
 if [ "$jobs" -gt 1 ]; then
@@ -110,9 +113,27 @@ if [ "$jobs" -gt 1 ]; then
     for exe in "$tmp/bin/tree"/*; do
         (cd "$root" && "$exe" --bench --list ${filter:+"$filter"}) 2>/dev/null |
             sed -n "s|^\(.*\): benchmark\$|${exe##*/} \1|p"
-    done >"$tmp/names"
-    [ -s "$tmp/names" ] || { echo "no benchmark matches" >&2; exit 2; }
+    done >"$tmp/all"
+    [ -s "$tmp/all" ] || { echo "no benchmark matches" >&2; exit 2; }
+    awk -v re="$threaded" '$2 !~ re' "$tmp/all" >"$tmp/names"
+    # An executable's name and a regex of its threaded benchmarks.
+    awk -v re="$threaded" '$2 ~ re {
+            name = $2; gsub(/[][().*+?^$|\\{}]/, "\\\\&", name)
+            if (!($1 in all)) order[++n] = $1
+            all[$1] = all[$1] (all[$1] == "" ? "" : "|") name
+        }
+        END { for (i = 1; i <= n; i++) print order[i], "^(" all[order[i]] ")$" }' \
+        "$tmp/all" >"$tmp/alone"
 fi
+
+# The threaded benchmarks at one side.
+alone() {
+    side=$1
+    shift
+    while read -r name re; do
+        (cd "$root" && "$tmp/bin/$side/$name" --bench --sample-size "$count" "$@" "$re")
+    done <"$tmp/alone"
+}
 
 # Each job's benchmarks for round $1, as an executable's name and a regex
 # of theirs: dealt round, so that each job has some of the long ones, and
@@ -176,6 +197,9 @@ while [ "$r" -le "$rounds" ]; do
     STACK_PAD=$(printf '%*s' $((r * 1040)) '')
     export STACK_PAD
     if [ "$jobs" -gt 1 ]; then
+        : >"$tmp/round$r"
+    fi
+    if [ "$jobs" -gt 1 ] && [ -s "$tmp/names" ]; then
         deal "$r"
         # A job is on another core each round too.
         j=0
@@ -197,6 +221,12 @@ while [ "$r" -le "$rounds" ]; do
         awk 'NR == FNR { change[$1] = $2; next } $2 in change { print $2, change[$2] }' \
             "$tmp/round$r.unsorted" "$tmp/names" >"$tmp/round$r"
         rm "$tmp/round$r.unsorted"
+    fi
+    if [ "$jobs" -gt 1 ]; then
+        if [ -s "$tmp/alone" ]; then
+            alone base --save-baseline base >/dev/null 2>&1
+            alone tree --baseline-lenient base 2>&1 | changes >>"$tmp/round$r"
+        fi
     else
         run base --save-baseline base >/dev/null 2>&1
         run tree --baseline-lenient base 2>&1 | changes >"$tmp/round$r"
