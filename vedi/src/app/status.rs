@@ -826,15 +826,83 @@ pub(super) fn cells(s: &str) -> usize {
 /// head cut off, which reads as a parent; else the file name alone, to
 /// clip at the edge.
 fn fit(name: &str, width: usize) -> String {
-    if cells(name) <= width {
+    let chars: Vec<char> = name.chars().collect();
+    let xs = Layout::default().cells(&chars);
+    let whole = xs[chars.len()];
+    if whole <= width {
         return name.to_string();
     }
     let parts: Vec<&str> = name.split('/').collect();
-    for k in 2..parts.len() {
-        let s = format!("{}/…/{}", parts[0], parts[k..].join("/"));
-        if cells(&s) <= width {
-            return s;
+    let last = parts[parts.len() - 1].to_string();
+    // No end to shorten to: a title without a / is not measured again.
+    if parts.len() < 3 {
+        return last;
+    }
+    let head = format!("{}/…/", parts[0]);
+    let Some(room) = width.checked_sub(cells(&head)) else {
+        return last;
+    };
+    // Each part after the first and the char it starts at: an end is
+    // measured by where it starts in the whole name, not built and
+    // measured for each part. A title can have a million of them.
+    let slashes = (0..chars.len()).filter(|&i| chars[i] == '/');
+    let mut ends = (1..).zip(slashes.map(|i| i + 1)).skip(1);
+    let end = |k: usize| format!("{head}{}", parts[k..].join("/"));
+    // A tab is as wide as where it starts, so an end with one is built
+    // and measured. A title has none, and a file's name is short.
+    let tabbed = name.contains('\t');
+    let fits = |&(k, start): &(usize, usize)| match tabbed {
+        true => cells(&end(k)) <= width,
+        false => whole - xs[start] <= room,
+    };
+    ends.find(fits).map_or(last, |(k, _)| end(k))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `fit` as it reads: each end built and measured.
+    fn fit_plainly(name: &str, width: usize) -> String {
+        if cells(name) <= width {
+            return name.to_string();
+        }
+        let parts: Vec<&str> = name.split('/').collect();
+        for k in 2..parts.len() {
+            let s = format!("{}/…/{}", parts[0], parts[k..].join("/"));
+            if cells(&s) <= width {
+                return s;
+            }
+        }
+        parts[parts.len() - 1].to_string()
+    }
+
+    #[test]
+    fn fits_as_plainly() {
+        for name in [
+            "a/bb/ccc/dddd.txt",
+            "/usr/share/doc/vedi/README.md",
+            "~/日本/語e\u{301}/x/\u{301}y/z.txt",
+            "a//b///c/",
+            "a/b\tc/d\te/f",
+            "\u{202e}a/b/\u{2066}c/d",
+            "plain",
+            "",
+        ] {
+            for width in 0..40 {
+                assert_eq!(
+                    fit(name, width),
+                    fit_plainly(name, width),
+                    "{name:?} {width}"
+                );
+            }
         }
     }
-    parts[parts.len() - 1].to_string()
+
+    // A title of a million parts is fitted in one pass over it.
+    #[test]
+    fn fits_many_parts() {
+        let name = "ab/".repeat(1 << 20);
+        assert_eq!(fit(&name, 12), "ab/…/ab/ab/");
+    }
 }
