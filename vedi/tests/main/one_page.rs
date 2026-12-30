@@ -30,7 +30,8 @@ fn one_page_prints_colors() {
     assert_eq!(printed(&out), text);
 }
 
-// --secure, VEDI_SECURE and LESSSECURE=1 run no open command.
+// --secure, VEDI_SECURE and LESSSECURE run no open command; LESSSECURE
+// does at any value but the empty one, as in less.
 #[test]
 fn secure_runs_no_open_cmd() {
     let d = TempDir::new();
@@ -41,13 +42,21 @@ fn secure_runs_no_open_cmd() {
         c.envs(vars.iter().copied());
         printed(&run(c, None)).to_string()
     };
+    #[cfg(unix)]
+    for name in ["VEDI_SECURE", "LESSSECURE"] {
+        use std::os::unix::ffi::OsStrExt;
+        let mut c = vedi(&d.0, &[&flags[..], &[&a]].concat());
+        c.env(name, std::ffi::OsStr::from_bytes(b"\xff"));
+        assert_eq!(printed(&run(c, None)), "abc\n", "{name} not UTF-8");
+    }
     assert_eq!(read(&[], &[]), "ABC\n");
     assert_eq!(read(&["--secure"], &[]), "abc\n");
     assert_eq!(read(&[], &[("VEDI", "--secure")]), "abc\n");
     assert_eq!(read(&[], &[("VEDI_SECURE", "1")]), "abc\n");
     assert_eq!(read(&[], &[("LESSSECURE", "1")]), "abc\n");
+    assert_eq!(read(&[], &[("LESSSECURE", "0")]), "abc\n");
     assert_eq!(
-        read(&[], &[("VEDI_SECURE", "0"), ("LESSSECURE", "0")]),
+        read(&[], &[("VEDI_SECURE", "0"), ("LESSSECURE", "")]),
         "ABC\n"
     );
 }

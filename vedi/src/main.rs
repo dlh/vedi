@@ -98,7 +98,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         }
         Fail { msg, usage: true }
     })?;
-    opts.secure |= cli::secure_env(|k| env::var(k).ok());
+    opts.secure |= cli::secure_env(|k| env::var_os(k));
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());

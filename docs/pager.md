@@ -153,8 +153,9 @@ as under sudo:
 - No `open_cmd` or `clipboard_cmd` is run; a copy goes to the terminal.
 - The prompts' history is neither read nor saved.
 
-`VEDI_SECURE` set to anything but `0` does the same. Nothing inside vedi turns
-it off.
+`VEDI_SECURE` set to any value but `0` does the same, as does `LESSSECURE` set
+to any value, `0` too, as in less. Empty is not a value. Nothing inside vedi
+turns it off.
 
 ## journalctl
 

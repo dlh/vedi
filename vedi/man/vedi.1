@@ -1,4 +1,4 @@
-.Dd December 29, 2026
+.Dd December 30, 2026
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -471,8 +471,11 @@ Run no command and write no file: no editor, no open or clipboard command, no
 and no saved history.
 A copy goes to the terminal.
 .Ev VEDI_SECURE
-set to anything but 0 does the same, as does
-.Ev LESSSECURE Ns =1 .
+set to any value but 0 does the same, as does
+.Ev LESSSECURE
+set to any value, 0 too, as in
+.Xr less 1 .
+Empty is not a value.
 .It Fl \-about
 Show the version, license and changelog, with no file to page.
 A motion scrolls and

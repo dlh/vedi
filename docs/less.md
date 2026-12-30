@@ -95,8 +95,9 @@ taken for a file. These flags set vedi's own setting:
   wins over both.
 - git's `FRX` leaves the view on the screen after quitting, as `-X` asks;
   `export LESS=FR` does not.
-- `LESSSECURE=1` puts vedi in [secure mode](pager.md#secure-mode), with less
-  flags or without. So does `--secure`, after `--less-flags` too.
+- `LESSSECURE` set to any value but the empty one, `0` too, puts vedi in
+  [secure mode](pager.md#secure-mode) as it does less, with less flags or
+  without. So does `--secure`, after `--less-flags` too.
 
 ## The prompt
 

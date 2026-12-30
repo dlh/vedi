@@ -131,11 +131,12 @@ Docs: https://vedi.dlh.dev
 "#;
 
 /// Whether the environment asks for --secure: `VEDI_SECURE` set to
-/// anything but 0, or `LESSSECURE=1`, which systemd sets for the pager
-/// it runs for another user.
-pub fn secure_env(var: impl Fn(&str) -> Option<String>) -> bool {
+/// any value but 0, or `LESSSECURE` set to any, as less reads it:
+/// systemd sets it to 1 for the pager it runs for another user. Empty
+/// is not a value. One that is not UTF-8 is, so `var` gives it as it is.
+pub fn secure_env(var: impl Fn(&str) -> Option<OsString>) -> bool {
     var("VEDI_SECURE").is_some_and(|v| !v.is_empty() && v != "0")
-        || var("LESSSECURE").is_some_and(|v| v == "1")
+        || var("LESSSECURE").is_some_and(|v| !v.is_empty())
 }
 
 /// The flags.
