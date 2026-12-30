@@ -162,7 +162,7 @@ How it runs:
 - To reach a file's end, vedi reads the rest of its index before the last line
   shows; less seeks and shows the line, then counts the lines. From stdin, both
   read the rest of the pipe.
-- The end key is pressed again every 5 ms until the last line shows, since a
+- The end key is pressed again every 1 ms until the last line shows, since a
   pager such as bat's jumps to the end of what it has read so far.
 - The home key is timed in a session of its own, a second after the pager is
   ready at the end. A pager still busy from the jump answers it faster than it

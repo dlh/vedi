@@ -666,14 +666,21 @@ fn filter_end(s: &mut Session, p: &Pager, n: usize, timeout: Duration) -> Cell {
             Err(e) => return Err(e),
         }
         s.send(p.end)?;
-        poll = END_POLL;
+        poll = LIST_END_POLL;
     }
 }
 
+/// How often filter_end presses the end key again: seldom enough that
+/// the presses, each a redraw of the list, do not slow the filter they
+/// time. At 1 ms vedi's 73 ms took 81.
+const LIST_END_POLL: Duration = Duration::from_millis(5);
+
 /// How often show_end presses the end key again. It bounds how late the
 /// last line is seen after the file is read, so it must be small next
-/// to the time being measured.
-pub const END_POLL: Duration = Duration::from_millis(5);
+/// to the time being measured: vedi reads the file in under 20 ms. A
+/// press costs vedi nothing it can be seen to: at 0.5 ms it takes as
+/// long.
+pub const END_POLL: Duration = Duration::from_millis(1);
 
 /// Presses the end key until the last of n lines shows, then waits for
 /// the pager's at-end text: a pager can show the line and go on working
@@ -792,11 +799,11 @@ mod tests {
     }
 
     /// Re-pressing the end key adds at most END_POLL to "end ms", so it
-    /// must be small next to the hundreds of ms a pager takes to read
-    /// the file.
+    /// must be small next to the tens of ms a pager takes to read the
+    /// file.
     #[test]
     fn end_poll() {
-        assert!(END_POLL <= Duration::from_millis(10), "{END_POLL:?}");
+        assert!(END_POLL <= Duration::from_millis(1), "{END_POLL:?}");
     }
 
     /// to_end waits for the pager's at-end text, not just the last line,
