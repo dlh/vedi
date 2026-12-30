@@ -93,7 +93,8 @@ run() {
     side=$1
     shift
     for exe in "$tmp/bin/$side"/*; do
-        (cd "$root" && "$exe" --bench --sample-size "$count" "$@" ${filter:+"$filter"})
+        (cd "$root" && "$exe" --bench --sample-size "$count" "$@" ${filter:+"$filter"}) ||
+            return 1
     done
 }
 
@@ -131,7 +132,8 @@ alone() {
     side=$1
     shift
     while read -r name re; do
-        (cd "$root" && "$tmp/bin/$side/$name" --bench --sample-size "$count" "$@" "$re")
+        (cd "$root" && "$tmp/bin/$side/$name" --bench --sample-size "$count" "$@" "$re") ||
+            return 1
     done <"$tmp/alone"
 }
 
@@ -224,12 +226,33 @@ while [ "$r" -le "$rounds" ]; do
     fi
     if [ "$jobs" -gt 1 ]; then
         if [ -s "$tmp/alone" ]; then
-            alone base --save-baseline base >/dev/null 2>&1
-            alone tree --baseline-lenient base 2>&1 | changes >>"$tmp/round$r"
+            # To a file: a pipe would hide a benchmark that failed.
+            for side in base tree; do
+                case $side in
+                base) set -- --save-baseline base ;;
+                tree) set -- --baseline-lenient base ;;
+                esac
+                alone "$side" "$@" >"$tmp/alone$r.$side" 2>&1 || {
+                    say "a threaded benchmark failed at $side"
+                    cat "$tmp/alone$r.$side" >&2
+                    exit 1
+                }
+            done
+            changes <"$tmp/alone$r.tree" >>"$tmp/round$r"
         fi
     else
-        run base --save-baseline base >/dev/null 2>&1
-        run tree --baseline-lenient base 2>&1 | changes >"$tmp/round$r"
+        for side in base tree; do
+            case $side in
+            base) set -- --save-baseline base ;;
+            tree) set -- --baseline-lenient base ;;
+            esac
+            run "$side" "$@" >"$tmp/out$r.$side" 2>&1 || {
+                say "a benchmark failed at $side"
+                cat "$tmp/out$r.$side" >&2
+                exit 1
+            }
+        done
+        changes <"$tmp/out$r.tree" >"$tmp/round$r"
     fi
     r=$((r + 1))
 done
