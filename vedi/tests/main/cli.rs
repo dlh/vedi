@@ -148,6 +148,23 @@ fn bad_flag_errors_with_usage() {
     );
 }
 
+// $VEDI that is not UTF-8 is refused, not passed over with its --secure.
+#[cfg(unix)]
+#[test]
+fn vedi_env_not_utf8_errors() {
+    use std::os::unix::ffi::OsStrExt;
+    let d = TempDir::new();
+    let a = d.file("a", "abc\n");
+    let mut c = vedi(&d.0, &["-F", &a]);
+    c.env(
+        "VEDI",
+        std::ffi::OsStr::from_bytes(b"--secure --config \xff"),
+    );
+    let out = run(c, None);
+    assert_eq!((out.code, out.stdout.as_str()), (1, ""));
+    assert_eq!(out.stderr, format!("vedi: VEDI: not UTF-8\n{USAGE}"));
+}
+
 // No usage: the flags were fine, the name was not.
 #[test]
 fn missing_file_errors() {

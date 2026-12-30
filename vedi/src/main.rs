@@ -89,7 +89,17 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let mut args = env::args_os();
     let name = args.next();
     let args: Vec<OsString> = args.collect();
-    let env = env::var("VEDI").unwrap_or_default();
+    // Not read as unset: its --secure would be lost with it.
+    let env = match env::var("VEDI") {
+        Ok(env) => env,
+        Err(env::VarError::NotPresent) => String::new(),
+        Err(env::VarError::NotUnicode(_)) => {
+            return Err(Fail {
+                msg: "VEDI: not UTF-8".into(),
+                usage: true,
+            });
+        }
+    };
     let less = env::var("LESS").unwrap_or_default();
     let by_name = run_by_less_name(name.as_deref(), &env);
     let (mut opts, files) = cli::parse_invoked(&args, &env, &less, by_name).map_err(|msg| {
