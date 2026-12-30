@@ -437,7 +437,7 @@ mod tests {
             stop: Box::new(|| {}),
             edit: None,
             suspend: None,
-            workers: crate::text::jobs::Pool::new(Arc::new(|| {})),
+            workers: Some(crate::text::jobs::Pool::new(Arc::new(|| {}))),
             budget: None,
         }
     }

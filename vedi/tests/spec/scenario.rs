@@ -750,7 +750,9 @@ impl Scenario<'_, '_> {
         self.files = files;
         self.rows_below = rows_below;
         // Held, so a search out of time stays under way.
-        self.held = self.slow.then(|| opts.runtime.workers.hold());
+        self.held = self
+            .slow
+            .then(|| opts.runtime.workers.as_ref().expect("a pool").hold());
         self.seps = opts.settings.file_separators;
         self.charset = opts.settings.charset();
         self.keys = opts.maps.keymap(opts.settings.keys);
@@ -846,7 +848,7 @@ impl Scenario<'_, '_> {
             stop: Box::new(|| {}),
             suspend: None,
             // No step waits on a worker's wake: each key is a turn.
-            workers: Pool::new(Arc::new(|| {})),
+            workers: Some(Pool::new(Arc::new(|| {}))),
             budget: self.slow.then_some(Duration::ZERO),
         };
         let mut opts = flags.app(&files, cfg, runtime);

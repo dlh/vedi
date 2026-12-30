@@ -136,7 +136,7 @@ fn runtime() -> Runtime {
         stop: Box::new(|| {}),
         edit: None,
         suspend: None,
-        workers: Pool::new(Arc::new(|| {})),
+        workers: Some(Pool::new(Arc::new(|| {}))),
         budget: None,
     }
 }

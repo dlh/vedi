@@ -248,7 +248,10 @@ impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
-        let mut step = jobs::Step::new(opts.runtime.workers);
+        let mut step = opts
+            .runtime
+            .workers
+            .map_or_else(jobs::Step::default, jobs::Step::new);
         step.begin(opts.runtime.budget);
         let mode = opts.settings.search_mode();
         let backward = matches!(opts.start_search, Some(StartSearch::SearchBackward(_)));

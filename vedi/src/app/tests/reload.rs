@@ -357,7 +357,7 @@ fn reload_searches_the_new_text_for_the_start_search() {
         opts.settings.search_regex = slow;
         opts.runtime.budget = Some(crate::app::SEARCH_FOR);
         opts.start_search = Some(StartSearch::Search(pattern.into()));
-        let hold = slow.then(|| opts.runtime.workers.hold());
+        let hold = slow.then(|| opts.runtime.workers.as_ref().expect("a pool").hold());
         let (mut a, mut ix) = reading(30, 5, opts);
         feed(&mut a, &mut ix, old);
         if read {

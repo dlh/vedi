@@ -84,6 +84,11 @@ const found = log.match(/fix/gi).length;
 keys("/", "f", "i", "x", "Enter");
 assert.match(sized(72, 12).at(-1), new RegExp(`\\b1/${found}\\b`));
 
+// A regex search is made with no thread to give it to. The cursor's line is the first match.
+keys("/", "Alt+r", ..."^commit", "Enter");
+assert.match(sized(72, 12).at(-1), new RegExp(`\\b2/${log.match(/^commit/gm).length}\\b`));
+keys("/", "Alt+r", ..."fix", "Enter");
+
 // `&` starts with the search pattern.
 keys("&", "Enter");
 assert.equal(sized(72, 12)[0].slice(0, -1).trimEnd(), lines.find((l) => /fix/i.test(l)));

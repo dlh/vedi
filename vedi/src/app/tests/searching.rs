@@ -119,7 +119,7 @@ fn a_frame_out_of_time_draws_the_matches_later() {
 fn woken(w: usize, h: usize, text: &str) -> (App<TestTerminal>, Receiver<Event>) {
     let (tx, rx) = channel();
     let mut opts = timed();
-    opts.runtime.workers = Pool::new(Arc::new(move || _ = tx.send(Event::Woken)));
+    opts.runtime.workers = Some(Pool::new(Arc::new(move || _ = tx.send(Event::Woken))));
     (app(w, h, text, opts), rx)
 }
 
@@ -217,7 +217,7 @@ fn a_screen_of_lines_out_of_time_is_all_highlighted() {
     let (tx, rx) = channel();
     let mut opts = timed();
     opts.settings.mode = crate::view::layout::Mode::NoWrap;
-    opts.runtime.workers = Pool::new(Arc::new(move || _ = tx.send(Event::Woken)));
+    opts.runtime.workers = Some(Pool::new(Arc::new(move || _ = tx.send(Event::Woken))));
     let long = format!("{}\n", "a".repeat(8 << 10));
     let text = format!("{}{}", "a\n".repeat(2 * ROWS), long.repeat(2 * ROWS));
     let mut a = app(80, ROWS + 2, &text, opts);
@@ -383,7 +383,7 @@ fn a_slow_start_search_gives_way_to_a_key() {
             start_search: Some(StartSearch::Search("c.".into())),
             ..timed()
         };
-        let hold = opts.runtime.workers.hold();
+        let hold = opts.runtime.workers.as_ref().expect("a pool").hold();
         let mut a = app(40, 6, "ab\nab\ncd\n", opts);
         assert!(searching(&a));
         assert!(row(&a, 5).contains("searching…"), "{}", row(&a, 5));

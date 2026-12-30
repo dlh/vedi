@@ -157,8 +157,10 @@ pub struct Runtime {
     /// control.
     pub suspend: Option<Stop>,
     /// The workers regex searches are given to; one that ends a search
-    /// the loop stopped waiting on wakes it with `Event::Woken`.
-    pub workers: Pool,
+    /// the loop stopped waiting on wakes it with `Event::Woken`. `None`
+    /// where no thread can start, as on a web page: a regex search is
+    /// then made by the loop itself.
+    pub workers: Option<Pool>,
     /// How long an event and the draw after it wait on a search before
     /// the loop takes the next event; `None` waits for it to end.
     pub budget: Option<Duration>,

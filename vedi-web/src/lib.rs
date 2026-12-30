@@ -16,7 +16,6 @@ use vedi::input::key::Key;
 use vedi::sys::proc::Killer;
 use vedi::text::buffer::{Buffer, Progress, Storage};
 use vedi::text::index::Indexer;
-use vedi::text::jobs::Pool;
 use vedi::view::screen::{Cell, Terminal};
 use vedi::view::style::{Attrs, Color, Style};
 
@@ -169,7 +168,7 @@ pub extern "C" fn vedi_open(
         edit: None,
         stop: Box::new(|| {}),
         suspend: None,
-        workers: Pool::new(Arc::new(|| {})),
+        workers: None,
         budget: Some(vedi::app::SEARCH_FOR),
     };
     let mut o = opts.app(&[], &cfg, runtime);

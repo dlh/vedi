@@ -301,9 +301,9 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             term.raw_writer(),
             copies.clone(),
         ),
-        workers: Pool::new(Arc::new(move || {
+        workers: Some(Pool::new(Arc::new(move || {
             let _ = wake_tx.send(Event::Woken);
-        })),
+        }))),
         open_cmd,
         slice: Some({
             let (slices, tx) = (slices.clone(), tx.clone());
