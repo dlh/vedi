@@ -139,6 +139,8 @@ through an [`open_cmd`](configuration.md#open_cmd):
 
 - `sh` runs the command, with the file's name for `%s`. A command without
   exactly one `%s` is not run; `%%` is a `%`.
+- Write `%s` as a word of its own, bare or quoted. Inside a longer quoted word,
+  as in `"--name=%s"`, `sh` may split the name or leave it unexpanded.
 - When the command prints nothing, the file is read as it is. With `||` in
   place of `|`, the file is read as empty when the command succeeds and prints
   nothing.
