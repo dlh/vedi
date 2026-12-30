@@ -4,7 +4,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt, fchown};
 use std::path::{Path, PathBuf};
 
 use crate::app::Sink;
@@ -45,20 +45,37 @@ pub fn open(dest: &Path, overwrite: bool) -> io::Result<Saving> {
     }
     // Only a file of the user's own lends its mode: another's was set
     // by whoever put it there. Made with it, as the umask allows: given
-    // after, a reader could open the file in between and keep it.
+    // after, a reader could open the file in between and keep it. The
+    // group's bits wait until the group is the old file's.
     let mine = old.uid() == me;
-    let (file, at) = make_beside(&dest, if mine { old.mode() & 0o777 } else { 0o666 })?;
+    let (file, at) = make_beside(&dest, if mine { old.mode() & 0o707 } else { 0o666 })?;
     // The rest of the mode, on the handle: by path, a symlink swapped
     // in for the file would carry the permissions to whatever it points
     // at.
     if mine {
-        let _ = file.set_permissions(old.permissions());
+        let _ = file.set_permissions(fs::Permissions::from_mode(lent(&file, &old)));
     }
     Ok(Saving {
         file,
         at,
         dest: Some(dest),
     })
+}
+
+/// The mode `file` takes from `old`, the file it replaces, given
+/// `old`'s group first: a new file gets the user's group or the
+/// directory's, and changing the group clears the setgid bit.
+fn lent(file: &File, old: &fs::Metadata) -> u32 {
+    let mode = old.mode() & 0o7777;
+    let grouped = file.metadata().is_ok_and(|new| new.gid() == old.gid())
+        || fchown(file, None, Some(old.gid())).is_ok();
+    if grouped { mode } else { regrouped(mode) }
+}
+
+/// `mode` for a file that could not keep its group: the new group gets
+/// what everyone has, not what the old group had, and no setgid bit.
+fn regrouped(mode: u32) -> u32 {
+    mode & !0o2070 | (mode & 0o007) << 3
 }
 
 /// A new file beside `dest`, made with `mode`, and its name. One left
@@ -287,6 +304,38 @@ mod tests {
             0o640
         );
         assert_eq!(d.names(), ["f"]);
+    }
+
+    /// The file replaced keeps its group, and with it the group's bits.
+    #[test]
+    fn replaces_keeping_group() {
+        let d = Dir::new();
+        let f = d.path("f");
+        fs::write(&f, b"old").unwrap();
+        let made = fs::metadata(&f).unwrap().gid();
+        let mut groups = [0; 64];
+        let n = unsafe { libc::getgroups(64, groups.as_mut_ptr()) };
+        // A user in one group has no other to give the file, and a
+        // sandbox can list a group it has no mapping for.
+        let other = groups[..usize::try_from(n).unwrap_or(0)]
+            .iter()
+            .find(|&&g| g != made && std::os::unix::fs::chown(&f, None, Some(g)).is_ok());
+        let Some(&other) = other else { return };
+        fs::set_permissions(&f, fs::Permissions::from_mode(0o660)).unwrap();
+        save(&f, true, b"new").unwrap();
+        let md = fs::metadata(&f).unwrap();
+        assert_eq!(md.gid(), other);
+        assert_eq!(md.mode() & 0o7777, 0o660);
+    }
+
+    /// A file that cannot keep its group gives the new group what
+    /// everyone has, and drops the setgid bit.
+    #[test]
+    fn regroups_mode() {
+        assert_eq!(regrouped(0o640), 0o600);
+        assert_eq!(regrouped(0o664), 0o644);
+        assert_eq!(regrouped(0o2775), 0o755);
+        assert_eq!(regrouped(0o4706), 0o4766);
     }
 
     /// A symlink of the user's own is written through: its target gets
