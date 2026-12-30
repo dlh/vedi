@@ -204,6 +204,16 @@ impl Indexer {
         id
     }
 
+    /// How many lines are indexed.
+    pub fn lines(&self) -> usize {
+        self.lines
+    }
+
+    /// Where the line being fed starts: the next, between lines.
+    pub fn line_start(&self) -> u64 {
+        self.end
+    }
+
     /// How many bytes of `chunk`, fed next, end the block being
     /// indexed, so the line after them starts one: `None` when the
     /// block ends past the chunk.

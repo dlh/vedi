@@ -2,8 +2,11 @@
 //!
 //! - `lines` indexes what is read: there, or on several threads when
 //!   it comes in bulk.
+//! - `file` indexes a file where it is, each thread reading its own
+//!   part of it.
 //! - `pool` is those threads.
 
+mod file;
 mod lines;
 mod pool;
 
@@ -13,6 +16,7 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use self::file::{FILE_MIN, rest};
 use self::lines::Lines;
 use self::pool::Pool;
 use crate::sys::spill;
@@ -180,10 +184,32 @@ fn spawn_on(
             let mut n = 0;
             let mut since = None;
             let mut first = true;
+            // Whether the part being read was looked at for a file.
+            let mut asked = false;
             let mut trailing_newline = false;
             let err = loop {
                 if n == 0 && lines.busy() && !src.more(Duration::ZERO) && !lines.flush(&mut out) {
                     return;
+                }
+                // After the first chunk, which the first screen is
+                // drawn from, and where no byte read is to be kept.
+                if n == 0 && !first && !asked && out.spill.is_none() && !lines.busy() {
+                    asked = true;
+                    if let Some((file, at, end)) = rest(&mut src)
+                        && end.saturating_sub(at) >= FILE_MIN
+                        && let Some(pool) = lines.pool.or_else(pool)
+                    {
+                        lines.pool = Some(pool);
+                        let Some(to) = lines.file(pool, &file, at, end, &mut out) else {
+                            return;
+                        };
+                        if to > at {
+                            trailing_newline = lines.tail == b'\n';
+                            if let Err(e) = src.skip(to, lines.tail) {
+                                break Some(ReadError::Io(Arc::new(e)));
+                            }
+                        }
+                    }
                 }
                 let got = src.read(lines.space(n));
                 if let Ok(Chunk::Data(m)) = got {
@@ -216,6 +242,7 @@ fn spawn_on(
                 match got {
                     Ok(Chunk::Data(_)) => {}
                     Ok(Chunk::Part) => {
+                        asked = false;
                         if !lines.flush(&mut out) {
                             return;
                         }
@@ -259,9 +286,9 @@ pub(crate) mod tests {
 
     use super::lines::HELD_MAX;
     use super::*;
-    use crate::text::buffer::tests::{red, temp};
+    use crate::text::buffer::tests::{Temp, red, temp};
     use crate::text::buffer::{Buffer, PagedPart, Storage};
-    use crate::text::index::BLOCK_LINES;
+    use crate::text::index::{BLOCK_LINES, Indexer};
     use crate::text::source::Source;
     use crate::text::source::tests::mem;
 
@@ -545,7 +572,7 @@ pub(crate) mod tests {
                     each.push(indexed.lines);
                     all.extend(indexed.clone());
                 }
-                Progress::Done { .. } => {}
+                _ => {}
             }
         }
         (all, bytes, starts, done(&ps).1, each)
@@ -627,6 +654,200 @@ pub(crate) mod tests {
     }
 
     // SGR state carries from one input into the next.
+    /// A paged buffer over `files`, filled by a reader with `pool`'s
+    /// threads, and each progress it sent.
+    fn paged(pool: fn() -> Option<&'static Pool>, files: &[&Temp]) -> (Buffer, Vec<Progress>) {
+        let open = |t: &&Temp| File::open(t).unwrap();
+        let parts = (files.iter())
+            .map(|t| Box::new(open(t)) as Box<dyn Source>)
+            .collect();
+        let storage = Storage::Paged(files.iter().map(|t| PagedPart::new(open(t))).collect());
+        let (tx, rx) = mpsc::channel();
+        spawn_on(pool, Concat::new(parts), Keep::InPlace, 0, move |_, p| {
+            tx.send(p).is_ok()
+        })
+        .join()
+        .unwrap();
+        (Buffer::new(storage, false), rx.into_iter().collect())
+    }
+
+    /// Whether the two hold the same lines, indexed the same.
+    fn same(a: &Buffer, b: &Buffer) {
+        assert_eq!(a.len(), b.len());
+        assert_eq!((a.titles(), a.parts()), (b.titles(), b.parts()));
+        assert_eq!(a.trailing_newline(), b.trailing_newline());
+        for k in 0..a.blocks().max(b.blocks()) {
+            assert_eq!(a.block_start(k), b.block_start(k), "block {k}");
+            assert_eq!(a.block_parser(k), b.block_parser(k), "block {k}");
+        }
+        for i in 0..a.len() {
+            assert_eq!(*a.line(i), *b.line(i), "line {i}");
+            assert_eq!(a.starts_as_block(i), b.starts_as_block(i), "line {i}");
+        }
+    }
+
+    // The workers read a file themselves, each its own part: what they
+    // make of it is what one thread reading it in order does.
+    #[test]
+    fn reader_reads_a_file_on_many_threads_as_on_one() {
+        let colored = |n: usize| {
+            let mut out = Vec::new();
+            for i in 0..n {
+                let line = match i % 700 {
+                    7 => format!("{i}\x1b[31mred on\n"),
+                    300 => format!("{i}off\x1b[m\n"),
+                    450 => format!("\x1b]2;title {i}\x07{i}\n"),
+                    500 => "\x1b]8;;http://x\x1b\\link\n".into(),
+                    650 => "end\x1b]8;;\x1b\\\r\n".into(),
+                    _ => format!("{i}\x1b[32m{}\x1b[m\n", "x".repeat(i % 61)),
+                };
+                out.extend_from_slice(line.as_bytes());
+            }
+            out
+        };
+        // Blocks too long for a worker, among ones that are not.
+        let long = |n: usize| {
+            let mut out = colored(3000);
+            for i in 0..n {
+                out.extend_from_slice(format!("{i}\x1b[1m").as_bytes());
+                out.resize(out.len() + 80_000, b'x');
+                out.push(b'\n');
+            }
+            out.extend(colored(3000));
+            out
+        };
+        let mut first = colored(60_000);
+        first.extend_from_slice(b"cut off");
+        let files = [
+            temp(&first),
+            temp(&colored(40_000)),
+            temp(&long(150)),
+            temp(b"no newline"),
+        ];
+        let files: Vec<&Temp> = files.iter().collect();
+        let (mut alone, sent) = paged(alone, &files);
+        sent.into_iter().for_each(|p| alone.apply(p));
+        assert_eq!(alone.len(), 60_001 + 40_000 + 6150 + 1);
+        for pool in [one, three] {
+            let (mut many, sent) = paged(pool, &files);
+            sent.into_iter().for_each(|p| many.apply(p));
+            same(&many, &alone);
+        }
+    }
+
+    // The file is read on from wherever the reads before it ended: at
+    // a block's first line or inside it, or anywhere else.
+    #[test]
+    fn file_goes_on_from_where_the_reads_before_ended() {
+        let text: Vec<u8> = (0..20_000)
+            .flat_map(|i| match i % 900 {
+                100 => format!("\x1b[31mred {i}\n").into_bytes(),
+                500 => format!("\x1b]2;t{i}\x07off {i}\x1b[m\n").into_bytes(),
+                _ => format!("line {i}\n").into_bytes(),
+            })
+            .collect();
+        let file = temp(&text);
+        let open = || File::open(&file).unwrap();
+        let mut want = Buffer::new(Storage::Paged(vec![PagedPart::new(open())]), false);
+        let mut ix = Indexer::new();
+        want.apply(Progress::Data {
+            chunk: None,
+            indexed: ix.feed(&text),
+        });
+        let line = |n: usize| memchr::memchr_iter(b'\n', &text).nth(n - 1).unwrap() + 1;
+        let b = BLOCK_LINES;
+        let pool = three().unwrap();
+        for at in [
+            0,
+            line(b),
+            line(b) + 3,
+            line(b + 9),
+            line(b + 9) + 3,
+            line(3 * b) - 1,
+        ] {
+            let mut sent = Vec::new();
+            let mut out = Out {
+                sink: |_, p| {
+                    sent.push(p);
+                    true
+                },
+                generation: 0,
+                spill: None,
+                pieces: Vec::new(),
+            };
+            let mut lines = Lines::new(Some(pool));
+            let before = lines.ix.feed(&text[..at]);
+            assert!(out.send(before));
+            let (file, end) = (Arc::new(open()), text.len() as u64);
+            assert_eq!(lines.file(pool, &file, at as u64, end, &mut out), Some(end));
+            assert!(lines.joined > 0, "at {at}: no worker read any of it");
+            let mut buf = Buffer::new(Storage::Paged(vec![PagedPart::new(open())]), false);
+            sent.into_iter().for_each(|p| buf.apply(p));
+            same(&buf, &want);
+        }
+    }
+
+    // A file written to after its lines are found is not what was
+    // found: from the first line that differs it is read in order, as
+    // it is.
+    #[test]
+    fn file_changed_since_its_lines_were_found_is_read_in_order() {
+        let was: Vec<u8> = (0..200_000)
+            .flat_map(|i| format!("line {i}\n").into_bytes())
+            .collect();
+        let half = was.len() / 2;
+        // A line end gone: among the lines a worker reads, and among
+        // those read in order, before the first block and in the last.
+        let without = |from: usize| {
+            let end = from + memchr::memchr(b'\n', &was[from..]).unwrap();
+            [&was[..end], b" ", &was[end + 1..]].concat()
+        };
+        let changed = [
+            without(half),
+            without(READ_SIZE),
+            without(was.len() - 30),
+            // The file cut short.
+            was[..half + 3].to_vec(),
+        ];
+        let pool = three().unwrap();
+        for now in changed {
+            let file = temp(&was);
+            let open = || File::open(&file).unwrap();
+            let mut sent = Vec::new();
+            let mut out = Out {
+                sink: |_, p| {
+                    sent.push(p);
+                    true
+                },
+                generation: 0,
+                spill: None,
+                pieces: Vec::new(),
+            };
+            let mut lines = Lines::new(Some(pool));
+            let first = lines.ix.feed(&was[..READ_SIZE]);
+            assert!(out.send(first));
+            let (f, at) = (Arc::new(open()), READ_SIZE as u64);
+            let found = lines.find(pool, &f, at, was.len() as u64).unwrap();
+            std::fs::write(&file, &now).unwrap();
+            let to = lines.read_found(pool, &f, &found, &mut out).unwrap() as usize;
+            // As the reader goes on.
+            let rest = lines.ix.feed(&now[to..]);
+            assert!(out.send(rest) && out.send(lines.ix.finish()));
+            let mut buf = Buffer::new(Storage::Paged(vec![PagedPart::new(open())]), false);
+            buf.apply(Progress::Part { offset: 0 });
+            sent.into_iter().for_each(|p| buf.apply(p));
+            buf.apply(Progress::Done {
+                err: None,
+                trailing_newline: now.ends_with(b"\n"),
+            });
+            let (mut alone, sent) = paged(alone, &[&file]);
+            sent.into_iter().for_each(|p| alone.apply(p));
+            let ends = now.iter().filter(|b| **b == b'\n').count();
+            assert_eq!(alone.len(), ends + usize::from(!now.ends_with(b"\n")));
+            same(&buf, &alone);
+        }
+    }
+
     #[test]
     fn reader_fills_a_buffer() {
         let mut b = Buffer::new(Storage::Pieces(Vec::new()), false);

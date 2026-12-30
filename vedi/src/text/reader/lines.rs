@@ -4,7 +4,8 @@
 use std::collections::VecDeque;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use super::pool::{Pool, Unit};
+use super::file::FILE_UNIT;
+use super::pool::{Job, Pool, Unit};
 use super::{Gen, Out, READ_SIZE};
 use crate::text::ansi::Parser;
 use crate::text::buffer::Progress;
@@ -12,6 +13,10 @@ use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
 
 /// The fewest bytes whose lines are indexed apart from the rest.
 pub(super) const UNIT_MIN: usize = READ_SIZE / 2;
+
+/// As many workers as index what one thread reads as fast as it
+/// reads: more units out than twice these only wait their turn.
+const STREAM_WORKERS: usize = 8;
 
 /// Once this many bytes are held back for their block's end, they are
 /// indexed as they come: their lines are too long for a block to end
@@ -39,6 +44,10 @@ pub(super) struct Lines {
     pub(super) back: VecDeque<Option<Unit>>,
     pub(super) done: (Sender<Unit>, Receiver<Unit>),
     pub(super) spare: Vec<Vec<u8>>,
+    /// A unit came back unread: it and those after it are dropped.
+    pub(super) lost: bool,
+    /// The last byte `file` indexed.
+    pub(super) tail: u8,
 }
 
 impl Lines {
@@ -54,6 +63,8 @@ impl Lines {
             back: VecDeque::new(),
             done: mpsc::channel(),
             spare: Vec::new(),
+            lost: false,
+            tail: b'\n',
         }
     }
 
@@ -112,7 +123,7 @@ impl Lines {
         } else if self.held >= HELD_MAX {
             return self.flush(out);
         }
-        self.settle(2 * pool.workers, out)
+        self.settle(2 * pool.workers.min(STREAM_WORKERS), out)
     }
 
     /// Sends the workers the whole blocks held back.
@@ -133,14 +144,17 @@ impl Lines {
             seq: self.sent,
             buf: std::mem::replace(&mut self.buf, next),
             len: cut,
+            from: None,
             indexed: Indexed::default(),
             after,
         };
-        match pool.jobs.send((unit, self.done.0.clone())) {
+        match pool.jobs.send(Job::Index(unit, self.done.0.clone())) {
             Ok(()) => self.sent += 1,
             // No worker is left: the lines are held back as before.
-            Err(mpsc::SendError((unit, _))) => {
-                self.spare.push(std::mem::replace(&mut self.buf, unit.buf));
+            Err(mpsc::SendError(job)) => {
+                if let Job::Index(unit, _) = job {
+                    self.spare.push(std::mem::replace(&mut self.buf, unit.buf));
+                }
                 self.pool = None;
                 return;
             }
@@ -169,15 +183,29 @@ impl Lines {
             while let Some(Some(_)) = self.back.front() {
                 let unit = self.back.pop_front().flatten().expect("a unit");
                 self.joined += 1;
-                let lines = &unit.buf[..unit.len];
-                let indexed = self.ix.join(lines, &unit.indexed, &unit.after);
-                if unit.buf.len() <= 2 * READ_SIZE {
-                    self.spare.push(unit.buf);
-                }
-                if !out.send(indexed) {
+                self.lost |= unit.len == 0;
+                let indexed = match self.lost {
+                    true => None,
+                    false => Some(
+                        self.ix
+                            .join(&unit.buf[..unit.len], &unit.indexed, &unit.after),
+                    ),
+                };
+                self.spared(unit.buf);
+                self.tail = b'\n';
+                if let Some(indexed) = indexed
+                    && !out.send(indexed)
+                {
                     return false;
                 }
             }
+        }
+    }
+
+    /// Keeps `buf` for the next to need one, unless it grew large.
+    pub(super) fn spared(&mut self, buf: Vec<u8>) {
+        if buf.len() <= 2 * FILE_UNIT {
+            self.spare.push(buf);
         }
     }
 

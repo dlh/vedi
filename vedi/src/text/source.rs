@@ -1,7 +1,7 @@
 //! The inputs, read one after another as one.
 
 use std::fs::File;
-use std::io::{self, Read, Stdin};
+use std::io::{self, Read, Seek, SeekFrom, Stdin};
 use std::time::Duration;
 
 use crate::sys::poll;
@@ -24,6 +24,13 @@ pub trait Source: Send {
     fn read_error(&mut self) -> Option<ReadError> {
         None
     }
+
+    /// The file a read reads on in, when the bytes read are the
+    /// file's as they are: they can then be read at any place, by any
+    /// thread.
+    fn file(&mut self) -> Option<&mut File> {
+        None
+    }
 }
 
 impl Source for Stdin {
@@ -43,6 +50,10 @@ impl Source for File {
 
     fn more(&mut self, within: Duration) -> bool {
         poll::readable(self, within)
+    }
+
+    fn file(&mut self) -> Option<&mut File> {
+        Some(self)
     }
 }
 
@@ -198,6 +209,10 @@ impl Source for Box<dyn Source> {
     fn read_error(&mut self) -> Option<ReadError> {
         (**self).read_error()
     }
+
+    fn file(&mut self) -> Option<&mut File> {
+        (**self).file()
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -296,6 +311,24 @@ impl Concat {
     /// The error a part reported at its end, which ended the input.
     pub fn read_error(&mut self) -> Option<ReadError> {
         self.err.take()
+    }
+
+    /// The part being read, as its source's `file` tells.
+    pub fn file(&mut self) -> Option<&mut File> {
+        match self.part_due {
+            true => None,
+            false => self.parts.get_mut(self.cur)?.file(),
+        }
+    }
+
+    /// Goes on at `to` in `file`, as after a read that ended there in
+    /// `last`.
+    pub fn skip(&mut self, to: u64, last: u8) -> io::Result<()> {
+        if let Some(f) = self.file() {
+            f.seek(SeekFrom::Start(to))?;
+            self.last = last;
+        }
+        Ok(())
     }
 }
 
