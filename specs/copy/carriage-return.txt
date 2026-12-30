@@ -1,0 +1,18 @@
+A carriage return inside a line is copied as it is drawn, as the two
+chars ^M, and counted as two: pasted at a shell, a real one would be read
+as Enter. The input here holds a raw carriage return between a and b.
+
+-- size --
+40x5
+-- input --
+ab
+-- keys --
+Shift+End y
+-- screen --
+[a^Mb]
+~
+~
+~
+<stdin>  line 1/1  wrap  [copied 4 chars]
+-- clipboard --
+a^Mb

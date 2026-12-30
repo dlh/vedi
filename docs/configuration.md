@@ -200,7 +200,8 @@ With `status_line no`:
 
 - An escape sequence is drawn as its characters and colors nothing. The ESC is
   drawn as `^[`.
-- Search finds the escapes' text, copy sends it, and `-F` prints it.
+- Search finds the escapes' text, copy sends it, and `-F` prints it. The ESC
+  that ends a bracketed paste, `ESC [ 201 ~`, is copied as `^[`.
 - No [title](usage.md#titles) names stdin, and `[` and `]` stop only at inputs.
 - The status line shows `raw`.
 

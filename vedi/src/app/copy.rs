@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
@@ -48,6 +49,7 @@ impl<T: Terminal> App<T> {
         let mut out = Vec::new();
         sel.shown(self.views.shown.buf(), ViewStyle::Raw, &mut out);
         let text = String::from_utf8(out).expect("chars encoded as UTF-8");
+        let text = pasted_safely(&text);
         let amount = amount(&text, sel.lines());
         // A copy still under way would land after this one, maybe last.
         if let Some(k) = self.copying.take().and_then(|c| c.killer) {
@@ -120,6 +122,20 @@ impl<T: Terminal> App<T> {
     }
 }
 
+/// The end of a bracketed paste.
+const PASTE_END: &str = "\x1b[201~";
+
+/// `text` as it may be pasted at a shell: a carriage return as the `^M`
+/// it is drawn as, since a shell reads one as Enter, and the ESC of a
+/// paste's end as `^[`, since what follows it would be read as keys.
+fn pasted_safely(text: &str) -> Cow<'_, str> {
+    if !text.contains('\r') && !text.contains(PASTE_END) {
+        return Cow::Borrowed(text);
+    }
+    let text = text.replace('\r', "^M");
+    Cow::Owned(text.replace(PASTE_END, &format!("^[{}", &PASTE_END[1..])))
+}
+
 /// How much `text`, `lines` long, is to the eye: its lines when it
 /// holds a newline, else its chars, a grapheme cluster each as drawn.
 fn amount(text: &str, lines: usize) -> String {
@@ -137,5 +153,26 @@ fn copied(amount: &str, res: CopyResult) -> (String, bool) {
     match res {
         Ok(()) => (format!("copied {amount}"), true),
         Err(e) => (format!("copy failed: {e}"), false),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pastes_safely() {
+        for (text, want) in [
+            ("a\tb\nc", "a\tb\nc"),
+            ("a\rb\r", "a^Mb^M"),
+            ("\x1b[31mred\x1b[0m", "\x1b[31mred\x1b[0m"),
+            ("a\x1b[201~b", "a^[[201~b"),
+            // No end is made of what is left.
+            ("\x1b\x1b[201~[201~", "\x1b^[[201~[201~"),
+            ("\x1b[20\r1~", "\x1b[20^M1~"),
+        ] {
+            assert_eq!(pasted_safely(text), want, "{text:?}");
+        }
+        assert!(matches!(pasted_safely("a\x1b[0m"), Cow::Borrowed(_)));
     }
 }

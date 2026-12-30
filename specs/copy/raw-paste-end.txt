@@ -1,0 +1,13 @@
+With view_style raw, copy sends an ESC as it is, but for the one that
+ends a bracketed paste, ESC [ 201 ~, which is copied as it is drawn, ^[:
+pasted, what follows a real one would be read as keys. The input here
+holds a raw ESC before [201~ and before [0m.
+
+-- config --
+view_style raw
+-- input --
+a[201~b[0m
+-- keys --
+Shift+End y
+-- clipboard --
+a^[[201~b[0m
