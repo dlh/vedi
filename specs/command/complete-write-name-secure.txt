@@ -1,0 +1,23 @@
+With --secure, Tab after write does not complete file names: nothing
+is filled in or listed.
+
+-- size --
+60x4
+-- args --
+--secure f.txt
+-- input --
+line 1
+-- keys --
+: "write " Tab
+-- screen --
+line 1
+~
+~
+:write                                                   [ ✕ ]
+-- keys --
+"s" Tab
+-- screen --
+line 1
+~
+~
+:write s                                                 [ ✕ ]

@@ -50,7 +50,9 @@ mod write;
 
 use std::cell::Cell;
 use std::collections::VecDeque;
+use std::io;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub use event::{Event, Mouse, MouseKind};
@@ -312,7 +314,12 @@ impl<T: Terminal> App<T> {
             mouse: mouse::State::default(),
             bar: scrollbar::Bar::default(),
             write: opts.write,
-            list: opts.list,
+            // :write writes nothing there, and the names are another
+            // user's to see.
+            list: match opts.secure {
+                true => Rc::new(|_| Err(io::ErrorKind::PermissionDenied.into())),
+                false => opts.list,
+            },
             home: opts.home,
             stdout_tty: opts.stdout_tty,
             printing: None,
