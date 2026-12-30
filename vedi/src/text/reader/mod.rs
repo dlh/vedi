@@ -1,18 +1,23 @@
-//! Reads the input on a thread of its own, indexing it as it comes:
-//! on that thread, or on several when it comes in bulk.
+//! Reads the input on a thread of its own, indexing it as it comes.
+//!
+//! - `lines` indexes what is read: there, or on several threads when
+//!   it comes in bulk.
+//! - `pool` is those threads.
 
-use std::collections::VecDeque;
+mod lines;
+mod pool;
+
 use std::fs::File;
 use std::io;
-use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use self::lines::Lines;
+use self::pool::Pool;
 use crate::sys::spill;
-use crate::text::ansi::Parser;
 use crate::text::buffer::{Piece, Progress, ReadError};
-use crate::text::index::{BLOCK_LINES, Indexed, Indexer};
+use crate::text::index::Indexed;
 use crate::text::source::{Chunk, Concat};
 
 /// Which read a message belongs to: a reopened input starts a new one,
@@ -100,79 +105,6 @@ impl Spill {
     }
 }
 
-/// The fewest bytes whose lines are indexed apart from the rest.
-const UNIT_MIN: usize = READ_SIZE / 2;
-
-/// Once this many bytes are held back for their block's end, they are
-/// indexed as they come: their lines are too long for a block to end
-/// soon. A read may take the bytes held up to its own size past this.
-const HELD_MAX: usize = 4 * READ_SIZE;
-
-/// The most threads that index beside the ones that read: one reads
-/// about as fast as this many index.
-const WORKERS_MAX: usize = 8;
-
-/// Whole lines for a worker to index from the style and link in
-/// `after`, and what it made of them.
-struct Unit {
-    seq: usize,
-    buf: Vec<u8>,
-    len: usize,
-    indexed: Indexed,
-    after: Parser,
-}
-
-/// A unit, and where its reader takes it back.
-type Job = (Unit, Sender<Unit>);
-
-/// The threads that index, for every reader there is.
-struct Pool {
-    jobs: Sender<Job>,
-    workers: usize,
-}
-
-impl Pool {
-    /// With as many of `workers` threads as start; `None` when none
-    /// does.
-    fn new(workers: usize) -> Option<Pool> {
-        let (jobs, todo) = mpsc::channel::<Job>();
-        let todo = Arc::new(Mutex::new(todo));
-        let work = move |todo: Arc<Mutex<Receiver<Job>>>| {
-            loop {
-                let job = todo.lock().expect("a worker panicked").recv();
-                let Ok((mut unit, done)) = job else { return };
-                let mut ix = Indexer::new();
-                ix.set_state(unit.after.state());
-                unit.indexed = ix.feed(&unit.buf[..unit.len]);
-                unit.after = ix.into_parser();
-                // A reader that is gone wants no more.
-                let _ = done.send(unit);
-            }
-        };
-        let workers = (0..workers)
-            .filter(|_| {
-                let todo = Arc::clone(&todo);
-                thread::Builder::new()
-                    .name("vedi-index".into())
-                    .spawn(move || work(todo))
-                    .is_ok()
-            })
-            .count();
-        (workers > 0).then_some(Pool { jobs, workers })
-    }
-
-    /// The one every reader shares, started when first asked for:
-    /// input that comes slower than it is indexed starts no thread.
-    fn shared() -> Option<&'static Pool> {
-        static POOL: OnceLock<Option<Pool>> = OnceLock::new();
-        POOL.get_or_init(|| {
-            let cores = thread::available_parallelism().map_or(1, |n| n.get());
-            Pool::new((cores - 1).min(WORKERS_MAX))
-        })
-        .as_ref()
-    }
-}
-
 /// Where what is read goes: the bytes kept as `Keep` says, and sent
 /// with the next lines indexed.
 struct Out<F> {
@@ -201,180 +133,6 @@ impl<F: FnMut(Gen, Progress) -> bool> Out<F> {
             },
         };
         (self.sink)(self.generation, p)
-    }
-}
-
-/// Indexes what the reader reads: as it comes, or, when it comes in
-/// bulk, on the pool's threads. Then whole blocks of lines go to the
-/// workers as units, each indexed from the style and link the last
-/// lines known ended in, and `Indexer::join` takes the units in, in
-/// order. `flush` ends that: the reader calls it before a read that
-/// may wait, which would keep back what the workers finish meanwhile.
-struct Lines {
-    ix: Indexer,
-    pool: Option<&'static Pool>,
-    /// The lines held back for their block's end, `held` bytes with
-    /// `lines` line ends, then room for a read.
-    buf: Vec<u8>,
-    held: usize,
-    lines: usize,
-    /// Units sent, and those of them joined; the rest, from the
-    /// oldest, as they come `back`.
-    sent: usize,
-    joined: usize,
-    back: VecDeque<Option<Unit>>,
-    done: (Sender<Unit>, Receiver<Unit>),
-    spare: Vec<Vec<u8>>,
-}
-
-impl Lines {
-    fn new(pool: Option<&'static Pool>) -> Lines {
-        Lines {
-            ix: Indexer::new(),
-            pool,
-            buf: vec![0; READ_SIZE],
-            held: 0,
-            lines: 0,
-            sent: 0,
-            joined: 0,
-            back: VecDeque::new(),
-            done: mpsc::channel(),
-            spare: Vec::new(),
-        }
-    }
-
-    /// Whether lines read are yet to be sent: held back, or with a
-    /// worker.
-    fn busy(&self) -> bool {
-        self.held > 0 || self.sent > self.joined
-    }
-
-    /// Where the next read goes, after `n` bytes read there already.
-    fn space(&mut self, n: usize) -> &mut [u8] {
-        let end = self.held + READ_SIZE;
-        if self.buf.len() < end {
-            self.buf.resize(end, 0);
-        }
-        &mut self.buf[self.held + n..end]
-    }
-
-    /// The last of `n` bytes read.
-    fn last(&self, n: usize) -> u8 {
-        self.buf[self.held + n - 1]
-    }
-
-    /// Indexes the `n` bytes read: by the workers when `bulk`, a read
-    /// that filled its space, says more comes as fast as it is read.
-    /// False once `out` takes no more.
-    fn take<F: FnMut(Gen, Progress) -> bool>(
-        &mut self,
-        n: usize,
-        bulk: bool,
-        out: &mut Out<F>,
-    ) -> bool {
-        out.hold(&self.buf[self.held..self.held + n]);
-        let Some(pool) = self.pool.filter(|_| bulk) else {
-            self.held += n;
-            return self.flush(out);
-        };
-        if self.busy() {
-            let new = &self.buf[self.held..self.held + n];
-            self.lines += memchr::memchr_iter(b'\n', new).count();
-            self.held += n;
-        } else {
-            // The workers' lines start a block: those before it are
-            // indexed here.
-            let new = &self.buf[..n];
-            let cut = self.ix.block_end(new).unwrap_or(n);
-            if !out.send(self.ix.feed(&new[..cut])) {
-                return false;
-            }
-            self.buf.copy_within(cut..n, 0);
-            self.held = n - cut;
-            self.lines = memchr::memchr_iter(b'\n', &self.buf[..self.held]).count();
-        }
-        if self.held >= UNIT_MIN && self.lines >= BLOCK_LINES {
-            self.send(pool);
-        } else if self.held >= HELD_MAX {
-            return self.flush(out);
-        }
-        self.settle(2 * pool.workers, out)
-    }
-
-    /// Sends the workers the whole blocks held back.
-    fn send(&mut self, pool: &Pool) {
-        let over = self.lines % BLOCK_LINES;
-        let cut = memchr::memrchr_iter(b'\n', &self.buf[..self.held])
-            .nth(over)
-            .expect("a line counted")
-            + 1;
-        let mut next = self.spare.pop().unwrap_or_default();
-        next.resize(next.len().max(self.held - cut + READ_SIZE), 0);
-        next[..self.held - cut].copy_from_slice(&self.buf[cut..self.held]);
-        // The lines before it may leave any style on: the last known
-        // is the likeliest, and right of one left on throughout.
-        let mut after = Parser::default();
-        after.set_state(self.ix.state());
-        let unit = Unit {
-            seq: self.sent,
-            buf: std::mem::replace(&mut self.buf, next),
-            len: cut,
-            indexed: Indexed::default(),
-            after,
-        };
-        match pool.jobs.send((unit, self.done.0.clone())) {
-            Ok(()) => self.sent += 1,
-            // No worker is left: the lines are held back as before.
-            Err(mpsc::SendError((unit, _))) => {
-                self.spare.push(std::mem::replace(&mut self.buf, unit.buf));
-                self.pool = None;
-                return;
-            }
-        }
-        (self.held, self.lines) = (self.held - cut, over);
-    }
-
-    /// Joins the units that are back, in order, and waits for more
-    /// while over `most` are out. False once `out` takes no more.
-    fn settle<F: FnMut(Gen, Progress) -> bool>(&mut self, most: usize, out: &mut Out<F>) -> bool {
-        loop {
-            let unit = match self.sent - self.joined > most {
-                true => self.done.1.recv().ok(),
-                false => self.done.1.try_recv().ok(),
-            };
-            let Some(unit) = unit else { return true };
-            let at = unit.seq - self.joined;
-            if self.back.len() <= at {
-                self.back.resize_with(at + 1, || None);
-            }
-            self.back[at] = Some(unit);
-            while let Some(Some(_)) = self.back.front() {
-                let unit = self.back.pop_front().flatten().expect("a unit");
-                self.joined += 1;
-                let lines = &unit.buf[..unit.len];
-                let indexed = self.ix.join(lines, &unit.indexed, &unit.after);
-                if unit.buf.len() <= 2 * READ_SIZE {
-                    self.spare.push(unit.buf);
-                }
-                if !out.send(indexed) {
-                    return false;
-                }
-            }
-        }
-    }
-
-    /// Indexes and sends every line read: the workers' as they come
-    /// back, then those held back. False once `out` takes no more.
-    fn flush<F: FnMut(Gen, Progress) -> bool>(&mut self, out: &mut Out<F>) -> bool {
-        if !self.settle(0, out) {
-            return false;
-        }
-        if self.held == 0 && out.pieces.is_empty() {
-            return true;
-        }
-        let indexed = self.ix.feed(&self.buf[..self.held]);
-        (self.held, self.lines) = (0, 0);
-        out.send(indexed)
     }
 }
 
@@ -497,11 +255,13 @@ fn spawn_on(
 pub(crate) mod tests {
     use std::os::unix::fs::FileExt;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::mpsc;
+    use std::sync::{OnceLock, mpsc};
 
+    use super::lines::HELD_MAX;
     use super::*;
     use crate::text::buffer::tests::{red, temp};
     use crate::text::buffer::{Buffer, PagedPart, Storage};
+    use crate::text::index::BLOCK_LINES;
     use crate::text::source::Source;
     use crate::text::source::tests::mem;
 
