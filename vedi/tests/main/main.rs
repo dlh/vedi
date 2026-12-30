@@ -117,7 +117,12 @@ struct Out {
 
 /// Waits for `child`, killing it and failing after 10 s; `stdin` is
 /// held open until then.
-fn wait(mut child: Child, stdin: Option<ChildStdin>) -> Out {
+fn wait(child: Child, stdin: Option<ChildStdin>) -> Out {
+    wait_or(child, stdin, String::new)
+}
+
+/// `wait`, whose failure also says `drawn`: what a hung vedi wrote.
+fn wait_or(mut child: Child, stdin: Option<ChildStdin>, drawn: impl Fn() -> String) -> Out {
     let read = |r: Option<Box<dyn Read + Send>>| {
         thread::spawn(move || {
             let mut s = Vec::new();
@@ -137,7 +142,7 @@ fn wait(mut child: Child, stdin: Option<ChildStdin>) -> Out {
         if Instant::now() > deadline {
             child.kill().unwrap();
             child.wait().unwrap();
-            panic!("vedi hung");
+            panic!("vedi hung {}", drawn());
         }
         thread::sleep(Duration::from_millis(10));
     };
@@ -291,7 +296,9 @@ fn on_pty_then(mut c: Command, streams: Streams, steps: &[(&'static [u8], Then)]
             }
         }
     });
-    let mut out = wait(vedi, None);
+    let mut out = wait_or(vedi, None, || {
+        format!("{:?}", String::from_utf8_lossy(&all.lock().unwrap()))
+    });
     drop(child);
     // The reader ends once the pty is closed, its last bytes read; a
     // command vedi ran may hold it open longer.

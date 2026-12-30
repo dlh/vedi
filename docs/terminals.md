@@ -56,6 +56,12 @@ Rex shows it; a terminal that does not know the sequence ignores it.
   that contains `ansi` get no report: such a terminal may print the report as
   text.
 
+## Links
+
+The text's OSC 8 links are drawn as links, but not where `$TERM` is one that
+gets no [program status](#program-status) report: such a terminal may print a
+link's address as text.
+
 ## Shift+click
 
 A terminal keeps Shift+click for its own selection while a program has the

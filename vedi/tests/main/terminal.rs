@@ -179,3 +179,20 @@ fn background_then_foreground() {
     let out = on_pty_then(in_session(bash, &d.0), Streams::Pty, steps);
     assert_eq!(out.code, 0, "{}", out.stderr);
 }
+
+// A terminal `TERM` names as one that may show an OSC is drawn no
+// link, and any other is.
+#[test]
+fn legacy_terminal_gets_no_links() {
+    let d = TempDir::new();
+    let f = d.file("f", "\x1b]8;;http://x/\x1b\\text\x1b]8;;\x1b\\\n");
+    for (term, links) in [("xterm-256color", true), ("vt100", false), ("linux", false)] {
+        let mut c = vedi(&d.0, &[&f]);
+        c.env("TERM", term);
+        let out = on_pty(c, &[(b"text", b"q")]);
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        let pty = String::from_utf8_lossy(&out.pty);
+        assert!(pty.contains("text"), "{term}: {pty:?}");
+        assert_eq!(pty.contains("\x1b]8;;http://x/"), links, "{term}: {pty:?}");
+    }
+}

@@ -15,6 +15,8 @@ pub struct Renderer {
     style: Option<Style>,
     link: Option<Link>,
     charset: Charset,
+    /// Whether a cell's link is written.
+    links: bool,
 }
 
 impl Default for Renderer {
@@ -30,7 +32,15 @@ impl Renderer {
             style: None,
             link: None,
             charset,
+            links: true,
         }
+    }
+
+    /// The renderer, writing no link: a terminal that knows no OSC may
+    /// show a link's address where the pen is, and move it.
+    pub fn without_links(mut self) -> Renderer {
+        self.links = false;
+        self
     }
 
     pub fn cell(&mut self, out: &mut Vec<u8>, x: usize, y: usize, cell: &Cell) {
@@ -44,7 +54,8 @@ impl Renderer {
             sgr(out, cell.style);
             self.style = Some(cell.style);
         }
-        if let Some(l) = osc8(out, self.link.as_ref(), cell.link.as_ref(), self.charset) {
+        let link = cell.link.as_ref().filter(|_| self.links);
+        if let Some(l) = osc8(out, self.link.as_ref(), link, self.charset) {
             self.link = l;
         }
         // The text's chars come spelled; what is not ASCII here is
@@ -200,6 +211,20 @@ mod tests {
              \x1b[0;38;5;16;107mc\
              \x1b[0;38;5;16;48;2;4;5;6md"
         );
+    }
+
+    #[test]
+    fn without_links_writes_none() {
+        let mut r = Renderer::default().without_links();
+        let mut out = Vec::new();
+        let mut a = cell("a", Style::default());
+        a.link = Some(Link {
+            url: Arc::from("http://x"),
+            id: Arc::from("k"),
+        });
+        r.cell(&mut out, 0, 0, &a);
+        r.reset(&mut out);
+        assert_eq!(s(&out), "\x1b[1;1H\x1b[0ma\x1b[0m");
     }
 
     #[test]

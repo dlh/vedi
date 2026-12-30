@@ -123,9 +123,14 @@ pub struct Term {
 }
 
 impl Term {
-    /// Takes the terminal over, to write in `charset`, and asks it
-    /// what `answered` reads.
-    pub fn enter(device: Device, ask: Ask, charset: Charset) -> io::Result<(Term, Events)> {
+    /// Takes the terminal over, to write in `charset`, the text's links
+    /// with `links`, and asks it what `answered` reads.
+    pub fn enter(
+        device: Device,
+        ask: Ask,
+        charset: Charset,
+        links: bool,
+    ) -> io::Result<(Term, Events)> {
         let tty = device.out;
         let (hold, holding) = (device.hold, device.holding);
         let (held_tx, held) = mpsc::channel();
@@ -145,7 +150,10 @@ impl Term {
         let mut t = Term {
             tty,
             out: Vec::new(),
-            renderer: Renderer::new(charset),
+            renderer: match links {
+                true => Renderer::new(charset),
+                false => Renderer::new(charset).without_links(),
+            },
             raw_tx,
             raw,
             keys_on: Vec::new(),

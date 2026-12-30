@@ -273,8 +273,9 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     };
     // What follows, down to `answered`, needs none of the terminal's
     // answers: it is done while they come.
+    let legacy = term::legacy(&env::var("TERM").unwrap_or_default());
     let (mut term, mut events) = device
-        .and_then(|d| Term::enter(d, ask, *charset))
+        .and_then(|d| Term::enter(d, ask, *charset, !legacy))
         .map_err(|e| e.to_string())?;
     // Once the terminal is up: until then a stop has nothing to undo.
     let stopping = [readers.0.clone(), copies.clone(), slices.clone()];
@@ -370,7 +371,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         app_opts.history = history;
     }
     app_opts.notice = unloaded.then(|| "config not loaded".to_string());
-    app_opts.program_status = !term::legacy(&env::var("TERM").unwrap_or_default());
+    app_opts.program_status = !legacy;
     let mut app = App::new(term, buf, 0, app_opts);
     if let Some(msg) = skipped {
         app.warn(msg);
