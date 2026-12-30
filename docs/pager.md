@@ -151,6 +151,8 @@ as under sudo:
 
 - `v` opens no editor, and `:write` writes nothing.
 - Tab does not complete file names.
+- Piped input too large for memory is still kept in a temporary file, in
+  `/var/tmp` or `/tmp` whatever `TMPDIR` says.
 - No `open_cmd` or `clipboard_cmd` is run; a copy goes to the terminal.
 - The prompts' history is neither read nor saved.
 - A config file that does not load is passed over, and the status line says

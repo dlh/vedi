@@ -165,6 +165,41 @@ fn vedi_env_not_utf8_errors() {
     assert_eq!(out.stderr, format!("vedi: VEDI: not UTF-8\n{USAGE}"));
 }
 
+// Piped input too large for memory is kept in a file made in TMPDIR and
+// unlinked at once, which changes that directory; with --secure it is
+// made elsewhere, as another user may have set TMPDIR.
+#[test]
+fn secure_passes_over_tmpdir() {
+    let d = TempDir::new();
+    let tmp = d.0.join("tmp");
+    fs::create_dir(&tmp).unwrap();
+    let changed = |more: &[&str]| {
+        let pipe = d.path(&format!("in{}", more.len()));
+        assert!(
+            Command::new("mkfifo")
+                .arg(&pipe)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let to = pipe.clone();
+        thread::spawn(move || {
+            let mut text = "a line of sixty-three bytes and its newline, said many times..\n"
+                .repeat((33 << 20) / 63);
+            text.push_str("LAST\n");
+            let _ = fs::write(to, text);
+        });
+        let before = fs::metadata(&tmp).unwrap().modified().unwrap();
+        let mut c = vedi(&d.0, &[&["+G"][..], more].concat());
+        c.env("TMPDIR", &tmp).stdin(fs::File::open(&pipe).unwrap());
+        let out = on_pty(c, &[(b"LAST", b"q")]);
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        fs::metadata(&tmp).unwrap().modified().unwrap() != before
+    };
+    assert!(changed(&[]), "the file is made in TMPDIR");
+    assert!(!changed(&["--secure"]), "TMPDIR is passed over");
+}
+
 // In secure mode a config that does not load is passed over, whatever
 // went wrong: another user may have named it. Nothing is said where the
 // text is printed; the status line says the same of each. A symlink to

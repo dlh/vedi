@@ -113,6 +113,9 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         Fail { msg, usage: true }
     })?;
     opts.secure |= secure;
+    if opts.secure {
+        vedi::sys::spill::pass_over_tmpdir();
+    }
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());

@@ -1,33 +1,47 @@
 //! A file for input too large to keep in memory.
 
 use std::env;
+use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::proc;
 
+/// Whether `TMPDIR` is passed over.
+static FIXED: AtomicBool = AtomicBool::new(false);
+
+/// Makes every file from here on in /var/tmp or /tmp, whatever `TMPDIR`
+/// says: in secure mode another user may have set it, to a directory
+/// only vedi's user can fill.
+pub fn pass_over_tmpdir() {
+    FIXED.store(true, Ordering::Relaxed);
+}
+
+/// Where a file is made, in the order tried: `tmpdir`, the value of
+/// `TMPDIR`, unless `fixed` or relative, then /var/tmp, which unlike
+/// /tmp is on disk wherever /tmp is kept in memory, then /tmp.
+fn dirs(tmpdir: Option<OsString>, fixed: bool) -> Vec<PathBuf> {
+    let named = crate::sys::env_dir(tmpdir).filter(|_| !fixed);
+    let fixed = ["/var/tmp", "/tmp"].map(PathBuf::from);
+    named.into_iter().chain(fixed).collect()
+}
+
 /// A new file to read and write, with no name: unlinked as it is made,
-/// it is gone when vedi is, however vedi ends. It is made in `TMPDIR`,
-/// else in /var/tmp, which unlike /tmp is on disk wherever /tmp is
-/// kept in memory, else in /tmp.
+/// it is gone when vedi is, however vedi ends. It is made in the first
+/// of `dirs` that takes it.
 ///
 /// A write past the limit on a file's size then fails, as on a full
 /// disk, whoever reads with it: vedi catches the signal at its start,
 /// and a reader run elsewhere has no such start.
 pub fn create() -> io::Result<File> {
     proc::catch_size_limit();
-    let named = env::var_os("TMPDIR").filter(|d| !d.is_empty());
-    let dirs = [
-        named.map(PathBuf::from),
-        Some("/var/tmp".into()),
-        Some("/tmp".into()),
-    ];
     let mut err = io::Error::other("no directory for a temporary file");
-    for dir in dirs.into_iter().flatten() {
+    for dir in dirs(env::var_os("TMPDIR"), FIXED.load(Ordering::Relaxed)) {
         match create_in(&dir) {
             Ok(f) => return Ok(f),
             Err(e) => err = e,
@@ -71,6 +85,20 @@ mod tests {
     use std::os::unix::fs::{FileExt, MetadataExt};
 
     use super::*;
+
+    /// `TMPDIR` comes first, unless passed over or relative: a relative
+    /// one would be a directory wherever vedi runs.
+    #[test]
+    fn tmpdir_first_unless_passed_over() {
+        let at = |t: Option<&str>, fixed| dirs(t.map(OsString::from), fixed);
+        let fixed: Vec<PathBuf> = vec!["/var/tmp".into(), "/tmp".into()];
+        let named = [vec!["/t".into()], fixed.clone()].concat();
+        assert_eq!(at(Some("/t"), false), named);
+        assert_eq!(at(Some("/t"), true), fixed);
+        assert_eq!(at(Some("t"), false), fixed);
+        assert_eq!(at(Some(""), false), fixed);
+        assert_eq!(at(None, false), fixed);
+    }
 
     #[test]
     fn file_has_no_name_and_reads_what_is_written() {

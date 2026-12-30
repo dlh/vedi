@@ -52,6 +52,8 @@ pub mod spill {
     pub fn create() -> io::Result<File> {
         Err(io::ErrorKind::Unsupported.into())
     }
+
+    pub fn pass_over_tmpdir() {}
 }
 
 pub mod poll {

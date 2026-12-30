@@ -472,6 +472,9 @@ and no saved history.
 A copy goes to the terminal.
 .Ic Tab
 does not complete file names.
+Piped input too large for memory is still kept in a temporary file, and
+.Ev TMPDIR
+is passed over.
 A config file that does not load is passed over, and the status line says so,
 not why; a FIFO or a device is not read as one.
 .Ev VEDI_SECURE
@@ -1259,6 +1262,9 @@ with
 .Ql %s
 for the file's name.
 When the command prints nothing, the file is read as it is.
+.It Ev TMPDIR
+Where piped input too large for memory is kept in a temporary file, instead of
+.Pa /var/tmp .
 .It Ev VEDI
 Flags read before the command line, split as a shell would.
 A value that is not UTF-8 is an error.
