@@ -6,6 +6,7 @@
 //! a flag or a line this vedi does not know is kept as written, so an
 //! older vedi saving leaves a newer one's lines in place.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -193,12 +194,16 @@ pub fn merged(text: &str, added: &History, size: usize) -> Option<String> {
 }
 
 /// Where the file is: $XDG_STATE_HOME/vedi/history, else
-/// ~/.local/state/vedi/history. `None` with no home directory.
+/// ~/.local/state/vedi/history. `None` with no home directory; a
+/// relative one is none.
 pub fn path() -> Option<PathBuf> {
-    let var = |k| std::env::var_os(k).filter(|v| !v.is_empty());
-    let dir = match (var("XDG_STATE_HOME"), var("HOME")) {
-        (Some(xdg), _) => PathBuf::from(xdg),
-        (None, Some(home)) => Path::new(&home).join(".local/state"),
+    path_in(std::env::var_os("XDG_STATE_HOME"), std::env::var_os("HOME"))
+}
+
+fn path_in(xdg: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
+    let dir = match (super::env_dir(xdg), super::env_dir(home)) {
+        (Some(xdg), _) => xdg,
+        (None, Some(home)) => home.join(".local/state"),
         (None, None) => return None,
     };
     Some(dir.join("vedi").join("history"))
@@ -216,6 +221,22 @@ pub fn load(path: &Path, size: usize) -> History {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The state directory, else one under home; a relative one is
+    /// none.
+    #[test]
+    fn file_path() {
+        let at = |xdg: Option<&str>, home: Option<&str>| {
+            path_in(xdg.map(OsString::from), home.map(OsString::from))
+        };
+        assert_eq!(at(Some("/s"), Some("/h")), Some("/s/vedi/history".into()));
+        assert_eq!(
+            at(Some("s"), Some("/h")),
+            Some("/h/.local/state/vedi/history".into())
+        );
+        assert_eq!(at(Some(""), Some("h")), None);
+        assert_eq!(at(None, None), None);
+    }
 
     fn q(p: &str, negate: bool) -> Query {
         Query {

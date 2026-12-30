@@ -13,7 +13,7 @@ use crate::input::bindings::Maps;
 use crate::input::key::Key;
 use crate::input::keymap::{Binding, Keymap, Scope, Scopes};
 use crate::input::setting::{self, Settings};
-use crate::sys::words;
+use crate::sys::{self, words};
 use crate::view::style::Element;
 
 /// What a file sets.
@@ -177,7 +177,9 @@ fn apply(
         let Some(dir) = dir else {
             return Err(at("include needs a config file to be relative to".into()));
         };
-        let path = dir.join(words::expand(inc.home.as_deref(), file));
+        let path = words::expand(inc.home.as_deref(), file)
+            .map_err(|e| at(format!("include {file}: {e}")))?;
+        let path = dir.join(path);
         let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
         if inc.open.contains(&real) {
             return Err(at(format!("include {file}: includes itself")));
@@ -419,7 +421,8 @@ fn expand(w: &str, budget: &mut usize) -> Option<Vec<String>> {
 }
 
 /// Where the file is looked for: $XDG_CONFIG_HOME/vedi/vedi.conf, else
-/// ~/.config/vedi/vedi.conf. Empty when there is no home directory.
+/// ~/.config/vedi/vedi.conf. Empty when there is no home directory. A
+/// relative directory is none, as the XDG specification has it.
 pub fn path() -> PathBuf {
     path_in(
         std::env::var_os("XDG_CONFIG_HOME"),
@@ -428,10 +431,10 @@ pub fn path() -> PathBuf {
 }
 
 fn path_in(xdg: Option<OsString>, home: Option<OsString>) -> PathBuf {
-    let dir = match (xdg, home) {
-        (Some(xdg), _) if !xdg.is_empty() => PathBuf::from(xdg),
-        (_, Some(home)) if !home.is_empty() => Path::new(&home).join(".config"),
-        _ => return PathBuf::new(),
+    let dir = match (sys::env_dir(xdg), sys::env_dir(home)) {
+        (Some(xdg), _) => xdg,
+        (None, Some(home)) => home.join(".config"),
+        (None, None) => return PathBuf::new(),
     };
     dir.join("vedi").join("vedi.conf")
 }
@@ -440,8 +443,7 @@ fn path_in(xdg: Option<OsString>, home: Option<OsString>) -> PathBuf {
 /// config. With `secure`, it and the files it includes are read only
 /// when regular files.
 pub fn load(path: &Path, secure: bool) -> Result<Config, LoadError> {
-    let home = std::env::var_os("HOME").filter(|h| !h.is_empty());
-    load_in(path, home.map(PathBuf::from), secure)
+    load_in(path, sys::env_dir(std::env::var_os("HOME")), secure)
 }
 
 /// The bytes of the file at `path`. With `regular`, of a regular file
@@ -449,7 +451,7 @@ pub fn load(path: &Path, secure: bool) -> Result<Config, LoadError> {
 /// device would be read without end.
 fn read(path: &Path, regular: bool) -> io::Result<Vec<u8>> {
     match regular {
-        true => crate::sys::read_regular(path),
+        true => sys::read_regular(path),
         false => fs::read(path),
     }
 }
@@ -809,6 +811,13 @@ mod tests {
             PathBuf::from("/home/u/.config/vedi/vedi.conf")
         );
         assert_eq!(path_in(None, None), PathBuf::new());
+        // A relative directory would be one under where vedi runs.
+        assert_eq!(
+            path_in(Some("xdg".into()), Some("/home/u".into())),
+            PathBuf::from("/home/u/.config/vedi/vedi.conf")
+        );
+        assert_eq!(path_in(Some(".".into()), Some("u".into())), PathBuf::new());
+        assert_eq!(path_in(None, Some("".into())), PathBuf::new());
     }
 
     /// A directory removed on drop.
@@ -907,6 +916,15 @@ mod tests {
         let c = load_in(&path, Some(dir.0.clone()), false).unwrap();
         let blue = "blue".parse().unwrap();
         assert_eq!(c.settings.theme[Element::Hint], blue, "~ is home");
+        let err = load_in(&path, None, false).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            format!(
+                "{}:1: include ~/themes/t.conf: ~ needs a home directory",
+                path.display()
+            ),
+            "not a directory named ~"
+        );
 
         let err = |src: &str| {
             fs::write(&path, src).unwrap();

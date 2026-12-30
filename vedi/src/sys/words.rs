@@ -51,21 +51,42 @@ pub fn split(s: &str) -> Result<Vec<String>, String> {
     Ok(words)
 }
 
-/// The path `name` means: a leading ~ is `home`, when known.
-pub fn expand(home: Option<&Path>, name: &str) -> PathBuf {
-    match (home, name.strip_prefix('~')) {
-        (Some(home), Some(rest)) if rest.is_empty() || rest.starts_with('/') => {
-            let mut p = home.as_os_str().to_owned();
+/// The path `name` means: a leading ~ is `home`. With no `home` such a
+/// name means none: taken as it is, it would be a directory named ~
+/// wherever vedi runs.
+pub fn expand(home: Option<&Path>, name: &str) -> Result<PathBuf, String> {
+    match name.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with('/') => {
+            let mut p = home.ok_or(NO_HOME)?.as_os_str().to_owned();
             p.push(rest);
-            PathBuf::from(p)
+            Ok(PathBuf::from(p))
         }
-        _ => PathBuf::from(name),
+        _ => Ok(PathBuf::from(name)),
     }
 }
+
+/// What `expand` says of a leading ~ with no home directory.
+pub const NO_HOME: &str = "~ needs a home directory";
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A leading ~ is the home directory, alone or before a /; with no
+    /// home it names nothing. Any other ~ is a ~.
+    #[test]
+    fn expands_home() {
+        let home = Some(Path::new("/home/u"));
+        let at = |h, name| expand(h, name);
+        assert_eq!(at(home, "~"), Ok("/home/u".into()));
+        assert_eq!(at(home, "~/a b"), Ok("/home/u/a b".into()));
+        assert_eq!(at(home, "~a/b"), Ok("~a/b".into()));
+        assert_eq!(at(home, "a/~"), Ok("a/~".into()));
+        assert_eq!(at(None, "a"), Ok("a".into()));
+        assert_eq!(at(None, "~a"), Ok("~a".into()));
+        assert_eq!(at(None, "~"), Err(NO_HOME.to_string()));
+        assert_eq!(at(None, "~/a"), Err(NO_HOME.to_string()));
+    }
 
     #[test]
     fn split_words() {

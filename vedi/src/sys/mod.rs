@@ -30,6 +30,15 @@ mod stub;
 #[cfg(not(unix))]
 pub use stub::*;
 
+/// The directory an environment variable's `value` names; none when
+/// unset, empty or relative. A relative one would be looked for where
+/// vedi is run, in a directory another may have filled.
+pub fn env_dir(value: Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    value
+        .map(std::path::PathBuf::from)
+        .filter(|dir| dir.is_absolute())
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;

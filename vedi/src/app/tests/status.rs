@@ -297,6 +297,33 @@ impl Sink for Sunk {
     }
 }
 
+/// With no home directory :write refuses a name under ~, and no file
+/// is opened.
+#[test]
+fn write_under_home_needs_one() {
+    let opened = Rc::new(Cell::new(false));
+    let o = Rc::clone(&opened);
+    let opts = Options {
+        write: Box::new(move |_, _| {
+            o.set(true);
+            Err(std::io::Error::other("opened"))
+        }),
+        ..options()
+    };
+    let mut a = app(40, 4, "text\n", opts);
+    let flow = a.run_command("write ~/out.txt");
+    a.say(flow);
+    a.draw();
+    // Refused before any file is opened, as secure mode's refusal is,
+    // so not a failed write.
+    assert!(
+        row(&a, 3).starts_with("~ needs a home directory "),
+        "{:?}",
+        row(&a, 3)
+    );
+    assert!(!opened.get());
+}
+
 /// A line that cannot be read is empty on screen; :write fails on it
 /// instead, and the sink is never finished, so no file is left short.
 #[test]

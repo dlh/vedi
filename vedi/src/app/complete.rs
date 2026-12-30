@@ -262,10 +262,10 @@ impl Completion {
         }
         let (dir, part) = word.split_at(word.rfind('/').map_or(0, |i| i + 1));
         let path = match dir {
-            "" => PathBuf::from("."),
+            "" => Ok(PathBuf::from(".")),
             _ => words::expand(self.home.as_deref(), dir),
         };
-        let Ok(entries) = (self.list)(&path) else {
+        let Some(entries) = path.ok().and_then(|p| (self.list)(&p).ok()) else {
             return Vec::new();
         };
         entries

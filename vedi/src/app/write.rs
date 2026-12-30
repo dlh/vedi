@@ -97,7 +97,7 @@ impl<T: Terminal> App<T> {
         if self.secure {
             return Err("secure mode writes no files".to_string());
         }
-        let path = words::expand(self.home.as_deref(), name);
+        let path = words::expand(self.home.as_deref(), name)?;
         let in_list = self.filter.is_some() && self.views.role() == Role::List;
         if form == Form::Raw {
             // Before the file is opened: a FIFO's reader has every

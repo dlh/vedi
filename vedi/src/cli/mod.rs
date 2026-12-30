@@ -245,9 +245,7 @@ impl Options {
                 }
                 Ok(entries)
             }),
-            home: std::env::var_os("HOME")
-                .filter(|h| !h.is_empty())
-                .map(PathBuf::from),
+            home: crate::sys::env_dir(std::env::var_os("HOME")),
             stdout_tty: io::stdout().is_terminal(),
             history: History::default(),
             program_status: false,
