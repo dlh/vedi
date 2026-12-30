@@ -29,49 +29,49 @@ columns of colored text each, and reports the median of five runs.
 
 | File, ms | first screen | last line shows | ready at the last line | back to the first | launch to last line |
 |---|---:|---:|---:|---:|---:|
-| vedi | 3.0 | 17.7 | 17.7 | 0.9 | 20.7 |
-| less | 1.7 | 0.3<sup>[†](#resets-colors)</sup> | 277.5 | 0.7 | 2.1 |
-| moor | 43.5 | 250.5 | 250.6 | 1.7 | 294.0 |
-| ov | 64.9 | 5.8<sup>[†](#resets-colors)</sup> | 5.9 | 1.0 | 71.3 |
-| streampager | 55.6 | 0.3<sup>[†](#resets-colors)</sup> | 0.3 | 0.7 | 55.8 |
-| minus | 3.0 | 48.5<sup>[†](#resets-colors)</sup> | 48.5 | 1.3 | 51.4 |
-| vim | 655.1 | 14.8<sup>[†](#resets-colors)</sup> | 14.8 | 6.2 | 670.5 |
+| vedi | 3.0 | 17.7 | 17.7 | 0.9 | 20.4 |
+| less | 2.0 | 0.3<sup>[†](#resets-colors)</sup> | 286.1 | 0.7 | 2.4 |
+| moor | 44.0 | 252.7 | 252.7 | 1.6 | 295.7 |
+| ov | 64.8 | 5.6<sup>[†](#resets-colors)</sup> | 5.7 | 1.0 | 70.6 |
+| streampager | 54.6 | 0.3<sup>[†](#resets-colors)</sup> | 0.3 | 0.7 | 54.8 |
+| minus | 2.9 | 48.8<sup>[†](#resets-colors)</sup> | 48.8 | 1.2 | 51.7 |
+| vim | 665.0 | 14.7<sup>[†](#resets-colors)</sup> | 14.7 | 6.2 | 680.0 |
 
 | Stdin, ms | first screen | then to the last line | launch to last line |
 |---|---:|---:|---:|
-| vedi | 2.8 | 62.0 | 64.7 |
-| less | 2.2 | 554.4<sup>[†](#resets-colors)</sup> | 555.5 |
-| moor | 26.9 | 267.2 | 293.7 |
-| ov | 67.4 | 157.0<sup>[†](#resets-colors)</sup> | 224.4 |
-| streampager | fails | 395.3<sup>[†](#resets-colors)</sup> | 499.3 |
-| minus | 102.5 | 0.3<sup>[†](#resets-colors)</sup> | 102.7 |
-| vim | 860.9 | 14.8<sup>[†](#resets-colors)</sup> | 875.2 |
+| vedi | 2.7 | 56.6 | 59.2 |
+| less | 2.1 | 550.2<sup>[†](#resets-colors)</sup> | 551.5 |
+| moor | 28.3 | 265.3 | 293.6 |
+| ov | 67.4 | 171.0<sup>[†](#resets-colors)</sup> | 236.7 |
+| streampager | fails | 401.3<sup>[†](#resets-colors)</sup> | 505.2 |
+| minus | 3.0 | 60.2<sup>[†](#resets-colors)</sup> | 63.7 |
+| vim | 830.3 | 14.1<sup>[†](#resets-colors)</sup> | 844.2 |
 
 | Search, ms | file, no match | file, a line nine tenths down | stdin, no match |
 |---|---:|---:|---:|
-| vedi | 24.8 | 53.7 | 18.0 |
-| less | 1017.7 | 949.7 | 1045.9 |
-| moor | 163.3 | 15.2 | 156.5 |
-| ov | 2826.1 | 2552.0 | 2716.5 |
-| streampager | 555.5 | 502.3 | 411.3 |
-| minus | 152.0 | 171.9 | – |
-| vim | 50.7 | 67.3 | 46.0 |
+| vedi | 24.5 | 53.2 | 17.3 |
+| less | 1053.5 | 981.4 | 1022.1 |
+| moor | 167.7 | 15.8 | 161.0 |
+| ov | 2853.2 | 2495.0 | 2673.4 |
+| streampager | 550.6 | 495.5 | 420.3 |
+| minus | 154.1 | 162.2 | – |
+| vim | 50.3 | 67.4 | 45.1 |
 
 | Filter, ms | first screen | then its last line | one line matches |
 |---|---:|---:|---:|
-| vedi | 1.8 | 71.5 | 60.2 |
-| less | 1.1 | 50.2 | 6324.1 |
-| moor | 155.5 | 1.7 | 144.0 |
-| ov | 44.3 | 3080.6 | 2593.7 |
+| vedi | 1.7 | 71.0 | 59.0 |
+| less | 1.1 | 48.3 | 6156.2 |
+| moor | 155.1 | 1.7 | 145.4 |
+| ov | 45.5 | 3158.1 | 2543.1 |
 
 | Peak memory, MB | file | filter | stdin |
 |---|---:|---:|---:|
-| vedi | 8.6 | 9.5 | 39.5 |
-| less | 5.1 | 5.1 | 74.1 |
-| moor | 361.6 | 353.5 | 367.8 |
-| ov | 59.7 | 262.0 | 244.1 |
-| streampager | 31.1 | – | 86.2 |
-| minus | 4.2 | – | 80.9 |
+| vedi | 8.6 | 9.5 | 39.7 |
+| less | 5.1 | 5.1 | 74.3 |
+| moor | 355.0 | 357.7 | 362.2 |
+| ov | 60.0 | 268.4 | 243.7 |
+| streampager | 31.1 | – | 86.7 |
+| minus | 4.3 | – | 81.3 |
 | vim | 93.0 | – | 161.4 |
 
 ### Legend
@@ -140,7 +140,7 @@ before the first screen. Past runs, to the first screen:
 ### Date and versions
 
 <details>
-<summary>The benchmark tables come from a run on 2026-12-29.</summary>
+<summary>The benchmark tables come from a run on 2026-12-30.</summary>
 
 | Run | |
 |---|---|
