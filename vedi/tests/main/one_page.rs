@@ -55,6 +55,11 @@ fn secure_runs_no_open_cmd() {
     assert_eq!(read(&[], &[("VEDI_SECURE", "1")]), "abc\n");
     assert_eq!(read(&[], &[("LESSSECURE", "1")]), "abc\n");
     assert_eq!(read(&[], &[("LESSSECURE", "0")]), "abc\n");
+    // A file of that name is no flag.
+    let mut c = vedi(&d.0, &[&flags[..], &["--", "--secure"]].concat());
+    c.current_dir(&d.0);
+    d.file("--secure", "abc\n");
+    assert_eq!(printed(&run(c, None)), "ABC\n");
     assert_eq!(
         read(&[], &[("VEDI_SECURE", "0"), ("LESSSECURE", "")]),
         "ABC\n"

@@ -10,6 +10,22 @@ fn read_error_in_status() {
     assert_eq!(row(&a, 0), "partial", "text kept after error");
 }
 
+/// An error from before the app started is on the status line at once.
+#[test]
+fn notice_in_status() {
+    let opts = Options {
+        notice: Some("config not loaded".to_string()),
+        ..options()
+    };
+    let a = app(30, 4, "text\n", opts);
+    assert!(
+        row(&a, 3).starts_with("config not loaded "),
+        "{:?}",
+        row(&a, 3)
+    );
+    assert_eq!(style(&a, 0, 3), ERROR);
+}
+
 /// A large text's matches are counted a step at a time: the status
 /// line names the pattern at once, and the count once it is made.
 #[test]

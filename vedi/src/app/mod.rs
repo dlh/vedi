@@ -258,6 +258,7 @@ impl<T: Terminal> App<T> {
             None => (None, None),
         };
         let bad = search.as_ref().and_then(search::bad_regex);
+        let notice = opts.notice;
         let start = Start {
             line: opts.start_line,
             follow: opts.follow,
@@ -332,6 +333,9 @@ impl<T: Terminal> App<T> {
         if let Some(found) = a.views.shown.appended(&a.step) {
             let flow = a.report(found);
             a.say(flow);
+        }
+        if let Some(notice) = notice {
+            a.say(Flow::Fail(notice));
         }
         if let Some(bad) = bad {
             a.say(bad);

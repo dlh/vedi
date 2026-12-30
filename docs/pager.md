@@ -152,6 +152,9 @@ as under sudo:
 - `v` opens no editor, and `:write` writes nothing.
 - No `open_cmd` or `clipboard_cmd` is run; a copy goes to the terminal.
 - The prompts' history is neither read nor saved.
+- A config file that does not load is passed over, and the status line says
+  `config not loaded`, not why. A FIFO or a device is not read as one, nor as an
+  `include`.
 
 `VEDI_SECURE` set to any value but `0` does the same, as does `LESSSECURE` set
 to any value, `0` too, as in less. Empty is not a value. Nothing inside vedi

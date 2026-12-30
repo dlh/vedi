@@ -165,6 +165,62 @@ fn vedi_env_not_utf8_errors() {
     assert_eq!(out.stderr, format!("vedi: VEDI: not UTF-8\n{USAGE}"));
 }
 
+// In secure mode a config that does not load is passed over, whatever
+// went wrong: another user may have named it. Nothing is said where the
+// text is printed; the status line says the same of each. A symlink to
+// one that loads is read.
+#[test]
+fn secure_passes_over_bad_config() {
+    let d = TempDir::new();
+    let a = d.file("a", "a\n\n\nb\n");
+    d.file("line.conf", "squeeze_blank_lines yes\nroot:secret\n");
+    d.file(
+        "include.conf",
+        "squeeze_blank_lines yes\ninclude none.conf\n",
+    );
+    fs::create_dir(d.0.join("dir.conf")).unwrap();
+    let run_with = |conf: &str, more: &[&str]| {
+        let args = [&["-F", "--config", conf][..], more, &[&a]].concat();
+        run(vedi(&d.0, &args), None)
+    };
+    // A FIFO nobody writes to is not waited on; `run` fails a run that
+    // hangs.
+    let pipe = d.path("pipe.conf");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert_eq!(printed(&run_with(&pipe, &["--secure"])), "a\n\n\nb\n");
+    let mut plain = Vec::new();
+    for name in ["none.conf", "line.conf", "include.conf", "dir.conf"] {
+        let conf = d.path(name);
+        assert_eq!(printed(&run_with(&conf, &["--secure"])), "a\n\n\nb\n");
+        let paged = on_pty(
+            vedi(&d.0, &["--secure", "--config", &conf, &a]),
+            &[(b"config not loaded", b"q")],
+        );
+        assert_eq!(paged.code, 0, "{}", paged.stderr);
+        let pty = String::from_utf8_lossy(&paged.pty);
+        assert!(!pty.contains(name) && !pty.contains("secret"), "{pty:?}");
+        // Without --secure each says why, in its own words.
+        let out = run_with(&conf, &[]);
+        assert_eq!(out.code, 1);
+        plain.push(out.stderr.replace(name, ""));
+    }
+    plain.sort();
+    plain.dedup();
+    assert_eq!(plain.len(), 4);
+    let conf = d.file("fine.conf", "squeeze_blank_lines yes\n");
+    let link = d.path("link.conf");
+    std::os::unix::fs::symlink(&conf, &link).unwrap();
+    for conf in [conf, link] {
+        assert_eq!(printed(&run_with(&conf, &["--secure"])), "a\n\nb\n");
+    }
+}
+
 // No usage: the flags were fine, the name was not.
 #[test]
 fn missing_file_errors() {

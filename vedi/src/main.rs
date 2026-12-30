@@ -101,14 +101,18 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         }
     };
     let less = env::var("LESS").unwrap_or_default();
-    let by_name = run_by_less_name(name.as_deref(), &env);
+    // Before the flags are read, by which name says how: a guess at
+    // --secure that errs on its side, for that config load alone.
+    let secure = cli::secure_env(|k| env::var_os(k));
+    let guess = secure || args.iter().any(|a| a == "--secure");
+    let by_name = run_by_less_name(name.as_deref(), &env, guess);
     let (mut opts, files) = cli::parse_invoked(&args, &env, &less, by_name).map_err(|msg| {
         if let Some(utf8) = cli::utf8_flag(&args, &env) {
             *charset = utf8.charset(*charset);
         }
         Fail { msg, usage: true }
     })?;
-    opts.secure |= cli::secure_env(|k| env::var_os(k));
+    opts.secure |= secure;
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());
@@ -138,9 +142,17 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     *charset = opts.settings(&cfg).charset();
     // The default config may be missing; one named with --config may not.
     let path = opts.config.clone().unwrap_or_else(config::path);
-    let mut cfg = match config::load(&path) {
+    let mut unloaded = false;
+    let mut cfg = match config::load(&path, opts.secure) {
         Ok(cfg) => cfg,
         Err(LoadError::NotFound(_)) if opts.config.is_none() => Config::default(),
+        // Another user may have named the file: why it does not load,
+        // or a line of it, would tell them of a file they cannot read.
+        // The status line says only that it did not.
+        Err(_) if opts.secure => {
+            unloaded = true;
+            Config::default()
+        }
         Err(LoadError::NotFound(e) | LoadError::Io(e)) => {
             return Err(format!("open {}: {e}", path.display()).into());
         }
@@ -352,6 +364,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     if let Some(history) = history {
         app_opts.history = history;
     }
+    app_opts.notice = unloaded.then(|| "config not loaded".to_string());
     app_opts.program_status = !term::legacy(&env::var("TERM").unwrap_or_default());
     let mut app = App::new(term, buf, 0, app_opts);
     if let Some(msg) = skipped {
@@ -382,13 +395,16 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
 /// the command line cannot be read before this says whose flags it
 /// holds. A config that does not load names nothing here, and is
 /// reported once it is read for the run.
-fn run_by_less_name(name: Option<&OsStr>, env: &str) -> bool {
+fn run_by_less_name(name: Option<&OsStr>, env: &str, secure: bool) -> bool {
     let name = name.and_then(|n| Path::new(n).file_name());
     let Some(name) = name.and_then(OsStr::to_str).filter(|&n| n != "vedi") else {
         return false;
     };
-    let named = cli::parse(&[], env).ok().and_then(|(o, _)| o.config);
-    let cfg = config::load(&named.unwrap_or_else(config::path)).unwrap_or_default();
+    let (named, secure) = match cli::parse(&[], env) {
+        Ok((o, _)) => (o.config, secure || o.secure),
+        Err(_) => (None, secure),
+    };
+    let cfg = config::load(&named.unwrap_or_else(config::path), secure).unwrap_or_default();
     match &cfg.less_names {
         Some(names) => names.iter().any(|n| n == name),
         None => config::LESS_NAMES.contains(&name),

@@ -251,6 +251,7 @@ impl Options {
             stdout_tty: io::stdout().is_terminal(),
             history: History::default(),
             program_status: false,
+            notice: None,
         }
     }
 

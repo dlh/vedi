@@ -104,6 +104,7 @@ fn options() -> Options {
         stdout_tty: true,
         history: History::default(),
         program_status: false,
+        notice: None,
     }
 }
 

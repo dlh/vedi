@@ -131,6 +131,8 @@ pub struct Options {
     pub history: History,
     /// Tell the terminal how reading the input goes, with OSC 7501.
     pub program_status: bool,
+    /// An error from before there was a status line, said on it first.
+    pub notice: Option<String>,
 }
 
 /// What exists once the terminal and the loop do: the copier writes to

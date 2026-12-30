@@ -142,6 +142,8 @@ struct Includes {
     /// The files being applied, which an include of one would loop
     /// through.
     open: Vec<PathBuf>,
+    /// Whether only regular files are read, as in secure mode.
+    regular: bool,
 }
 
 /// Applies `src`, the file `name`, to `c` line by line. An include line
@@ -180,7 +182,7 @@ fn apply(
         if inc.open.contains(&real) {
             return Err(at(format!("include {file}: includes itself")));
         }
-        let src = fs::read(&path).map_err(|e| at(format!("include {file}: {e}")))?;
+        let src = read(&path, inc.regular).map_err(|e| at(format!("include {file}: {e}")))?;
         apply_file(&path, &src, c, inc)?;
     }
     Ok(())
@@ -435,18 +437,29 @@ fn path_in(xdg: Option<OsString>, home: Option<OsString>) -> PathBuf {
 }
 
 /// Reads and parses the file at `path`; an empty path is an empty
-/// config.
-pub fn load(path: &Path) -> Result<Config, LoadError> {
+/// config. With `secure`, it and the files it includes are read only
+/// when regular files.
+pub fn load(path: &Path, secure: bool) -> Result<Config, LoadError> {
     let home = std::env::var_os("HOME").filter(|h| !h.is_empty());
-    load_in(path, home.map(PathBuf::from))
+    load_in(path, home.map(PathBuf::from), secure)
+}
+
+/// The bytes of the file at `path`. With `regular`, of a regular file
+/// alone: in secure mode another user names the file, and a FIFO or a
+/// device would be read without end.
+fn read(path: &Path, regular: bool) -> io::Result<Vec<u8>> {
+    match regular {
+        true => crate::sys::read_regular(path),
+        false => fs::read(path),
+    }
 }
 
 /// `load`, with `home` for a leading ~.
-fn load_in(path: &Path, home: Option<PathBuf>) -> Result<Config, LoadError> {
+fn load_in(path: &Path, home: Option<PathBuf>, secure: bool) -> Result<Config, LoadError> {
     if path.as_os_str().is_empty() {
         return Ok(Config::default());
     }
-    let src = fs::read(path).map_err(|e| match e.kind() {
+    let src = read(path, secure).map_err(|e| match e.kind() {
         io::ErrorKind::NotFound => LoadError::NotFound(e),
         _ => LoadError::Io(e),
     })?;
@@ -454,6 +467,7 @@ fn load_in(path: &Path, home: Option<PathBuf>) -> Result<Config, LoadError> {
     let mut inc = Includes {
         home,
         open: Vec::new(),
+        regular: secure,
     };
     apply_file(path, &src, &mut c, &mut inc).map_err(LoadError::Parse)?;
     Ok(c)
@@ -811,10 +825,10 @@ mod tests {
         let dir = TempDir(std::env::temp_dir().join(format!("vedi-config-{}", std::process::id())));
         fs::create_dir_all(&dir.0).unwrap();
         let path = dir.0.join("vedi.conf");
-        assert!(matches!(load(&path), Err(LoadError::NotFound(_))));
-        assert_eq!(load(Path::new("")).unwrap(), Config::default());
+        assert!(matches!(load(&path, false), Err(LoadError::NotFound(_))));
+        assert_eq!(load(Path::new(""), false).unwrap(), Config::default());
         fs::write(&path, "map h left\n").unwrap();
-        let c = load(&path).unwrap();
+        let c = load(&path, false).unwrap();
         assert_eq!(
             default_keymap()
                 .apply(&c.maps.lines)
@@ -822,16 +836,49 @@ mod tests {
             cmd("left")
         );
         fs::write(&path, "map h left\n\nmap x foo\n").unwrap();
-        let err = load(&path).unwrap_err();
+        let err = load(&path, false).unwrap_err();
         assert!(matches!(err, LoadError::Parse(_)));
         assert_eq!(
             err.to_string(),
             format!(r#"{}:3: unknown action "foo""#, path.display())
         );
         assert!(
-            matches!(load(&dir.0), Err(LoadError::Io(_))),
+            matches!(load(&dir.0, false), Err(LoadError::Io(_))),
             "a directory reads"
         );
+    }
+
+    /// In secure mode a config or an include that is no regular file
+    /// is refused, not read.
+    #[test]
+    fn secure_reads_regular_files_alone() {
+        let dir = TempDir(std::env::temp_dir().join(format!("vedi-secure-{}", std::process::id())));
+        fs::create_dir_all(&dir.0).unwrap();
+        let path = dir.0.join("vedi.conf");
+        fs::write(&path, "map h left\n").unwrap();
+        assert_eq!(load(&path, true).unwrap(), load(&path, false).unwrap());
+        let device = Path::new("/dev/null");
+        if device.exists() {
+            assert_eq!(load(device, false).unwrap(), Config::default());
+            let err = load(device, true).unwrap_err();
+            assert_eq!(err.to_string(), "not a regular file");
+            fs::write(&path, "include /dev/null\n").unwrap();
+            assert_eq!(load(&path, false).unwrap(), Config::default());
+            let err = load(&path, true).unwrap_err();
+            assert_eq!(
+                err.to_string(),
+                format!(
+                    "{}:1: include /dev/null: not a regular file",
+                    path.display()
+                )
+            );
+        }
+        let err = load(&dir.0, true).unwrap_err();
+        assert_eq!(err.to_string(), "not a regular file");
+        assert!(matches!(
+            load(&dir.0.join("none"), true),
+            Err(LoadError::NotFound(_))
+        ));
     }
 
     #[test]
@@ -847,7 +894,7 @@ mod tests {
             "map h left\ninclude themes/t.conf\ncolor hint green\n",
         )
         .unwrap();
-        let c = load(&path).unwrap();
+        let c = load(&path, false).unwrap();
         let t = c.settings.theme;
         assert_eq!(t[Element::Match], "red".parse().unwrap());
         assert_eq!(
@@ -857,13 +904,13 @@ mod tests {
         );
         assert_eq!(c.maps.lines.len(), 1);
         fs::write(&path, "include ~/themes/t.conf\n").unwrap();
-        let c = load_in(&path, Some(dir.0.clone())).unwrap();
+        let c = load_in(&path, Some(dir.0.clone()), false).unwrap();
         let blue = "blue".parse().unwrap();
         assert_eq!(c.settings.theme[Element::Hint], blue, "~ is home");
 
         let err = |src: &str| {
             fs::write(&path, src).unwrap();
-            load(&path).unwrap_err().to_string()
+            load(&path, false).unwrap_err().to_string()
         };
         let (conf, t) = (path.display(), theme.display());
         fs::write(&theme, "color match purple\n").unwrap();
@@ -951,7 +998,7 @@ keys emacs
         let path = dir.0.join("vedi.conf");
         fs::write(dir.0.join("t.conf"), "color hint red\n").unwrap();
         fs::write(&path, "color match red\ninclude t.conf\n").unwrap();
-        let s = load(&path).unwrap().settings;
+        let s = load(&path, false).unwrap().settings;
         let colored = Element::ALL.map(|e| s.colored[e as usize]);
         assert_eq!(
             colored,

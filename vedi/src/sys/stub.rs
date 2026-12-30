@@ -2,6 +2,7 @@
 
 use std::fs::{File, Metadata};
 use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::path::Path;
 
 pub fn read_at(mut file: &File, buf: &mut [u8], pos: u64) -> io::Result<usize> {
     file.seek(SeekFrom::Start(pos))?;
@@ -15,6 +16,13 @@ pub fn write_all_at(mut file: &File, buf: &[u8], pos: u64) -> io::Result<()> {
 
 pub fn changed(_: &Metadata) -> (i64, i64) {
     (0, 0)
+}
+
+pub fn read_regular(path: &Path) -> io::Result<Vec<u8>> {
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(io::Error::other("not a regular file"));
+    }
+    std::fs::read(path)
 }
 
 pub mod proc {
