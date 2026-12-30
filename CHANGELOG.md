@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.20.2 - 2026-12-30
+
+### Fixes
+
+- copy sends a carriage return as `^M` ([522a4655](https://github.com/dlh/vedi/commit/522a4655))
+- a bidi control is drawn as its code point ([5a2a3a21](https://github.com/dlh/vedi/commit/5a2a3a21))
+- `LESSSECURE` at any value is secure mode ([64efa29e](https://github.com/dlh/vedi/commit/64efa29e))
+- secure mode passes over `TMPDIR` and a config that does not load, and completes no file names ([4db13e5f](https://github.com/dlh/vedi/commit/4db13e5f), [c48ae45c](https://github.com/dlh/vedi/commit/c48ae45c), [645c2a00](https://github.com/dlh/vedi/commit/645c2a00))
+- `VEDI` that is not UTF-8 is an error ([60366f40](https://github.com/dlh/vedi/commit/60366f40))
+- `:write!` keeps the replaced file's group ([43cf5096](https://github.com/dlh/vedi/commit/43cf5096))
+- a relative `HOME` or XDG directory is ignored ([94ad1e6f](https://github.com/dlh/vedi/commit/94ad1e6f))
+- no links are drawn on a legacy terminal ([25b6791e](https://github.com/dlh/vedi/commit/25b6791e))
+
+### Performance
+
+- a large text loads three to five times faster, on several threads ([293f7f24](https://github.com/dlh/vedi/commit/293f7f24), [1eacbf76](https://github.com/dlh/vedi/commit/1eacbf76))
+- the first screen is drawn sooner, and a resize in a third of the time ([3425d7a6](https://github.com/dlh/vedi/commit/3425d7a6), [d113da4f](https://github.com/dlh/vedi/commit/d113da4f))
+- paging through long lines holds less memory ([98b75261](https://github.com/dlh/vedi/commit/98b75261))
+- a failed command's stderr is read back up to 64 KiB ([009eb208](https://github.com/dlh/vedi/commit/009eb208))
+- the status line draws a long title faster ([0e92b15c](https://github.com/dlh/vedi/commit/0e92b15c))
+
+Full diff: [v2.20.1...v2.20.2](https://github.com/dlh/vedi/compare/v2.20.1...v2.20.2)
+
 ## v2.20.1 - 2026-12-29
 
 ### Fixes
