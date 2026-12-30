@@ -55,20 +55,43 @@ impl Charset {
 
     /// `b`, an escape's string, as it may reach the terminal: as it is,
     /// or with each byte above ASCII as `%XX`, which a URL reads as that
-    /// byte.
+    /// byte. With `Utf8` the bytes of a bidi control alone are so
+    /// written: a terminal that shows a link's address would show it in
+    /// another order.
     pub fn escaped<'a>(self, b: &'a [u8]) -> Cow<'a, [u8]> {
-        if self == Charset::Utf8 || b.is_ascii() {
+        if b.is_ascii() {
             return Cow::Borrowed(b);
         }
-        let mut out = Vec::with_capacity(b.len() * 3);
-        for &c in b {
-            if c.is_ascii() {
-                out.push(c);
-            } else {
+        self.escaped_above_ascii(b)
+    }
+
+    /// `escaped` for `b` with a byte above ASCII. Out of line: inlined,
+    /// it slows the writing of every cell.
+    #[inline(never)]
+    fn escaped_above_ascii<'a>(self, b: &'a [u8]) -> Cow<'a, [u8]> {
+        let mut i = 0;
+        let mut out = Vec::new();
+        while i < b.len() {
+            let n = match self {
+                Charset::Ascii => usize::from(!b[i].is_ascii()),
+                Charset::Utf8 => bidi_control_len(&b[i..]),
+            };
+            if n > 0 && out.is_empty() {
+                out.reserve(b.len() * 3);
+                out.extend_from_slice(&b[..i]);
+            }
+            for &c in &b[i..i + n] {
                 out.extend_from_slice(format!("%{c:02X}").as_bytes());
             }
+            if n == 0 && !out.is_empty() {
+                out.push(b[i]);
+            }
+            i += n.max(1);
         }
-        Cow::Owned(out)
+        match out.is_empty() {
+            true => Cow::Borrowed(b),
+            false => Cow::Owned(out),
+        }
     }
 }
 
@@ -90,6 +113,36 @@ pub fn spell(c: char, out: &mut String) {
     for b in c.encode_utf8(&mut [0; 4]).bytes() {
         out.push_str(&format!("<{b:02X}>"));
     }
+}
+
+/// Whether `c` sets the direction text is laid out in: a mark, an
+/// embedding, an override or an isolate, or the pop that ends one. A
+/// terminal that orders text by them shows it in another order than it
+/// is in, so one is never written as it is. A mark alone turns the
+/// numbers after it around.
+pub fn is_bidi_control(c: char) -> bool {
+    matches!(
+        c,
+        '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+    )
+}
+
+/// The length of the bidi control `b` starts with, in UTF-8; none when
+/// it starts with another char.
+fn bidi_control_len(b: &[u8]) -> usize {
+    match b {
+        [0xd8, 0x9c, ..] => 2,
+        [0xe2, 0x80, 0x8e | 0x8f | 0xaa..=0xae, ..] | [0xe2, 0x81, 0xa6..=0xa9, ..] => 3,
+        _ => 0,
+    }
+}
+
+/// The cells a bidi control takes named: each is four hex digits.
+pub const NAMED_WIDTH: usize = 8;
+
+/// Appends `c` to `out` named by its code point, `<U+202E>`.
+pub fn name(c: char, out: &mut String) {
+    out.push_str(&format!("<U+{:04X}>", c as u32));
 }
 
 /// An ASCII cell for one of vedi's own glyphs `text`, which is not:
@@ -186,6 +239,21 @@ mod tests {
         assert_eq!(Charset::Utf8.spelled("A\u{db}2JB"), "A\u{db}2JB");
         assert_eq!(Charset::Ascii.spelled("日"), "<E6><97><A5>");
         assert_eq!(spelled_width('日'), 12);
+        let mut named = String::new();
+        for c in [
+            '\u{61c}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202e}', '\u{2066}', '\u{2069}',
+        ] {
+            assert!(is_bidi_control(c));
+            named.clear();
+            name(c, &mut named);
+            assert_eq!(named.len(), NAMED_WIDTH, "{named}");
+        }
+        assert_eq!(named, "<U+2069>");
+        // A joiner, a zero-width space and a byte order mark order
+        // nothing.
+        for c in ['\u{200b}', '\u{200d}', '\u{2029}', '\u{206a}', '\u{feff}'] {
+            assert!(!is_bidi_control(c), "{c:?}");
+        }
         assert_eq!(
             &*Charset::Ascii.escaped("http://x/\u{db}".as_bytes()),
             b"http://x/%C3%9B"
@@ -194,5 +262,21 @@ mod tests {
             &*Charset::Utf8.escaped("\u{db}".as_bytes()),
             "\u{db}".as_bytes()
         );
+        // A bidi control is escaped in either; no other char is in UTF-8.
+        let url = "http://x/\u{202e}gpj\u{2066}\u{db}\u{200e}\u{61c}\u{200d}.exe";
+        assert_eq!(
+            String::from_utf8_lossy(&Charset::Utf8.escaped(url.as_bytes())),
+            "http://x/%E2%80%AEgpj%E2%81%A6\u{db}%E2%80%8E%D8%9C\u{200d}.exe"
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&Charset::Ascii.escaped("/\u{202e}".as_bytes())),
+            "/%E2%80%AE"
+        );
+        for c in ('\u{600}'..='\u{6ff}').chain('\u{2000}'..='\u{20ff}') {
+            let mut buf = [0; 4];
+            let bytes = c.encode_utf8(&mut buf).as_bytes();
+            let len = if is_bidi_control(c) { bytes.len() } else { 0 };
+            assert_eq!(bidi_control_len(bytes), len, "{c:?}");
+        }
     }
 }

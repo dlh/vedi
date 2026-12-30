@@ -368,7 +368,8 @@ impl<T: Terminal> App<T> {
                 };
                 let c = line.text[i];
                 let spelled = geom.charset == Charset::Ascii && !c.is_ascii();
-                let control = is_control(c) || spelled;
+                let named = named_control(c) && !spelled;
+                let control = is_control(c) || spelled || named;
                 let under = if control {
                     theme[Element::Control].over(text)
                 } else {
@@ -394,6 +395,8 @@ impl<T: Terminal> App<T> {
                 };
                 if spelled {
                     spell(g, area, x, y, c, st, link);
+                } else if named {
+                    name(g, area, x, y, c, xs[i + 1] - xs[i], st, link);
                 } else {
                     let text: String = line.text[i..j].iter().collect();
                     glyph(g, area, x, y, &text, xs[i + 1] - xs[i], st, link);
@@ -602,6 +605,18 @@ fn is_control(c: char) -> bool {
     c < ' ' && c != '\t' || c == '\x7f'
 }
 
+/// Whether `c` is drawn named, as a bidi control is. Out of line past
+/// the chars below every bidi control: inlined, it slows every glyph.
+#[inline(always)]
+fn named_control(c: char) -> bool {
+    c >= '\u{61c}' && bidi_control(c)
+}
+
+#[inline(never)]
+fn bidi_control(c: char) -> bool {
+    charset::is_bidi_control(c)
+}
+
 /// Draws the cluster `text` at (`x`, `y`) of `area` in `width` cells:
 /// a tab as that many spaces, a C0 control as ^X (DEL as ^?), the X
 /// only given a second cell, a C1 control as U+FFFD, anything else as
@@ -663,6 +678,30 @@ fn spell(g: &mut Grid, area: Region, x: isize, y: usize, c: char, st: Style, lin
     }
 }
 
+/// Draws `c`, a bidi control, named, `<U+202E>`, in `width` cells from
+/// (`x`, `y`) of `area`. Not an arm of `glyph`, which it slows.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn name(
+    g: &mut Grid,
+    area: Region,
+    x: isize,
+    y: usize,
+    c: char,
+    width: usize,
+    st: Style,
+    link: Option<Link>,
+) {
+    let mut s = String::new();
+    charset::name(c, &mut s);
+    for (k, b) in s.bytes().take(width).enumerate() {
+        let cell = [b];
+        let text = std::str::from_utf8(&cell).expect("named in ASCII");
+        area.put(g, x + k as isize, y, text, st, link.clone());
+    }
+}
+
 /// Draws a rule on `area`'s row `y` from column `x`: two dashes,
 /// `name`, and dashes to the edge after a cell left as it was. Returns
 /// that cell's column.
@@ -699,7 +738,10 @@ pub(super) fn runes(
         let (_, j) = layout::glyph(&xs, i);
         let s: String = text[i..j].iter().collect();
         let cell = (x + xs[i]) as isize;
-        glyph(g, area, cell, y, &s, xs[i + 1] - xs[i], st, None);
+        match named_control(text[i]) {
+            true => name(g, area, cell, y, text[i], xs[i + 1] - xs[i], st, None),
+            false => glyph(g, area, cell, y, &s, xs[i + 1] - xs[i], st, None),
+        }
         i = j;
     }
     xs[text.len()]

@@ -1,0 +1,14 @@
+A bidi control in a file name is drawn on the status line as it is in
+the text, as its code point. The name here holds a raw U+202E after a.
+
+-- size --
+40x4
+-- args --
+a‮b.txt
+-- input --
+x
+-- screen --
+x
+~
+~
+a<U+202E>b.txt  line 1/1  wrap    h help

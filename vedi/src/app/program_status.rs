@@ -10,6 +10,7 @@ use base64::engine::general_purpose::STANDARD;
 
 use super::{App, STDIN};
 use crate::text::buffer::Buffer;
+use crate::view::charset;
 use crate::view::screen::Terminal;
 
 /// The most bytes of a message the protocol takes.
@@ -136,10 +137,12 @@ fn reached(buf: &Buffer) -> usize {
 }
 
 /// `msg` as the protocol takes it: no control character, which would
-/// have the terminal drop the report, and no longer than it allows.
+/// have the terminal drop the report, no bidi control, which would
+/// order what it shows of a name, and no longer than it allows.
 fn one_line(msg: &str) -> String {
     let mut out = String::new();
-    for c in msg.chars().filter(|c| !c.is_control()) {
+    let shown = |c: &char| !c.is_control() && !charset::is_bidi_control(*c);
+    for c in msg.chars().filter(shown) {
         if out.len() + c.len_utf8() > MSG_BYTES {
             break;
         }
@@ -293,6 +296,7 @@ mod tests {
     #[test]
     fn message_is_cut_to_the_limit() {
         assert_eq!(one_line(&"é".repeat(2000)).len(), MSG_BYTES);
+        assert_eq!(one_line("a\u{202e}b\x07\u{2066}c"), "abc");
         assert_eq!(one_line(&format!("{}é", "a".repeat(2047))).len(), 2047);
     }
 

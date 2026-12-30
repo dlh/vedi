@@ -138,15 +138,26 @@ pub struct Laid {
     segs: Vec<Segment>,
 }
 
-/// C0, DEL and C1, as `draw::glyph` spells them.
+/// C0, DEL, C1 and the bidi controls, as `draw::glyph` spells them.
 fn is_control(c: char) -> bool {
-    c.is_control()
+    c.is_control() || !c.is_ascii() && charset::is_bidi_control(c)
+}
+
+/// The cells `c`, above ASCII and no C1, takes. Out of line: inlined, it
+/// slows the measuring of ASCII, which is most of what is measured.
+#[inline(never)]
+fn above_ascii_width(c: char) -> usize {
+    if charset::is_bidi_control(c) {
+        return charset::NAMED_WIDTH;
+    }
+    c.width().unwrap_or(0)
 }
 
 impl Layout {
     /// The cells `c` takes on its own starting at cell `x`: a tab to the
     /// next stop, a C0 control two (drawn as `^X`), a C1 control one
-    /// (drawn as U+FFFD), a combining mark none; with `Ascii`, a char
+    /// (drawn as U+FFFD), a bidi control eight (drawn as `<U+202E>`), a
+    /// combining mark none; with `Ascii`, a char
     /// above ASCII four a byte (drawn as `<C3><9B>`).
     /// `cells` measures chars in their clusters; this is for a char known
     /// to stand alone.
@@ -161,13 +172,13 @@ impl Layout {
         if self.charset == Charset::Ascii && !c.is_ascii() {
             return charset::spelled_width(c);
         }
-        if is_control(c) {
+        if c.is_control() {
             return if c.is_ascii() { 2 } else { 1 };
         }
         if c.is_ascii() {
             return 1;
         }
-        c.width().unwrap_or(0)
+        above_ascii_width(c)
     }
 
     /// `text.len() + 1` entries: where each char starts, then the total
@@ -551,6 +562,27 @@ mod tests {
         assert_eq!(ln.cells(), [0, 1, 9, 10, 11, 12, 13, 21, 33]);
         assert_eq!(ln.glyph(5), (5, 6));
         assert_eq!(ln.segments(), segs(&[(0, 3), (3, 6), (6, 7), (7, 8)]));
+    }
+
+    // A bidi control is a glyph of its own, eight cells for its name,
+    // next to a letter, a mark or another control; a mark after one
+    // does not join it.
+    #[test]
+    fn bidi_control_is_named() {
+        let ln = Layout::default().line(&chars("a\u{202e}b\u{2066}\u{2069}"));
+        assert_eq!(ln.cells(), [0, 1, 9, 10, 18, 26]);
+        assert_eq!(ln.glyph(1), (1, 2));
+        assert_eq!(ln.glyph(3), (3, 4));
+        assert_eq!(Layout::default().cells(&chars("\u{202e}")), [0, 8]);
+        assert_eq!(
+            Layout::default().cells(&chars("\u{200f}1\u{61c}")),
+            [0, 8, 9, 17]
+        );
+        let l = Layout {
+            charset: Charset::Ascii,
+            ..Layout::default()
+        };
+        assert_eq!(l.cells(&chars("a\u{202e}")), [0, 1, 13], "spelled as bytes");
     }
 
     #[test]

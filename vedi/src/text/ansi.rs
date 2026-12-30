@@ -448,8 +448,9 @@ impl fmt::Display for ViewStyle {
 /// SGR and OSC 8; with `Plain`, no SGR; with `Raw`, no escape, each ESC
 /// and control spelled `^X` as the pager draws it. With `Ascii`, each
 /// char above ASCII spelled as its bytes, `<C3><9B>`, as the pager draws
-/// it. Text from anywhere can then color itself and do nothing else: not
-/// move the cursor, not write the clipboard.
+/// it. A bidi control is named, `<U+202E>`, as the pager draws it. Text
+/// from anywhere can then color itself and do nothing else: not move the
+/// cursor, not write the clipboard, not put the chars in another order.
 #[derive(Clone, Debug)]
 pub struct Printer {
     view: ViewStyle,
@@ -563,6 +564,11 @@ impl Printer {
                     if !c.is_control() {
                         let at = out.len();
                         match self.charset {
+                            Charset::Utf8 if charset::is_bidi_control(c) => {
+                                let mut s = String::new();
+                                charset::name(c, &mut s);
+                                out.extend_from_slice(s.as_bytes());
+                            }
                             Charset::Utf8 => {
                                 out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
                             }
@@ -610,6 +616,11 @@ impl Printer {
             for &c in &text[run.start..run.end] {
                 match (c, self.charset) {
                     ('\r', _) => out.extend_from_slice(b"^M"),
+                    (_, Charset::Utf8) if charset::is_bidi_control(c) => {
+                        let mut s = String::new();
+                        charset::name(c, &mut s);
+                        out.extend_from_slice(s.as_bytes());
+                    }
                     (_, Charset::Utf8) => {
                         out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
                     }
@@ -2058,6 +2069,46 @@ mod tests {
 
     // End resets a style and closes a link the text left on, across lines,
     // and adds nothing when it left neither.
+    /// A bidi control goes out named in every view, and as its bytes
+    /// where chars above ASCII are spelled; a joiner goes out as it is.
+    #[test]
+    fn printer_names_bidi_controls() {
+        let text = "a\u{202e}b\u{2066}c\u{200d}".as_bytes();
+        for view in [ViewStyle::Color, ViewStyle::Plain, ViewStyle::Raw] {
+            let got = printed(&mut Printer::new(view, Charset::Utf8), text);
+            assert_eq!(
+                String::from_utf8(got).unwrap(),
+                "a<U+202E>b<U+2066>c\u{200d}",
+                "{view:?}"
+            );
+        }
+        let got = printed(&mut Printer::new(ViewStyle::Color, Charset::Ascii), text);
+        assert!(got.starts_with(b"a<E2><80><AE>b"), "spelled as bytes");
+        // In a link's address it is percent-encoded, printed and drawn.
+        let line = "\x1b]8;;http://x/\u{202e}a\x1b\\t\x1b]8;;\x1b\\".as_bytes();
+        let got = printed(&mut Printer::new(ViewStyle::Color, Charset::Utf8), line);
+        assert_eq!(
+            String::from_utf8(got).unwrap(),
+            "\x1b]8;;http://x/%E2%80%AEa\x1b\\t\x1b]8;;\x1b\\"
+        );
+        let to = Link {
+            url: "http://x/\u{2066}".into(),
+            id: "\u{202a}".into(),
+        };
+        let mut out = Vec::new();
+        osc8(&mut out, None, Some(&to), Charset::Utf8);
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            "\x1b]8;id=%E2%80%AA;http://x/%E2%81%A6\x1b\\"
+        );
+        // Struck over, it is named too.
+        let got = printed(
+            &mut Printer::new(ViewStyle::Plain, Charset::Utf8),
+            "a\x08a\u{202e}".as_bytes(),
+        );
+        assert_eq!(String::from_utf8(got).unwrap(), "a<U+202E>");
+    }
+
     /// A line with a backspace goes out with its overstruck chars in
     /// bold and underline, and leaves the style and link it ends in.
     #[test]

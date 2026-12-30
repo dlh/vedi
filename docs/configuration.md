@@ -206,6 +206,12 @@ With `status_line no`:
 
 Changing to or from `raw` keeps the cursor's line and clamps its column.
 
+Every view style draws a
+[bidi control](https://www.unicode.org/reports/tr9/#Directional_Formatting_Characters)
+as its code point, `<U+202E>`, in the style of a control character: a terminal
+that orders text by them would show it in another order than the file has. Copy
+and `:write` still send the char. In a link's address it is percent-encoded.
+
 ### utf8
 
 A terminal that does not decode UTF-8 may read a byte above ASCII as a control:
@@ -444,7 +450,7 @@ or with `default_colors palette`, it takes the default below.
 | `error` | `bright_white on red` | A message saying what could not be done. |
 | `status` | `reverse` | The status line, and a completion Tab fills in. |
 | `edge_marker` | `reverse` | `<`, `>` and `\` with `edge_markers yes`. |
-| `control` | `reverse` | A control character, drawn as `^X`. |
+| `control` | `reverse` | A control character, drawn as `^X`, or a bidi control, drawn as `<U+202E>`. |
 | `guide` | `dim` | The `wrap_width` bar and the `~` below the text. |
 | `separator` | `cyan` | The row naming each input. |
 | `separator_name` | `bold` | The input's name on that row. |

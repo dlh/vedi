@@ -74,6 +74,8 @@ fn spelled(s: &str, charset: Charset) -> String {
     for c in s.chars() {
         if c.is_control() {
             out.push_str(&format!("\\x{:02x}", c as u32));
+        } else if vedi::view::charset::is_bidi_control(c) {
+            out.push_str(&format!("\\u{{{:04x}}}", c as u32));
         } else if charset == Charset::Ascii && !c.is_ascii() {
             for b in c.encode_utf8(&mut [0; 4]).bytes() {
                 out.push_str(&format!("\\x{b:02x}"));

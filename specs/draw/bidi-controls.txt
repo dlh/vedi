@@ -1,0 +1,29 @@
+A bidi control, a mark, an embedding, override or isolate or the pop that
+ends one, is drawn as its code point, <U+202E>, in reverse video as a control
+character is: a terminal that orders text by them would show the row in
+another order than the file has it. The name takes a cell for each of
+its chars. The char is still one: Right steps over it and copy sends it.
+This input holds a raw U+202E after a and a raw U+2066 after b.
+
+-- size --
+40x5
+-- input --
+a‮b⁦c
+-- screen --
+a[<U+202E>]b[<U+2066>]c
+~
+~
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+Right
+-- cursor --
+0 1
+-- keys --
+Right
+-- cursor --
+0 9
+-- keys --
+Right Right
+-- cursor --
+0 18
