@@ -123,13 +123,18 @@ fn scratch() -> Option<File> {
     Some(f)
 }
 
-/// A failed command's exit status with what it wrote to `stderr`.
+/// The most of a failed command's stderr that is read back: a row of
+/// it is shown, and a command may write as much as its input is long.
+const STDERR_MAX: u64 = 64 << 10;
+
+/// A failed command's exit status with what it wrote to `stderr`, the
+/// first `STDERR_MAX` bytes of it.
 fn failure(status: ExitStatus, stderr: Option<&mut File>) -> String {
     let err = status.to_string();
     let mut raw = Vec::new();
     if let Some(f) = stderr {
         let _ = f.rewind();
-        let _ = f.read_to_end(&mut raw);
+        let _ = f.take(STDERR_MAX).read_to_end(&mut raw);
     }
     // Colored stderr would show its escapes as text.
     let mut msg = Vec::new();
@@ -497,6 +502,12 @@ mod tests {
             g.wait().unwrap(),
             Some("exit status: 3: bad \u{fffd} byte".into())
         );
+        // Of a long complaint the start is kept.
+        let mut g = sh("echo first >&2; head -c 200000 /dev/zero | tr '\\0' x >&2; exit 3");
+        let msg = g.wait().unwrap().unwrap();
+        let said = msg.strip_prefix("exit status: 3: first\n").unwrap();
+        assert_eq!(said.len(), STDERR_MAX as usize - "first\n".len());
+        assert!(said.bytes().all(|b| b == b'x'));
     }
 
     // Drop ends a command still running, without waiting for it to
