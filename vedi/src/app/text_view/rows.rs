@@ -18,6 +18,10 @@ pub(super) enum Clamp {
 
 /// How many lines are kept laid out before starting over.
 const LAID_LINES: usize = 1024;
+/// How many cells are kept laid out before starting over, eight bytes
+/// each: long lines can take megabytes apiece. The line just laid out
+/// always stays.
+const LAID_CELLS: usize = 1 << 21;
 
 /// A row start: a line's separator row, which orders before the
 /// line's own rows, the start of one of its segments, or the end row,
@@ -219,6 +223,8 @@ pub struct At {
 pub(super) struct LaidCache {
     layout: Layout,
     lines: HashMap<usize, Rc<Laid>>,
+    /// The cells `lines` holds.
+    cells: usize,
     /// The cursor's line with its newline row, and the layout it was
     /// made from, so the row is not laid again while nothing changed.
     /// Its layout is kept apart from the lines': a resize that drops
@@ -231,6 +237,7 @@ impl LaidCache {
         LaidCache {
             layout,
             lines: HashMap::new(),
+            cells: 0,
             newline: None,
         }
     }
@@ -238,6 +245,7 @@ impl LaidCache {
     /// Forgets every layout: the text changed under them.
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.cells = 0;
         self.newline = None;
     }
 
@@ -272,7 +280,7 @@ impl TextView {
 
     /// Line `i` laid out for the current width and mode. Layouts are
     /// kept until the width or mode changes, or `LAID_LINES` of them
-    /// are held. A kept layout is used only while it fits the text: a
+    /// or `LAID_CELLS` of their cells are held. A kept layout is used only while it fits the text: a
     /// line past the end may appear later, and a file may shrink. The
     /// cursor's line gets a row for its newline while the cursor is on
     /// it, drawn, and the line's last row is full. With wrap markers the
@@ -288,8 +296,18 @@ impl TextView {
         let ln = match self.laid.lines.get(&i) {
             Some(ln) if ln.cells().len() == n + 1 => Rc::clone(ln),
             _ => {
+                // Checked here, not on a hit: a line over the limit
+                // alone would be laid out again each time it is asked for.
+                // A layout the text outgrew goes first, not counted.
+                if let Some(old) = self.laid.lines.remove(&i) {
+                    self.laid.cells -= old.cells().len();
+                }
+                if self.laid.cells + n + 1 > LAID_CELLS {
+                    self.laid = LaidCache::new(l);
+                }
                 let ln = Rc::new(l.line(&line.text));
                 self.laid.lines.insert(i, Rc::clone(&ln));
+                self.laid.cells += n + 1;
                 ln
             }
         };
@@ -644,5 +662,42 @@ impl TextView {
             };
         }
         p
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::text_view::{Geometry, Start, TextView};
+    use crate::text::buffer::tests::memory;
+
+    // Long lines are kept laid out by their cells, not their count; one
+    // over the limit alone stays, and is not laid out again.
+    #[test]
+    fn laid_lines_are_kept_by_their_cells() {
+        let long = "x".repeat(LAID_CELLS / 4);
+        let huge = "y".repeat(LAID_CELLS + 1);
+        let input = format!("{long}\n{long}\n{long}\n{long}\n{long}\n{huge}\nz\n");
+        let geom = Geometry {
+            rows: 4,
+            height: 5,
+            cols: 20,
+            ..Geometry::default()
+        };
+        let mut v = TextView::new(memory(input.as_bytes()), Start::default(), geom);
+        for i in 0..3 {
+            v.line_layout(i);
+        }
+        assert_eq!(v.laid.lines.len(), 3);
+        // Each has a cell past its chars, so a fourth starts over.
+        v.line_layout(3);
+        assert_eq!(v.laid.lines.len(), 1);
+        v.line_layout(4);
+        assert_eq!((v.laid.lines.len(), v.laid.cells), (2, LAID_CELLS / 2 + 2));
+        let first = v.line_layout(5);
+        assert_eq!((v.laid.lines.len(), v.laid.cells), (1, LAID_CELLS + 2));
+        assert!(Rc::ptr_eq(&first, &v.line_layout(5)));
+        v.line_layout(6);
+        assert_eq!((v.laid.lines.len(), v.laid.cells), (1, 2));
     }
 }
