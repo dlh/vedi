@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.21.0 - 2026-12-30
+
+### Features
+
+- `i` opens an index of the files and titles ([b5584c8f](https://github.com/dlh/vedi/commit/b5584c8f))
+- `,` and `.` go to the previous and next file, past the titles ([9f662d3b](https://github.com/dlh/vedi/commit/9f662d3b))
+- `[` and `]` are now `prev_section` and `next_section`, instead of `prev_file` and `next_file` ([9f662d3b](https://github.com/dlh/vedi/commit/9f662d3b))
+
+### Fixes
+
+- the menu's home screen has Index in place of Command… ([c77a6a7c](https://github.com/dlh/vedi/commit/c77a6a7c))
+
+Full diff: [v2.20.2...v2.21.0](https://github.com/dlh/vedi/compare/v2.20.2...v2.21.0)
+
 ## v2.20.2 - 2026-12-30
 
 ### Fixes
