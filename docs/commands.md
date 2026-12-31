@@ -14,7 +14,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:prev_file`, `:next_file` | What `,` and `.` do. |
 | `:prev_section`, `:next_section` | What `[` and `]` do. |
 | `:index` | List the [files and titles](usage.md#the-index), as `i` does. |
-| `:menu` | Open the [menu](usage.md#the-menu), as Alt+m does. |
+| `:menu` | Open the [menu](usage.md#the-menu), as `Alt+m` does. |
 | `:hint` | What `s` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |
 | `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
@@ -33,13 +33,13 @@ there. When `:goto` goes to a line off screen, that line is centered.
 ## configs
 
 `:configs` lists the built-in configs by the [`theme`](configuration.md#themes)
-or [`keys`](configuration.md#settings) line that selects each. Enter shows the
+or [`keys`](configuration.md#settings) line that selects each. `Enter` shows the
 one under the cursor. While a theme is shown, vedi draws in its colors, ignoring
 your `color` lines; `:theme NAME` applies it, under them.
 
 Keys move, select, copy and `:write` there as in the text. `[` and `]`, or `,`
-and `.`, show the previous and next config, `Esc` with nothing selected goes back, and `q`
-closes the configs and help.
+and `.`, show the previous and next config, `Esc` with nothing selected goes
+back, and `q` closes the configs and help.
 
 ## Settings
 
@@ -96,10 +96,10 @@ The file name is the rest of the line. A leading `~` is the home directory.
 
 | Key | Does |
 | --- | --- |
-| Tab | Complete the word: a command, a setting's value or `write`'s file name |
-| Shift+Tab | Complete the word, going back through the matches |
-| Up, Down | Recall earlier commands |
-| Esc, Ctrl+g, Ctrl+c | Cancel |
+| `Tab` | Complete the word: a command, a setting's value or `write`'s file name |
+| `Shift+Tab` | Complete the word, going back through the matches |
+| `Up`, `Down` | Recall earlier commands |
+| `Esc`, `Ctrl+g`, `Ctrl+c` | Cancel |
 
 - Completing a setting's value starts after the current one.
 - A paste goes in as one line, its newlines dropped, here and at the search

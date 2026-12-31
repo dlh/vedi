@@ -21,16 +21,16 @@ from it.
 ### Scrolling
 
 Scrolling does not move the cursor, so the cursor can be off screen. The wheel
-scrolls, as do the page and half-page keys: PgDn, PgUp, Space, `d`, `u` and
-their [other keys](keys.md#moving).
+scrolls, as do the page and half-page keys: `PgDn`, `PgUp`, `Space`, `d`, `u`
+and their [other keys](keys.md#moving).
 
 With the cursor off screen:
 
 | To | Use |
 |---|---|
-| Go back to the cursor | z, which centers its row, or any key that moves it |
-| Bring the cursor to the screen | T, M or B: the top, middle or bottom row |
-| Select from the cursor to a place on screen | Shift+click |
+| Go back to the cursor | `z`, which centers its row, or any key that moves it |
+| Bring the cursor to the screen | `T`, `M` or `B`: the top, middle or bottom row |
+| Select from the cursor to a place on screen | `Shift+click` |
 
 At the end of the text:
 
@@ -57,13 +57,13 @@ Text that fits the screen shows the scrollbar only while a line is marked.
 
 ### Paragraphs
 
-Alt+Down goes to the next blank line that follows a paragraph. Alt+Up goes to
-the previous blank line that comes before one.
+`Alt+Down` goes to the next blank line that follows a paragraph. `Alt+Up` goes
+to the previous blank line that comes before one.
 
 - A paragraph is a run of lines with text.
 - A line of only spaces counts as blank.
-- With no blank line left, Alt+Down goes to the end of the text and Alt+Up to
-  the start.
+- With no blank line left, `Alt+Down` goes to the end of the text and `Alt+Up`
+  to the start.
 
 ### The row after the last line
 
@@ -73,26 +73,27 @@ there as `line 5+1/5`.
 
 ## Selecting and copying
 
-Shift with a motion extends the selection, and Ctrl+c, Cmd+c or `y` copies it.
+Shift with a motion extends the selection, and `Ctrl+c`, `Cmd+c` or `y` copies
+it.
 
 | To | Use |
 |---|---|
 | Extend the selection | Shift with a motion |
 | Select with the mouse | Drag; double-click for a [word](#words), triple-click for a line |
-| Select from the cursor to a click | Shift+click |
-| Select all | Ctrl+a or Cmd+a; the view stays where it is |
-| Select a [block](#blocks) of columns | `c`, or Alt+drag |
-| Copy | Ctrl+c, Cmd+c or `y` |
-| Clear the selection | Esc, or a motion without Shift |
+| Select from the cursor to a click | `Shift+click` |
+| Select all | `Ctrl+a` or `Cmd+a`; the view stays where it is |
+| Select a [block](#blocks) of columns | `c`, or `Alt+drag` |
+| Copy | `Ctrl+c`, `Cmd+c` or `y` |
+| Clear the selection | `Esc`, or a motion without Shift |
 
 Motions:
 
 - A motion without Shift that clears the selection leaves from one of its ends:
-  Left and Up from its start, Right and Down from its end.
+  `Left` and `Up` from its start, `Right` and `Down` from its end.
 - With [`extend_selection yes`](configuration.md#extend_selection), a motion
   without Shift extends a selection too.
 - A word or line the mouse selected extends from its start for a motion heading
-  backward, such as Up or Left, and from its end for one heading forward.
+  backward, such as `Up` or `Left`, and from its end for one heading forward.
 
 Copying:
 
@@ -116,17 +117,17 @@ table. It copies as one line for each of its lines.
 
 | To | Use |
 |---|---|
-| Start a block at the cursor, with nothing selected | `c`; motions then extend it until Esc |
+| Start a block at the cursor, with nothing selected | `c`; motions then extend it until `Esc` |
 | Make the selection a block, or a block a plain selection again | `c` |
-| Select a block with the mouse | Alt+drag |
-| Make the selection a block that ends at a click | Alt+Shift+click |
+| Select a block with the mouse | `Alt+drag` |
+| Make the selection a block that ends at a click | `Alt+Shift+click` |
 
 - Shift with a motion or a click extends a block as a block.
-- A block keeps its columns over a shorter line, and Right widens it past the
+- A block keeps its columns over a shorter line, and `Right` widens it past the
   end of the cursor's line.
 - The status line says `block` while the selection is one.
 - Terminal.app and iTerm2 keep Alt with the mouse for themselves, so neither
-  Alt+drag nor Alt+Shift+click reaches vedi there. Drag without Alt, then
+  `Alt+drag` nor `Alt+Shift+click` reaches vedi there. Drag without Alt, then
   press `c`.
 
 ## Marks
@@ -137,11 +138,11 @@ with the view as it was.
 | To | Use |
 |---|---|
 | Mark the cursor's place as `a` | `ma`, or `:mark a` |
-| Mark it with the first free letter | `m` and Enter, or `:mark` |
+| Mark it with the first free letter | `m` and `Enter`, or `:mark` |
 | Go to mark `a` | `'a`, or `:goto a` |
 | Go to the nearest mark above, below the cursor's line | `'[`, `']` |
 | Go back to where the cursor was before the last jump | `''`; `''` again returns |
-| Clear the marks on the cursor's line | `m` and Backspace |
+| Clear the marks on the cursor's line | `m` and `Backspace` |
 | Clear mark `a` | `:mark_clear a` |
 | Clear every mark | `:mark_clear` |
 
@@ -152,13 +153,13 @@ Letters:
 - A line holds one mark; marking it with another letter replaces the one
   there.
 - The first free letter is the first of `a` to `z`, then `A` to `Z`, with no
-  mark. On a marked line, `m` and Enter keeps that line's letter.
+  mark. On a marked line, `m` and `Enter` keeps that line's letter.
 - A mark stays in its file across a reload.
 
 Jumps:
 
 - A jump is `g`, `G` and the other keys to the ends, `,` and `.`, `[` and `]`,
-  `F`, `:N`, a search, `n` and `N`, a hint, a filter's Enter, and going to a
+  `F`, `:N`, a search, `n` and `N`, a hint, a filter's `Enter`, and going to a
   mark.
 - `'[` and `']` wrap past the first and last mark.
 
@@ -166,9 +167,9 @@ The `prev_mark`, `next_mark` and `mark_clear` actions do as `'[`, `']` and
 `:mark_clear` do; no key is bound to them by default.
 
 In the [filter](search.md#in-the-list)'s list, `m` marks the pointed line's
-place in the text, and `'` goes to a mark in the text, as Enter does. The list's
-scrollbar shows each mark's letter beside its line, even when the list fits the
-screen.
+place in the text, and `'` goes to a mark in the text, as `Enter` does. The
+list's scrollbar shows each mark's letter beside its line, even when the list
+fits the screen.
 
 ## Pinned lines
 
@@ -265,11 +266,11 @@ its name, with the pointer on the one the cursor is in:
 
 | To | Use |
 |---|---|
-| Go to the pointed file or title | Enter or a double-click, which lands as `[` and `]` do; `''` comes back |
+| Go to the pointed file or title | `Enter` or a double-click, which lands as `[` and `]` do; `''` comes back |
 | Move the pointer to the previous, next file | `,`, `.` |
 | Move the pointer to the previous, next row | `[`, `]`, or the keys that move in the text |
 | Search the names | `/` |
-| Leave the text where it was | Esc or `q` |
+| Leave the text where it was | `Esc` or `q` |
 
 - A file with no lines is not listed, and one still to be read is added once its
   first lines are in.
@@ -317,12 +318,12 @@ The menu puts vedi's actions on screen, for a terminal with no keys at hand:
 
 | To | Use |
 |---|---|
-| Open the menu | A right-click anywhere, a press held still on the text for half a second, a click on the status line, Alt+m, Tab or `:menu` |
+| Open the menu | A right-click anywhere, a press held still on the text for half a second, a click on the status line, `Alt+m`, `Tab` or `:menu` |
 | Run a button's action, or step its setting | A click on it; the menu closes |
-| Move a pointer over the buttons | The arrows, Ctrl+n, Ctrl+p or Tab, wrapping at the ends |
-| Pick the pointed button | Enter or Space |
-| List every action and setting, each with its key | More…, or Enter with no button pointed |
-| Close the menu | The ✕, a click off the menu, a right-click or Esc |
+| Move a pointer over the buttons | The arrows, `Ctrl+n`, `Ctrl+p` or `Tab`, wrapping at the ends |
+| Pick the pointed button | `Enter` or `Space` |
+| List every action and setting, each with its key | More…, or `Enter` with no button pointed |
+| Close the menu | The ✕, a click off the menu, a right-click or `Esc` |
 
 - A setting that is on has a ✓.
 - A long press leaves the cursor and the selection where they were.
@@ -334,10 +335,10 @@ The menu puts vedi's actions on screen, for a terminal with no keys at hand:
 In the list:
 
 - Typing filters the list: by label, by the name of an action or setting, or
-  by a setting's value. A letter, a digit or Space types.
+  by a setting's value. A letter, a digit or `Space` types.
 - With nothing typed, the key bound to the `:` prompt opens that prompt.
-- The arrows, Ctrl+n, Ctrl+p and Tab move the pointer, and Enter picks the
-  pointed row.
+- The arrows, `Ctrl+n`, `Ctrl+p` and `Tab` move the pointer, and `Enter` picks
+  the pointed row.
 - A setting stepped in the list leaves the menu open.
 
 A prompt opened from the menu has, over an empty line, the lines last entered

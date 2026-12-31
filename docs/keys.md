@@ -123,17 +123,18 @@ These work at the `/`, `?`, `&` and `:` prompts.
 
 ## Keys your terminal may keep
 
-- **Cmd+** keys reach vedi only where the
+- **`Cmd+`** keys reach vedi only where the
   [terminal passes them on](terminals.md#cmd-keys). That works over SSH too.
   Off macOS, Cmd is Super.
-- **Alt+** keys on macOS may need the terminal's
+- **`Alt+`** keys on macOS may need the terminal's
   [Option-as-Alt](terminals.md#option-as-alt) setting.
-- **Shift+** arrows and some other modified keys need a
+- **`Shift+`** arrows and some other modified keys need a
   [fix in Terminal.app](terminals.md#macos-terminalapp).
-- **Shift+Space** is a key of its own only with the
+- **`Shift+Space`** is a key of its own only with the
   [kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/),
   as in kitty and Ghostty, or with a
-  [fix in Terminal.app](terminals.md#macos-terminalapp); elsewhere it is Space.
+  [fix in Terminal.app](terminals.md#macos-terminalapp); elsewhere it is
+  `Space`.
 
 ## Rebinding
 

@@ -49,7 +49,7 @@ height in rows, blank lines included:
 Without a terminal, `-F` measures against `COLUMNS` and `LINES`, else 80×25, and
 prints what fits.
 
-For longer text, `--page-quits-at-end` has Space quit once the last line is on
+For longer text, `--page-quits-at-end` has `Space` quit once the last line is on
 screen.
 
 ## Keeping the view
@@ -110,8 +110,8 @@ A link to vedi named `less` or `vediless` reads them too.
 
 ## Shell completion
 
-Tab completes vedi's flags and their values in bash, zsh and fish. Homebrew and
-the packages install the scripts. A release archive holds them in
+`Tab` completes vedi's flags and their values in bash, zsh and fish. Homebrew
+and the packages install the scripts. A release archive holds them in
 `completions/`.
 
 `vedi --completion SHELL` prints the script for a shell. Put it where the shell
@@ -151,7 +151,7 @@ and `raw` shows each backspace as `^H`.
 as under sudo:
 
 - `v` opens no editor, and `:write` writes nothing.
-- Tab does not complete file names.
+- `Tab` does not complete file names.
 - Piped input too large for memory is still kept in a temporary file, in
   `/var/tmp` or `/tmp` whatever `TMPDIR` says.
 - No `open_cmd` or `clipboard_cmd` is run; a copy goes to the terminal.

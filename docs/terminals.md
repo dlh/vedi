@@ -64,7 +64,7 @@ link's address as text.
 
 ## Shift+click
 
-A terminal keeps Shift+click for its own selection while a program has the
+A terminal keeps `Shift+click` for its own selection while a program has the
 mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
 
 - xterm and Ghostty grant it unless configured not to.
@@ -76,7 +76,7 @@ mouse. vedi asks for it with XTSHIFTESCAPE (`\033[>1s`).
       mouse_map shift+left triplepress grabbed
 
   Each removes a kitty default.
-- Rex does not pass Shift+click to vedi, with Alt or without, and has no
+- Rex does not pass `Shift+click` to vedi, with Alt or without, and has no
   setting for it. It does pass a drag with Alt.
 
 ## Scrollbar
@@ -88,14 +88,14 @@ kitty release fixes that.
 
 ## Cmd keys
 
-- kitty passes Cmd+ keys on to vedi, Cmd+c only when it has no selection of its
-  own.
+- kitty passes Cmd+ keys on to vedi, `Cmd+c` only when it has no selection of
+  its own.
 - Terminal.app keeps them.
 
 ## Option as Alt
 
-On macOS the Option key composes a character: Option+v, Option+b and Option+f
-type `√`, `∫` and `ƒ`.
+On macOS the Option key composes a character: `Option+v`, `Option+b` and
+`Option+f` type `√`, `∫` and `ƒ`.
 
 Ghostty as shipped sends Option keys as Alt keys, with no character.
 
@@ -105,7 +105,8 @@ character, as kitty does, so the Alt+ keys work there as they are:
 - The key's binding runs. Without one, the character's does: `map √ quit` works
   once `Alt+v` is unbound.
 - At a prompt a key that edits the line does so, and any other types its
-  character: Option+b and Option+f move by a word and do not type `∫` and `ƒ`.
+  character: `Option+b` and `Option+f` move by a word and do not type `∫` and
+  `ƒ`.
 
 Elsewhere the characters arrive alone, and nothing is bound to them, unless the
 terminal is told to send Alt:
@@ -127,27 +128,27 @@ Keyboard, with the action Send Text:
 
 | Key | Text |
 |-----|------|
-| ⇧↑ | `\033[1;2A` |
-| ⇧↓ | `\033[1;2B` |
-| ⇧Home | `\033[1;2H` |
-| ⇧End | `\033[1;2F` |
-| ⇧⇞ | `\033[5;2~` |
-| ⇧⇟ | `\033[6;2~` |
-| ⌃Home | `\033[1;5H` |
-| ⌃End | `\033[1;5F` |
-| ⌃⇧Home | `\033[1;6H` |
-| ⌃⇧End | `\033[1;6F` |
-| ⌥↑ | `\033[1;3A` |
-| ⌥↓ | `\033[1;3B` |
-| ⌥⇧↑ | `\033[1;4A` |
-| ⌥⇧↓ | `\033[1;4B` |
-| ⌃⇧← | `\033[1;6D` |
-| ⌃⇧→ | `\033[1;6C` |
-| ⌥⇧← | `\033[1;4D` |
-| ⌥⇧→ | `\033[1;4C` |
-| ⇧Space | `\033[32;2u` |
+| `⇧↑` | `\033[1;2A` |
+| `⇧↓` | `\033[1;2B` |
+| `⇧Home` | `\033[1;2H` |
+| `⇧End` | `\033[1;2F` |
+| `⇧⇞` | `\033[5;2~` |
+| `⇧⇟` | `\033[6;2~` |
+| `⌃Home` | `\033[1;5H` |
+| `⌃End` | `\033[1;5F` |
+| `⌃⇧Home` | `\033[1;6H` |
+| `⌃⇧End` | `\033[1;6F` |
+| `⌥↑` | `\033[1;3A` |
+| `⌥↓` | `\033[1;3B` |
+| `⌥⇧↑` | `\033[1;4A` |
+| `⌥⇧↓` | `\033[1;4B` |
+| `⌃⇧←` | `\033[1;6D` |
+| `⌃⇧→` | `\033[1;6C` |
+| `⌥⇧←` | `\033[1;4D` |
+| `⌥⇧→` | `\033[1;4C` |
+| `⇧Space` | `\033[32;2u` |
 
-With Use Option as Meta key on, ⌥↑ and ⌥↓ need no entry.
+With Use Option as Meta key on, `⌥↑` and `⌥↓` need no entry.
 
 ## kitty scrollback
 

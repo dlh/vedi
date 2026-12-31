@@ -76,9 +76,9 @@ but `exit` leave the prompt open:
 - `cycle` changes a setting, without the status message.
 - `exit` quits.
 
-Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
-no view. A key bound at no prompt types there. Help lists prompt keys under
-Prompts.
+`Enter`, `Tab`, `Esc`, `Ctrl+g` and `Ctrl+c` can't be prompt keys, and a prompt
+key takes no view. A key bound at no prompt types there. Help lists prompt keys
+under Prompts.
 
 `filter_jump` and `filter_close` take `--filter`; the line's actions take a
 prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
@@ -113,7 +113,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
 | `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](search.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
 | `search_regex` | `no`, `yes` | `no` | Read [search](search.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
-| `search_as_typed` | `no`, `yes` | `yes` | Search at each key typed at the `/` and `?` prompts; `no` waits for Enter. | `--[no-]search-as-typed` |
+| `search_as_typed` | `no`, `yes` | `yes` | Search at each key typed at the `/` and `?` prompts; `no` waits for `Enter`. | `--[no-]search-as-typed` |
 | `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](search.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`status_format`](#status_format) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
@@ -298,7 +298,7 @@ copy keys copy.
 
 With `extend_selection yes`, a motion without Shift extends a selection, however
 it was made, instead of clearing it, and may take its end across its start.
-Esc or a click clears the selection. A double-click selects a word and the
+`Esc` or a click clears the selection. A double-click selects a word and the
 arrows take it from there. The status line says `select` while there is a
 selection.
 
@@ -490,7 +490,7 @@ or with `default_colors palette`, it takes the default below.
 | `hint` | `black on bright_cyan bold` | `s`'s labels. |
 | `note` | `black on yellow` | A message saying what was done. |
 | `error` | `bright_white on red` | A message saying what could not be done. |
-| `status` | `reverse` | The status line, and a completion Tab fills in. |
+| `status` | `reverse` | The status line, and a completion `Tab` fills in. |
 | `edge_marker` | `reverse` | `<`, `>` and `\` with `edge_markers yes`. |
 | `control` | `reverse` | A control character, drawn as `^X`, or a bidi control, drawn as `<U+202E>`. |
 | `guide` | `dim` | The `wrap_width` bar and the `~` below the text. |
@@ -560,7 +560,7 @@ A key is a name or a single character, with any modifiers in front: `q`,
 - `Ctrl+f` and `Ctrl+F` are the same key, as a legacy terminal sends them.
   `Ctrl+Shift+f` is another, sent only under the kitty keyboard protocol.
 - A shifted character is just that character: `G`, not `Shift+g`.
-- Only `Ctrl+` and `Cmd+` take `Shift+` on a character, and Space takes it
+- Only `Ctrl+` and `Cmd+` take `Shift+` on a character, and `Space` takes it
   alone. `Cmd+G` is `Cmd+Shift+g`: Cmd keys come only under the kitty keyboard
   protocol.
 - `Cmd+Shift+` on a character without case is `Cmd+` on its shifted form:
@@ -575,10 +575,10 @@ A key is a name or a single character, with any modifiers in front: `q`,
   as `Alt+<`, is the one the terminal reports for its layout. A terminal that
   reports none is read as on a US layout.
 - Under the kitty keyboard protocol a `Ctrl+` key on a layout without Latin
-  letters is the key in its place on a US layout: Ctrl+с on a Russian layout
+  letters is the key in its place on a US layout: `Ctrl+с` on a Russian layout
   is `Ctrl+c`.
 - Under the kitty keyboard protocol a key with `Ctrl+`, `Alt+` or `Cmd+` that
-  types a character, as Option+v types `√` on macOS, runs its own binding, or
+  types a character, as `Option+v` types `√` on macOS, runs its own binding, or
   the character's if it has none.
 
 `h` shows the bindings in effect. A key that cycles a setting through given
