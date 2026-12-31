@@ -3,3 +3,6 @@ da6c042a388f339f8c670adf1544725adc491810
 
 # chore: indent bin scripts with four spaces
 fb5465cfcd752c88533cc4234911795b4e5b256f
+
+# chore: `.PHONY` lists its targets one a line, sorted, at the end
+b864c4abf570795fc9ec772df11b3f3ec955cb3b
