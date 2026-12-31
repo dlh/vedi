@@ -45,6 +45,19 @@ fn docs_from_a_running_vedi() {
     assert_eq!(out.code, 0, "{}", out.stderr);
 }
 
+// --docs with a file reads the docs first: q there comes to the file, and
+// the exit key quits without it.
+#[test]
+fn docs_before_a_file() {
+    let d = TempDir::new();
+    let f = d.file("f", "abc\n");
+    let then = [(&b"vedi's docs"[..], &b"q"[..]), (b"abc", b"q")];
+    let out = on_pty(vedi(&d.0, &["--docs", &f]), &then);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    let out = on_pty(vedi(&d.0, &["--docs", &f]), &[(b"vedi's docs", b"\x11")]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+}
+
 /// `c` with no file allowed a byte: any write to one is past the limit
 /// on its size.
 fn no_file_bytes(mut c: Command) -> Command {

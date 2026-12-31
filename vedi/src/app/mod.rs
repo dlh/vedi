@@ -63,7 +63,7 @@ pub use input::{lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
     Clock, Copied, Copier, CopyResult, DocsReader, Done, EditAt, Editor, Entry, LinkOpener, Lister,
-    OpenCmdFor, OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen,
+    OpenCmdFor, OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartPage, StartScreen,
     StartSearch, Stop, Writer,
 };
 
@@ -166,6 +166,9 @@ pub struct App<T: Terminal> {
     views: Views,
     /// The about page is all there is: leaving it quits.
     about_only: bool,
+    /// The filter asked for at the start, kept till the about page shown
+    /// first is left: its prompt would take the page's keys.
+    filter_after: Option<crate::text::search::Query>,
     /// The & filter, while one is open.
     filter: Option<Filter>,
     /// The hints' labels, while they are up.
@@ -271,7 +274,7 @@ impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, mut opts: Options) -> App<T> {
         let mut links = docs::Links::default();
-        if opts.docs {
+        if opts.start == StartPage::Docs {
             (buffer, links) = docs::open(&mut opts);
         }
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
@@ -303,11 +306,13 @@ impl<T: Terminal> App<T> {
         };
         let mut clock = opts.clock;
         let color_until = buffer.colored().then(|| clock() + input::COLOR_WAIT);
+        let page = opts.start;
         let mut a = App {
             screen: Screen::new(term),
             frame: Grid::new(0, 0),
             views: Views::new(TextView::new(buffer, start, Geometry::default())),
-            about_only: opts.about,
+            about_only: page == StartPage::About,
+            filter_after: None,
             filter: None,
             hint: None,
             marking: None,
@@ -328,7 +333,7 @@ impl<T: Terminal> App<T> {
             edit: opts.runtime.edit,
             read_docs: opts.runtime.docs,
             open_url: opts.runtime.open_link,
-            in_docs: opts.docs,
+            in_docs: page == StartPage::Docs,
             links,
             exited: false,
             secure: opts.secure,
@@ -383,10 +388,12 @@ impl<T: Terminal> App<T> {
         if let Some(bad) = bad {
             a.say(bad);
         }
-        if let Some(q) = filter {
-            a.open_filter(Some(q));
+        match filter {
+            Some(q) if page == StartPage::AboutFirst => a.filter_after = Some(q),
+            Some(q) => a.open_filter(Some(q)),
+            None => {}
         }
-        if a.about_only {
+        if matches!(page, StartPage::About | StartPage::AboutFirst) {
             a.show_about();
         }
         a
@@ -773,6 +780,10 @@ impl<T: Terminal> App<T> {
         let flow = self.dispatch(ev);
         if self.about_only && !self.views.role().is_page() {
             return Flow::Quit;
+        }
+        if self.filter_after.is_some() && !self.views.role().is_page() {
+            let q = self.filter_after.take();
+            self.open_filter(q);
         }
         let flow = self.say(flow);
         self.sync_view();

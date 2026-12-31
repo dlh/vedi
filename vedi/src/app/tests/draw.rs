@@ -553,7 +553,7 @@ fn follow_holds_after_first_screen() {
 #[test]
 fn raw_docs_have_no_links() {
     let docs = Options {
-        docs: true,
+        start: StartPage::Docs,
         ..options()
     };
     let mut a = app(80, 6, "", docs);

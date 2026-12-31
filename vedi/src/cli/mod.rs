@@ -12,7 +12,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
-use crate::app::{self, Entry, OpenStep, STDIN, Sink, StartLine, StartScreen, StartSearch};
+use crate::app::{
+    self, Entry, OpenStep, STDIN, Sink, StartLine, StartPage, StartScreen, StartSearch,
+};
 use crate::input::config::{self, Config, OpenCmd};
 use crate::input::setting::Settings;
 use crate::sys::history::History;
@@ -176,11 +178,9 @@ pub struct Options {
     pub less_prompts: [Option<String>; 3],
     /// The prompt less shows: 1 after -m, 2 after -M.
     pub less_prompt: usize,
-    /// Show the about page alone, over no text: `parse` then returns no
-    /// files or start position.
-    pub about: bool,
-    /// Read vedi's docs: `parse` then returns no files.
-    pub docs: bool,
+    /// --about or --docs, alone or before the files. Alone, `parse`
+    /// returns no files, and for the about page no start position.
+    pub start: StartPage,
     pub help: bool,
     pub version: bool,
 }
@@ -228,8 +228,7 @@ impl Options {
             follow: self.follow,
             screen: self.screen,
             start_search: self.start_search.clone(),
-            about: self.about,
-            docs: self.docs,
+            start: self.start,
             secure: self.secure,
             clock: Box::new(Instant::now),
             maps: cfg.maps.clone(),
@@ -353,6 +352,17 @@ impl Options {
             }
         };
         Ok(argv.filter(|a| !a.is_empty()))
+    }
+
+    /// Without another vedi to read the docs in, which secure mode does
+    /// not run, --docs over files reads the docs alone, the `files` passed
+    /// over.
+    pub fn docs_alone_if_secure(&mut self, files: &mut Vec<OsString>) {
+        if self.start == StartPage::DocsFirst && self.secure {
+            self.start = StartPage::Docs;
+            self.quit_if_one_page = false;
+            files.clear();
+        }
     }
 
     /// The command `o` runs on a link, split; `None` for $BROWSER's or

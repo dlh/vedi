@@ -1,0 +1,21 @@
+--about with a file opens the about page over it: a key that returns
+shows the file, as from :about.
+
+-- size --
+80x4
+-- args --
+--about a.txt
+-- input --
+abc
+-- screen --
+
+                          ██╗   ██╗███████╗██████╗ ██╗
+                          ██║   ██║██╔════╝██╔══██╗██║
+about  / searches, D docs, others return
+-- keys --
+Esc
+-- screen --
+abc
+~
+~
+a.txt  line 1/1  wrap                                                     h help

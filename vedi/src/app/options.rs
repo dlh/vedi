@@ -122,10 +122,7 @@ pub struct Options {
     pub follow: bool,
     pub screen: Option<StartScreen>,
     pub start_search: Option<StartSearch>,
-    /// The about page is all there is: leaving it quits.
-    pub about: bool,
-    /// The text is vedi's docs, whatever buffer and names are given.
-    pub docs: bool,
+    pub start: StartPage,
     /// No editor is run and no file written.
     pub secure: bool,
     pub clock: Clock,
@@ -143,6 +140,24 @@ pub struct Options {
     pub program_status: bool,
     /// An error from before there was a status line, said on it first.
     pub notice: Option<String>,
+}
+
+/// What a run starts on: `--about` and `--docs` say, and whether files
+/// are named with them.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
+pub enum StartPage {
+    /// The text.
+    #[default]
+    Text,
+    /// The about page and no text: leaving it quits.
+    About,
+    /// The about page over the text, which leaving it shows.
+    AboutFirst,
+    /// vedi's docs as the text, whatever buffer and names are given.
+    Docs,
+    /// The docs in another vedi, then the text. The docs are read before
+    /// there is an app, which starts on the text.
+    DocsFirst,
 }
 
 /// What exists once the terminal and the loop do: the copier writes to

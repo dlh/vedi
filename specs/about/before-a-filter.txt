@@ -1,0 +1,22 @@
+--about with a file and a filter opens the about page first, its keys
+its own, and the filter's prompt once the page is left.
+
+-- size --
+40x4
+-- args --
+--about --filter b a.txt
+-- input --
+abc
+xyz
+-- screen --
+
+      ██╗   ██╗███████╗██████╗ ██╗
+      ██║   ██║██╔════╝██╔══██╗██║
+about  / searches, D docs, others return
+-- keys --
+Esc
+-- screen --
+[a]{{b}}[c]
+
+~
+&b           1/2 smart   regex  not  [ ✕ ]

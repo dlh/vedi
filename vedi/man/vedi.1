@@ -494,14 +494,21 @@ set to any value, 0 too, as in
 .Xr less 1 .
 Empty is not a value.
 .It Fl \-about
-Show the version and license, with no file to page.
+Show the version and license.
 A motion scrolls,
 .Ic /
 searches and
 .Ic D
-reads the docs; any other key quits.
+reads the docs; any other key quits, or with a
+.Ar file
+shows it.
 .It Fl \-docs
-Read vedi's docs, a page to an input, with no file read.
+Read vedi's docs, a page to an input.
+With a
+.Ar file ,
+leaving them opens it, but under
+.Fl \-secure ,
+where it is passed over.
 .Ic i
 lists the pages and their sections.
 .It Fl \-completion Ar shell

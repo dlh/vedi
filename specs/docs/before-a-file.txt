@@ -1,0 +1,15 @@
+--docs with a file reads the docs first, in another vedi as :docs does,
+and then opens the file.
+
+-- size --
+80x3
+-- args --
+--docs a.txt
+-- input --
+abc
+-- docs-read --
+1
+-- screen --
+abc
+~
+a.txt  line 1/1  wrap                                                     h help

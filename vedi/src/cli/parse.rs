@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::ffi::OsString;
 
-use crate::app::{StartLine, StartScreen, StartSearch};
+use crate::app::{StartLine, StartPage, StartScreen, StartSearch};
 use crate::cli::{CmdFlag, Options, completion};
 use crate::input::{config, setting};
 use crate::sys::words;
@@ -50,14 +50,24 @@ pub fn parse_invoked(
     // What `:docs` runs, where $VEDI may say the flags are less's, which
     // has none so named.
     let files = if args.len() == 1 && args[0] == "--docs" {
-        o.docs = true;
+        o.start = StartPage::Docs;
         Vec::new()
     } else if less_flags {
         o.less_args(pending, &args[usize::from(first)..])
     } else {
         o.parse(args, false)?
     };
-    if o.about {
+    // Over files, the page or the docs come first and the files after.
+    o.start = match (o.start, files.is_empty()) {
+        (StartPage::About, false) => StartPage::AboutFirst,
+        (StartPage::Docs, false) => StartPage::DocsFirst,
+        (start, _) => start,
+    };
+    if o.start == StartPage::AboutFirst {
+        // The page is up: the text is not printed in its place.
+        o.quit_if_one_page = false;
+    }
+    if o.start == StartPage::About {
         // No text to start in or print, whatever $VEDI says.
         o.quit_if_one_page = false;
         (o.start_line, o.follow, o.screen, o.start_search) = Default::default();
@@ -78,7 +88,7 @@ pub fn parse_invoked(
             }
         }
     }
-    if o.docs {
+    if o.start == StartPage::Docs {
         // The docs are the text: no file is read, and they never fit a page.
         o.quit_if_one_page = false;
         return Ok((o, Vec::new()));
@@ -223,8 +233,10 @@ impl Options {
                 }
                 "-h" | "--help" => self.help = true,
                 "-v" | "--version" => self.version = true,
-                "--about" => self.about = true,
-                "--docs" => self.docs = true,
+                "--about" => self.start = StartPage::About,
+                // With both, the about page.
+                "--docs" if self.start != StartPage::About => self.start = StartPage::Docs,
+                "--docs" => {}
                 "--secure" => self.secure = true,
                 _ if env && (a == "--" || a == "-" || !a.starts_with('-')) => {
                     return Err(format!("{a:?} is not a flag"));
@@ -656,22 +668,40 @@ mod tests {
             ("help", &["-h"], |o| o.help = true, &[]),
             ("version short", &["-v"], |o| o.version = true, &[]),
             ("version long", &["--version"], |o| o.version = true, &[]),
-            ("about", &["--about"], |o| o.about = true, &[]),
+            ("about", &["--about"], |o| o.start = StartPage::About, &[]),
             (
                 "about drops the text's",
-                &["-F", "+/x", "--search-negate", "--about", "a"],
-                |o| o.about = true,
+                &["-F", "+/x", "--search-negate", "--about"],
+                |o| o.start = StartPage::About,
                 &[],
             ),
-            ("docs", &["--docs"], |o| o.docs = true, &[]),
             (
-                "docs keeps a start, not a file",
-                &["-F", "+/x", "--docs", "a"],
+                "about comes before a file",
+                &["-F", "+G", "--about", "a"],
                 |o| {
-                    o.docs = true;
+                    o.start = StartPage::AboutFirst;
+                    o.follow = true;
+                },
+                &["a"],
+            ),
+            ("docs", &["--docs"], |o| o.start = StartPage::Docs, &[]),
+            (
+                "docs keeps a start",
+                &["-F", "+/x", "--docs"],
+                |o| {
+                    o.start = StartPage::Docs;
                     o.start_search = Some(StartSearch::Search("x".into()));
                 },
                 &[],
+            ),
+            (
+                "docs come before a file",
+                &["-F", "--docs", "a"],
+                |o| {
+                    o.start = StartPage::DocsFirst;
+                    o.quit_if_one_page = true;
+                },
+                &["a"],
             ),
             ("dash dash", &["--", "-S"], |_| {}, &["-S"]),
             ("stdin dash", &["-"], |_| {}, &["-"]),
@@ -1162,7 +1192,7 @@ mod tests {
                 "--less-flags",
                 "",
                 &["--docs"],
-                |o| o.docs = true,
+                |o| o.start = StartPage::Docs,
                 &[],
             ),
             (

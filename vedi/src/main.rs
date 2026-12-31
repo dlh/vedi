@@ -14,7 +14,7 @@ use std::thread;
 
 use vedi::app::slice::Job as SliceJob;
 use vedi::app::{
-    App, EditAt, Editor, Event, Opener, Runtime, Stop, Verdict, colored_text, one_page,
+    App, EditAt, Editor, Event, Opener, Runtime, StartPage, Stop, Verdict, colored_text, one_page,
     pick_highlights, pick_open_cmds,
 };
 use vedi::cli::{self, USAGE};
@@ -108,13 +108,14 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     let secure = cli::secure_env(|k| env::var_os(k));
     let guess = secure || args.iter().any(|a| a == "--secure");
     let by_name = run_by_less_name(name.as_deref(), &env, guess);
-    let (mut opts, files) = cli::parse_invoked(&args, &env, &less, by_name).map_err(|msg| {
+    let (mut opts, mut files) = cli::parse_invoked(&args, &env, &less, by_name).map_err(|msg| {
         if let Some(utf8) = cli::utf8_flag(&args, &env) {
             *charset = utf8.charset(*charset);
         }
         Fail { msg, usage: true }
     })?;
     opts.secure |= secure;
+    opts.docs_alone_if_secure(&mut files);
     if opts.secure {
         vedi::sys::spill::pass_over_tmpdir();
     }
@@ -202,6 +203,11 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
         term::restore_after_panic();
         signal_killers.iter().for_each(Killers::kill_all);
     });
+    // The docs first, as `:docs` reads them: leaving them comes to the
+    // files, and the exit key there quits here too.
+    if opts.start == StartPage::DocsFirst && edit::docs()? {
+        return Ok(ExitCode::SUCCESS);
+    }
     // Before the files, for a low descriptor; missed only if paging.
     let device = term::open();
     let names: Vec<String> = files.iter().map(|f| f.to_string_lossy().into()).collect();
@@ -211,7 +217,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);
-    let input = if opts.about || opts.docs {
+    let input = if matches!(opts.start, StartPage::About | StartPage::Docs) {
         Input::empty()
     } else {
         open_input(&files, &first, &highlights, Opening::First, &readers.0)
@@ -222,7 +228,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             .squeeze(squeeze)
     };
     let on_disk = input.on_disk;
-    let mut buf = if opts.docs {
+    let mut buf = if opts.start == StartPage::Docs {
         // The app has the docs: a reader's progress would be applied to them.
         Buffer::new(Storage::Pieces(Vec::new()), false)
     } else {

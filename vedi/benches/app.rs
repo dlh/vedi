@@ -6,7 +6,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use vedi::app::{App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, STDIN, StartSearch};
+use vedi::app::{
+    App, Copier, Done, Event, Mouse, MouseKind, Options, Runtime, STDIN, StartPage, StartSearch,
+};
 use vedi::input::bindings::Maps;
 use vedi::input::key::Key;
 use vedi::input::setting::Settings;
@@ -63,8 +65,7 @@ fn options() -> Options {
         follow: false,
         screen: None,
         start_search: None,
-        about: false,
-        docs: false,
+        start: StartPage::Text,
         secure: false,
         clock: Box::new(Instant::now),
         maps: Maps::default(),

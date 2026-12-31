@@ -1,6 +1,6 @@
 --docs opens vedi's docs as the text, a page to an input, laid out 80
-columns wide, after a page that names the keys to read them with. No file
-is read: a file and -F are passed over. A page's sections are window
+columns wide, after a page that names the keys to read them with. -F is
+passed over. A page's sections are window
 titles, so ] goes to its first.
 
 -- size --
@@ -8,7 +8,7 @@ titles, so ] goes to its first.
 -- config --
 status_format {name} {input}
 -- args --
---docs -F a.txt
+--docs -F
 -- screen --
 ━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 vedi's docs

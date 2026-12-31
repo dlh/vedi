@@ -1,0 +1,15 @@
+With --secure no other vedi is run: --docs with a file reads the docs
+alone, and the file is passed over.
+
+-- size --
+80x3
+-- config --
+status_format {name} {input}
+-- args --
+--secure --docs a.txt
+-- docs-read --
+0
+-- screen --
+━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+vedi's docs
+hello.md 1/12                                                             h help

@@ -16,7 +16,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use vedi::app::{
     App, Copied, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener,
-    Options, Runtime, Sink, Verdict, one_page,
+    Options, Runtime, Sink, StartPage, Verdict, one_page,
 };
 use vedi::cli;
 use vedi::input::config::{self, Config};
@@ -820,9 +820,14 @@ impl Scenario<'_, '_> {
 
     fn options(&self) -> Result<Startup, String> {
         let cfg = &self.config;
-        let (flags, files) = self
+        let (mut flags, mut files) = self
             .parse()
             .map_err(|e| format!("args {:?}: {e}", self.args))?;
+        flags.docs_alone_if_secure(&mut files);
+        // As main reads the docs before the files.
+        if flags.start == StartPage::DocsFirst {
+            self.docs_read.set(self.docs_read.get() + 1);
+        }
         // The disk text, each file a part, finished: a reload lands at
         // once.
         let (disks, rendered) = (Rc::clone(&self.disks), Rc::clone(&self.rendered));
