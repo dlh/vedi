@@ -373,10 +373,9 @@ impl State {
 }
 
 impl<T: Terminal> App<T> {
-    /// Scrolls the shown view by the wheel's ticks; under the menu, as
-    /// a screen of the `seen` rows above it.
-    pub(super) fn wheel_view(&mut self, rows: i32, cols: i32, shift: bool, seen: Option<usize>) {
-        let (rows, cols) = wheel(rows, cols, shift);
+    /// Scrolls the shown view by what the mouse `scrolled`;
+    /// under the menu, as a screen of the `seen` rows above it.
+    pub(super) fn scroll_view_by(&mut self, (rows, cols): (isize, isize), seen: Option<usize>) {
         if rows == 0 && cols == 0 {
             return;
         }
@@ -419,19 +418,21 @@ impl<T: Terminal> App<T> {
                 self.scrollbar_mouse(m.kind == MouseKind::Press, m.x, m.y)
             }
             MouseKind::Release => self.scrollbar_release(),
-            MouseKind::Wheel { .. } => false,
+            MouseKind::Wheel { .. } | MouseKind::Scroll { .. } => false,
         };
         if taken {
             return Flow::Continue;
         }
         if self.focus != Focus::Viewing {
             self.mouse.release();
-            if !matches!(m.kind, MouseKind::Wheel { .. }) {
+            if scrolled(m).is_none() {
                 return Flow::Continue;
             }
         }
         match m.kind {
-            MouseKind::Wheel { rows, cols } => self.wheel_view(rows, cols, m.shift, None),
+            MouseKind::Wheel { .. } | MouseKind::Scroll { .. } => {
+                self.scroll_view_by(scrolled(m).unwrap_or_default(), None);
+            }
             MouseKind::Release if self.mouse.on_status() => {
                 // A press on the status line, let go there: a drag off
                 // it opens nothing.
@@ -617,6 +618,16 @@ impl<T: Terminal> App<T> {
             let block = self.views.shown.in_block();
             self.drag(x, y, block);
         }
+    }
+}
+
+/// The rows and columns the wheel's ticks or a scroll's cells come
+/// to; `None` for a button's event.
+pub(super) fn scrolled(m: Mouse) -> Option<(isize, isize)> {
+    match m.kind {
+        MouseKind::Wheel { rows, cols } => Some(wheel(rows, cols, m.shift)),
+        MouseKind::Scroll { rows, cols } => Some((rows as isize, cols as isize)),
+        _ => None,
     }
 }
 

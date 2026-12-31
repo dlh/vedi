@@ -59,4 +59,11 @@ pub enum MouseKind {
         rows: i32,
         cols: i32,
     },
+    /// Rows down and columns right, each one cell: a finger's swipe,
+    /// which the text keeps to as a tick's rows would not. Negative is
+    /// up and left.
+    Scroll {
+        rows: i32,
+        cols: i32,
+    },
 }

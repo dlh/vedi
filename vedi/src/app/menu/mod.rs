@@ -17,7 +17,7 @@ mod rows;
 use std::ops::Range;
 
 use crate::app::event::{Mouse, MouseKind};
-use crate::app::mouse::{Down, Hold};
+use crate::app::mouse::{Down, Hold, scrolled};
 use crate::app::prompt::{Edit, Prompt};
 use crate::app::scrollbar::Span;
 use crate::app::{App, Flow, Focus};
@@ -631,6 +631,7 @@ impl Menu {
                 // some.
                 self.scroll(room, rows as isize * WHEEL_ROWS.min(room.page() as isize));
             }
+            MouseKind::Scroll { rows, .. } => self.scroll(room, rows as isize),
             MouseKind::Press | MouseKind::Drag if press => {
                 let on = self.target(room, m.x, m.y);
                 if let Target::Row(at) = on {
@@ -809,12 +810,12 @@ impl<T: Terminal> App<T> {
         let room = self.menu_room();
         // The home screen has nothing to scroll, so the wheel is the
         // text's, as it is over the text above the list.
-        if let MouseKind::Wheel { rows, cols } = m.kind
+        if let Some(by) = scrolled(m)
             && room
                 .list()
                 .is_none_or(|(rule, _)| m.y < rule || self.menu_on_home(room))
         {
-            self.wheel_view(rows, cols, m.shift, Some(self.menu_seen(room)));
+            self.scroll_view_by(by, Some(self.menu_seen(room)));
             return Flow::Continue;
         }
         let press = match m.kind {
@@ -830,7 +831,7 @@ impl<T: Terminal> App<T> {
                 self.mouse.release();
                 false
             }
-            MouseKind::Wheel { .. } => false,
+            MouseKind::Wheel { .. } | MouseKind::Scroll { .. } => false,
         };
         let picked = self
             .menu

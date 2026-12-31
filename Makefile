@@ -1,4 +1,4 @@
-.PHONY: build web web-test web-check install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
+.PHONY: build web web-test web-check web-touch install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
 
 build:
 	cargo build --release -p vedi
@@ -21,6 +21,10 @@ web-test: web
 # Compares the page's pixels with vedi's cells; needs node and firefox.
 web-check: web
 	node vedi-web/web/check.mjs "$(WEB)"
+
+# Sends the page touches and says whose each swipe was; needs node and firefox.
+web-touch: web
+	node vedi-web/web/touch.mjs "$(WEB)"
 
 install:
 	cargo install --path vedi --locked

@@ -102,10 +102,12 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
   v.open(text, config, COLS, ROWS, name);
 
   let timer;
-  // The part of a row the wheel has turned, and the way the text has no more to scroll.
-  let rolled = 0;
-  let ended = 0;
-  let wheeling = false;
+  // The part of a column and of a row that has turned, and the way the text
+  // has no more to scroll, across and down: wrapped, it has nothing to the side.
+  let turned = [0, 0];
+  let ended = [0, 0];
+  let scrolling = false;
+  let touch;
   function after() {
     // A quit handler may have taken vedi off the page.
     if (off.signal.aborted) return;
@@ -127,8 +129,12 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
   // Draws what an event left, after telling the page if it was vedi's last.
   function done(quitting) {
     if (quitting) (quit ?? reopen)();
-    ended = 0;
-    if (!wheeling) rolled = 0;
+    // A key or a press ends a flick's glide, which would scroll on from where it went.
+    if (!scrolling) {
+      turned = [0, 0];
+      ended = [0, 0];
+      touch?.settle();
+    }
     after();
   }
   const press = (k, typed = "") => done(v.key(k, typed));
@@ -201,7 +207,8 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
       done(v.mouse(4, ...cell(e)));
       return;
     }
-    if (e.button) return;
+    // A touch is read below: its swipe scrolls.
+    if (e.button || e.pointerType === "touch") return;
     held = true;
     screen.setPointerCapture(e.pointerId);
     done(v.mouse(0, ...cell(e), mods(e)));
@@ -210,29 +217,74 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
   on(screen, "pointermove", (e) => { if (held) done(v.mouse(2, ...cell(e), mods(e))); });
   const up = (e) => { if (held) { held = false; done(v.mouse(1, ...cell(e), mods(e))); } };
   on(screen, "pointerup", up);
-  // A touch that became the page's scroll.
   on(screen, "pointercancel", up);
+  const focused = () => [screen, keys].includes(document.activeElement);
+  const cellPx = () => {
+    const box = screen.getBoundingClientRect();
+    return [box.width / COLS, box.height / ROWS];
+  };
+  // Scrolls at a cell by the whole of what has turned across, axis 0, or
+  // down, 1: a finger's cells, or the wheel's ticks.
+  function scroll(at, axis, by, kind = 5) {
+    turned[axis] += by;
+    const whole = Math.trunc(turned[axis]);
+    if (!whole) return;
+    turned[axis] -= whole;
+    const was = v.html();
+    const quitting = v.mouse(kind, ...at, axis ? { dy: whole } : { dx: whole });
+    scrolling = true;
+    done(quitting);
+    scrolling = false;
+    ended[axis] = !quitting && v.html() === was ? Math.sign(whole) : 0;
+  }
   // The wheel is the page's until vedi has the keys, and again where the
   // text has no more to scroll: a pager on a page must not hold the page.
   on(screen, "wheel", (e) => {
-    const way = Math.sign(e.deltaY);
     // With Ctrl or Cmd, and from a pinch, it is the browser's zoom.
-    if (e.ctrlKey || e.metaKey || ![screen, keys].includes(document.activeElement) || !way || ended === way) return;
+    if (e.ctrlKey || e.metaKey || !focused()) return;
+    // Sideways from a trackpad or a tilted wheel, or with Shift where the browser has not turned it itself.
+    const across = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    const way = Math.sign(across || e.deltaY);
+    if (!way || ended[across ? 0 : 1] === way) return;
     e.preventDefault();
     // As far as the wheel turned: a trackpad sends many small turns, a
-    // mouse's wheel a few large ones.
-    const row = screen.getBoundingClientRect().height / ROWS;
-    rolled += e.deltaY / [row, 1, 1 / ROWS][e.deltaMode];
-    const by = Math.trunc(rolled);
-    if (!by) return;
-    rolled -= by;
-    const was = v.html();
-    const quitting = v.mouse(3, ...cell(e), { dy: by });
-    wheeling = true;
-    done(quitting);
-    wheeling = false;
-    if (!quitting && v.html() === was) ended = way;
+    // mouse's wheel a few large ones. A line is two columns across.
+    const [col, row] = cellPx();
+    if (across) scroll(cell(e), 0, across / [col, 1 / 2, 1 / COLS][e.deltaMode]);
+    else scroll(cell(e), 1, e.deltaY / [row, 1, 1 / ROWS][e.deltaMode], 3);
   }, { passive: false });
+
+  // A page with nowhere to scroll that way has no use for a swipe: the page
+  // is the document, or a panel that scrolls and holds the screen.
+  function pageScrolls(way) {
+    const room = (el) => (way > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0);
+    for (let el = screen.parentElement; el && el !== document.scrollingElement; el = el.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(el).overflowY) && room(el)) return true;
+    }
+    // A page set not to scroll may still be taller than the window, by a phone's toolbar.
+    const set = (el) => getComputedStyle(el).overflowY;
+    const held = /hidden|clip/;
+    if (held.test(set(document.documentElement)) || (set(document.documentElement) === "visible" && held.test(set(document.body)))) return false;
+    return room(document.scrollingElement);
+  }
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  touch = fingers(screen, on, {
+    cell,
+    cellPx,
+    scroll,
+    mouse: (kind, at) => done(v.mouse(kind, ...at)),
+    tap: (at) => done(v.mouse(0, ...at) || v.mouse(1, ...at)),
+    ended: () => ended,
+    glides: () => !still.matches,
+    // Whether a swipe that sets off by dx and dy is vedi's: it is the page's
+    // as the wheel is, and vedi's where the page cannot scroll.
+    takes(dx, dy) {
+      // The text follows the finger: up the screen is down the text.
+      const way = -Math.sign(dy);
+      if (!focused() && (way ? pageScrolls(way) : pageScrolls(1) || pageScrolls(-1))) return false;
+      return !(way && ended[1] === way && Math.abs(dy) >= Math.abs(dx) && pageScrolls(way));
+    },
+  });
 
   after();
   return {
@@ -256,10 +308,156 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
       off.abort();
       watch.disconnect();
       clearTimeout(timer);
+      touch.forget();
       keys.remove();
       screen.textContent = "";
     },
     // The calls under this, from vedi.js.
     vedi: v,
+  };
+}
+
+// A finger on the screen: its swipe scrolls and a flick glides on, its tap
+// is a click, and held still it presses, to select as it then moves. `on`
+// listens; `to` is what vedi and the page do: cell(touch) and cellPx(),
+// takes(dx, dy) for whether a swipe is vedi's, scroll(at, axis, cells),
+// mouse(kind, at), tap(at), ended() and glides(). Returns settle(), which
+// ends a glide, and forget(), which also drops a finger still down.
+export function fingers(screen, on, to) {
+  // A finger that has gone this many pixels is no tap and no hold.
+  const SLOP = 6;
+  const HOLD = 450;
+  // A swipe down the screen wanders this far to the side before it scrolls there.
+  const STRAY = 24;
+  // The most a glide starts at, in pixels a millisecond.
+  const FAST = 5;
+  let finger = null;
+  // The glide, and its pixels a millisecond, for the flick that comes during it to add to.
+  let glide;
+  let going = [0, 0];
+  const mine = (e) => finger && [...e.changedTouches].find((t) => t.identifier === finger.id);
+  const settle = () => {
+    cancelAnimationFrame(glide);
+    going = [0, 0];
+  };
+
+  function moved(e) {
+    const t = mine(e);
+    if (!t) return;
+    const [farX, farY] = [t.clientX - finger.clientX, t.clientY - finger.clientY];
+    // The page's swipe too, or its lift would be a tap.
+    if (!finger.far && Math.hypot(farX, farY) >= SLOP) {
+      finger.far = true;
+      clearTimeout(finger.hold);
+    }
+    if (finger.mode === "page") return;
+    if (finger.mode === "select") {
+      e.preventDefault();
+      to.mouse(2, to.cell(t));
+      return;
+    }
+    const [dx, dy] = [t.clientX - finger.x, t.clientY - finger.y];
+    // Safari gives the swipe to the page unless its first move is taken, however short.
+    if (!finger.mode) {
+      finger.mode = e.cancelable && to.takes(dx, dy) ? "scroll" : "page";
+      if (finger.mode === "page") return;
+    }
+    e.preventDefault();
+    const now = performance.now();
+    finger.trail.push([now, t.clientX, t.clientY]);
+    while (now - finger.trail[0][0] > 100) finger.trail.shift();
+    [finger.x, finger.y] = [t.clientX, t.clientY];
+    const at = to.cell(t);
+    const [col, row] = to.cellPx();
+    to.scroll(at, 1, -dy / row);
+    // Across only once the finger has left the line it began on, and then by all it has gone.
+    if (finger.cols) to.scroll(at, 0, -dx / col);
+    else if (Math.abs(farX) > Math.max(STRAY, Math.abs(farY))) {
+      finger.cols = true;
+      to.scroll(at, 0, -farX / col);
+    }
+  }
+  // Slows as a phone's own scroll does.
+  function coast(at, speed) {
+    let last = performance.now();
+    going = speed;
+    const step = (now) => {
+      const dt = now - last;
+      last = now;
+      const ended = to.ended();
+      going = going.map((s, axis) => (ended[axis] ? 0 : s * Math.exp(-dt / 500)));
+      if (Math.hypot(...going) < 0.02) return settle();
+      const px = to.cellPx();
+      glide = requestAnimationFrame(step);
+      for (const axis of [0, 1]) to.scroll(at, axis, (going[axis] * dt) / px[axis]);
+    };
+    if (Math.hypot(...speed) > 0.15 && to.glides()) glide = requestAnimationFrame(step);
+    else settle();
+  }
+  function lifted(e) {
+    const t = mine(e);
+    if (!t) return;
+    const { mode, trail, hold, carried, far, cols } = finger;
+    clearTimeout(hold);
+    finger = null;
+    const here = to.cell(t);
+    if (mode === "select") to.mouse(1, here);
+    if (e.type !== "touchend") return;
+    if (mode === "scroll" && far) {
+      const [from, last] = [trail[0], trail.at(-1)];
+      // A finger that stopped before it lifted threw nothing.
+      if (trail.length < 2 || performance.now() - last[0] > 80) return;
+      const per = (i, moves) => (moves ? -(last[i] - from[i]) / Math.max(1, last[0] - from[0]) : 0);
+      // A flick during a glide the same way adds to it, to no more than FAST.
+      coast(here, [per(1, cols), per(2, true)].map((s, i) => Math.max(-FAST, Math.min(FAST, s * carried[i] > 0 ? s + carried[i] : s))));
+    }
+    // A tap, though the finger shook.
+    if (far || mode === "select") return;
+    screen.focus({ preventScroll: true });
+    to.tap(here);
+  }
+  // A cell still on the page passes its touch up to the screen.
+  const movedOff = (e) => { if (!screen.contains(e.target)) moved(e); };
+  const liftedOff = (e) => { if (!screen.contains(e.target)) lifted(e); };
+  on(screen, "touchstart", (e) => {
+    const carried = going;
+    settle();
+    if (finger) {
+      clearTimeout(finger.hold);
+      if (finger.mode === "select") to.mouse(1, to.cell(finger));
+      // A second finger makes it the browser's pinch, and its lift no tap.
+      if (e.touches.length > 1) {
+        finger.mode = "page";
+        finger.far = true;
+        return;
+      }
+      // The one before lifted unseen.
+    }
+    const { identifier: id, clientX, clientY } = e.changedTouches[0];
+    finger = { id, x: clientX, y: clientY, clientX, clientY, trail: [[performance.now(), clientX, clientY]], carried, mode: "", far: false };
+    finger.hold = setTimeout(() => {
+      if (finger.mode === "page") return;
+      finger.mode = "select";
+      screen.focus({ preventScroll: true });
+      to.mouse(0, to.cell(finger));
+    }, HOLD);
+    // A touch goes on at the element it began on. Under a finger that is the
+    // screen, by vedi.css; a cell, the next draw takes off the page.
+    if (e.target === screen) return;
+    on(e.target, "touchmove", movedOff, { passive: false });
+    on(e.target, "touchend", liftedOff);
+    on(e.target, "touchcancel", liftedOff);
+  }, { passive: true });
+  // There from the first: Safari gives the page a swipe whose listener came with its touch.
+  on(screen, "touchmove", moved, { passive: false });
+  on(screen, "touchend", lifted);
+  on(screen, "touchcancel", lifted);
+  return {
+    settle,
+    forget() {
+      settle();
+      clearTimeout(finger?.hold);
+      finger = null;
+    },
   };
 }

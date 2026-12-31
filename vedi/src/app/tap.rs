@@ -173,7 +173,7 @@ impl<T: Terminal> App<T> {
     /// press on one. Any other is the
     /// scrollbar's, or no one's.
     pub(super) fn tap_takes(&self, m: Mouse) -> bool {
-        let button = !matches!(m.kind, MouseKind::Wheel { .. });
+        let button = !matches!(m.kind, MouseKind::Wheel { .. } | MouseKind::Scroll { .. });
         // The wheel over the text comes here: it looks for no control.
         if self.focus == Focus::Viewing || !button || self.mouse.on_bar() {
             return false;
@@ -243,7 +243,7 @@ impl<T: Terminal> App<T> {
     pub(super) fn tap_mouse(&mut self, m: Mouse) -> Flow {
         let on = self.tap_target(m.x, m.y);
         match m.kind {
-            MouseKind::Wheel { .. } => {}
+            MouseKind::Wheel { .. } | MouseKind::Scroll { .. } => {}
             MouseKind::Press => {
                 self.mouse.down();
                 self.tap.press(on);

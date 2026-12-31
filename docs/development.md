@@ -42,6 +42,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make web            write vedi for a page to target/vedi-web (wasm32-wasip1)
     make web-test       run that build without a page (needs node)
     make web-check      compare the page's pixels with vedi's cells (needs node and firefox)
+    make web-touch      send the page touches and check whose each swipe is (needs node and firefox)
     make bench-pagers   vedi and six other pagers on a large file; needs them on PATH
     make release-check  validate .goreleaser.yaml (needs goreleaser and a git remote)
     make next-version   print the next tag, from the commits since the last

@@ -260,15 +260,24 @@ pub extern "C" fn vedi_copy_done(id: u32, ok: u32) -> u32 {
     turn(Event::Copied)
 }
 
-/// kind: 0 press, 1 release, 2 drag, 3 wheel by dy rows, 4 the right
-/// button's press.
+/// kind: 0 press, 1 release, 2 drag, 3 wheel by dy ticks, 4 the right
+/// button's press, 5 a scroll by dy rows, or with none by dx columns.
 #[unsafe(no_mangle)]
-pub extern "C" fn vedi_mouse(kind: u32, x: usize, y: usize, dy: i32, shift: u32, alt: u32) -> u32 {
+pub extern "C" fn vedi_mouse(
+    kind: u32,
+    x: usize,
+    y: usize,
+    dy: i32,
+    dx: i32,
+    shift: u32,
+    alt: u32,
+) -> u32 {
     let kind = match kind {
         0 => MouseKind::Press,
         1 => MouseKind::Release,
         2 => MouseKind::Drag,
         3 => MouseKind::Wheel { rows: dy, cols: 0 },
+        5 => MouseKind::Scroll { rows: dy, cols: dx },
         _ => return turn(Event::RightPress),
     };
     turn(Event::Mouse(Mouse {
@@ -727,7 +736,7 @@ mod tests {
     fn right_press_opens_the_menu() {
         open("one\n", 40, 12);
         assert!(!frame(0).contains(" menu "));
-        vedi_mouse(4, 0, 0, 0, 0, 0);
+        vedi_mouse(4, 0, 0, 0, 0, 0, 0);
         assert!(frame(0).contains(" menu "), "{}", frame(0));
     }
 

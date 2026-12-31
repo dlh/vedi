@@ -723,7 +723,7 @@ impl<T: Terminal> App<T> {
                     MouseKind::Drag => left = true,
                     MouseKind::Release if right => right = false,
                     MouseKind::Release => left = false,
-                    MouseKind::Wheel { .. } => {}
+                    MouseKind::Wheel { .. } | MouseKind::Scroll { .. } => {}
                 },
                 _ => {}
             }

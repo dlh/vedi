@@ -70,7 +70,7 @@ export async function load(source) {
     },
     key: (name, text = "") => send(x.vedi_key, [name, text]) === 1,
     paste: (s) => send(x.vedi_paste, [s]) === 1,
-    mouse: (kind, col, row, { dy = 0, shift = false, alt = false } = {}) => x.vedi_mouse(kind, Math.max(0, col), Math.max(0, row), dy, shift, alt) === 1,
+    mouse: (kind, col, row, { dy = 0, dx = 0, shift = false, alt = false } = {}) => x.vedi_mouse(kind, Math.max(0, col), Math.max(0, row), dy, dx, shift, alt) === 1,
     resize: (cols, rows) => x.vedi_resize(cols, rows),
     tick: () => x.vedi_tick(),
     pump: () => x.vedi_pump(),

@@ -11,7 +11,7 @@ const dir = resolve(process.argv[2]);
 const pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
 const named = Object.values(pkg.exports).map((p) => p.slice(2));
 assert.deepEqual((await readdir(dir)).sort(), [...named, "LICENSE", "README.md", "package.json"].sort());
-const { keyName, kept } = await import(pathToFileURL(join(dir, "pager.js")));
+const { keyName, kept, fingers } = await import(pathToFileURL(join(dir, "pager.js")));
 const { load } = await import(pathToFileURL(join(dir, "vedi.js")));
 
 const v = await load(await readFile(join(dir, "vedi_web.wasm")));
@@ -74,6 +74,13 @@ assert.equal(drag(true), lines[0].slice(0, 3) + "\n" + lines[1].slice(0, 3));
 // A drag past the left edge ends at the line's start.
 assert.equal(drag(false, [4, 0], [-1, 0]), lines[0].slice(0, 5));
 
+// A scroll by rows moves a row for each, and back.
+const top = () => v.rows()[0].slice(0, -1).trimEnd();
+v.mouse(5, 0, 0, { dy: 2 });
+assert.equal(top(), lines[2]);
+v.mouse(5, 0, 0, { dy: -2 });
+assert.equal(top(), lines[0]);
+
 // A hint labels each line with text; its label goes there.
 const texted = lines.flatMap((l, i) => (l.trim() ? [i + 1] : []));
 keys("s", "3");
@@ -110,6 +117,14 @@ keys("G");
 rows = sized(100, 40);
 assert.match(rows.at(-1), new RegExp(`\\b${count}/${count}\\b`));
 assert.ok(rows.some((r) => r.trimEnd().startsWith(`line ${count - 1}`)), rows.at(-2));
+
+// Unwrapped, a scroll by columns moves a column for each.
+v.open("0123456789".repeat(6) + "\n", "", 40, 6);
+keys("w");
+v.mouse(5, 0, 0, { dx: 3 });
+assert.match(v.rows()[0], /^3456789012/);
+v.mouse(5, 0, 0, { dx: -3 });
+assert.match(v.rows()[0], /^0123456789/);
 
 // A list of texts opens as files do: a row names each, and the index lists them.
 v.open([{ name: "a.md", text: "one\n" }, { name: "b.md", text: "two\n" }], "", 40, 6);
@@ -149,6 +164,157 @@ for (const [event, want] of [
   [{ key: "0" }, false],
 ]) {
   assert.equal(kept(event), want, JSON.stringify(event));
+}
+
+// A finger, without a browser: a screen of 10px cells that records what
+// fingers() asks of vedi and of the page.
+globalThis.requestAnimationFrame ??= (f) => setTimeout(() => f(performance.now()), 16);
+globalThis.cancelAnimationFrame ??= clearTimeout;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function touched({ takes = () => true, ended = [0, 0], glides = true } = {}) {
+  const screen = Object.assign(new EventTarget(), { contains: () => true, focused: 0, focus() { this.focused++; } });
+  const got = { across: 0, down: 0, mouse: [], taps: [], screen };
+  const touch = fingers(screen, (target, type, f) => target.addEventListener(type, f), {
+    cell: (t) => [Math.floor(t.clientX / 10), Math.floor(t.clientY / 10)],
+    cellPx: () => [10, 10],
+    takes,
+    scroll: (at, axis, by) => { got[axis ? "down" : "across"] += by; },
+    mouse: (kind, at) => got.mouse.push([kind, ...at]),
+    tap: (at) => got.taps.push(at),
+    ended: () => ended,
+    glides: () => glides,
+  });
+  // Sends a touch event; true when the page was refused the move.
+  const send = (type, x, y, { id = 1, down = type === "touchend" ? 0 : 1 } = {}) => {
+    const at = { identifier: id, clientX: x, clientY: y };
+    const e = Object.assign(new Event(type, { cancelable: true }), { changedTouches: [at], touches: Array(down).fill(at) });
+    screen.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  return { got, send, touch };
+}
+
+// A swipe up the screen scrolls down a row for each row it crosses, and its
+// first move is taken from the page, however short.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 50, 100);
+  assert.equal(send("touchmove", 50, 99), true);
+  for (const y of [90, 80, 70]) assert.equal(send("touchmove", 50, y), true);
+  assert.equal(got.down, 3);
+  assert.equal(got.across, 0);
+  // The finger stops before it lifts: nothing glides, and it was no tap.
+  await wait(100);
+  send("touchend", 50, 70);
+  await wait(50);
+  assert.equal(got.down, 3);
+  assert.deepEqual(got.taps, []);
+  touch.forget();
+}
+
+// A flick glides on after the finger, until a key settles it.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 50, 200);
+  for (const y of [180, 160, 140, 120]) {
+    await wait(8);
+    send("touchmove", 50, y);
+  }
+  send("touchend", 50, 120);
+  const lifted = got.down;
+  await wait(100);
+  assert.ok(got.down > lifted, "no glide");
+  touch.settle();
+  const settled = got.down;
+  await wait(100);
+  assert.equal(got.down, settled);
+}
+
+// Where the page asks for less motion, a flick ends with the finger.
+{
+  const { got, send, touch } = touched({ glides: false });
+  send("touchstart", 50, 200);
+  for (const y of [180, 160, 140, 120]) {
+    await wait(8);
+    send("touchmove", 50, y);
+  }
+  send("touchend", 50, 120);
+  const lifted = got.down;
+  await wait(100);
+  assert.equal(got.down, lifted);
+  touch.forget();
+}
+
+// A tap is a click and gives vedi the focus, though the finger shook.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 55, 25);
+  send("touchmove", 57, 26);
+  send("touchend", 57, 26);
+  assert.deepEqual(got.taps, [[5, 2]]);
+  assert.equal(got.screen.focused, 1);
+  touch.forget();
+}
+
+// The page's swipe is left to it from the first move, and its lift is no tap.
+{
+  const { got, send, touch } = touched({ takes: () => false });
+  send("touchstart", 50, 100);
+  assert.equal(send("touchmove", 50, 99), false);
+  assert.equal(send("touchmove", 50, 20), false);
+  send("touchend", 50, 20);
+  assert.equal(got.down, 0);
+  assert.deepEqual(got.taps, []);
+  touch.forget();
+}
+
+// A second finger makes it a pinch: no scroll, and no tap as the fingers lift.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 50, 100);
+  send("touchstart", 80, 100, { id: 2, down: 2 });
+  send("touchend", 80, 100, { id: 2, down: 1 });
+  send("touchend", 50, 100);
+  assert.deepEqual(got.taps, []);
+  assert.deepEqual(got.mouse, []);
+  touch.forget();
+}
+
+// A swipe that sets off the wrong way at the text's end turns back and scrolls.
+{
+  const { got, send, touch } = touched({ ended: [0, 1] });
+  send("touchstart", 50, 100);
+  send("touchmove", 50, 99);
+  send("touchmove", 50, 150);
+  assert.equal(got.down, -5);
+  touch.forget();
+}
+
+// Across only once the finger has strayed 24px, and then by all it has gone.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 100, 100);
+  send("touchmove", 80, 100);
+  assert.equal(got.across, 0);
+  send("touchmove", 70, 100);
+  assert.equal(got.across, 3);
+  send("touchmove", 50, 100);
+  assert.equal(got.across, 5);
+  touch.forget();
+}
+
+// A finger held still presses; it then drags, and its lift releases.
+{
+  const { got, send, touch } = touched();
+  send("touchstart", 15, 15);
+  await wait(500);
+  assert.deepEqual(got.mouse, [[0, 1, 1]]);
+  assert.equal(send("touchmove", 45, 35), true);
+  send("touchend", 45, 35);
+  assert.deepEqual(got.mouse, [[0, 1, 1], [2, 4, 3], [1, 4, 3]]);
+  assert.equal(got.down, 0);
+  assert.deepEqual(got.taps, []);
+  touch.forget();
 }
 
 console.log("ok");

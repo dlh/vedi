@@ -8,6 +8,7 @@ screen drawn as HTML.
     make web          write the module to target/vedi-web
     make web-test     run it without a page (needs node)
     make web-check    compare the page's pixels with vedi's cells (needs node and firefox)
+    make web-touch    send the page touches and check whose each swipe is (needs node and firefox)
 
 ## On a page
 
@@ -70,7 +71,10 @@ The module's `vedi.css` lays the cells out. The page sets, on the `<pre>`:
 - A link opens with `Ctrl` or `Cmd` held: a plain click is vedi's.
 - The right button opens vedi's menu.
 - The wheel scrolls the page until vedi has the keys, and again where the text
-  ends.
+  ends. Turned sideways, or with `Shift`, it scrolls unwrapped text sideways.
+- A finger's swipe scrolls as the wheel does, sideways too, and scrolls vedi
+  where the page has nowhere to scroll. A tap is a click. A finger held still
+  presses, and selects as it then moves.
 - Copying goes to the page's clipboard, which a browser allows on https and
   on localhost alone. Elsewhere vedi says `copy failed: the browser refused`.
 - `Tab` is vedi's. `Esc`, then `Tab` or `Shift+Tab`, moves the focus on.
@@ -91,7 +95,7 @@ back the screen. `web/test.mjs` uses it from node.
 | `open(text, config, cols, rows, name)` | Opens the text. Again, to start over. |
 | `key(name, typed)` | A key by name. `typed` is the text it typed if a modifier was held: `"Alt+r"` and `"®"`. True when vedi quits. |
 | `paste(text)` | Pasted text. True when vedi quits. |
-| `mouse(kind, col, row, { dy, shift, alt })` | `kind`: 0 press, 1 release, 2 drag, 3 the wheel by `dy` rows, 4 the right button's press. True when vedi quits. |
+| `mouse(kind, col, row, { dy, dx, shift, alt })` | `kind`: 0 press, 1 release, 2 drag, 3 the wheel by `dy` ticks, 4 the right button's press, 5 a scroll by `dy` rows, or with none by `dx` columns. True when vedi quits. |
 | `resize(cols, rows)` | A new screen size. |
 | `pump()` | Goes on with a search or a count. Returns 0 to call again at once, the milliseconds until `tick()` is due, or a negative number for never. |
 | `tick()` | A deadline `pump()` named has passed. |

@@ -512,6 +512,8 @@ html:has(.term) { background: var(--screen); color-scheme: dark; scrollbar-width
 .term { overflow: hidden; }
 .term main { height: 100dvh; color: var(--screen-ink); }
 .term pre { font-size: 1rem; }
+/* No page to scroll: every swipe is vedi's. */
+.term .vedi { touch-action: pinch-zoom; }
 /* The screen is the page, so its focus needs no ring. */
 .term .vedi:focus, .term .vedi:has(+ .vedi-keys:focus) { box-shadow: none; }
 .term p { padding: 2rem; }

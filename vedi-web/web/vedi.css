@@ -5,7 +5,9 @@
   --p0: #10261e; --p1: #d3263a; --p2: #7fc98f; --p3: #ffb81c; --p4: #7fd3ee; --p5: #ffa3a9; --p6: #9dbdac; --p7: #eaf4e6;
   --p8: #41685a; --p9: #ff6b7a; --p10: #a8e6b4; --p11: #ffd166; --p12: #a9e4f7; --p13: #ffc4c8; --p14: #c4dccf; --p15: #ffffff;
   --row: 1.35em; line-height: var(--row); font-variant-ligatures: none; white-space: pre;
-  cursor: text; outline: none; user-select: none; touch-action: none; }
+  cursor: text; outline: none;
+  /* A swipe down the screen may be the page's; a held finger selects in vedi, not in the browser. */
+  touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* A cell's background fills its row: an inline box is only as tall as the font. */
 .vedi span { display: inline-block; height: var(--row); vertical-align: top; }
 /* A glyph from another font keeps to its cells. */
@@ -24,3 +26,6 @@
 .vedi:focus, .vedi:has(+ .vedi-keys:focus) { box-shadow: 0 0 0 3px var(--p4); }
 /* 16px, or iOS zooms in on it. */
 .vedi-keys { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; }
+/* A finger touches the screen, not a cell: each draw replaces the cells, and
+   Safari ends a touch whose element has left the page. */
+@media (pointer: coarse) { .vedi > * { pointer-events: none; } }
