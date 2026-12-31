@@ -2,7 +2,7 @@
 //!
 //! - The terminal: `tty` for its size and mode, `input` for the keys it
 //!   sends, `term` for drawing to it.
-//! - `clipboard` copies; `edit` opens the editor.
+//! - `clipboard` copies; `edit` opens the editor, and `link` a link.
 //! - `proc` and `opencmd` run other programs.
 //! - `poll` waits for an input to have more to read.
 //! - `watch` notices when a file changes.

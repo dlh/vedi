@@ -9,7 +9,7 @@ These are vedi's docs, each page a file, open in vedi itself.
 | Go to the next, previous section | `]`, `[` |
 | Search | `/` |
 | List only the lines that match | `&` |
-| Follow a link, as [Search and filter](search.md) | `o`; `''` comes back |
+| Open a link, as [Search and filter](search.md) | `o`; `''` comes back |
 | Select and copy | `Shift` with the arrows; `Ctrl+c` or `Cmd+c` |
 | See every key | `h` |
 | Quit | `q` |

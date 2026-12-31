@@ -6,7 +6,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 |---|---|
 | kitty | [`Shift+click`](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
-| Rex | [`Shift+click`](#shiftclick), [Program status](#program-status) |
+| Rex | [`Shift+click`](#shiftclick), [Program status](#program-status), [Links](#links) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
 
@@ -61,6 +61,11 @@ Rex shows it; a terminal that does not know the sequence ignores it.
 The text's OSC 8 links are drawn as links, but not where `$TERM` is one that
 gets no [program status](#program-status) report: such a terminal may print a
 link's address as text.
+
+In Rex, `o` opens a link on the computer you sit at, over SSH too: Rex sets
+`$BROWSER` to `rex-open`, which needs Remote Control on in Rex's settings.
+Elsewhere over SSH, set
+[`open_link_cmd`](configuration.md#open_link_cmd).
 
 ## Shift+click
 

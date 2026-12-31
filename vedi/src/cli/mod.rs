@@ -102,6 +102,8 @@ Files:
   --[no-]auto-reload                read a file again when it changes (default: on)
   --edit-cmd CMD                    edit with CMD, %s the file and %l the line
   --no-edit-cmd                     edit with $VISUAL, else $EDITOR, else vi (default)
+  --open-link-cmd CMD               open a link with CMD, %s its address
+  --no-open-link-cmd                open a link with $BROWSER, else the system (default)
 
 Config:
   --config FILE                     read the config from FILE, not ~/.config/vedi/vedi.conf
@@ -156,6 +158,7 @@ pub struct Options {
     pub search_negate: bool,
     pub clipboard_cmd: CmdFlag,
     pub edit_cmd: CmdFlag,
+    pub open_link_cmd: CmdFlag,
     pub open_cmd: CmdFlag,
     /// `None` for the default location.
     pub config: Option<PathBuf>,
@@ -352,6 +355,19 @@ impl Options {
         Ok(argv.filter(|a| !a.is_empty()))
     }
 
+    /// The command `o` runs on a link, split; `None` for $BROWSER's or
+    /// the system's. The error is a flag that does not split.
+    pub fn open_link_cmd(&self, cfg: &Config) -> Result<Option<Vec<String>>, String> {
+        let argv = match &self.open_link_cmd {
+            CmdFlag::Unset => cfg.open_link_cmd.clone(),
+            CmdFlag::Off => None,
+            CmdFlag::Cmd(flag) => {
+                Some(words::split(flag).map_err(|e| format!("open link command: {e}"))?)
+            }
+        };
+        Ok(argv.filter(|a| !a.is_empty()))
+    }
+
     /// The command copied text is piped to; `None` for the terminal's
     /// clipboard.
     pub fn clipboard_cmd(&self, cfg: &Config) -> Option<String> {
@@ -441,6 +457,7 @@ mod tests {
             stop: Box::new(|| {}),
             edit: None,
             docs: None,
+            open_link: None,
             suspend: None,
             workers: Some(crate::text::jobs::Pool::new(Arc::new(|| {}))),
             budget: None,

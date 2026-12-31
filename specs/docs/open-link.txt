@@ -1,6 +1,7 @@
-In the docs, o on a link to a page goes to that page, or to the section
-the link names, and '' comes back. Off a link it says there is none, and on
-one to the web, that the terminal opens it.
+o opens the link under the cursor. In the docs, one to a page goes to
+that page, or to the section it names, and '' comes back. One to the web
+is the system's to open, and the cursor stays. Off a link it says there
+is none.
 
 -- size --
 80x4
@@ -9,14 +10,14 @@ status_format {name} {input}
 -- args --
 --docs
 -- keys --
-Down Down Down Down Down Down Down Down Down Down Down Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right
+Down Down Down Down Down Down Down Down Down Down Down Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right
 -- screen --
-Search                               /
-List only the lines that match       &
-Follow a link, as Search and filter  o; '' comes back
+Search                             /
+List only the lines that match     &
+Open a link, as Search and filter  o; '' comes back
 hello.md 1/12                                                             h help
 -- cursor --
-2 18
+2 16
 -- keys --
 o
 -- screen --
@@ -27,23 +28,28 @@ search.md 3/12                                                            h help
 -- keys --
 ' '
 -- screen --
-Search                               /
-List only the lines that match       &
-Follow a link, as Search and filter  o; '' comes back
+Search                             /
+List only the lines that match     &
+Open a link, as Search and filter  o; '' comes back
 hello.md 1/12                                                             h help
 -- cursor --
-2 18
+2 16
 -- keys --
 Left : "open_link" Enter
 -- screen --
-Search                               /
-List only the lines that match       &
-Follow a link, as Search and filter  o; '' comes back
+Search                             /
+List only the lines that match     &
+Open a link, as Search and filter  o; '' comes back
 hello.md 1/12  [no link here]                                               h help
+-- opened --
 -- keys --
 Down Down Down Down Down Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o
 -- screen --
-Quit                                 q
+Quit                               q
 
 The docs are on the web too, at https://vedi.dlh.dev.
-hello.md 1/12  [external link; open with your terminal]                     h help
+hello.md 1/12  [opening https://vedi.dlh.dev]                               h help
+-- opened --
+https://vedi.dlh.dev
+-- cursor --
+2 32

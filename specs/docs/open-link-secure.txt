@@ -1,0 +1,24 @@
+With --secure, o still goes where a link within the docs leads, and has
+the system open none.
+
+-- size --
+80x4
+-- config --
+status_format {name} {input}
+-- args --
+--secure --docs
+-- keys --
+Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o
+-- screen --
+Quit                               q
+
+The docs are on the web too, at https://vedi.dlh.dev.
+hello.md 1/12  [secure mode opens no link]                                  h help
+-- opened --
+-- keys --
+Up Up Up Up Up Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o
+-- screen --
+━━ search.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Search and filter
+
+search.md 3/12                                                            h help

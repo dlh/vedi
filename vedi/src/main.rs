@@ -23,7 +23,7 @@ use vedi::run;
 use vedi::sys::proc::{self, Killer, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
-use vedi::sys::{clipboard, edit, history, history_file, opencmd, tty};
+use vedi::sys::{clipboard, edit, history, history_file, link, opencmd, tty, words};
 use vedi::text::ansi::{ViewStyle, printable};
 use vedi::text::buffer::{Buffer, PagedPart, Progress, ReadError, Storage};
 use vedi::text::jobs::Pool;
@@ -175,6 +175,12 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
         .unwrap_or_else(|| "vi".to_string());
     let lessedit = env::var("LESSEDIT").unwrap_or_default();
     let edit_cmd = opts.edit_cmd(&cfg, &lessedit, &editor)?;
+    let open_link_cmd = opts.open_link_cmd(&cfg)?;
+    // One that does not split is passed over: it is not vedi's to fault.
+    let browser = env::var("BROWSER")
+        .ok()
+        .and_then(|b| words::split(&b).ok())
+        .filter(|argv| !argv.is_empty());
     // A glob brings directories among the files. One would open, fail
     // on its first read and end the text there, with no reload after.
     let (dirs, files): (Vec<OsString>, Vec<OsString>) = files
@@ -293,7 +299,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
         },
         move || continuing.iter().for_each(Killers::continue_all),
     );
-    let (copied_tx, wake_tx) = (tx.clone(), tx.clone());
+    let (copied_tx, wake_tx, link_tx) = (tx.clone(), tx.clone(), tx.clone());
     let runtime = Runtime {
         copied: Arc::new(move || {
             let _ = copied_tx.send(Event::Copied);
@@ -334,6 +340,13 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             }) as Editor
         }),
         docs: Some(Box::new(edit::docs)),
+        open_link: Some(Box::new(move |url| {
+            let tx = link_tx.clone();
+            let failed = Box::new(move |why| {
+                let _ = tx.send(Event::LinkFailed(why));
+            });
+            link::open(open_link_cmd.as_deref(), browser.as_deref(), url, failed)
+        })),
         stop: Box::new(proc::stop),
         suspend: proc::job_control().then(|| {
             let stopping = [readers.0.clone(), copies.clone(), slices.clone()];

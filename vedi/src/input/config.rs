@@ -24,6 +24,9 @@ pub struct Config {
     pub clipboard_cmd: Option<String>,
     /// `v` runs this argv, %s the file and %l the line, not $VISUAL.
     pub edit_cmd: Option<Vec<String>>,
+    /// `o` runs this argv on a link, %s its address, not the system's
+    /// program.
+    pub open_link_cmd: Option<Vec<String>>,
     /// open_cmd lines, in order.
     pub open_cmds: Vec<OpenCmd>,
     /// vedi run by one of these names takes less's flags; `None` for
@@ -280,6 +283,13 @@ pub fn parse_line<'a>(line: &'a str, c: &mut Config) -> Result<Option<&'a str>, 
                 return Err("edit_cmd takes a command".to_string());
             }
             c.edit_cmd = Some(argv);
+        }
+        "open_link_cmd" => {
+            let argv = words::split(rest).map_err(|e| format!("open_link_cmd: {e}"))?;
+            if argv.is_empty() {
+                return Err("open_link_cmd takes a command".to_string());
+            }
+            c.open_link_cmd = Some(argv);
         }
         "open_cmd" => c.open_cmds.push(parse_open_cmd(rest)?),
         "less_names" => {

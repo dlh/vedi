@@ -568,3 +568,19 @@ fn raw_docs_have_no_links() {
     a.run_command("open_link");
     assert_ne!(a.views.shown.cursor().line, at.line);
 }
+
+/// An opener that fails says why on the status line, and opens nothing.
+#[test]
+fn open_link_says_why_it_failed() {
+    let mut opts = options();
+    opts.runtime.open_link = Some(Box::new(|_| Err("xdg-open: No such file".to_string())));
+    let mut a = app(40, 3, "\x1b]8;;https://x.y\x1b\\web\x1b]8;;\x1b\\\n", opts);
+    assert_eq!(
+        a.run_command("open_link"),
+        Flow::Fail("xdg-open: No such file".to_string())
+    );
+    // One that started and then failed says so when it has.
+    let late = Event::LinkFailed("rex-open: not on".to_string());
+    a.handle(late);
+    assert_eq!(a.status, error("rex-open: not on"));
+}

@@ -34,6 +34,7 @@ mod hint;
 mod index;
 mod input;
 mod keep;
+mod link;
 mod marks;
 mod menu;
 mod mouse;
@@ -61,9 +62,9 @@ pub use event::{Event, Mouse, MouseKind};
 pub use input::{lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
-    Clock, Copied, Copier, CopyResult, DocsReader, Done, EditAt, Editor, Entry, Lister, OpenCmdFor,
-    OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop,
-    Writer,
+    Clock, Copied, Copier, CopyResult, DocsReader, Done, EditAt, Editor, Entry, LinkOpener, Lister,
+    OpenCmdFor, OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen,
+    StartSearch, Stop, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -72,7 +73,7 @@ use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::keymap::{self, Keymap, Reserved, Scope};
 use crate::input::setting::Settings;
 use crate::sys::history::History;
-use crate::text::ansi::{Run, ViewStyle};
+use crate::text::ansi::ViewStyle;
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::jobs;
 use crate::text::reader::Gen;
@@ -106,6 +107,15 @@ pub enum Flow {
     /// What could not be.
     Fail(String),
     Quit,
+}
+
+/// A link under the cursor.
+pub(super) enum Linked {
+    /// One of the docs' to another: the line it goes to, and its address
+    /// as the doc wrote it.
+    Docs(usize, String),
+    /// One the text carries, by its address.
+    Url(String),
 }
 
 /// What the loop does before it waits for an event.
@@ -178,6 +188,7 @@ pub struct App<T: Terminal> {
     copied: Copied,
     edit: Option<Editor>,
     read_docs: Option<DocsReader>,
+    open_url: Option<LinkOpener>,
     exited: bool,
     /// The text is the docs.
     in_docs: bool,
@@ -211,6 +222,9 @@ pub struct App<T: Terminal> {
     query: Prompt,
     mouse: mouse::State,
     bar: scrollbar::Bar,
+    /// The link under the cursor as the status line last drawn says it:
+    /// found once a draw, since finding it reads the cursor's line.
+    link_drawn: Option<Linked>,
     /// Opens the file :write saves to.
     write: Writer,
     /// Lists a directory, for completing its name.
@@ -313,6 +327,7 @@ impl<T: Terminal> App<T> {
             copied: opts.runtime.copied,
             edit: opts.runtime.edit,
             read_docs: opts.runtime.docs,
+            open_url: opts.runtime.open_link,
             in_docs: opts.docs,
             links,
             exited: false,
@@ -333,6 +348,7 @@ impl<T: Terminal> App<T> {
             query: Prompt::with_history(opts.history.filter),
             mouse: mouse::State::default(),
             bar: scrollbar::Bar::default(),
+            link_drawn: None,
             write: opts.write,
             // :write writes nothing there, and the names are another
             // user's to see.
@@ -788,26 +804,58 @@ impl<T: Terminal> App<T> {
         self.views.shown.resize(g);
     }
 
-    /// Goes to where the docs' link under the cursor leads, as
-    /// next_section goes to a title. Any other link is the terminal's to
-    /// open.
-    fn open_link(&mut self) -> Flow {
+    /// The link under the cursor: one of the docs', or one the text
+    /// carries.
+    pub(super) fn link_here(&self) -> Option<Linked> {
+        let v = &self.views.shown;
+        let at = v.cursor();
         // Raw, the text shows its escape sequences, and the links are
         // not where the docs laid them out.
-        let text = self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw;
-        let v = &mut self.views.shown;
-        let at = v.cursor();
-        let Some(line) = self.links.at(at).filter(|_| text) else {
-            let runs = &v.buf().line(at.line).runs;
-            let linked = |r: &Run| r.link.is_some() && (r.start..r.end).contains(&at.col);
-            return Flow::Fail(match runs.iter().any(linked) {
-                true => "external link; open with your terminal".to_string(),
-                false => "no link here".to_string(),
-            });
+        let laid_out =
+            self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw;
+        if let Some((line, href)) = self.links.at(at).filter(|_| laid_out) {
+            return Some(Linked::Docs(line, href.to_owned()));
+        }
+        let line = v.buf().line(at.line);
+        let run = (line.runs.iter()).find(|r| (r.start..r.end).contains(&at.col))?;
+        // A link may have an id and no address.
+        let url = run
+            .link
+            .as_ref()
+            .map(|l| &l.url)
+            .filter(|u| !u.is_empty())?;
+        Some(Linked::Url(url.to_string()))
+    }
+
+    /// Goes to where the docs' link under the cursor leads, as
+    /// next_section goes to a title; a link to the web or to mail is the
+    /// system's to open, if `link` does not refuse it, and leaves the
+    /// cursor where it is.
+    fn open_link(&mut self) -> Flow {
+        let url = match self.link_here() {
+            None => return Flow::Fail("no link here".to_string()),
+            Some(Linked::Docs(line, _)) => {
+                let v = &mut self.views.shown;
+                v.end_startup();
+                v.go(Motion::Input(line), false);
+                return Flow::Continue;
+            }
+            Some(Linked::Url(url)) => url,
         };
-        v.end_startup();
-        v.go(Motion::Input(line), false);
-        Flow::Continue
+        if let Some(why) = link::refused(&url) {
+            return Flow::Fail(why);
+        }
+        if self.secure {
+            return Flow::Fail("secure mode opens no link".to_string());
+        }
+        let Some(open) = &self.open_url else {
+            return Flow::Fail("no program opens links here".to_string());
+        };
+        // Not waited for: one that fails says so on `Event::LinkFailed`.
+        match open(&url) {
+            Ok(()) => Flow::Say(format!("opening {}", link::spelled(&url))),
+            Err(e) => Flow::Fail(e),
+        }
     }
 
     /// Gives the terminal to another vedi that reads the docs, as `edit`
@@ -1005,6 +1053,7 @@ impl<T: Terminal> App<T> {
                 }
             }
             Event::Copied => return self.copy_done(),
+            Event::LinkFailed(why) => return self.say(Flow::Fail(why)),
             Event::Woken => self.step.woken(),
             Event::Hangup => return Flow::Quit,
             Event::Suspend => {

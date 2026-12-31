@@ -1,0 +1,92 @@
+With the cursor on a link, the status line says where it leads, its
+host whole and what follows cut at 40 characters: what o would open is
+seen before it is, and a character above ASCII in it by its code, a
+Cyrillic letter that looks Latin as a bidi control. o has the system
+open a link to the web or to mail, however its scheme is cased, and no
+other kind; a link with no address is none. The links here are raw OSC 8
+links.
+
+-- size --
+80x8
+-- input --
+plain
+]8;;https://example.com/a\web]8;;\
+]8;;https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\long]8;;\
+]8;;MAILTO:a@example.com\mail]8;;\
+]8;;file:///etc/passwd\file]8;;\
+]8;id=1;\none]8;;\
+]8;;https://exаmple.com/‮x\bidi]8;;\
+-- keys --
+Down
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 2/7  wrap  https://example.com/a                            h help
+-- keys --
+o
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 2/7  wrap  https://example.com/a  [opening https://example.com/a]
+-- opened --
+https://example.com/a
+-- keys --
+Down
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 3/7  wrap  https://example.com/xxxxxxxxxxxxxxxxxxxx…        h help
+-- keys --
+Down o
+-- opened --
+MAILTO:a@example.com
+-- keys --
+Down o
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 5/7  wrap  file:///etc/passwd  [no file link is opened]       h help
+-- opened --
+MAILTO:a@example.com
+-- keys --
+Down o
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 6/7  wrap  [no link here]                                     h help
+-- keys --
+Down
+-- screen --
+plain
+web
+long
+mail
+file
+none
+bidi
+<stdin>  line 7/7  wrap  https://ex<U+0430>mple.com/<U+202E>x             h help

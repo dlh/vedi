@@ -52,7 +52,7 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Open link in the docs               o
+ Open link                           o
  Page quits at end
  Search as typed ✓
  Bell                                  [ ]

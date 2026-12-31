@@ -182,6 +182,8 @@ however it is started.
       --[no-]auto-reload                read a file again when it changes (default: on)
       --edit-cmd CMD                    edit with CMD, %s the file and %l the line
       --no-edit-cmd                     edit with $VISUAL, else $EDITOR, else vi (default)
+      --open-link-cmd CMD               open a link with CMD, %s its address
+      --no-open-link-cmd                open a link with $BROWSER, else the system (default)
 
     Config:
       --config FILE                     read the config from FILE, not ~/.config/vedi/vedi.conf

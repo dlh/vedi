@@ -203,7 +203,7 @@ const SECTIONS: &[HelpSection] = {
                     "Previous, next input or title",
                 ),
                 bound(&[Act(Index)], "List the files and titles to go to"),
-                bound(&[Act(OpenLink)], "In the docs, go where the link leads"),
+                bound(&[Act(OpenLink)], "Open the link under the cursor"),
                 bound(
                     &[Act(Mark)],
                     "Mark as a letter; Enter, a free one; Backspace clears the line's marks",

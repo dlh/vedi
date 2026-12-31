@@ -131,6 +131,8 @@ struct Scenario<'s, 'a> {
     written: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
     /// What the editor was last run on: `+LINE NAME`.
     edited: Rc<RefCell<Option<String>>>,
+    /// The link the system was last asked to open.
+    opened: Rc<RefCell<Option<String>>>,
     /// How often another vedi was run on the docs.
     docs_read: Rc<Cell<usize>>,
     /// What the history file holds.
@@ -190,6 +192,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         clip: Rc::new(RefCell::new(None)),
         written: Rc::new(RefCell::new(BTreeMap::new())),
         edited: Rc::new(RefCell::new(None)),
+        opened: Rc::new(RefCell::new(None)),
         docs_read: Rc::new(Cell::new(0)),
         history: String::new(),
         copied: Arc::new(move || {
@@ -475,6 +478,14 @@ impl Scenario<'_, '_> {
                 let got = self.edited.borrow().clone();
                 if got.as_deref() != Some(want) {
                     return Err(fail(format!("edited {got:?}, want {want:?}")));
+                }
+            }
+            "opened" => {
+                self.ready().map_err(fail)?;
+                let want = sec.body.trim();
+                let got = self.opened.borrow().clone().unwrap_or_default();
+                if got != want {
+                    return Err(fail(format!("opened {got:?}, want {want:?}")));
                 }
             }
             "docs-read" => {
@@ -856,6 +867,13 @@ impl Scenario<'_, '_> {
                     *edited.borrow_mut() = Some(format!("+{line} {}", names[part]));
                     Ok(())
                 }) as Editor
+            }),
+            open_link: Some({
+                let opened = Rc::clone(&self.opened);
+                Box::new(move |url: &str| {
+                    *opened.borrow_mut() = Some(url.to_owned());
+                    Ok(())
+                })
             }),
             docs: Some({
                 let read = Rc::clone(&self.docs_read);

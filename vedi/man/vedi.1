@@ -342,6 +342,16 @@ else
 .Ev EDITOR ,
 else
 .Xr vi 1 .
+.It Fl \-open\-link\-cmd Ar cmd
+Open a link with
+.Ar cmd ,
+with
+.Ql %s
+replaced by its address, or the address as the last argument.
+.It Fl \-no\-open\-link\-cmd
+Open a link with
+.Ev BROWSER ,
+else the system's program.
 .El
 .Ss Config
 .Bl -tag -width Ds
@@ -551,9 +561,27 @@ Previous, next input or title.
 List the files, each one's window titles under it.
 Enter or a double-click goes to one, Esc goes back.
 .It Ic o
-In the docs, go to the page or section the link under the cursor leads to;
+Open the link under the cursor.
+In the docs, one to a page or section goes there, and
 .Ic ''
 comes back.
+One to the web or to mail is opened by
+.Xr open 1
+or
+.Xr xdg-open 1 ,
+and one of any other kind is not; the status line shows where a link leads.
+Refused under
+.Fl \-secure ,
+but in the docs.
+It is opened with
+.Cm open_link_cmd ,
+else
+.Ev BROWSER
+for one to the web, else
+.Xr open 1
+or
+.Xr xdg-open 1 ,
+which is not run over ssh or with no display.
 .It Ic m Ar letter
 Mark the cursor's place, and the view, as
 .Ar letter ,
@@ -829,6 +857,7 @@ There
 changes any setting of the config file for the rest of the run, except
 .Cm clipboard_cmd ,
 .Cm edit_cmd ,
+.Cm open_link_cmd ,
 .Cm open_cmd ,
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below
@@ -1033,7 +1062,7 @@ for
 .Cm history_size ,
 .Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,
-.Cm clipboard_cmd , Cm edit_cmd , Cm less_names
+.Cm clipboard_cmd , Cm edit_cmd , Cm open_link_cmd , Cm less_names
 and
 .Cm open_cmd .
 .Cm less_names
@@ -1063,7 +1092,8 @@ takes the status line's summary as text with fields:
 .Ql {search} ,
 .Ql {wrap} ,
 .Ql {mode} ,
-.Ql {view}
+.Ql {view} ,
+.Ql {link}
 and
 .Ql {reading} .
 .Ql {? Ns Ar condition text Ns | Ns Ar else Ns }
@@ -1275,6 +1305,14 @@ flags of
 .Xr less 1 ,
 read before those in
 .Ev VEDI .
+.It Ev BROWSER
+The command
+.Ic o
+opens a link to the web with, without
+.Cm open_link_cmd ;
+it is split into words and run without a shell, the address its last
+argument or in place of
+.Ql %s .
 .It Ev LESSEDIT
 With
 .Fl \-less\-flags

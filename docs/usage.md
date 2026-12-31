@@ -294,7 +294,8 @@ its name, with the pointer on the one the cursor is in:
 
 After the wrap mode, the summary says `block` while the selection is a
 [block](#blocks), `select` while motions without Shift extend the selection,
-and `plain` or `raw` under those view styles.
+and `plain` or `raw` under those view styles. On a link it says where the
+link leads, which `o` opens.
 
 - [`status_format`](configuration.md#status_format) lays the summary out.
 - [`status_line no`](configuration.md#status_line) gives the text the bottom

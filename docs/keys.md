@@ -40,7 +40,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | ,, . | Previous, next input |
 | [, ] | Previous, next input or title |
 | i | List the files and titles to go to |
-| o | In the docs, go where the link leads |
+| o | Open the link under the cursor |
 | m | Mark as a letter; Enter, a free one; Backspace clears the line's marks |
 | ' | To a mark; ' to before the last jump; [, ] the previous, next |
 | : | Command prompt; N goes to line N |

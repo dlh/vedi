@@ -31,6 +31,8 @@ pub enum Event {
     Tick,
     /// A copy's result is in.
     Copied,
+    /// The program run to open a link failed, and why.
+    LinkFailed(String),
     /// A worker is done with what the loop left it: a regex search's
     /// matches are in.
     Woken,

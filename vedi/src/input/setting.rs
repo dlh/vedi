@@ -395,11 +395,13 @@ pub enum StatusField {
     Mode,
     /// The view style, unless color.
     View,
+    /// Where the link under the cursor leads.
+    Link,
     /// What is still being read.
     Reading,
 }
 
-const STATUS_FIELDS: [(&str, StatusField); 10] = [
+const STATUS_FIELDS: [(&str, StatusField); 11] = [
     ("name", StatusField::Name),
     ("input", StatusField::Input),
     ("line", StatusField::Line),
@@ -409,12 +411,13 @@ const STATUS_FIELDS: [(&str, StatusField); 10] = [
     ("wrap", StatusField::Wrap),
     ("mode", StatusField::Mode),
     ("view", StatusField::View),
+    ("link", StatusField::Link),
     ("reading", StatusField::Reading),
 ];
 
 /// The status_format the summary has with no line for it.
 pub const STATUS_FORMAT: &str =
-    "{name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {reading}";
+    "{name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {link}  {reading}";
 
 /// What a `{?condition …}` of a status_format line asks.
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -733,8 +736,9 @@ pub struct Verb {
     /// say it: wrap, wrap_style and view_style are on it; status_line
     /// is it.
     pub summarized: bool,
-    /// The : prompt takes it: not clipboard_cmd or edit_cmd, which a
-    /// paste could set to any command for y or v to run; less_names,
+    /// The : prompt takes it: not clipboard_cmd, edit_cmd or
+    /// open_link_cmd, which a paste could set to any command for y, v
+    /// or o to run; less_names,
     /// read before the command line; clear_all_shortcuts, which
     /// would unbind : and q; open_cmd and squeeze_blank_lines, the
     /// input being open;
@@ -743,7 +747,7 @@ pub struct Verb {
     pub prompt: bool,
     /// A flag spells it, --name with - for _, and --no-name for a
     /// yes/no: not map, clear_all_shortcuts or menu_buttons, nor clipboard_cmd,
-    /// edit_cmd and open_cmd, whose --no- forms and --open-cmd say what
+    /// edit_cmd, open_link_cmd and open_cmd, whose --no- forms and --open-cmd say what
     /// no config line can.
     pub flag: bool,
 }
@@ -1257,6 +1261,14 @@ pub const VERBS: &[Verb] = &[
         flag: false,
     },
     Verb {
+        name: "open_link_cmd",
+        cycle: Cycle::No,
+        field: None,
+        summarized: false,
+        prompt: false,
+        flag: false,
+    },
+    Verb {
         name: "less_names",
         cycle: Cycle::No,
         field: None,
@@ -1716,7 +1728,7 @@ mod tests {
             (
                 "{col}",
                 "status_format: unknown field \"col\"; takes name, input, line, lines, \
-                 percent, search, wrap, mode, view or reading",
+                 percent, search, wrap, mode, view, link or reading",
             ),
         ] {
             assert_eq!(status_format(bad), Err(err.to_string()), "{bad:?}");
@@ -1733,6 +1745,7 @@ mod tests {
             [
                 "clipboard_cmd",
                 "edit_cmd",
+                "open_link_cmd",
                 "less_names",
                 "clear_all_shortcuts",
                 "open_cmd",
@@ -1766,6 +1779,7 @@ mod tests {
             "--open-cmd",
             "--clipboard-cmd",
             "--edit-cmd",
+            "--open-link-cmd",
             "--no-open-cmd",
             "-S",
             "wrap",

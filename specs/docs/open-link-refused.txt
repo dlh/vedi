@@ -1,0 +1,49 @@
+o gives the system no link that could lead elsewhere than it shows:
+one to the web with a user name before its host, with a backslash or a
+space in it, or without a host. The links here are raw OSC 8 links.
+
+-- size --
+80x5
+-- config --
+status_format {name}
+-- input --
+]8;;https://good.example@evil.example/\user]8;;\
+]8;;https://a.example\@b.example/\slash]8;;\
+]8;;https://a.example/a b\space]8;;\
+]8;;https:/a.example\nohost]8;;\
+-- keys --
+o
+-- screen --
+user
+slash
+space
+nohost
+<stdin>  [no link with a user name is opened]                               h help
+-- opened --
+-- keys --
+Down o
+-- screen --
+user
+slash
+space
+nohost
+<stdin>  [no link with a backslash is opened]                               h help
+-- opened --
+-- keys --
+Down o
+-- screen --
+user
+slash
+space
+nohost
+<stdin>  [no link with a space is opened]                                   h help
+-- opened --
+-- keys --
+Down o
+-- screen --
+user
+slash
+space
+nohost
+<stdin>  [no link without a host is opened]                                 h help
+-- opened --

@@ -63,17 +63,26 @@ fn pages() -> Vec<layout::Page> {
         .collect()
 }
 
-/// The docs' links to each other: where each is, and the line it goes to.
+/// A link from one of the docs to another, or to a place in itself.
+struct Link {
+    /// Its label's first char, and the char after its last on that line.
+    from: Pos,
+    end: usize,
+    /// The line it goes to.
+    to: usize,
+    /// Its address, as the doc wrote it.
+    href: String,
+}
+
+/// The docs' links to each other.
 #[derive(Default)]
-pub(super) struct Links(Vec<(Pos, usize, usize)>);
+pub(super) struct Links(Vec<Link>);
 
 impl Links {
-    /// The line the link at `at` goes to.
-    pub(super) fn at(&self, at: Pos) -> Option<usize> {
-        let on = |&&(from, end, _): &&(Pos, usize, usize)| {
-            from.line == at.line && (from.col..end).contains(&at.col)
-        };
-        self.0.iter().find(on).map(|&(_, _, to)| to)
+    /// The line the link at `at` goes to, and its address.
+    pub(super) fn at(&self, at: Pos) -> Option<(usize, &str)> {
+        let on = |l: &&Link| l.from.line == at.line && (l.from.col..l.end).contains(&at.col);
+        self.0.iter().find(on).map(|l| (l.to, l.href.as_str()))
     }
 }
 
@@ -109,7 +118,12 @@ fn links(pages: &[layout::Page], starts: &[usize]) -> Links {
                     line: starts[k] + link.line,
                     col: link.cols.start,
                 };
-                all.push((from, link.cols.end, to));
+                all.push(Link {
+                    from,
+                    end: link.cols.end,
+                    to,
+                    href: link.href.clone(),
+                });
             }
         }
     }
@@ -172,7 +186,7 @@ mod tests {
             line: buffer.parts()[page] + link.line,
             col: link.cols.start,
         };
-        let to = links.at(from).unwrap();
+        let (to, _) = links.at(from).unwrap();
         let heading: String = buffer.line(to).text.iter().collect();
         assert_eq!(heading, "Filter");
         assert_eq!(

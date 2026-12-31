@@ -63,6 +63,10 @@ pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
 /// it, which quits this one too. The error is what the status line says.
 pub type DocsReader = Box<dyn Fn() -> Result<bool, String>>;
 
+/// Has the system open a link to the web or to mail. The error is what the
+/// status line says.
+pub type LinkOpener = Box<dyn Fn(&str) -> Result<(), String>>;
+
 /// Reads the input again for a reload, each file through the command
 /// given for it in the first list, or as it is for `None` or none
 /// given, then colored by the command for it in the second: an empty buffer
@@ -159,6 +163,8 @@ pub struct Runtime {
     pub edit: Option<Editor>,
     /// `None` where no program can be run, as on a web page.
     pub docs: Option<DocsReader>,
+    /// `None` where no program can be run.
+    pub open_link: Option<LinkOpener>,
     /// Stops vedi alone, on SIGTSTP.
     pub stop: Stop,
     /// Stops vedi's job, the commands it runs too; `None` without job

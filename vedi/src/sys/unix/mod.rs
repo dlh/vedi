@@ -3,6 +3,7 @@
 pub mod clipboard;
 pub mod edit;
 pub mod history_file;
+pub mod link;
 pub mod opencmd;
 pub mod poll;
 pub mod proc;

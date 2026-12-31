@@ -60,6 +60,7 @@ impl<T: Terminal> App<T> {
             cur = cur.filter(|&(_, y)| y + 1 < h);
         }
         let at = self.views.shown.at();
+        self.link_drawn = self.link_here();
         let cur = self.draw_status(&mut g, at).or(cur).or(typing);
         let cur = cur.filter(|&(x, _)| x < w);
         // After the rows are drawn: reading a line for one may fail.

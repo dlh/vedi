@@ -194,6 +194,7 @@ impl Options {
                 "--no-quit-if-one-page" => self.quit_if_one_page = false,
                 "--no-clipboard-cmd" => self.clipboard_cmd = CmdFlag::Off,
                 "--no-edit-cmd" => self.edit_cmd = CmdFlag::Off,
+                "--no-open-link-cmd" => self.open_link_cmd = CmdFlag::Off,
                 "--no-open-cmd" => self.open_cmd = CmdFlag::Off,
                 "+G" => self.follow = true,
                 "--search-negate" => self.search_negate = true,
@@ -358,6 +359,10 @@ fn value_flag(name: &str) -> Option<Set> {
         },
         "--edit-cmd" => |o, v| {
             o.edit_cmd = CmdFlag::Cmd(v.to_string());
+            Some(())
+        },
+        "--open-link-cmd" => |o, v| {
+            o.open_link_cmd = CmdFlag::Cmd(v.to_string());
             Some(())
         },
         "--open-cmd" => |o, v| {
@@ -782,6 +787,18 @@ mod tests {
                 "edit cmd",
                 &["--edit-cmd", "vim +%l %s"],
                 |o| o.edit_cmd = cmd("vim +%l %s"),
+                &[],
+            ),
+            (
+                "open link cmd",
+                &["--open-link-cmd", "rex open"],
+                |o| o.open_link_cmd = cmd("rex open"),
+                &[],
+            ),
+            (
+                "no open link cmd wins",
+                &["--open-link-cmd=x", "--no-open-link-cmd"],
+                |o| o.open_link_cmd = CmdFlag::Off,
                 &[],
             ),
             (

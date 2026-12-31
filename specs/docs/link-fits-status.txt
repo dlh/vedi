@@ -1,0 +1,16 @@
+Where a link leads has the status line's room before the key hint
+does: on a narrow screen what follows the host is cut first, and then
+the host keeps its end, where the domain is.
+
+-- size --
+50x2
+-- input --
+]8;;https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\web]8;;\
+-- screen --
+web
+<stdin>  line 1/1  wrap  https://example.com/aaaa…
+-- resize --
+40x2
+-- screen --
+web
+<stdin>  line 1/1  wrap  …://example.com

@@ -26,6 +26,8 @@ complete -c vedi -l clipboard-cmd -x -a '(__fish_complete_command)' -d 'Pipe cop
 complete -c vedi -l no-clipboard-cmd -d 'Copy with OSC 52, or pbcopy in Terminal.app'
 complete -c vedi -l edit-cmd -x -a '(__fish_complete_command)' -d 'Edit with a command, %s the file and %l the line, not $VISUAL'
 complete -c vedi -l no-edit-cmd -d 'Edit with $VISUAL, else $EDITOR, else vi'
+complete -c vedi -l open-link-cmd -x -a '(__fish_complete_command)' -d 'Open a link with a command, %s its address'
+complete -c vedi -l no-open-link-cmd -d 'Open a link with $BROWSER, else the system'
 complete -c vedi -l copy-on-select -d 'Copy what the mouse selects when the button comes up'
 complete -c vedi -l no-copy-on-select -d 'Leave what the mouse selects to the copy keys'
 complete -c vedi -l extend-selection -d 'Extend a selection with a motion without Shift'

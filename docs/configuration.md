@@ -195,6 +195,7 @@ in `vedi.conf` or at the `:` prompt:
 | `{wrap}` | The wrap mode. |
 | `{mode}` | `block`, while the selection is a [block](usage.md#blocks); `select`, while motions without Shift extend the selection. |
 | `{view}` | `plain` or `raw` under those view styles. |
+| `{link}` | Where the link under the cursor leads, as [`o`](keys.md) would open it: its host whole, what follows cut at 40 characters, and a character above ASCII by its code, as `<U+0430>`. |
 | `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
 
 Two or more spaces set the parts apart. A part whose fields all show nothing
@@ -217,7 +218,7 @@ while it does not; the `|else` may be left out:
 
 `status_format default` brings back vedi's own summary, which is:
 
-    {name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {reading}
+    {name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {link}  {reading}
 
 ### view_style
 
@@ -342,6 +343,28 @@ else `vi`, run by `sh`. The editor's first word says how it takes the line:
   blank line, it is 1.
 - An editor that returns at once, as `code` does without `--wait`, leaves the
   text showing; a save reloads it.
+
+## open_link_cmd
+
+`o` on a link to the web or to mail opens it with the first of these there is:
+
+1. `open_link_cmd`, a command, `%s` the link's address:
+
+       open_link_cmd firefox --new-tab %s
+
+2. `$BROWSER`, for a link to the web.
+3. The system's program: `open` on macOS, `xdg-open` elsewhere.
+
+- `open_link_cmd` and `$BROWSER` are split into words as `open_cmd` is, and
+  run without a shell.
+- With no `%s`, the address is appended.
+- The system's program opens nothing over SSH or with no display, where it
+  would open on another machine or nowhere. A command that is set runs there
+  too.
+- `--open-link-cmd CMD` sets it for one run, and `--no-open-link-cmd` goes
+  back to `$BROWSER`.
+- vedi does not wait for the command. One that fails within 5 seconds has its
+  first line of error on the status line; nothing else it prints is shown.
 
 ## open_cmd
 
@@ -693,7 +716,7 @@ map ] next_section
 # List the files and titles to go to
 map i index
 
-# In the docs, go where the link leads
+# Open the link under the cursor
 map o open_link
 
 # Mark as a letter; Enter, a free one; Backspace clears the line's marks

@@ -10,7 +10,7 @@ use crate::app::prompt::Prompt;
 use crate::app::search::SearchMode;
 use crate::app::text_view::At;
 use crate::app::views::Role;
-use crate::app::{App, Flow, Focus, Kind, STDIN};
+use crate::app::{App, Flow, Focus, Kind, Linked, STDIN, link};
 use crate::input::action::{Action, Command};
 use crate::input::keymap::Scope;
 use crate::input::setting::{StatusCond, StatusField, StatusPiece};
@@ -96,6 +96,9 @@ pub(super) fn summarizes(verb: &str) -> bool {
 /// The input's name in a summary being written: fitted once the rest
 /// is known, it stands for itself until then.
 const NAME: char = '\0';
+/// Stands in the summary for the link's address, until the room for it is
+/// known.
+const LINK: char = '\x01';
 
 /// What the fields of a status_format show.
 struct Shown<'a> {
@@ -609,8 +612,20 @@ impl<T: Terminal> App<T> {
                 out.push_str(&kept);
             }
         }
+        let input_name = self.input_name(at);
+        // The link has the room before the name, but for the least of
+        // the name there is: the name can be read elsewhere, and where a
+        // link leads cannot.
+        if let Some(Linked::Docs(_, to) | Linked::Url(to)) = &self.link_drawn
+            && out.contains(LINK)
+        {
+            let least = names * fit(&input_name, 0).chars().count();
+            let rest = out.chars().filter(|&c| c != LINK && c != NAME).count();
+            let room = width.saturating_sub(rest + least);
+            out = out.replace(LINK, &link::shown(to, room));
+        }
         let name = fit(
-            &self.input_name(at),
+            &input_name,
             width.saturating_sub(out.chars().count() - names),
         );
         match out.strip_prefix(NAME) {
@@ -703,6 +718,10 @@ impl<T: Terminal> App<T> {
                 self.push_view(out);
                 Ok(())
             }
+            StatusField::Link => {
+                self.push_link(out);
+                Ok(())
+            }
             StatusField::Reading => {
                 self.push_reading(out);
                 Ok(())
@@ -748,6 +767,14 @@ impl<T: Terminal> App<T> {
             (WrapMode::NoWrap, _) => "nowrap",
             (_, WrapStyle::Word) => "word wrap",
             _ => "wrap",
+        }
+    }
+
+    /// Adds where the link under the cursor leads: what `open_link` would
+    /// open is seen before it is.
+    fn push_link(&self, out: &mut String) {
+        if self.link_drawn.is_some() {
+            out.push(LINK);
         }
     }
 

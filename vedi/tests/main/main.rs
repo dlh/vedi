@@ -9,6 +9,7 @@ mod edit;
 mod highlight;
 mod history;
 mod less;
+mod link;
 mod one_page;
 mod open_cmd;
 mod pagers;

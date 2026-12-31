@@ -209,7 +209,7 @@ const ROWS: &[Row] = {
         Act(About, "About"),
         Act(Configs, "Configs"),
         Act(Docs, "Docs"),
-        Act(OpenLink, "Open link in the docs"),
+        Act(OpenLink, "Open link"),
         Set("page_quits_at_end", "Page quits at end"),
         Set("search_as_typed", "Search as typed"),
         Set("bell", "Bell"),
