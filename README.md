@@ -20,9 +20,9 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
 - **[Clipboard](/docs/terminals.md#clipboard).** vedi copies through your
   terminal, with OSC 52, so it needs no clipboard tool, and the text reaches
   your local clipboard wherever vedi runs, even over SSH.
-- **[Search](/docs/usage.md#search).** `/` searches as you type, for text or a
+- **[Search](/docs/search.md#search).** `/` searches as you type, for text or a
   regex.
-- **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
+- **[Filter](/docs/search.md#filter).** `&` lists only the matching lines. Jump
   to a match, or select and copy from the list.
 - **[Index](/docs/usage.md#the-index).** `i` lists the open files and any
   window titles in their text, like a table of contents. Pick one to jump to it.
@@ -30,7 +30,7 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
   on each file, chosen by the file's name, to color or format it. With
   [`--highlight`](/docs/configuration.md#colors-only), the command only colors
   the file, so a large file opens at once and its colors follow.
-- **[Scrollbar](/docs/usage.md#scrolling).** The scrollbar shows matches, marks
+- **[Scrollbar](/docs/usage.md#the-scrollbar).** The scrollbar shows matches, marks
   and the cursor; click or drag it to scroll.
 - **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back to it.
@@ -209,7 +209,8 @@ Read the docs at [vedi.dlh.dev](https://vedi.dlh.dev/), in
 
 | Doc | Covers |
 |---|---|
-| [Using vedi](/docs/usage.md) | The cursor, selecting, search, hints, the filter and several files |
+| [Using vedi](/docs/usage.md) | The cursor, selecting, marks, pinned lines, several files and the menu |
+| [Search and filter](/docs/search.md) | Search and its modes, the filter, prompt history and hints |
 | [Keys](/docs/keys.md) | Every default key |
 | [Commands](/docs/commands.md) | What the `:` prompt takes, `:write` included |
 | [Configuration](/docs/configuration.md) | `vedi.conf`: settings, `open_cmd`, colors and rebinding |

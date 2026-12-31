@@ -55,7 +55,7 @@ from this file's directory.
 ### Where a key works
 
 `--text`, `--filter` and `--help` before the key bind it in that view alone: the
-text, the [filter](usage.md#filter), help. There it beats the key's binding for
+text, the [filter](search.md#filter), help. There it beats the key's binding for
 every view, `none` included; a later binding for every view replaces the views'
 own. Help lists each view's own keys in a section of their own.
 
@@ -102,7 +102,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
 | `scroll_past_end` | `no`, `yes` | `no` | Let a scroll down take the last line up the screen, not stop with it at the bottom. | `--[no-]scroll-past-end` |
-| `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#scrolling) right of the text. | `--[no-]scrollbar` |
+| `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#the-scrollbar) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
 | `bell` | `no`, `yes` | `no` | Ring the terminal's bell on an error, such as a search that finds nothing. | `--[no-]bell` |
 | [`program_status`](terminals.md#program-status) | `no`, `yes` | `yes` | Tell the terminal how reading the input goes, with OSC 7501. | `--[no-]program-status` |
@@ -111,12 +111,12 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `default_colors` | `mixed`, `palette` | `mixed` | Mix the [colors](#colors) no `color` line sets from the terminal's, or use preset styles in the 16 ANSI colors. | `--default-colors` |
 | [`theme`](#themes) | `default` or a [theme's name](themes.md) | `default` | Draw in a built-in theme; `color` lines still win. | `--theme` |
 | `keys` | `default`, `vim`, `emacs` | `default` | Bind keys as vim or emacs does; `map` lines still win. | `--keys` |
-| `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](usage.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
-| `search_regex` | `no`, `yes` | `no` | Read [search](usage.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
+| `search_case` | `insensitive`, `sensitive`, `smart` | `smart` | Match case in a [search](search.md#search) always, never, or only when the pattern has a capital letter. | `--search-case` |
+| `search_regex` | `no`, `yes` | `no` | Read [search](search.md#search) and filter patterns as regular expressions. | `--[no-]search-regex` |
 | `search_as_typed` | `no`, `yes` | `yes` | Search at each key typed at the `/` and `?` prompts; `no` waits for Enter. | `--[no-]search-as-typed` |
-| `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](usage.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
+| `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](search.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
-| [`status_format`](usage.md#status_format) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
+| [`status_format`](#status_format) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
 | [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap index exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
@@ -127,7 +127,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`keep_view_on_quit`](pager.md#keeping-the-view) | `no`, `yes` | `no` | Leave the lines in view on the screen after quitting. | `--[no-]keep-view-on-quit` |
 | [`color_on_quit`](pager.md#keeping-the-view) | `auto`, `always`, `never` | `auto` | Keep colors in what `Q` and `keep_view_on_quit` print: only to a terminal, always or never. | `--color-on-quit` |
 | `page_quits_at_end` | `no`, `yes` | `no` | Quit on a page or half-page down that has nowhere left to scroll, once the text is all read. | `--[no-]page-quits-at-end` |
-| [`history_size`](usage.md#history) | A number | `100` | Lines of each prompt's history saved between runs; `0` saves none. | `--history-size` |
+| [`history_size`](search.md#history) | A number | `100` | Lines of each prompt's history saved between runs; `0` saves none. | `--history-size` |
 | [`copy_on_select`](#copy_on_select) | `no`, `yes` | `yes` | Copy what the mouse selects when the button comes up. | `--[no-]copy-on-select` |
 | [`extend_selection`](#extend_selection) | `no`, `yes` | `no` | Extend a selection with a motion without Shift. | `--[no-]extend-selection` |
 | [`clipboard_cmd`](#clipboard_cmd) | A command |  | Pipe copied text to a command instead of OSC 52. | `--[no-]clipboard-cmd` |
@@ -177,6 +177,47 @@ With `status_line no`:
   with the next key.
 - A mouse copy's message covers the bottom text row; a click there reaches the
   text.
+
+### status_format
+
+`status_format` lays out the [status line](usage.md#the-status-line)'s summary,
+in `vedi.conf` or at the `:` prompt:
+
+    status_format {name}  {percent}%  {search}  {reading}
+
+| Field | Shows |
+|---|---|
+| `{name}` | The input's name. |
+| `{input}` | Which input of how many, as `2/3`; nothing with one. |
+| `{line}`, `{lines}` | The cursor's line, and how many lines its input has. |
+| `{percent}` | How far through its input the cursor's line is. |
+| `{search}` | The search pattern and which match, while a search is highlighted. |
+| `{wrap}` | The wrap mode. |
+| `{mode}` | `block`, while the selection is a [block](usage.md#blocks); `select`, while motions without Shift extend the selection. |
+| `{view}` | `plain` or `raw` under those view styles. |
+| `{reading}` | `reading…`, `following…` or `reloading…`, while vedi is. |
+
+Two or more spaces set the parts apart. A part whose fields all show nothing
+is left out, text and all. The message and the key hint keep their places, and
+a filter's list keeps its own summary.
+
+`{?condition text|else}` shows `text` while the condition holds and `else`
+while it does not; the `|else` may be left out:
+
+    status_format {name}  {?end (END)|line {line}}
+
+| Condition | Holds |
+|---|---|
+| `end` | With the cursor on its input's last line. |
+| `files` | With several inputs. |
+| `next` | With an input after the cursor's. |
+| A field's name, such as `search` | While the field shows something. |
+
+`{{` and `}}` are the braces themselves, and `||` inside a condition is a `|`.
+
+`status_format default` brings back vedi's own summary, which is:
+
+    {name} {input}  line {line}/{lines}  {search}  {wrap}  {mode}  {view}  {reading}
 
 ### view_style
 

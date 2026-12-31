@@ -72,7 +72,7 @@ taken for a file. These flags set vedi's own setting:
 | `+G`, `+F` | `+G` |
 | `+N`, `+Ng` | `+N` |
 | `+N%`, `+Np` | `+N%` |
-| `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](usage.md#status_format); see [The prompt](#the-prompt) |
+| `-P PROMPT`, `--prompt=PROMPT` | [`status_format`](configuration.md#status_format); see [The prompt](#the-prompt) |
 | `-L`, `--no-lessopen` | Leave `LESSOPEN` unread |
 | `-?`, `--help` | `--help` |
 | `-V`, `--version` | `--version`; through a link, [less's version first](#turning-it-on) |
@@ -163,7 +163,7 @@ With less flags, `v` runs the command in `LESSEDIT`, unless an
 - Any other `%` is dropped.
 
 `LESSHISTFILE=-` or `LESSHISTFILE=/dev/null` keeps no
-[history](usage.md#history) file. Any other value names less's own file, which
+[history](search.md#history) file. Any other value names less's own file, which
 vedi neither reads nor writes: vedi's history stays in vedi's file.
 
 ## Flags that do nothing
