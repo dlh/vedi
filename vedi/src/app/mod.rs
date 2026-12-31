@@ -21,7 +21,6 @@ pub mod options;
 
 mod about;
 mod aside;
-mod changelog;
 pub(crate) mod command;
 mod complete;
 mod configs;

@@ -1,10 +1,11 @@
 :about replaces the text with vedi's logo, version, page and
-license, laid out 80 columns wide as help is. It scrolls and searches
+license, and where the changelog is, laid out 80 columns wide as help
+is. It scrolls and searches
 as help does, and any other key returns to the text, so q returns
 rather than quits and the cursor is where it was.
 
 -- size --
-80x15
+80x17
 -- input --
 abc
 def
@@ -25,6 +26,8 @@ Down : "about" Enter
 
                           Copyright (C) 2026 Daniel Lee Harple
                           GNU General Public License, version 3 only
+
+                          The changelog is the last page of the docs
 about  / searches, D docs, others return
 -- cursor --
 hidden
@@ -33,6 +36,8 @@ q
 -- screen --
 abc
 def
+~
+~
 ~
 ~
 ~

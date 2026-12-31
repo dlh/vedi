@@ -914,7 +914,7 @@ map h help
 
 # Say what the next key does: explain; unbound by default
 
-# Show the version, license and changelog
+# Show the version and license
 map --help a about
 
 # List the built-in configs

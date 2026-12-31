@@ -18,7 +18,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:hint` | What `s` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |
 | `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
-| `:about` | Show the version, license and changelog; `D` reads the docs, and any other key returns. `vedi --about` shows them without a file. |
+| `:about` | Show the version and license; `D` reads the docs, and any other key returns. `vedi --about` shows them without a file. |
 | `:configs` | List the [built-in configs](#configs). |
 | `:configs NAME` | Show a [built-in config](#configs), such as `nord` or `keys default`. |
 | `:docs` | Read vedi's docs in another vedi, as `vedi --docs` shows them; `q` there returns, and `Ctrl+q` quits both. |

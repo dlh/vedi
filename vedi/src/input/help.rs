@@ -146,7 +146,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Cyc("open_cmd")], "Read through the next open_cmd"),
                 bound(&[Act(Suspend)], "Suspend to the shell"),
                 bound(&[Act(Menu)], "Show the menu"),
-                bound(&[Act(About)], "Show the version, license and changelog"),
+                bound(&[Act(About)], "Show the version and license"),
                 bound(&[Act(Configs)], "List the built-in configs"),
                 bound(&[Act(Docs)], "Read vedi's docs"),
                 bound(

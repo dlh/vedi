@@ -96,7 +96,7 @@ These work only there, in place of the keys above.
 
 | Key | Action |
 |---|---|
-| a | Show the version, license and changelog |
+| a | Show the version and license |
 | c | List the built-in configs |
 | D | Read vedi's docs |
 

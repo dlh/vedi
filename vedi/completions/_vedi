@@ -74,7 +74,7 @@ _arguments -S \
     '--config=[read the config from this file]:file:_files' \
     '--less-flags[read the flags after it, and $LESS, as less flags]' \
     '--secure[run no command and write no file]' \
-    '(- *)--about[show the version, license and changelog]' \
+    '(- *)--about[show the version and license]' \
     '(- *)--docs[read vedi'\''s docs]' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \
     '(- *)'{-h,--help}'[show the help]' \

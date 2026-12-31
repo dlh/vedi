@@ -197,7 +197,7 @@ however it is started.
       --less-flags                      read $LESS, then the flags after it, as less does
       --secure                          run no command and write no file: no editor, open_cmd,
                                         clipboard_cmd, :write or saved history
-      --about                           show the version, license and changelog
+      --about                           show the version and license
       --docs                            read vedi's docs
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help

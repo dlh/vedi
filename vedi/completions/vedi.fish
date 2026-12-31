@@ -73,7 +73,7 @@ complete -c vedi -l pin-columns -x -d 'Hold the first N columns in place while s
 complete -c vedi -l config -r -F -d 'Read the config from a file'
 complete -c vedi -l less-flags -d 'Read the flags after it, and $LESS, as less flags'
 complete -c vedi -l secure -d 'Run no command and write no file'
-complete -c vedi -l about -d 'Show the version, license and changelog'
+complete -c vedi -l about -d 'Show the version and license'
 complete -c vedi -l docs -d 'Read vedi\'s docs'
 complete -c vedi -l completion -x -a 'bash zsh fish' -d 'Print the completion script for a shell'
 complete -c vedi -s h -l help -d 'Show the help'
