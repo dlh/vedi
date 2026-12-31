@@ -6,6 +6,7 @@ each page of `docs/`.
 
 - `i` opens the index: every file, with its sections under its name. Enter goes
   to the one the pointer is on.
+- `.` and `,` go to the next and the previous file.
 - `]` and `[` go to the next and the previous section or file.
 - `/` searches, and `&` lists only the lines that match.
 - Shift with the arrows selects, and Ctrl+c or Cmd+c copies.
