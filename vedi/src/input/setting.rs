@@ -149,7 +149,7 @@ impl Default for Settings {
                 Button::Act(Action::First),
                 Button::Act(Action::Last),
                 Button::Set("wrap"),
-                Button::Act(Action::CommandPrompt),
+                Button::Act(Action::Index),
                 Button::Act(Action::Exit),
             ],
             theme_name: "default",

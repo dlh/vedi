@@ -38,7 +38,7 @@ l6
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 4/20  wrap      Esc closes
 -- keys --
@@ -51,7 +51,7 @@ l15
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 13/20  wrap     Esc closes
 -- keys --
@@ -64,7 +64,7 @@ l17
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 15/20  wrap     Esc closes
 -- keys --
@@ -77,6 +77,6 @@ l17
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 15/20  wrap     Esc closes

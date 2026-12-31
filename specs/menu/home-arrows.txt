@@ -17,7 +17,7 @@ abc
       [ Search ]             Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -28,7 +28,7 @@ abc
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit              [ More… ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -39,7 +39,7 @@ abc
        Search             [ Filter ]
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -50,7 +50,7 @@ abc
        Search             [ Filter ]
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -61,7 +61,7 @@ abc
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit              [ More… ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -127,7 +127,7 @@ abc
        Search              Filter
       [ Extend ]              Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
@@ -138,6 +138,6 @@ abc
       [ Search ]             Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/1  wrap       Esc closes

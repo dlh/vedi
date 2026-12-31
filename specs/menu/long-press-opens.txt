@@ -21,7 +21,7 @@ press 1 1 wait release 1 1
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/2  wrap       Esc closes
 -- keys --
@@ -36,7 +36,7 @@ press 0 2 move 0 2 wait release 0 2
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 1/2  wrap       Esc closes
 -- keys --

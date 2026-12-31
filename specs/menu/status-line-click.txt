@@ -18,7 +18,7 @@ abc
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 2/2  wrap       Esc closes
 -- mouse --

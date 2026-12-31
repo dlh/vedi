@@ -15,7 +15,7 @@ abc
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 
 -- resize --

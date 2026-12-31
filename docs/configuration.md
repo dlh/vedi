@@ -117,7 +117,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `jump_row` | A row, or a percentage such as `50%` | `1` | Put a [search](usage.md#search) match found off the screen, or the line `+N` starts on, on this row of the screen or this far down it. | `--jump-row` |
 | `hint_order` | `bottom_up`, `top_down` | `top_down` | Number `s`'s hints from the top or the bottom of the screen. | `--hint-order` |
 | [`status_format`](usage.md#status_format) | Text with `{fields}` | `default` | Lay out the status line's summary. |  |
-| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap command exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
+| [`menu_buttons`](usage.md#the-menu) | Up to 9 actions or settings | `search filter extend_selection copy first last wrap index exit` | The [menu](usage.md#the-menu)'s buttons, in order, before More…. A setting is one `cycle` steps. With none, the menu opens on its list. |  |
 | [`line_numbers`](#line_numbers) | `no`, `yes` | `no` | Number the lines. | `--[no-]line-numbers` |
 | `line_numbers_side` | `left`, `right` | `left` | The edge of the screen the line numbers are at. | `--line-numbers-side` |
 | [`pin`](usage.md#pinned-lines) | A line, lines such as `5-8`, or `0` | `0` | Pin these lines to the top once the text scrolls past them. | `--pin`, `--header` |

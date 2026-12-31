@@ -452,7 +452,7 @@ click on the status line opens it, as do Alt+m, Tab and `:menu`:
 
            Start                End
 
-           Wrap ✓             Command…
+           Wrap ✓              Index
 
             Exit               More…
 

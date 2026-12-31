@@ -43,6 +43,10 @@ pub(super) fn home(buttons: &[Button]) -> Vec<Option<Pick>> {
 /// An action's label: its row's, or its name in words where the list
 /// leaves it out.
 fn action_label(a: Action) -> String {
+    // The list's label is too long for a button.
+    if a == Action::Index {
+        return "Index".to_string();
+    }
     let listed = ROWS.iter().find_map(|r| match r {
         Row::Act(b, label) if *b == a => Some(label.to_string()),
         _ => None,

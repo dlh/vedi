@@ -1,10 +1,13 @@
 Over the empty line of a / ? or : prompt a tap opened are the lines
 entered there before, under a rule, the newest nearest the prompt. A tap
 on a search enters it. A tap on a command puts it on the line, for Enter
-to enter: the one tapped, wherever the history keys had got to.
+to enter: the one tapped, wherever the history keys had got to. The
+menu here has a Command… button for the : prompt.
 
 -- size --
 40x8
+-- config --
+menu_buttons search filter extend_selection copy first last wrap command exit
 -- input --
 one b
 two b

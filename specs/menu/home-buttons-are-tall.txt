@@ -22,7 +22,7 @@ def
 
        Start                End
 
-       Wrap ✓             Command…
+       Wrap ✓              Index
 
         Exit               More…
 

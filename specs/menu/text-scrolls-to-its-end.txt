@@ -36,7 +36,7 @@ l20
        Search              Filter
        Extend               Copy
        Start                End
-       Wrap ✓             Command…
+       Wrap ✓              Index
         Exit               More…
 <stdin>  line 18/20  wrap     Esc closes
 -- keys --
