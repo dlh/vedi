@@ -55,7 +55,8 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make site           build the website into site/dist (needs node)
 
 CI runs `test`, `tidy`, `licenses` and `site` on every PR and push to main; run
-them before committing. `make fmt` fixes what `fmt-check` finds.
+them before committing. `make fmt` fixes what `fmt-check` finds. CI also runs
+`nix flake check`, which builds `flake.nix` and runs the tests in its sandbox.
 
 When GitHub finds no runner for a job of `ci` or `release`, the `retry` workflow
 re-runs the job, up to 10 times. A job that fails on a runner is not retried.
@@ -375,7 +376,11 @@ next version. If the `attest` job fails, re-run that job alone. `SECURITY.md`
 shows how to verify a download.
 
 `vedi -v` prints the tag, passed as `VEDI_VERSION`; builds from a checkout print
-`git describe`, and others `unknown`.
+`git describe`, and others `unknown`. A flake has no tags: its build prints
+the first release in `CHANGELOG.md` and the commit, as `v2.23.1+83718d8`.
+
+`flake.nix` builds vedi for Nix from any commit, so a tag publishes nothing for
+it. `nix flake update` moves `flake.lock` to a newer nixpkgs.
 
 ### Secrets
 

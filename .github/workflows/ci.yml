@@ -27,6 +27,15 @@ jobs:
           install_args: github:EmbarkStudios/cargo-about
       - run: make licenses
 
+  nix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      # Builds vedi and runs the tests; evaluates the platforms this runner
+      # cannot build.
+      - run: nix flake check -L --all-systems
+
   web:
     runs-on: ubuntu-24.04
     steps:

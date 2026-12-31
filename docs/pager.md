@@ -110,9 +110,9 @@ A link to vedi named `less` or `vediless` reads them too.
 
 ## Shell completion
 
-`Tab` completes vedi's flags and their values in bash, zsh and fish. Homebrew
-and the packages install the scripts. A release archive holds them in
-`completions/`.
+`Tab` completes vedi's flags and their values in bash, zsh and fish. Homebrew,
+the AUR packages, the `.deb`, the `.rpm` and the Nix flake install the scripts.
+A release archive holds them in `completions/`.
 
 `vedi --completion SHELL` prints the script for a shell. Put it where the shell
 looks:

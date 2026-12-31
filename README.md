@@ -66,6 +66,13 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
 
     git clone https://aur.archlinux.org/vedi.git && cd vedi && makepkg -si
 
+**Nix**, as a flake:
+
+    nix profile install github:dlh/vedi
+
+The flake builds the latest commit; `github:dlh/vedi/TAG` builds a release,
+v2.24.0 or later.
+
 **Debian, Ubuntu and Fedora**: a `.deb` or `.rpm` from the
 [releases page](https://github.com/dlh/vedi/releases), for Debian 12, Ubuntu
 22.04, Fedora 36 or later:
@@ -81,8 +88,8 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
 
     cargo install --locked vedi
 
-Homebrew and the packages install the man page and tab completion for bash,
-zsh and fish. An archive holds them in `man/` and `completions/`; see
+Homebrew, the packages and the flake install the man page and tab completion
+for bash, zsh and fish. An archive holds them in `man/` and `completions/`; see
 [Shell completion](/docs/pager.md#shell-completion).
 
 ## Usage
