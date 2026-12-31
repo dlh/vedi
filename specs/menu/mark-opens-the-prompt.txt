@@ -12,7 +12,7 @@ def
 -- mouse --
 click 6 25
 -- keys --
-PgDn PgDn PgDn PgDn PgDn Down Down Down
+PgDn PgDn PgDn PgDn PgDn Down Down Down Down Down
 -- screen --
 abc
 def

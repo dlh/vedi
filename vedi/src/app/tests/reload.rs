@@ -193,7 +193,7 @@ fn on_second_input(buf: Buffer) -> TextView {
         ..Geometry::default()
     };
     let mut v = TextView::new(buf, Start::default(), geom);
-    v.go(Motion::NextInput, false);
+    v.go(Motion::NextStop, false);
     assert_eq!(v.top(), Row::sep(1));
     v
 }

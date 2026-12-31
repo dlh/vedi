@@ -62,6 +62,8 @@ const COMMANDS: &[(&str, Args)] = &[
     ("print_and_quit", Args::None),
     ("prev_file", Args::None),
     ("next_file", Args::None),
+    ("prev_section", Args::None),
+    ("next_section", Args::None),
     ("index", Args::None),
     ("write", Args::Write),
     ("mark", Args::Mark),

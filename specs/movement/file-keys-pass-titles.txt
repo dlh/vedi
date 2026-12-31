@@ -1,0 +1,47 @@
+., and , at the first line of an input, pass the lines that set the
+window title. The lines a2 and b2 here start with a raw OSC 2
+sequence, ESC ] 2 ; t BEL.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+]2;ta2
+a3
+-- next-file --
+-- input --
+b1
+]2;tb2
+b3
+-- keys --
+.
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b3
+b.txt 2/2  line 1/3  wrap
+-- cursor --
+1 0
+-- keys --
+G ,
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b3
+b.txt 2/2  line 1/3  wrap
+-- cursor --
+1 0
+-- keys --
+,
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━
+a1
+a2
+a3
+a.txt 1/2  line 1/3  wrap
+-- cursor --
+1 0

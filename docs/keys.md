@@ -37,6 +37,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | T, M, B | Top, middle, bottom of the shown text |
 | z | Scroll back to the cursor |
 | s | Jump to a match or line by hint |
+| ,, . | Previous, next input |
 | [, ] | Previous, next input or title |
 | i | List the files and titles to go to |
 | m | Mark as a letter; Enter, a free one; Backspace clears the line's marks |

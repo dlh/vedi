@@ -1,7 +1,7 @@
 [ puts the cursor on the line above it, or its own, that set the
 window title; from there, on the one before, and from the first on
-the input's first line. Each "@@" line here starts with a raw OSC 2
-sequence, ESC ] 2 ; hunk BEL.
+the input's first line. :prev_section moves as [ does. Each "@@" line
+here starts with a raw OSC 2 sequence, ESC ] 2 ; hunk BEL.
 
 -- size --
 28x4
@@ -56,5 +56,14 @@ intro
 @@ one
 a
 <stdin>  line 1/7  wrap
+-- cursor --
+0 0
+-- keys --
+G : "prev_section" Enter
+-- screen --
+@@ two
+c
+d
+hunk  line 5/7  wrap  h help
 -- cursor --
 0 0

@@ -28,6 +28,8 @@ pub enum Action {
     ScreenBottom,
     PrevFile,
     NextFile,
+    PrevSection,
+    NextSection,
     GotoMark,
     PrevMark,
     NextMark,
@@ -75,7 +77,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 65] = [
+const NAMES: [(Action, &str); 67] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -97,6 +99,8 @@ const NAMES: [(Action, &str); 65] = [
     (Action::ScreenBottom, "screen_bottom"),
     (Action::PrevFile, "prev_file"),
     (Action::NextFile, "next_file"),
+    (Action::PrevSection, "prev_section"),
+    (Action::NextSection, "next_section"),
     (Action::GotoMark, "goto_mark"),
     (Action::PrevMark, "prev_mark"),
     (Action::NextMark, "next_mark"),

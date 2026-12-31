@@ -106,7 +106,9 @@ pub enum Motion {
     ScreenBottom,
     PrevInput,
     NextInput,
-    /// To this line, one where `PrevInput` and `NextInput` stop, placed
+    PrevStop,
+    NextStop,
+    /// To this line, one where `PrevStop` and `NextStop` stop, placed
     /// as they place it.
     Input(usize),
     /// To where the last jump left from.
@@ -134,6 +136,7 @@ impl Motion {
                 | Motion::ParagraphUp
                 | Motion::First
                 | Motion::PrevInput
+                | Motion::PrevStop
         )
     }
 
@@ -145,6 +148,8 @@ impl Motion {
                 | Motion::Last
                 | Motion::PrevInput
                 | Motion::NextInput
+                | Motion::PrevStop
+                | Motion::NextStop
                 | Motion::Input(_)
                 | Motion::Mark(_)
                 | Motion::To(_)
@@ -299,8 +304,10 @@ impl TextView {
                 let n = self.body_rows().saturating_sub(1);
                 self.screen_row(n);
             }
-            Motion::PrevInput => self.prev_input(),
-            Motion::NextInput => self.next_input(),
+            Motion::PrevInput => self.prev_stop(self.buf.parts().to_vec()),
+            Motion::NextInput => self.next_stop(self.buf.parts().to_vec()),
+            Motion::PrevStop => self.prev_stop(self.stops()),
+            Motion::NextStop => self.next_stop(self.stops()),
             Motion::Input(line) => self.jump_to_input(line),
             Motion::Back => to_cursor = self.back(),
             Motion::Mark(c) => {
@@ -528,27 +535,27 @@ impl TextView {
         self.scratch.iter().all(|c| c.is_whitespace())
     }
 
-    /// To the next stop after the cursor's line; past the last,
-    /// nowhere. An input with no lines is passed over.
-    fn next_input(&mut self) {
+    /// To the next of `stops`, ascending, after the cursor's line; past
+    /// the last, nowhere. An input with no lines is passed over.
+    fn next_stop(&mut self, stops: Vec<usize>) {
         let n = self.buf.len();
         let cur = self.cur.line;
-        if let Some(start) = self.stops().into_iter().find(|&s| s > cur && s < n) {
+        if let Some(start) = stops.into_iter().find(|&s| s > cur && s < n) {
             self.jump_to_input(start);
         }
     }
 
-    /// To the stop the cursor's line is under, or from there to the
-    /// one before it; on the first line, nowhere.
-    fn prev_input(&mut self) {
+    /// To the one of `stops`, ascending, the cursor's line is under, or
+    /// from there to the one before it; on the first line, nowhere.
+    fn prev_stop(&mut self, stops: Vec<usize>) {
         let cur = self.cur.line;
-        let target = self.stops().into_iter().rfind(|&s| s < cur).unwrap_or(0);
+        let target = stops.into_iter().rfind(|&s| s < cur).unwrap_or(0);
         if target < cur {
             self.jump_to_input(target);
         }
     }
 
-    /// Where [ and ] stop, ascending: the line each input begins at and
+    /// Where prev_section and next_section stop, ascending: the line each input begins at and
     /// each line that sets a window title.
     fn stops(&self) -> Vec<usize> {
         let mut stops: Vec<usize> = self.buf.parts().to_vec();
@@ -1225,6 +1232,8 @@ impl TextView {
             | Motion::ParagraphDown
             | Motion::PrevInput
             | Motion::NextInput
+            | Motion::PrevStop
+            | Motion::NextStop
             | Motion::Input(_)
             | Motion::Back
             | Motion::Mark(_)

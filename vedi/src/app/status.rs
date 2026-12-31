@@ -306,7 +306,7 @@ impl<T: Terminal> App<T> {
             false => format!("{k} back"),
         });
         let close = key(Action::Quit).map(|k| format!("{k} closes"));
-        let steps = match (key(Action::PrevFile), key(Action::NextFile)) {
+        let steps = match (key(Action::PrevSection), key(Action::NextSection)) {
             (Some(p), Some(n)) => Some(format!("{p} {n} step")),
             _ => None,
         };

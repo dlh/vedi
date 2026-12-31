@@ -537,6 +537,8 @@ screen or pinned at the top.
 .It Ic s
 Put a hint on each search match shown, or each line with text while no
 search is highlighted; typing a hint goes there.
+.It Ic \&, , Ic \&.
+Previous, next input.
 .It Ic \&[ , Ic \&]
 Previous, next input or title.
 .It Ic i
@@ -881,6 +883,12 @@ and
 do.
 .It Cm prev_file , Cm next_file
 What
+.Ic \&,
+and
+.Ic \&.
+do.
+.It Cm prev_section , Cm next_section
+What
 .Ic \&[
 and
 .Ic \&]
@@ -941,7 +949,9 @@ draws in its colors.
 Keys move, select, copy and
 .Cm write
 there as in the text, and
-.Ic \&[ No and Ic \&]
+.Ic \&[ No and Ic \&] ,
+or
+.Ic \&, No and Ic \&. ,
 open the previous and next config.
 Esc with nothing selected goes back;
 .Ic q

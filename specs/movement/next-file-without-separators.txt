@@ -1,4 +1,4 @@
-With the rows off, ] puts the next input's first line at the top.
+With the rows off, . puts the next input's first line at the top.
 
 -- size --
 28x5
@@ -17,7 +17,7 @@ b2
 b3
 b4
 -- keys --
-]
+.
 -- screen --
 b1
 b2

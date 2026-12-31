@@ -1,5 +1,6 @@
 ] and [ over a built-in file open the one after or before it in the
-index, none past either end; q then leaves the file stepped to.
+index, none past either end, as . and , do; q then leaves the file
+stepped to.
 
 -- size --
 80x2
@@ -9,9 +10,19 @@ abc
 : "configs keys default" Enter [
 -- screen --
 keys default
-keys default  line 1/306  wrap                      [ ] step, Esc back, q closes
+keys default  line 1/310  wrap                      [ ] step, Esc back, q closes
 -- keys --
 ]
+-- screen --
+keys vim
+keys vim  line 1/28  wrap                           [ ] step, Esc back, q closes
+-- keys --
+,
+-- screen --
+keys default
+keys default  line 1/310  wrap                      [ ] step, Esc back, q closes
+-- keys --
+.
 -- screen --
 keys vim
 keys vim  line 1/28  wrap                           [ ] step, Esc back, q closes

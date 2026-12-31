@@ -11,7 +11,8 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:help`, `:reload`, `:quit` | What `h`, `R` and `q` do. |
 | `:exit` | Quit, from a config too, where `:quit` only closes it. |
 | `:edit`, `:suspend`, `:follow`, `:copy` | What `v`, `Ctrl+z`, `F` and `y` do. |
-| `:prev_file`, `:next_file` | What `[` and `]` do. |
+| `:prev_file`, `:next_file` | What `,` and `.` do. |
+| `:prev_section`, `:next_section` | What `[` and `]` do. |
 | `:index` | List the [files and titles](usage.md#the-index), as `i` does. |
 | `:menu` | Open the [menu](usage.md#the-menu), as Alt+m does. |
 | `:hint` | What `s` does. |
@@ -36,8 +37,8 @@ or [`keys`](configuration.md#settings) line that selects each. Enter shows the
 one under the cursor. While a theme is shown, vedi draws in its colors, ignoring
 your `color` lines; `:theme NAME` applies it, under them.
 
-Keys move, select, copy and `:write` there as in the text. `[` and `]` show the
-previous and next config, `Esc` with nothing selected goes back, and `q`
+Keys move, select, copy and `:write` there as in the text. `[` and `]`, or `,`
+and `.`, show the previous and next config, `Esc` with nothing selected goes back, and `q`
 closes the configs and help.
 
 ## Settings

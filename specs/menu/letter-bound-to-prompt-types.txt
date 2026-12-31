@@ -14,8 +14,8 @@ abc
 ~
 ~
 ‹ Back ━━ menu: c ━━━━━━━━━━━━━━━━ ✕ ━━━
-Moving
- Scroll past the end
+ Previous file or title               [
+ Next file or title                   ]
 [ Clear marks                            ]
 <stdin>  line 1/1  wrap       Esc clears
 -- cursor --

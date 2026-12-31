@@ -46,6 +46,7 @@ h
   T  M  B                                 Top, middle, bottom of the shown text.
   z                                       Scroll back to the cursor.
   s                                       Jump to a match or line by hint.
+  ,  .                                    Previous, next input.
   [  ]                                    Previous, next input or title.
   i                                       List the files and titles to go to.
   m                                       Mark as a letter; Enter, a free one;
@@ -88,5 +89,4 @@ h
 
   /                                       Search as typed; ignores case if
                                           lowercase; empty repeats.
-  ?                                       Search backward.
 help  / searches, a about, c configs, other keys return

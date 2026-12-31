@@ -7,6 +7,7 @@ use std::mem;
 use crate::app::text_view::{Motion, Start, TextView};
 use crate::app::views::{Aside, Role};
 use crate::app::{App, Flow, STDIN};
+use crate::input::action::Action;
 use crate::text::buffer::{Buffer, Pos, Progress, Storage};
 use crate::text::index::Indexer;
 use crate::view::screen::Terminal;
@@ -89,7 +90,7 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
-    /// Goes to the pointed file or title in the text, as [ and ] do; a
+    /// Goes to the pointed file or title in the text, as next_section does; a
     /// filter's list is set aside for & to bring back.
     pub(super) fn open_index_row(&mut self) -> Flow {
         let row = self.views.shown.cursor().line;
@@ -109,6 +110,27 @@ impl<T: Terminal> App<T> {
         v.end_startup();
         v.go(Motion::Input(line), false);
         Flow::Continue
+    }
+
+    /// Moves the pointer as `action` moves the cursor in the text: by
+    /// row for prev_section and next_section, past the titles for
+    /// prev_file and next_file.
+    pub(super) fn step_index(&mut self, action: Action, extend: bool) {
+        let Some(f) = self.views.index() else {
+            return;
+        };
+        let at = self.views.shown.cursor().line;
+        let file = |&i: &usize| i == 0 || f.rows[i - 1].input != f.rows[i].input;
+        let to = match action {
+            Action::PrevFile => (0..at).rfind(file),
+            Action::NextFile => (at + 1..f.rows.len()).find(file),
+            Action::PrevSection => at.checked_sub(1),
+            _ => Some(at + 1).filter(|&i| i < f.rows.len()),
+        };
+        if let Some(line) = to {
+            let to = Motion::To(Pos { line, col: 0 });
+            self.views.shown.go(to, extend);
+        }
     }
 
     /// Lists the files again, if the list is held, once another has

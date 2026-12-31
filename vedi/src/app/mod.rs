@@ -1083,6 +1083,7 @@ impl<T: Terminal> App<T> {
     fn view_key(&mut self, c: Command) -> Flow {
         let list = self.views.role() == Role::List;
         let config_file = self.views.role() == Role::ConfigFile;
+        let index = self.views.role() == Role::Index;
         if let Some(f) = self.leave_key(&c) {
             return f;
         }
@@ -1111,11 +1112,21 @@ impl<T: Terminal> App<T> {
             Action::ScreenTop => v.go(Motion::ScreenTop, e),
             Action::ScreenMiddle => v.go(Motion::ScreenMiddle, e),
             Action::ScreenBottom => v.go(Motion::ScreenBottom, e),
-            Action::PrevFile | Action::NextFile if config_file => {
-                return self.step_config_file(c.action == Action::NextFile);
+            Action::PrevFile | Action::NextFile | Action::PrevSection | Action::NextSection
+                if index =>
+            {
+                self.step_index(c.action, e);
+            }
+            Action::PrevFile | Action::PrevSection if config_file => {
+                return self.step_config_file(false);
+            }
+            Action::NextFile | Action::NextSection if config_file => {
+                return self.step_config_file(true);
             }
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
+            Action::PrevSection => v.go(Motion::PrevStop, e),
+            Action::NextSection => v.go(Motion::NextStop, e),
             Action::Index => return self.show_index(),
             Action::ScrollToCursor => v.reveal_cursor(),
             Action::Mark => return self.open_mark(Marking::Set),

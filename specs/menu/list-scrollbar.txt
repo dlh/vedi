@@ -37,11 +37,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
-View and files                         ▌
- Help                                h [ ]
- Explain key                           [ ]
- Quit                                q
- Exit                           Ctrl+q
+ Copy on select ✓                      ▌
+ Extend                                [ ]
+View and files                         [ ]
+ Help                                h
+ Explain key
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+End
@@ -68,11 +68,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Quit                                q
- Exit                           Ctrl+q
- Keep view on quit                     [ ]
- Print and quit                      Q [ ]
- Color on quit: auto                   ▌
+ Explain key
+ Quit                                q [ ]
+ Exit                           Ctrl+q [ ]
+ Keep view on quit
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -83,11 +83,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Quit                                q
- Exit                           Ctrl+q
- Keep view on quit                     [ ]
- Print and quit                      Q [ ]
- Color on quit: auto                   ▌
+ Explain key
+ Quit                                q [ ]
+ Exit                           Ctrl+q [ ]
+ Keep view on quit
+ Print and quit                      Q ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39
