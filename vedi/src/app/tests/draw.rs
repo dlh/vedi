@@ -547,3 +547,24 @@ fn follow_holds_after_first_screen() {
     feed(&mut a, &mut ix, "x\n");
     assert_eq!(a.deadline(), Some(now.get() + REDRAW_EVERY));
 }
+
+/// With view_style raw the docs show their escape sequences, so their
+/// links are not where they were laid out: open_link goes nowhere.
+#[test]
+fn raw_docs_have_no_links() {
+    let docs = Options {
+        docs: true,
+        ..options()
+    };
+    let mut a = app(80, 6, "", docs);
+    press(&mut a, &"Down ".repeat(11));
+    press(&mut a, &"Right ".repeat(18));
+    a.run_command("view_style raw");
+    let at = a.views.shown.cursor();
+    assert!(a.links.at(at).is_some());
+    a.run_command("open_link");
+    assert_eq!(a.views.shown.cursor(), at);
+    a.run_command("view_style color");
+    a.run_command("open_link");
+    assert_ne!(a.views.shown.cursor().line, at.line);
+}

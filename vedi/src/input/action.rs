@@ -37,6 +37,7 @@ pub enum Action {
     Mark,
     MarkClear,
     Index,
+    OpenLink,
     Follow,
     SelectAll,
     ClearSelection,
@@ -78,7 +79,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 68] = [
+const NAMES: [(Action, &str); 69] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -109,6 +110,7 @@ const NAMES: [(Action, &str); 68] = [
     (Action::Mark, "mark"),
     (Action::MarkClear, "mark_clear"),
     (Action::Index, "index"),
+    (Action::OpenLink, "open_link"),
     (Action::Follow, "follow"),
     (Action::SelectAll, "select_all"),
     (Action::ClearSelection, "clear_selection"),

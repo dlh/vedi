@@ -1,6 +1,8 @@
-//! Draws a doc's blocks as text, 80 columns wide, as help is.
+//! Draws a doc's blocks as text, 80 columns wide, as help is, and says where
+//! its links and their targets are in it.
 
 use std::mem;
+use std::ops::Range;
 
 use super::markdown::{Block, Cell, INDENT, Text, blocks, bold, inline, width};
 use crate::app::help::HELP_COLS as COLS;
@@ -13,12 +15,24 @@ const CODE: &str = "\x1b[36m";
 const RULE: &str = "\x1b[36m";
 const RESET: &str = "\x1b[m";
 
-/// The text as escape sequences, without trailing spaces. Only a link to the
-/// web is an OSC 8 link: one to another doc has nowhere to go yet.
+/// Marks a link's target in the text being laid out, for `page` to take out:
+/// a heading by its title, an HTML tag by its `id`.
+fn target(kind: char, name: &str) -> String {
+    format!("\x1b]{kind};{name}\x07")
+}
+const HEADED: char = 'H';
+const TAGGED: char = 'T';
+
+/// The text as escape sequences, without trailing spaces. Every link is an
+/// OSC 8 link here; `page` takes out those to another doc.
 fn ansi(text: &[Cell]) -> String {
     let end = text.iter().rposition(|c| c.ch != ' ').map_or(0, |i| i + 1);
     let mut out = String::new();
-    for run in text[..end].chunk_by(|a, b| a.bold == b.bold && a.href == b.href) {
+    let one_run = |a: &Cell, b: &Cell| a.bold == b.bold && a.href == b.href && b.id.is_none();
+    for run in text[..end].chunk_by(one_run) {
+        if let Some(id) = &run[0].id {
+            out.push_str(&target(TAGGED, id));
+        }
         let chars: String = run.iter().map(|c| c.ch).collect();
         let styled = match (run[0].bold, run[0].href.is_some()) {
             (true, true) => format!("\x1b[1;4m{chars}{RESET}"),
@@ -26,7 +40,7 @@ fn ansi(text: &[Cell]) -> String {
             (false, true) => format!("\x1b[4m{chars}{RESET}"),
             (false, false) => chars,
         };
-        match run[0].href.as_deref().filter(|to| to.contains("://")) {
+        match run[0].href.as_deref() {
             Some(url) => out.push_str(&format!("\x1b]8;;{url}\x1b\\{styled}\x1b]8;;\x1b\\")),
             None => out.push_str(&styled),
         }
@@ -75,7 +89,7 @@ fn wrapped(text: &[Cell], first: &str, next: &str) -> String {
 /// the title the page before left set.
 fn heading_lines(level: usize, title: &str) -> String {
     let text = ansi(&bold(&inline(title, None)));
-    let line = format!("{HEADING}{text}{RESET}\n");
+    let line = format!("{}{HEADING}{text}{RESET}\n", target(HEADED, title));
     let window_title = |title: &str| format!("\x1b]2;{title}\x07");
     match level {
         1 => format!("{}{line}", window_title("")),
@@ -215,8 +229,101 @@ fn table(rows: &[Vec<Text>]) -> String {
     }
 }
 
-/// The page as text.
-pub(super) fn render(md: &str) -> String {
+/// A link in a page to a doc: the line and chars its label is on, and the
+/// address as the doc wrote it.
+pub(super) struct Link {
+    pub(super) line: usize,
+    pub(super) cols: Range<usize>,
+    pub(super) href: String,
+}
+
+/// A page laid out.
+pub(super) struct Page {
+    pub(super) text: String,
+    pub(super) links: Vec<Link>,
+    /// Each target's name, as a link's `#` names it, and its line.
+    pub(super) targets: Vec<(String, usize)>,
+}
+
+/// A heading's name in a link, as GitHub makes it.
+fn slug(title: &str) -> String {
+    let kept = |c: &char| c.is_alphanumeric() || c.is_whitespace() || *c == '_' || *c == '-';
+    let text: String = title.to_lowercase().chars().filter(kept).collect();
+    text.trim().replace(char::is_whitespace, "-")
+}
+
+/// The laid-out text without `target`'s marks and its links to docs, and
+/// where those were. A link to the web stays, for the terminal to open, and
+/// one `on_web` has an address for becomes one.
+fn page(marked: &str, on_web: &dyn Fn(&str) -> Option<String>) -> Page {
+    let mut page = Page {
+        text: String::new(),
+        links: Vec::new(),
+        targets: Vec::new(),
+    };
+    let (mut line, mut col) = (0, 0);
+    // The link to a doc being read: its address and first char.
+    let mut open: Option<(String, usize)> = None;
+    let mut headed: Vec<String> = Vec::new();
+    let mut rest = marked;
+    while let Some(ch) = rest.chars().next() {
+        let Some(osc) = rest.strip_prefix("\x1b]") else {
+            // A color: it takes no char of the line.
+            let seq = rest.strip_prefix("\x1b[").and_then(|r| r.find('m'));
+            let len = seq.map_or(ch.len_utf8(), |m| m + 3);
+            match ch {
+                '\n' => (line, col) = (line + 1, 0),
+                _ if seq.is_none() => col += 1,
+                _ => {}
+            }
+            page.text.push_str(&rest[..len]);
+            rest = &rest[len..];
+            continue;
+        };
+        let end = osc.find(['\x07', '\x1b']).unwrap_or(osc.len());
+        let body = &osc[..end];
+        let closed = if osc[end..].starts_with('\x07') { 1 } else { 2 };
+        let whole = &rest[..(2 + end + closed).min(rest.len())];
+        rest = &rest[whole.len()..];
+        match body.split_once(';') {
+            Some((kind, title)) if kind.starts_with(HEADED) => {
+                // A heading repeated is numbered, as GitHub tells them.
+                let name = slug(title);
+                let seen = headed.iter().filter(|n| **n == name).count();
+                headed.push(name.clone());
+                let name = match seen {
+                    0 => name,
+                    n => format!("{name}-{n}"),
+                };
+                page.targets.push((name, line));
+            }
+            Some((kind, id)) if kind.starts_with(TAGGED) => {
+                page.targets.push((id.to_owned(), line))
+            }
+            Some(("8", to)) => {
+                let to = to.trim_start_matches(';');
+                match (open.take(), to) {
+                    (Some((href, from)), "") => page.links.push(Link {
+                        line,
+                        cols: from..col,
+                        href,
+                    }),
+                    (None, to) if !to.is_empty() && !to.contains("://") => match on_web(to) {
+                        Some(url) => page.text.push_str(&format!("\x1b]8;;{url}\x1b\\")),
+                        None => open = Some((to.to_owned(), col)),
+                    },
+                    _ => page.text.push_str(whole),
+                }
+            }
+            _ => page.text.push_str(whole),
+        }
+    }
+    page
+}
+
+/// The page laid out. `on_web` gives the address of a link to a doc that is
+/// read on the web alone.
+pub(super) fn render(md: &str, on_web: &dyn Fn(&str) -> Option<String>) -> Page {
     let lay_out = |block: &Block| match block {
         Block::Heading { level, title } => heading_lines(*level, title),
         Block::Para { indent, text } => {
@@ -231,12 +338,52 @@ pub(super) fn render(md: &str) -> String {
         Block::Table(rows) => table(rows),
         Block::Blank => "\n".to_owned(),
     };
-    blocks(md).iter().map(lay_out).collect()
+    let marked: String = blocks(md).iter().map(lay_out).collect();
+    page(&marked, on_web)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn text(md: &str) -> String {
+        render(md, &|_| None).text
+    }
+
+    /// A link to a doc is no OSC 8 link: its place and address are told
+    /// apart from the text, once for each line its label is on. One with an
+    /// address on the web is a link there.
+    #[test]
+    fn links_to_docs() {
+        let words = vec!["word"; 14].join(" ");
+        let md = format!("{words} [one two three](b.md#c) and [t](t.md#x).\n");
+        let web = |to: &str| {
+            to.strip_prefix("t.md")
+                .map(|rest| format!("https://w/t{rest}"))
+        };
+        let page = render(&md, &web);
+        assert_eq!(
+            page.text,
+            format!(
+                "{words} \x1b[4mone two\x1b[m\n\x1b[4mthree\x1b[m and \
+                 \x1b]8;;https://w/t#x\x1b\\\x1b[4mt\x1b[m\x1b]8;;\x1b\\.\n"
+            )
+        );
+        let links: Vec<_> = (page.links.iter())
+            .map(|l| (l.line, l.cols.clone(), l.href.as_str()))
+            .collect();
+        assert_eq!(links, [(0, 70..77, "b.md#c"), (1, 0..5, "b.md#c")]);
+    }
+
+    /// A heading is a target by its title as GitHub names it, one repeated
+    /// numbered, and an HTML tag by its id.
+    #[test]
+    fn targets() {
+        let md = "# A `b` C\n\n### Part\n\ntext\n\n### Part\n\n- <span id=\"x\">†</span> y\n";
+        let named: Vec<_> = render(md, &|_| None).targets;
+        let want = [("a-b-c", 0), ("part", 2), ("part-1", 6), ("x", 8)];
+        assert_eq!(named, want.map(|(n, l)| (n.to_owned(), l)));
+    }
 
     /// The text of `out` without its escape sequences.
     fn plain(out: &str) -> String {
@@ -256,7 +403,7 @@ mod tests {
 
     #[test]
     fn headings() {
-        let out = render("# Page\n\n## A `b` section\n\n### Part\n");
+        let out = text("# Page\n\n## A `b` section\n\n### Part\n");
         let rule = "─".repeat(COLS);
         assert_eq!(
             out,
@@ -273,7 +420,7 @@ mod tests {
     /// is an OSC 8 link.
     #[test]
     fn inline_styles() {
-        let out = render("Press `q`, **now**: [a](b.md#c) or [w](https://x/y).\n");
+        let out = text("Press `q`, **now**: [a](b.md#c) or [w](https://x/y).\n");
         assert_eq!(
             out,
             "Press \x1b[1mq\x1b[m, \x1b[1mnow\x1b[m: \x1b[4ma\x1b[m or \
@@ -288,7 +435,7 @@ mod tests {
         let words = |n: usize| vec!["word"; n].join(" ");
         let md = format!("{}\nend\n\n- {}\n  end\n  - in\n", words(17), words(17));
         assert_eq!(
-            plain(&render(&md)),
+            plain(&text(&md)),
             format!(
                 "{}\nword end\n\n• {}\n  word word end\n  • in\n",
                 words(16),
@@ -304,21 +451,21 @@ mod tests {
         let md = "<details>\n<summary>What <code>x</code>\nmeans.</summary>\n\n\
                   - <span id=\"a\">†</span> is 1<sup>[n](#a)</sup>, and a < b.\n\n</details>\n";
         assert_eq!(
-            render(md),
+            text(md),
             "\x1b[1mWhat x means.\x1b[m\n\n• † is 1\x1b[4mn\x1b[m, and a < b.\n\n"
         );
     }
 
     #[test]
     fn code_is_indented_as_written() {
-        let out = render("    map a  b\n\n```\nx | y\n```\n");
+        let out = text("    map a  b\n\n```\nx | y\n```\n");
         assert_eq!(plain(&out), "    map a  b\n\n    x | y\n");
     }
 
     /// A table that fits is in columns as wide as their widest cell.
     #[test]
     fn narrow_table() {
-        let out = render("| Key | Does |\n|---|---|\n| `a\\|b` | One |\n| c | Two things |\n");
+        let out = text("| Key | Does |\n|---|---|\n| `a\\|b` | One |\n| c | Two things |\n");
         assert_eq!(
             plain(&out),
             "Key  Does\n───  ──────────\na|b  One\nc    Two things\n"
@@ -329,7 +476,7 @@ mod tests {
     #[test]
     fn wide_table_wraps_cells() {
         let long = "word ".repeat(20);
-        let out = render(&format!(
+        let out = text(&format!(
             "| To | Use |\n|---|---|\n| Go | {long}|\n| Stay | x |\n"
         ));
         let first = "word ".repeat(15);
@@ -368,7 +515,7 @@ mod tests {
     #[test]
     fn widest_table_is_records() {
         let cell = "x".repeat(24);
-        let out = render(&format!(
+        let out = text(&format!(
             "| Name | A | B | C |\n|---|---|---|---|\n| n | {cell} | {cell} | {cell} |\n| m | y | | {cell} {cell} |\n"
         ));
         assert_eq!(
@@ -385,7 +532,7 @@ mod tests {
     #[test]
     fn pages_show_no_tags() {
         for (name, md) in crate::app::docs::PAGES {
-            let text = plain(&render(md));
+            let text = plain(&text(md));
             for tag in ["<sup", "<details", "<summary", "<code", "<span", "</"] {
                 assert!(!text.contains(tag), "{name}: {tag}");
             }
@@ -393,14 +540,14 @@ mod tests {
         let comparison = crate::app::docs::PAGES
             .iter()
             .find(|p| p.0 == "comparison.md");
-        assert!(plain(&render(comparison.unwrap().1)).contains("0.3†"));
+        assert!(plain(&text(comparison.unwrap().1)).contains("0.3†"));
     }
 
     /// Every page of the docs fits 80 columns, but for its code.
     #[test]
     fn pages_fit() {
         for (name, md) in crate::app::docs::PAGES {
-            for line in plain(&render(md)).lines() {
+            for line in plain(&text(md)).lines() {
                 let wide = line.chars().count() > COLS && !line.starts_with(INDENT);
                 assert!(!wide, "{name}: {line}");
             }

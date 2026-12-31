@@ -52,6 +52,7 @@ Alt+h
   ,  .                                    Previous, next input.
   [  ]                                    Previous, next input or title.
   i                                       List the files and titles to go to.
+  o                                       In the docs, go where the link leads.
   m                                       Mark as a letter; Enter, a free one;
                                           Backspace clears the line's marks.
   '                                       To a mark; ' to before the last jump;
@@ -91,5 +92,4 @@ Alt+h
                                    Searching
 
   /                                       Search as typed; ignores case if
-                                          lowercase; empty repeats.
 help  / searches, a about, c configs, D docs, others return

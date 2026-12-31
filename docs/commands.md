@@ -14,6 +14,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:prev_file`, `:next_file` | What `,` and `.` do. |
 | `:prev_section`, `:next_section` | What `[` and `]` do. |
 | `:index` | List the [files and titles](usage.md#the-index), as `i` does. |
+| `:open_link` | In `vedi --docs`, go where the link under the cursor leads, as `o` does; `''` comes back. |
 | `:menu` | Open the [menu](usage.md#the-menu), as `Alt+m` does. |
 | `:hint` | What `s` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |

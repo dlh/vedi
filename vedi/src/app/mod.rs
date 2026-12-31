@@ -72,7 +72,7 @@ use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::keymap::{self, Keymap, Reserved, Scope};
 use crate::input::setting::Settings;
 use crate::sys::history::History;
-use crate::text::ansi::ViewStyle;
+use crate::text::ansi::{Run, ViewStyle};
 use crate::text::buffer::{Buffer, Pos, Progress};
 use crate::text::jobs;
 use crate::text::reader::Gen;
@@ -181,6 +181,8 @@ pub struct App<T: Terminal> {
     exited: bool,
     /// The text is the docs.
     in_docs: bool,
+    /// The docs' links to each other.
+    links: docs::Links,
     /// v, :write and :docs are refused.
     secure: bool,
     stop: Stop,
@@ -254,8 +256,9 @@ enum Waited {
 impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, mut opts: Options) -> App<T> {
+        let mut links = docs::Links::default();
         if opts.docs {
-            buffer = docs::open(&mut opts);
+            (buffer, links) = docs::open(&mut opts);
         }
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
         let mut step = opts
@@ -311,6 +314,7 @@ impl<T: Terminal> App<T> {
             edit: opts.runtime.edit,
             read_docs: opts.runtime.docs,
             in_docs: opts.docs,
+            links,
             exited: false,
             secure: opts.secure,
             stop: opts.runtime.stop,
@@ -784,6 +788,28 @@ impl<T: Terminal> App<T> {
         self.views.shown.resize(g);
     }
 
+    /// Goes to where the docs' link under the cursor leads, as
+    /// next_section goes to a title. Any other link is the terminal's to
+    /// open.
+    fn open_link(&mut self) -> Flow {
+        // Raw, the text shows its escape sequences, and the links are
+        // not where the docs laid them out.
+        let text = self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw;
+        let v = &mut self.views.shown;
+        let at = v.cursor();
+        let Some(line) = self.links.at(at).filter(|_| text) else {
+            let runs = &v.buf().line(at.line).runs;
+            let linked = |r: &Run| r.link.is_some() && (r.start..r.end).contains(&at.col);
+            return Flow::Fail(match runs.iter().any(linked) {
+                true => "external link; open with your terminal".to_string(),
+                false => "no link here".to_string(),
+            });
+        };
+        v.end_startup();
+        v.go(Motion::Input(line), false);
+        Flow::Continue
+    }
+
     /// Gives the terminal to another vedi that reads the docs, as `edit`
     /// gives it to an editor. From the docs there is nowhere to go.
     fn read_docs(&mut self) -> Flow {
@@ -1174,6 +1200,7 @@ impl<T: Terminal> App<T> {
             Action::PrevSection => v.go(Motion::PrevStop, e),
             Action::NextSection => v.go(Motion::NextStop, e),
             Action::Index => return self.show_index(),
+            Action::OpenLink => return self.open_link(),
             Action::ScrollToCursor => v.reveal_cursor(),
             Action::Mark => return self.open_mark(Marking::Set),
             Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),

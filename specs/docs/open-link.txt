@@ -1,0 +1,49 @@
+In the docs, o on a link to a page goes to that page, or to the section
+the link names, and '' comes back. Off a link it says there is none, and on
+one to the web, that the terminal opens it.
+
+-- size --
+80x4
+-- config --
+status_format {name} {input}
+-- args --
+--docs
+-- keys --
+Down Down Down Down Down Down Down Down Down Down Down Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right
+-- screen --
+Search                               /
+List only the lines that match       &
+Follow a link, as Search and filter  o; '' comes back
+hello.md 1/12                                                             h help
+-- cursor --
+2 18
+-- keys --
+o
+-- screen --
+━━ search.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Search and filter
+
+search.md 3/12                                                            h help
+-- keys --
+' '
+-- screen --
+Search                               /
+List only the lines that match       &
+Follow a link, as Search and filter  o; '' comes back
+hello.md 1/12                                                             h help
+-- cursor --
+2 18
+-- keys --
+Left : "open_link" Enter
+-- screen --
+Search                               /
+List only the lines that match       &
+Follow a link, as Search and filter  o; '' comes back
+hello.md 1/12  [no link here]                                               h help
+-- keys --
+Down Down Down Down Down Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o
+-- screen --
+Quit                                 q
+
+The docs are on the web too, at https://vedi.dlh.dev.
+hello.md 1/12  [external link; open with your terminal]                     h help

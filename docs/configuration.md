@@ -693,6 +693,9 @@ map ] next_section
 # List the files and titles to go to
 map i index
 
+# In the docs, go where the link leads
+map o open_link
+
 # Mark as a letter; Enter, a free one; Backspace clears the line's marks
 map m mark
 

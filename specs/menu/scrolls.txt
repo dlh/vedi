@@ -40,8 +40,8 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Configs
  Docs
+ Open link in the docs                o
  Page quits at end
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --

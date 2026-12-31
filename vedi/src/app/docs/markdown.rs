@@ -15,6 +15,8 @@ pub(super) struct Cell {
     pub(super) bold: bool,
     /// The link's address, as the doc wrote it.
     pub(super) href: Option<Rc<str>>,
+    /// The `id` of an HTML tag that opens before it: a link's target.
+    pub(super) id: Option<Rc<str>>,
 }
 
 pub(super) type Text = Vec<Cell>;
@@ -37,14 +39,17 @@ fn link(md: &str) -> Option<(&str, &str, &str)> {
     (!label.contains('[')).then_some((label, href, after))
 }
 
-/// The name and rest of an HTML tag at the start of `md`; `</code>`'s name is
-/// `/code`.
-fn tag(md: &str) -> Option<(&str, &str)> {
+/// The name, `id` and rest of an HTML tag at the start of `md`; `</code>`'s
+/// name is `/code`.
+fn tag(md: &str) -> Option<(&str, Option<&str>, &str)> {
     let (inside, after) = md.strip_prefix('<')?.split_once('>')?;
     let name = inside.split(' ').next()?;
     let letters = name.trim_start_matches('/');
     let named = !letters.is_empty() && letters.chars().all(|c| c.is_ascii_alphabetic());
-    named.then_some((name, after))
+    let id = inside
+        .split_once(" id=\"")
+        .and_then(|(_, r)| r.split('"').next());
+    named.then_some((name, id, after))
 }
 
 /// A line of markdown as text: code and `**` bold, links kept, their syntax
@@ -52,6 +57,7 @@ fn tag(md: &str) -> Option<(&str, &str)> {
 pub(super) fn inline(md: &str, href: Option<&Rc<str>>) -> Text {
     let mut out = Text::new();
     let (mut code, mut strong, mut html_code) = (false, false, false);
+    let mut id: Option<Rc<str>> = None;
     let mut rest = md;
     while let Some(ch) = rest.chars().next() {
         if ch == '`' {
@@ -62,12 +68,14 @@ pub(super) fn inline(md: &str, href: Option<&Rc<str>>) -> Text {
                 ch,
                 bold: true,
                 href: href.cloned(),
+                id: id.take(),
             });
             rest = &rest[ch.len_utf8()..];
         } else if let Some(after) = rest.strip_prefix("**") {
             strong = !strong;
             rest = after;
-        } else if let Some((name, after)) = tag(rest) {
+        } else if let Some((name, tag_id, after)) = tag(rest) {
+            id = tag_id.map(Rc::from).or(id);
             match name {
                 "code" => html_code = true,
                 "/code" => html_code = false,
@@ -75,7 +83,10 @@ pub(super) fn inline(md: &str, href: Option<&Rc<str>>) -> Text {
             }
             rest = after;
         } else if let Some((label, to, after)) = link(rest) {
-            let label = inline(label, Some(&Rc::from(to)));
+            let mut label = inline(label, Some(&Rc::from(to)));
+            if let Some(first) = label.first_mut() {
+                first.id = id.take().or(first.id.take());
+            }
             out.extend(if strong { bold(&label) } else { label });
             rest = after;
         } else {
@@ -86,6 +97,7 @@ pub(super) fn inline(md: &str, href: Option<&Rc<str>>) -> Text {
                 ch: shown,
                 bold: strong || html_code,
                 href: href.cloned(),
+                id: id.take(),
             });
             rest = &rest[ch.len_utf8() + escaped.map_or(0, |_| shown.len_utf8())..];
         }
