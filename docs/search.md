@@ -178,3 +178,5 @@ or line.
   from the bottom.
 - In the filter's list, a hint goes to that place in the text, as `Enter` does.
 - Any key that is not a label takes the hints down.
+- `S` puts the hints on the links shown instead, and a label goes to its link:
+  the status line then says where it leads, and `o` opens it.

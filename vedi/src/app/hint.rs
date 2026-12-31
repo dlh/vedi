@@ -1,6 +1,7 @@
 //! Hints: a label on each search match shown, or each line with text
 //! while no search is highlighted, typed to go there; in the filter's
-//! list, to that place in the text, as Enter goes.
+//! list, to that place in the text, as Enter goes. Or a label on each link
+//! shown, to go to the link.
 
 use std::iter;
 use std::ops::Range;
@@ -11,7 +12,7 @@ use crate::app::{App, Flow};
 use crate::input::key::{Key, KeyCode, Mods};
 use crate::input::setting::HintOrder;
 use crate::text::buffer::{Buffer, Pos};
-use crate::view::layout::Segment;
+use crate::view::layout::{self, Segment};
 use crate::view::screen::{Grid, Terminal};
 use crate::view::style::Element;
 
@@ -35,6 +36,8 @@ pub(super) struct Hints {
     /// key goes there, whatever a search finds or runs out of time on
     /// since.
     found: Vec<(usize, Vec<usize>)>,
+    /// The labels are the links', not the matches' or the lines'.
+    links: bool,
 }
 
 /// Digits first, so the top lines are 1 to 9.
@@ -181,16 +184,80 @@ fn targets(
     fit(targets, right, order)
 }
 
+/// The links on `rows`, as many as fit, each at the first of its glyphs
+/// within the `right` cells shown or in the pinned columns: one that
+/// starts above the screen, or left of it in nowrap, is labelled where it
+/// comes into view. `spans`
+/// has each line's links, the chars `[start, end)` of each.
+fn link_targets(
+    rows: &[Shown],
+    right: usize,
+    order: HintOrder,
+    spans: &[(usize, Vec<(usize, usize)>)],
+) -> Vec<Target> {
+    let mut targets = Vec::new();
+    let mut labelled: Option<(usize, usize)> = None;
+    for (y, row) in rows.iter().enumerate() {
+        let Shown::Text(r) = row else {
+            continue;
+        };
+        let Some((_, spans)) = spans.iter().find(|(l, _)| *l == r.line) else {
+            continue;
+        };
+        let (seg, xs) = (r.segment(), r.ln.cells());
+        let shown = r.x0 + r.held.text.0..r.x0 + right.min(r.held.text.1);
+        for &(start, end) in spans {
+            // A row above has its label.
+            if labelled.is_some_and(|at| at >= (r.line, start)) {
+                continue;
+            }
+            // Its screen column in the pinned columns, which stay while
+            // the text scrolls under them, else in the text's.
+            let held = r.held;
+            let pinned = xs[seg.start] + held.from..xs[seg.start] + held.from + held.cols;
+            let column = |i: usize| {
+                if !layout::glyph_start(xs, i) {
+                    return None;
+                }
+                if held.on() && pinned.contains(&xs[i]) {
+                    return Some(held.at + xs[i] - pinned.start);
+                }
+                shown.contains(&xs[i]).then(|| xs[i] - r.x0)
+            };
+            let mut on_row = start.max(seg.start)..end.min(seg.end);
+            if let Some((i, x)) = on_row.find_map(|i| Some((i, column(i)?))) {
+                let pos = Pos {
+                    line: r.line,
+                    col: i,
+                };
+                targets.push(Target {
+                    y,
+                    x,
+                    pos,
+                    on_match: false,
+                });
+                labelled = Some((r.line, start));
+            }
+        }
+    }
+    // Pinned at the right, a line's first chars are its last cells.
+    targets.sort_by_key(|t| (t.y, t.x));
+    fit(targets, right, order)
+}
+
 impl<T: Terminal> App<T> {
-    /// Labels the matches or lines shown, unless none is.
-    pub(super) fn open_hints(&mut self) -> Flow {
+    /// Labels the matches or lines shown, or with `links` the links,
+    /// unless none is.
+    pub(super) fn open_hints(&mut self, links: bool) -> Flow {
         let mut h = Hints {
             typed: String::new(),
             edition: self.views.shown.edition(),
             found: Vec::new(),
+            links,
         };
         if self.hint_targets(&mut h).is_empty() {
-            return Flow::Fail("no lines to label".to_string());
+            let what = if links { "links" } else { "lines" };
+            return Flow::Fail(format!("no {what} to label"));
         }
         self.end_drag();
         self.hint = Some(h);
@@ -209,6 +276,19 @@ impl<T: Terminal> App<T> {
         let mut walk = v.shown_rows();
         let rows: Vec<Shown> = iter::from_fn(|| walk.next(v)).collect();
         let right = v.geometry().wrap_cols();
+        if h.links {
+            let order = self.settings.hint_order;
+            let mut spans: Vec<(usize, Vec<(usize, usize)>)> = Vec::new();
+            for row in &rows {
+                let Shown::Text(r) = row else {
+                    continue;
+                };
+                if spans.last().is_none_or(|(l, _)| *l != r.line) {
+                    spans.push((r.line, self.link_spans(r.line)));
+                }
+            }
+            return link_targets(&rows, right, order, &spans);
+        }
         // A line's matches are those found when its label was first
         // drawn, none if out of time then: a label stays on its target.
         if v.highlight() && !v.matcher().is_empty() {

@@ -1,0 +1,39 @@
+S labels each link shown where it starts, as s labels matches, and
+typing a label puts the cursor on that link: the status line then names
+the keys that open and copy it. With no link shown it says so. The links
+here are raw OSC 8 links.
+
+-- size --
+60x4
+-- config --
+status_format {name}
+-- input --
+see ]8;;https://a.example\one]8;;\ and ]8;;https://b.example\two]8;;\
+plain
+]8;;https://c.example\three]8;;\
+p1
+p2
+p3
+-- keys --
+S
+-- screen --
+see <1>ne and <2>wo
+plain
+<3>hree
+<stdin>                                               h help
+-- keys --
+2
+-- screen --
+see one and two
+plain
+three
+<stdin>                                    o opens, Y copies
+-- cursor --
+0 12
+-- keys --
+G S
+-- screen --
+p1
+p2
+p3
+<stdin>  [no links to label]                            h help

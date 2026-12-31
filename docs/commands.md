@@ -18,6 +18,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:copy_link` | Copy the address of the link under the cursor, as `Y` does, whatever its kind and under `--secure` too. A link within `vedi --docs` has none. |
 | `:menu` | Open the [menu](usage.md#the-menu), as `Alt+m` does. |
 | `:hint` | What `s` does. |
+| `:hint_links` | What `S` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |
 | `:print_and_quit` | Quit and print the selection, or the lines in view, to standard output. |
 | `:about` | Show the version and license; `D` reads the docs, and any other key returns. `vedi --about` shows them without a file. |

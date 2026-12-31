@@ -68,6 +68,7 @@ const COMMANDS: &[(&str, Args)] = &[
     ("index", Args::None),
     ("open_link", Args::None),
     ("copy_link", Args::None),
+    ("hint_links", Args::None),
     ("write", Args::Write),
     ("mark", Args::Mark),
     ("mark_clear", Args::Marks),

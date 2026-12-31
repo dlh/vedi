@@ -809,10 +809,7 @@ impl<T: Terminal> App<T> {
     pub(super) fn link_here(&self) -> Option<Linked> {
         let v = &self.views.shown;
         let at = v.cursor();
-        // Raw, the text shows its escape sequences, and the links are
-        // not where the docs laid them out.
-        let laid_out =
-            self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw;
+        let laid_out = self.docs_links_shown();
         if let Some((line, href)) = self.links.at(at).filter(|_| laid_out) {
             return Some(Linked::Docs(line, href.to_owned()));
         }
@@ -825,6 +822,45 @@ impl<T: Terminal> App<T> {
             .map(|l| &l.url)
             .filter(|u| !u.is_empty())?;
         Some(Linked::Url(url.to_string()))
+    }
+
+    /// The chars `[start, end)` of each link on `line` of what is shown,
+    /// in order: the docs' links, and the text's own with an address.
+    pub(super) fn link_spans(&self, line: usize) -> Vec<(usize, usize)> {
+        // The filter's list shows the text's lines, and their links.
+        let in_text = match self.views.role() {
+            Role::Text => Some(line),
+            Role::List => self.filter.as_ref().and_then(|f| f.line(line)),
+            _ => None,
+        };
+        let raw = self.settings.view_style == ViewStyle::Raw;
+        let mut spans = match in_text.filter(|_| !raw) {
+            Some(line) => self.links.on(line),
+            None => Vec::new(),
+        };
+        let runs = &self.views.shown.buf().line(line).runs;
+        let linked = |i: usize| runs[i].link.as_ref().filter(|l| !l.url.is_empty());
+        let mut i = 0;
+        while i < runs.len() {
+            // A link in several styles is several runs.
+            let mut j = i + 1;
+            while j < runs.len() && runs[j - 1].end == runs[j].start && linked(j) == linked(i) {
+                j += 1;
+            }
+            if linked(i).is_some() {
+                spans.push((runs[i].start, runs[j - 1].end));
+            }
+            i = j;
+        }
+        spans.sort_unstable();
+        spans.dedup();
+        spans
+    }
+
+    /// Raw, the text shows its escape sequences, and the links are not
+    /// where the docs laid them out.
+    fn docs_links_shown(&self) -> bool {
+        self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw
     }
 
     /// Goes to where the docs' link under the cursor leads, as
@@ -1314,7 +1350,8 @@ impl<T: Terminal> App<T> {
             Action::FilterClose if v.has_selection() => v.clear_selection(),
             Action::FilterClose if list => self.close_filter(),
             Action::FilterJump | Action::FilterClose => {}
-            Action::Hint => return self.open_hints(),
+            Action::Hint => return self.open_hints(false),
+            Action::HintLinks => return self.open_hints(true),
             Action::Pin => return self.toggle_pins(),
             Action::CommandPrompt => self.open_command(),
             Action::Cycle => {

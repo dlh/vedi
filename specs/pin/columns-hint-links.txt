@@ -1,0 +1,24 @@
+Scrolled sideways past pinned columns, S labels a link in them where
+it is pinned, and one right of them at its cells.
+
+-- size --
+8x3
+-- args --
+-S --pin-columns 2
+-- config --
+status_line no
+-- input --
+]8;;https://a.example\ab]8;;\ x  x x  ]8;;https://b.example\x]8;;\
+y
+-- mouse --
+wheel right
+-- keys --
+S
+-- screen --
+<1>b┃ x  <2>
+y ┃
+~
+-- keys --
+1
+-- cursor --
+0 0

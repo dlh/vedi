@@ -60,6 +60,7 @@ Down h
   i                                       List the files and titles to go to.
   o                                       Open the link under the cursor.
   Y                                       Copy the link's address.
+  S                                       Jump to a link by hint.
   m                                       Mark as a letter; Enter, a free one;
                                           Backspace clears the line's marks.
   '                                       To a mark; ' to before the last jump;
@@ -97,7 +98,6 @@ Down h
  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
                                    Searching
-
 help  / searches, a about, c configs, D docs, others return
 -- cursor --
 hidden

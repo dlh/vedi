@@ -42,6 +42,7 @@ These are the defaults. `h` shows the bindings in effect, and
 | i | List the files and titles to go to |
 | o | Open the link under the cursor |
 | Y | Copy the link's address |
+| S | Jump to a link by hint |
 | m | Mark as a letter; Enter, a free one; Backspace clears the line's marks |
 | ' | To a mark; ' to before the last jump; [, ] the previous, next |
 | : | Command prompt; N goes to line N |

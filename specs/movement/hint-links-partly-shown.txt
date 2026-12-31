@@ -1,0 +1,26 @@
+S labels a link where it comes into view: one that starts on a row
+above the screen has its label on its first row shown. A link in several
+styles is one link, with one label.
+
+-- size --
+10x3
+-- config --
+status_line no
+-- input --
+aaaaaaa ]8;;https://a.example\abcdefgh]8;;\
+]8;;https://b.example\p[1mq[0mr]8;;\
+y
+-- keys --
+Down Down Down S
+-- screen --
+<1>defgh
+<2>qr
+y
+-- keys --
+1
+-- screen --
+cdefgh
+pqr
+y
+-- cursor --
+0 0

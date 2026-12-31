@@ -10,7 +10,7 @@ abc
 : "configs keys default" Enter [
 -- screen --
 keys default
-keys default  line 1/319  wrap                      [ ] step, Esc back, q closes
+keys default  line 1/322  wrap                      [ ] step, Esc back, q closes
 -- keys --
 ]
 -- screen --
@@ -20,7 +20,7 @@ keys vim  line 1/28  wrap                           [ ] step, Esc back, q closes
 ,
 -- screen --
 keys default
-keys default  line 1/319  wrap                      [ ] step, Esc back, q closes
+keys default  line 1/322  wrap                      [ ] step, Esc back, q closes
 -- keys --
 .
 -- screen --

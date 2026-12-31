@@ -79,6 +79,14 @@ struct Link {
 pub(super) struct Links(Vec<Link>);
 
 impl Links {
+    /// The chars `[start, end)` of each link on `line`.
+    pub(super) fn on(&self, line: usize) -> Vec<(usize, usize)> {
+        let on = |l: &&Link| l.from.line == line;
+        (self.0.iter().filter(on))
+            .map(|l| (l.from.col, l.end))
+            .collect()
+    }
+
     /// The line the link at `at` goes to, and its address.
     pub(super) fn at(&self, at: Pos) -> Option<(usize, &str)> {
         let on = |l: &&Link| l.from.line == at.line && (l.from.col..l.end).contains(&at.col);

@@ -722,6 +722,9 @@ map o open_link
 # Copy the link's address
 map Y copy_link
 
+# Jump to a link by hint
+map S hint_links
+
 # Mark as a letter; Enter, a free one; Backspace clears the line's marks
 map m mark
 

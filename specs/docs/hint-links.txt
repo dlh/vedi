@@ -1,0 +1,26 @@
+In the docs S labels a link to another page as it does one to the web,
+and in the filter's list too, whose lines are the text's, under their
+page's name.
+
+-- size --
+80x3
+-- config --
+status_line no
+-- args --
+--docs
+-- keys --
+Down Down Down Down Down Down Down Down Down Down Down S
+-- screen --
+Search                             /
+List only the lines that match     &
+Open a link, as <1>earch and filter  o; '' comes back
+-- keys --
+1
+-- cursor --
+2 16
+-- keys --
+& "Open a link, as" Enter S
+-- screen --
+━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+{{Open a link, as}} <1>earch and filter  o; '' comes back
+

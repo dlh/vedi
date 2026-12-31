@@ -53,6 +53,7 @@ pub enum Action {
     SearchPrev,
     Filter,
     Hint,
+    HintLinks,
     Pin,
     CommandPrompt,
     Cycle,
@@ -80,7 +81,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 70] = [
+const NAMES: [(Action, &str); 71] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -127,6 +128,7 @@ const NAMES: [(Action, &str); 70] = [
     (Action::SearchPrev, "search_prev"),
     (Action::Filter, "filter"),
     (Action::Hint, "hint"),
+    (Action::HintLinks, "hint_links"),
     (Action::Pin, "pin"),
     (Action::CommandPrompt, "command"),
     (Action::Cycle, "cycle"),
