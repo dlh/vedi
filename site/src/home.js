@@ -46,6 +46,9 @@ async function start() {
     config: CONFIG,
     cols: cells(),
     rows: ROWS,
+    // q gives the page its keys back, and vedi stays as it is. The focus goes
+    // to the demo: vedi takes back a focus that went to nothing.
+    quit: () => demo.focus({ preventScroll: true }),
     copy(s) {
       const shown = staged;
       staged = false;

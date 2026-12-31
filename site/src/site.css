@@ -251,6 +251,8 @@ main { position: relative; }
 .taken .leader { opacity: 0; }
 
 .demo { grid-area: 1 / 2; position: relative; font-size: min(1.0625rem, var(--row) * 0.69); min-width: 0; }
+/* It holds the focus once q has left vedi, as the page does: with no ring. */
+.demo:focus-visible { outline: none; }
 .ran { position: absolute; left: var(--in); top: calc(var(--row) * 5.2); line-height: var(--row); font-weight: 700; }
 .ran span { margin-left: 1ch; color: var(--ink-soft); font-weight: 400; }
 

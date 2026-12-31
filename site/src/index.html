@@ -47,14 +47,14 @@
   <i class="leader select" aria-hidden="true"></i>
   <i class="leader copy" aria-hidden="true"></i>
 
-  <div class="demo" data-log="{{log}}">
+  <div class="demo" data-log="{{log}}" tabindex="-1">
     <p class="ran mono">$ git log <span># opens in vedi</span></p>
     <div class="screen mono">
       <span class="cell" aria-hidden="true">00000000000000000000000000000000000000000000000000</span>
       <pre class="vedi" role="application" aria-label="vedi, showing part of its own git log" aria-describedby="demo-help">{{screen}}</pre>
     </div>
     <div class="try">
-      <p id="demo-help">This is vedi itself, as WebAssembly. Click it and use its keys, or these:</p>
+      <p id="demo-help">This is vedi itself, as WebAssembly. Click it to use its keys, <kbd>q</kbd> to leave, or use these:</p>
       <div class="keys">
         <button type="button" data-key="Shift+Down"><kbd title="Shift+Down">⇧↓</kbd> Extend</button>
         <button type="button" data-key="y"><kbd title="Ctrl+c">⌃C</kbd> Copy</button>
