@@ -27,7 +27,7 @@ web-touch: web
 install:
 	cargo install --path vedi --locked
 
-test: fmt-check
+test: fmt-check lint-keys
 	cargo clippy --workspace --all-targets -- -D warnings
 	cargo test --workspace
 
@@ -104,6 +104,10 @@ fmt:
 fmt-check:
 	cargo fmt --all --check
 
+# Fails on a key outside backticks in README.md or docs/.
+lint-keys:
+	@bin/lint-keys
+
 COMMITS ?= origin/main..HEAD
 
 # Checks the messages of COMMITS against docs/development.md's Commits section.
@@ -165,6 +169,7 @@ clean:
 	install \
 	licenses \
 	lint-commit \
+	lint-keys \
 	media \
 	media-social \
 	media-themes \

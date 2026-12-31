@@ -1,2 +1,2 @@
 #!/bin/sh
-exec make -s fmt-check
+exec make -s fmt-check lint-keys

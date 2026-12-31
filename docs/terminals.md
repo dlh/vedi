@@ -4,9 +4,9 @@ What a terminal needs before every key and the clipboard work in vedi.
 
 | Terminal | See |
 |---|---|
-| kitty | [Shift+click](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
+| kitty | [`Shift+click`](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
-| Rex | [Shift+click](#shiftclick), [Program status](#program-status) |
+| Rex | [`Shift+click`](#shiftclick), [Program status](#program-status) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
 

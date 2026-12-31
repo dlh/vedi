@@ -1,0 +1,67 @@
+#!/bin/sh
+# Checks that each key or chord in the docs is in backticks: `n`, `Esc`,
+# `Alt+c`, `⇧Space`, `Shift+click`. Headings, code blocks, link addresses and
+# the tables in docs/keys.md, which are the help screen's rows, are not checked.
+# Usage: bin/lint-keys [FILE...]  (README.md and docs/*.md by default)
+set -eu
+
+LC_ALL=C.UTF-8
+export LC_ALL
+
+# lint FILE...: names each line with a key outside backticks; fails on any.
+lint() {
+    awk '
+    # Whether a line of FILE is checked: not a heading, code, or a row of the
+    # help screen.
+    function checked(file, line) {
+        if (line ~ /^```/) {
+            fence = !fence
+            return 0
+        }
+        if (fence || line ~ /^#/ || line ~ /^    /) return 0
+        return !(file ~ /keys\.md$/ && line ~ /^\|/)
+    }
+
+    # The line without what may hold a bare key.
+    function prose(line,    i) {
+        gsub(/`[^`]*`/, "", line)
+        gsub(/\]\([^)]*\)/, "]", line)
+        gsub(/<[^>]*>/, "", line)
+        # Seconds after a decimal, as in 7.3 s, and an abbreviation, as e.g. is.
+        gsub(/[0-9]\.[0-9]+ s([^A-Za-z]|$)|[a-z]\.[a-z]\./, " ", line)
+        for (i = 1; i <= words; i++) gsub(word[i], "", line)
+        return line
+    }
+
+    function has_key(line) {
+        return line ~ mod || line ~ glyph || line ~ before name after || line ~ before letter after
+    }
+
+    BEGIN {
+        # Prose that reads as a key and is not one.
+        words = split("Up to |Left Option key|Backspace overstrike|C locale|F key|\\(C\\)", word, "|")
+        mod = "(Shift|Ctrl|Alt|Cmd|Opt|Option)\\+[^ *]"
+        # A modifier as macOS draws it, as in ⇧Space.
+        glyph = "(⇧|⌃|⌥|⌘)"
+        name = "(Esc|Enter|Backspace|Delete|Tab|Space|PgUp|PgDn|Home|End|Up|Down|Left|Right)"
+        # N is a number, as in line N; a, A and I are words.
+        letter = "[b-zB-HJ-MO-Z]"
+        before = "(^|[^A-Za-z0-9_+.\047-])"
+        after = "([^A-Za-z0-9_+\047-]|$)"
+    }
+    FNR == 1 { fence = 0 }
+    checked(FILENAME, $0) && has_key(prose($0)) {
+        printf "%s:%d: key outside backticks: %s\n", FILENAME, FNR, $0
+        failed = 1
+    }
+    END { exit failed }
+    ' "$@" >&2
+}
+
+main() {
+    cd "$(dirname "$0")/.."
+    [ $# -gt 0 ] || set -- README.md docs/*.md
+    lint "$@"
+}
+
+main "$@"

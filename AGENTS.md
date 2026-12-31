@@ -54,6 +54,8 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   the commit does, not what it leaves out.
 - Terse is few words, not clipped syntax: write as a person would say it. Each
   table cell, bullet and sentence names its own subject; no "The same, ...".
+- A key or chord in docs is in backticks; `docs/development.md` says which, and
+  `bin/lint-keys` checks it.
 - Terms are defined in rustdoc. No `GLOSSARY.md` or `docs/adr/`;
   `docs/decisions.md` holds only decisions a user sees.
 - A comment says why, or what the code cannot show: a constraint, a case it

@@ -28,10 +28,11 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
 
 ## Checks
 
-    make test           fmt-check, clippy, then cargo test --workspace
+    make test           fmt-check, lint-keys, clippy, then cargo test --workspace
     make fmt            reformat the code with rustfmt
     make fmt-check      show what rustfmt would change (fails if any)
     make tidy           fail if Cargo.lock is out of date
+    make lint-keys      fail on a key outside backticks in README.md or docs/
     make lint-commit    check the messages of COMMITS (origin/main..HEAD)
     make licenses       write target/LICENSE-THIRD-PARTY; fail on a license .config/about.toml does not accept
     make audit          fail on a RustSec vulnerability in Cargo.lock
@@ -100,6 +101,16 @@ Prose in `.md` files wraps at 80 columns; tables and code blocks do not.
 `.git-blame-ignore-revs` lists the commits that only rewrapped or reindented,
 for `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Such a commit
 changes nothing else, or blame hides the change.
+
+A key or chord is in backticks, a mouse chord too: `n`, `Esc`, `Alt+c`,
+`⇧Space`, `Shift+click`. `bin/lint-keys` checks it, in `make test` and the
+pre-commit hook.
+
+- A heading keeps its keys bare.
+- A modifier named alone, the arrows and a plain mouse gesture are prose.
+- The tables in `docs/keys.md` stay bare: they are the help screen's rows.
+- Prose that `bin/lint-keys` takes for a key, such as "Left Option key", goes
+  in the script's list.
 
 `make test` checks two docs against the code:
 
@@ -288,8 +299,8 @@ A bug in a feature not yet released is fixed in that feature's commit, as a
 fixup. A `fix:` would tell users of a fix to something they never had.
 
 `bin/lint-commit` checks the type, the lengths below and the backticks.
-`git config core.hooksPath .githooks` runs it and `make fmt-check` on every
-commit.
+`git config core.hooksPath .githooks` runs it, `make fmt-check` and
+`make lint-keys` on every commit.
 
 A subject is the changelog line, linked to its commit, so it says what vedi does
 now, for the user:
@@ -312,12 +323,13 @@ built.
 A default key works in terminals as shipped. A key that needs a terminal setting
 is not bound, and the setting goes in `docs/terminals.md`.
 
-Some terminals send a modified key as the plain one: most send ⇧Space as Space.
+Some terminals send a modified key as the plain one: most send `⇧Space` as
+`Space`.
 Such a key may still be bound. In those terminals it does what the plain key
 does, and in the rest it does its own action.
 
 Terminal.app is the exception. It lacks mappings for many modified keys, such as
-⇧↑ and ⌥↑, so those are bound and its Send Text fixes are listed in
+`⇧↑` and `⌥↑`, so those are bound and its Send Text fixes are listed in
 `docs/terminals.md`.
 
 ## Releases
