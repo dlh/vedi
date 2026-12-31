@@ -1,0 +1,17 @@
+With room for it, the index's status line names the filter's key too.
+
+-- size --
+80x3
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- keys --
+i
+-- screen --
+[a.txt]
+b.txt
+index  line 1/2  wrap            Enter goes there, & filters, Esc back, q closes

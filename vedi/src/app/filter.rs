@@ -721,6 +721,9 @@ impl<T: Terminal> App<T> {
     /// query and its place, or a new one, over every line, on `start`
     /// if given.
     pub(super) fn open_filter(&mut self, start: Option<Query>) {
+        if self.views.role() == Role::Index {
+            return self.open_index_filter();
+        }
         if self.views.role().is_own_text() {
             return;
         }
@@ -831,6 +834,9 @@ impl<T: Terminal> App<T> {
     /// scrolled; any other key edits the query, and the list follows
     /// it.
     pub(super) fn filter_key(&mut self, key: Key, text: Option<&str>) -> Flow {
+        if self.views.role() == Role::Index {
+            return self.index_filter_key(key, text);
+        }
         match self.query.key(key, text) {
             Edit::Editing => self.query_changed(),
             Edit::Unused => {}
@@ -857,6 +863,10 @@ impl<T: Terminal> App<T> {
     /// would be in the list whole. Out of time, the motion waits for
     /// its lines, and those after it wait behind it.
     pub(super) fn move_pointer(&mut self, m: Motion) {
+        if self.views.role() == Role::Index {
+            self.views.shown.go(m, false);
+            return;
+        }
         let v = &mut self.views.shown;
         let rows = match m {
             Motion::PageUp => -(v.page_rows(Paging::Cursor) as isize),
@@ -926,6 +936,9 @@ impl<T: Terminal> App<T> {
     /// narrows the lines listed rather than search the text again: the
     /// lines listed so far, and those the last one had yet to look at.
     pub(super) fn query_changed(&mut self) {
+        if self.views.role() == Role::Index {
+            return self.narrow_index();
+        }
         let mode = self.settings.search_mode();
         let Some(f) = &mut self.filter else {
             return;

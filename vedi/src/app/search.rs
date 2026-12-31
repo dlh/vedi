@@ -197,6 +197,7 @@ impl<T: Terminal> App<T> {
         if waiting != Some(Role::List) {
             self.rematch_filter(mode);
         }
+        self.rematch_index(mode);
     }
 
     /// What to say of what a search found.

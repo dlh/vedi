@@ -270,10 +270,12 @@ its name, with the pointer on the one the cursor is in:
 | Move the pointer to the previous, next file | `,`, `.` |
 | Move the pointer to the previous, next row | `[`, `]`, or the keys that move in the text |
 | Search the names | `/` |
+| List only the rows that match | `&`; `Enter` keeps them, `Esc` lists every row |
 | Leave the text where it was | `Esc` or `q` |
 
 - A file with no lines is not listed, and one still to be read is added once its
   first lines are in.
+- A file's name stays over any of its titles that `&` lists.
 - A title read while the index is open is added with the next file, or once all
   is read.
 

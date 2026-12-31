@@ -1,0 +1,64 @@
+& in the index narrows its rows to those the query matches as it is
+typed, a file's name staying over any of its titles that match, with
+the pointer on the first row that matches; the right of the prompt row
+counts the rows shown of them all. Esc shows every row again, the
+pointer on the row it was on. Enter keeps the rows, and the status line
+names the query; Enter there goes to the pointed one. A row that shares
+its line with its file's name is still the one Esc leaves the pointer
+on. A search mode changed while the rows are narrowed narrows them again,
+the query read that way.
+
+-- size --
+40x5
+-- args --
+a.txt b.txt
+-- input --
+]2;redr1
+]2;blueb1
+-- next-file --
+-- input --
+]2;greeng1
+-- keys --
+i & "bl"
+-- screen --
+a.txt
+[  blue]
+~
+~
+&bl          2/5 smart   regex  not  [ ✕ ]
+-- keys --
+Esc
+-- screen --
+a.txt
+  red
+[  blue]
+b.txt
+index  line 3/5  wrap           q closes
+-- keys --
+& "gr" Enter
+-- screen --
+b.txt
+[  green]
+~
+~
+index  &gr  line 2/2  wrap      q closes
+-- keys --
+& Esc
+-- screen --
+  red
+  blue
+b.txt
+[  green]
+index  line 5/5  wrap           q closes
+-- keys --
+& "GREEN" Enter : "search_case insensitive" Enter
+-- screen --
+b.txt
+[  green]
+~
+~
+index  &GREEN  line 2/2  wrap   q closes
+-- keys --
+Enter
+-- cursor --
+3 0

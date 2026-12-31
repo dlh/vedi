@@ -331,7 +331,12 @@ impl<T: Terminal> App<T> {
                     _ => "Enter opens",
                 };
                 let open = Some(open.to_string());
+                let filters = (role == Role::Index)
+                    .then(|| key(Action::Filter))
+                    .flatten()
+                    .map(|k| format!("{k} filters"));
                 vec![
+                    join(&[&open, &filters, &back, &close]),
                     join(&[&open, &back, &close]),
                     join(&[&back, &close]),
                     join(&[&close]),
@@ -350,6 +355,13 @@ impl<T: Terminal> App<T> {
     /// / or ? line.
     pub(super) fn prompt_found(&self, p: &Prompt) -> Option<String> {
         match self.focus {
+            Focus::Prompting(Kind::Filter) if self.views.role() == Role::Index => {
+                let (m, shown, every) = self.views.index()?.narrowed();
+                match m.error() {
+                    Some(_) => Some("bad regex".to_string()),
+                    None => Some(format!("{shown}/{every}")),
+                }
+            }
             Focus::Prompting(Kind::Filter) => {
                 let f = self.filter.as_ref()?;
                 let total = self.views.text().buf().len();
@@ -792,7 +804,14 @@ impl<T: Terminal> App<T> {
         }
         match self.views.role() {
             Role::ConfigIndex => return "configs".to_string(),
-            Role::Index => return "index".to_string(),
+            Role::Index => {
+                let narrowed =
+                    (self.views.index().map(|f| f.narrowed().0)).filter(|m| !m.is_empty());
+                return match narrowed {
+                    Some(m) => format!("index  {}", m.said("&")),
+                    None => "index".to_string(),
+                };
+            }
             _ => {}
         }
         let buf = self.views.text().buf();
