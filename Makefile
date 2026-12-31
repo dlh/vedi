@@ -1,5 +1,3 @@
-.PHONY: build web web-test web-check web-touch install test licenses audit outdated bench bench-compare bench-pagers media media-videos media-themes media-social site site-serve fmt fmt-check tidy lint-commit release-check next-version changelog release-notes release-tag aur clean
-
 build:
 	cargo build --release -p vedi
 
@@ -152,3 +150,35 @@ release-tag: audit
 
 clean:
 	cargo clean
+
+.PHONY: \
+	audit \
+	aur \
+	bench \
+	bench-compare \
+	bench-pagers \
+	build \
+	changelog \
+	clean \
+	fmt \
+	fmt-check \
+	install \
+	licenses \
+	lint-commit \
+	media \
+	media-social \
+	media-themes \
+	media-videos \
+	next-version \
+	outdated \
+	release-check \
+	release-notes \
+	release-tag \
+	site \
+	site-serve \
+	test \
+	tidy \
+	web \
+	web-check \
+	web-test \
+	web-touch
