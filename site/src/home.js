@@ -136,15 +136,37 @@ for (const b of $$(".recording button")) {
 // Themes.
 
 const shot = $("#theme-shot");
-for (const r of $$(".themes input")) {
+const themes = $$(".themes input");
+const showTheme = (r) => {
+  const src = `media/themes/${r.value}.png`;
+  if (shot.getAttribute("src") !== src) shot.src = src;
+  const preset = !r.value.startsWith("default-");
+  const colors = preset ? `the ${r.dataset.name} theme` : `its default colors on a ${r.value.slice(8)} terminal`;
+  shot.alt = `vedi in ${colors}, with a search, a selection and a mark`;
+  $("#theme-line").textContent = preset ? `theme ${r.value}` : "# no line needed: this is the default";
+};
+// Until a theme is picked, the default shown is the one for the page's own colors.
+const system = matchMedia("(prefers-color-scheme: dark)");
+const root = document.documentElement;
+let picked = false;
+const suit = () => {
+  if (picked) return;
+  const scheme = root.dataset.scheme ?? (system.matches ? "dark" : "light");
+  const r = themes.find((t) => t.value === `default-${scheme}`);
+  r.checked = true;
+  showTheme(r);
+};
+for (const r of themes) {
   r.addEventListener("change", () => {
-    shot.src = `media/themes/${r.value}.png`;
-    const preset = !r.value.startsWith("default-");
-    const colors = preset ? `the ${r.dataset.name} theme` : `its default colors on a ${r.value.slice(8)} terminal`;
-    shot.alt = `vedi in ${colors}, with a search, a selection and a mark`;
-    $("#theme-line").textContent = preset ? `theme ${r.value}` : "# no line needed: this is the default";
+    picked = true;
+    showTheme(r);
   });
 }
+system.addEventListener("change", suit);
+new MutationObserver(suit).observe(root, { attributeFilter: ["data-scheme"] });
+// A reload starts over: the browser restores the radio that was checked, after this has run in some.
+addEventListener("pageshow", suit);
+suit();
 
 import "./copy.js";
 import "./scheme.js";
