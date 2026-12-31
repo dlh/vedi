@@ -18,15 +18,15 @@ Type `conf=$(mktemp) && echo 'theme vedi' > "$conf" && cd docs/media && export V
 Enter
 Show
 
-Type "vedi sample.txt"
+Type "vedi sample.txt sample-table.txt"
 Sleep 500ms
 Enter
 # vedi takes a moment to start; a key typed sooner is lost.
 Sleep 2s
 
 # Tab opens the menu over the text; Shift+Tab moves its pointer back to
-# More…, and Enter opens the full list. Typing filters it to Hint, and
-# Enter shows the hints.
+# More…, Up to Index above it, and Enter lists the files. Down points
+# at the second.
 Tab
 Sleep 1s
 # The still the website shows.
@@ -34,17 +34,10 @@ Screenshot site/src/img/menu.png
 Sleep 1s
 Shift+Tab
 Sleep 800ms
+Up
+Sleep 800ms
 Enter
 Sleep 1.5s
 
-Type@120ms "hint"
-Sleep 1.2s
-Enter
+Down
 Sleep 2.5s
-
-# Esc clears the hints; q quits.
-Escape
-Sleep 1s
-
-Type "q"
-Sleep 1s

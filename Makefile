@@ -67,6 +67,7 @@ media: media-videos media-themes
 media-videos: $(VIDEOS)
 
 docs/media/demo.mp4 docs/media/menu.mp4: docs/media/sample.txt
+docs/media/menu.mp4: docs/media/sample-table.txt
 docs/media/filter.mp4: vedi/src/app/status.rs
 docs/media/pin.mp4: docs/media/sample-table.txt
 $(VIDEOS): docs/media/terminal/vedi.tape vedi/src/input/builtin/themes/vedi.conf
