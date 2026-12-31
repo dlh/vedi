@@ -248,6 +248,8 @@ main; the repository's Pages source must be GitHub Actions.
 | `src/index.html` | The home page |
 | `src/docs.html` | The frame of a docs page |
 | `src/pose.js` | What the home page's screen opens on |
+| `src/terminal.html` | The terminal page: vedi reading the docs as files, which typing `vedi` on a page opens |
+| `src/Hello.md` | The file the terminal page opens first |
 | `build.mjs` | The build |
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
 

@@ -204,7 +204,8 @@ however it is started.
 
 ## Documentation
 
-Read the docs at [vedi.dlh.dev](https://vedi.dlh.dev/), or here:
+Read the docs at [vedi.dlh.dev](https://vedi.dlh.dev/), in
+[vedi itself in your browser](https://vedi.dlh.dev/terminal.html), or here:
 
 | Doc | Covers |
 |---|---|

@@ -349,6 +349,8 @@ async function posed(log) {
   return v.html();
 }
 
+const DOCS = ["README.md", ...PAGES.filter((p) => p.source.startsWith("docs/")).map((p) => p.source)];
+
 async function home() {
   const log = await read("site/src/log.txt");
   await writeFile(
@@ -367,14 +369,60 @@ async function home() {
       screen: await posed(log),
       speed: await speed(),
       docs: index("docs/"),
+      reads: await reads(),
       themes: THEMES.map(([value, name], i) => `<label><input type="radio" name="theme" value="${value}" data-name="${name}"${i ? "" : " checked"}><span>${name}</span></label>`).join("\n      "),
+    }),
+  );
+}
+
+// The terminal page's files: a greeting, then the docs as written. A heading
+// is colored as a highlighter would color it, and a section's sets a window
+// title, which the index lists under its file.
+
+let files;
+async function docsFiles() {
+  if (files) return files;
+  const marked = (text) => {
+    let fenced = false;
+    return text
+      .split("\n")
+      .map((line) => {
+        if (line.startsWith("```")) fenced = !fenced;
+        const [, level, title] = (!fenced && /^(#{1,4}) (.*)/.exec(line)) || [];
+        if (!level) return line;
+        return `${level.length === 2 ? `\x1b]2;${title.replace(/`/g, "")}\x07` : ""}\x1b[1;35m${line}\x1b[m`;
+      })
+      .join("\n");
+  };
+  files = [];
+  for (const [name, path] of [["Hello.md", "site/src/Hello.md"], ...DOCS.map((d) => [d, d])]) files.push({ name, text: marked(await read(path)) });
+  return files;
+}
+
+// The home page's way in: the index of those files, drawn by vedi itself.
+const READS = 72;
+async function reads() {
+  const { load } = await import(pathToFileURL(join(WEB, "vedi.js")));
+  const v = await load(await readFile(join(WEB, "vedi_web.wasm")));
+  v.open(await docsFiles(), CONFIG, READS, 9);
+  v.key("i");
+  while (v.pump() === 0);
+  return v.html();
+}
+
+async function terminal() {
+  await writeFile(join(dist, "docs.json"), JSON.stringify(await docsFiles()));
+  await writeFile(
+    join(dist, "terminal.html"),
+    fill(await read("site/src/terminal.html"), {
+      head: head({ title: "vedi's docs, in vedi", about: "vedi in a browser, reading its own docs.", up: "", path: "terminal.html" }),
     }),
   );
 }
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "scheme.js", "fonts", "img", "404.html"]) {
+for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "scheme.js", "run.js", "terminal.js", "fonts", "img", "404.html"]) {
   await cp(join(here, "src", f), join(dist, f), { recursive: true });
 }
 for (const f of ["pager.js", "vedi.js", "vedi.css", "vedi_web.wasm"]) {
@@ -388,4 +436,5 @@ for (const video of ["demo.mp4", "filter.mp4", "menu.mp4", "pin.mp4"]) {
 await cp(join(root, "docs/media/social/preview.png"), join(dist, "media/preview.png"));
 await docs();
 await home();
+await terminal();
 console.log(`site/dist: the home page and ${PAGES.length + 1} docs pages`);

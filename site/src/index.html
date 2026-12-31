@@ -62,6 +62,7 @@
         <button type="button" data-find="&amp;" data-query="menu"><kbd>&amp;</kbd> Filter</button>
         <button type="button" data-key="Esc"><kbd>Esc</kbd> Clear</button>
       </div>
+      <p class="more"><a href="#docs">Read the docs in vedi</a></p>
       <p class="live" aria-live="polite"></p>
     </div>
   </div>
@@ -224,6 +225,7 @@
     </figure>
     <dl class="rest">
       <div><dt><a href="docs/usage.html#several-files">Files</a></dt><dd>Open several and step through them with <kbd>[</kbd> and <kbd>]</kbd>.</dd></div>
+      <div><dt><a href="docs/usage.html#the-index">The index</a></dt><dd><kbd>i</kbd> lists the open files and the window titles in their text, like a table of contents. Pick one to go to it.</dd></div>
       <div><dt><a href="docs/configuration.html#settings">Reload</a></dt><dd>vedi reads a file again when it changes on disk. <kbd>R</kbd> reloads it at any time.</dd></div>
       <div><dt><a href="docs/commands.html">Commands</a></dt><dd><kbd>:</kbd> changes a setting for the run, and <code>:write FILE</code> saves the text or the selection.</dd></div>
       <div><dt><a href="docs/keys.html#rebinding">Your keys</a></dt><dd>Bind any key, or start from <code>keys vim</code> or <code>keys emacs</code>.</dd></div>
@@ -248,6 +250,8 @@
     <p>Press <kbd>/</kbd> on any docs page to search the docs.</p>
   </div>
   <div class="strip">
+    <p class="lead"><a href="terminal.html">Read the docs in vedi</a>, here in your browser. It opens them as files, and <kbd>i</kbd> lists them. Or read them as pages, below.</p>
+    <a class="reads mono" href="terminal.html" tabindex="-1" aria-hidden="true"><pre class="vedi">{{reads}}</pre></a>
     <ul class="index">
       {{docs}}
     </ul>

@@ -1,5 +1,6 @@
 import "./copy.js";
 import "./scheme.js";
+import "./run.js";
 import { follow } from "./fold.js";
 
 // Search over the docs pages, less the changelog. `/` opens it, as in vedi.

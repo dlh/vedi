@@ -282,6 +282,7 @@ main { position: relative; }
 .try > p { color: var(--ink-soft); }
 .keys { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; margin-top: 0.4rem; }
 .keys[hidden] { display: none; }
+.try .more { margin-top: 0.8rem; color: inherit; }
 .keys button { padding: 0.35rem 0; border: 0; background: none; font-weight: 700; }
 /* Each key is as wide as the widest, Esc. */
 .keys kbd { min-width: calc(3ch + 1.2em); text-align: center; padding: 0.25em 0.6em 0.15em; background: var(--key); border-color: light-dark(var(--key), var(--ink)); color: light-dark(#fff, var(--ink)); font-weight: 400; transition: background 0.15s; }
@@ -368,6 +369,14 @@ figcaption { margin-top: 0.9rem; min-height: 60px; padding-right: 80px; color: v
 .distances .better { font-weight: 700; }
 .distances .even i { height: 10px; }
 
+/* The docs' index as vedi draws it: a way into the terminal page. */
+.reads { display: block; container-type: inline-size; width: calc(100% + 2 * var(--in) + 2 * var(--over)); margin-inline: calc(-1 * var(--in) - var(--over)); background: var(--screen); color: var(--screen-ink); outline: var(--edge) solid var(--night-edge); padding: 0.9rem 1.1rem; overflow: hidden; text-decoration: none; }
+.reads:hover { outline: 3px solid var(--route); }
+/* 72 cells across, each 0.616em wide. */
+.reads .vedi { display: block; font-size: calc(100cqw / 44.4); --row: 1.5em; line-height: var(--row); --bg: var(--screen); --fg: var(--screen-ink);
+  --p0: light-dark(var(--screen), var(--screen-ink)); --p7: light-dark(var(--screen-ink), var(--key));
+  --p15: light-dark(#fff, var(--screen)); --p8: light-dark(var(--screen), var(--screen-ink)); cursor: pointer; }
+.reads + .index { margin-top: 2.4rem; }
 .index li { padding: 0.9rem 0; }
 article .index li > * + * { margin-top: 0; }
 .index a { display: inline-block; font-weight: 700; font-size: 1.35rem; line-height: 1.3; }
@@ -497,6 +506,22 @@ td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-
 .around a[rel="next"] { margin-left: auto; text-align: right; }
 .around span { display: block; font-weight: 400; font-size: 1rem; }
 
+/* The terminal page: a screen the size of the window. */
+
+html:has(.term) { background: var(--screen); color-scheme: dark; scrollbar-width: none; }
+.term { overflow: hidden; }
+.term main { height: 100dvh; color: var(--screen-ink); }
+.term pre { font-size: 1rem; }
+/* The screen is the page, so its focus needs no ring. */
+.term .vedi:focus, .term .vedi:has(+ .vedi-keys:focus) { box-shadow: none; }
+.term p { padding: 2rem; }
+/* A phone has no keys until it is asked for them. */
+.touch { display: none; gap: 0.5rem; padding: 0.5rem; background: var(--screen); }
+.touch button { min-height: 44px; padding: 0 0.9rem; border: 2px solid var(--screen-soft); background: none; color: var(--screen-ink); font-weight: 700; font-size: 1rem; }
+.touch button:active { background: var(--screen-ink); color: var(--screen); }
+.touch kbd { border-color: currentColor; margin-right: 0.3rem; }
+@media (pointer: coarse) { .touch { display: flex; } }
+
 .lost main { max-width: 40rem; padding: 18vh 2rem; }
 .lost h1 { font: 900 5rem/1 var(--sans); letter-spacing: -0.035em; margin-bottom: 1.5rem; }
 
@@ -543,7 +568,7 @@ td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-
   .hero h1 span { position: static; translate: none; }
   .leader { display: none; }
   .demo, .note.select, .note.copy { margin-inline: var(--side); background: var(--strip); border: solid var(--ink); border-width: 0 var(--edge); }
-  .demo { flex: none; font-size: min(1.0625rem, 3.1vw); height: calc(var(--row) * 22 + 11rem); border-top-width: var(--edge); }
+  .demo { flex: none; font-size: min(1.0625rem, 3.1vw); height: calc(var(--row) * 22 + 13.4rem); border-top-width: var(--edge); }
   .note.select, .note.copy { position: static; order: 1; width: auto; padding: 0 var(--in) 0.8rem; font-size: 1.2rem; }
   .ran { top: calc(var(--row) * 0.7); }
   .screen { top: calc(var(--row) * 2.4); }
@@ -643,10 +668,11 @@ td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-
 }
 @media (max-width: 560px) {
   html { font-size: 1.0625rem; }
+  .term pre { font-size: 0.8rem; }
   #stops { width: 100%; border-right: 0; }
   .home { --side: 9px; --in: 14px; }
   .home .hero { --row: 22px; --vrow: 16.5px; --fs: min(2.2rem, 9.6vw); }
-  .demo { font-size: min(0.76rem, 3.4vw); height: calc(var(--row) * 22 + 12rem); }
+  .demo { font-size: min(0.76rem, 3.4vw); height: calc(var(--row) * 22 + 14.4rem); }
   .screen { font-size: 11.5px; }
   .known { columns: 1; }
   .versus { grid-template-columns: 1fr; }
@@ -655,11 +681,11 @@ td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-
   .distances span { margin-right: -6rem; }
 }
 @media (max-width: 350px) {
-  .demo { height: calc(var(--row) * 22 + 16rem); }
+  .demo { height: calc(var(--row) * 22 + 18.4rem); }
 }
 @media (min-width: 700px) and (max-width: 1240px) {
   /* The key buttons fit one row here. */
-  .demo { height: calc(var(--row) * 22 + 7.5rem); }
+  .demo { height: calc(var(--row) * 22 + 9.9rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition: none !important; }
