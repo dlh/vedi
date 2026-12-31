@@ -68,6 +68,8 @@ export async function load(source) {
       for (const f of Array.isArray(input) ? input : [{ name, text: input }]) send(x.vedi_input, [f.text, f.name ?? ""]);
       send(x.vedi_open, [conf], cols, rows);
     },
+    // vedi's own docs, as vedi --docs opens them.
+    docs: (conf, cols, rows) => send(x.vedi_open_docs, [conf], cols, rows),
     key: (name, text = "") => send(x.vedi_key, [name, text]) === 1,
     paste: (s) => send(x.vedi_paste, [s]) === 1,
     mouse: (kind, col, row, { dy = 0, dx = 0, shift = false, alt = false } = {}) => x.vedi_mouse(kind, Math.max(0, col), Math.max(0, row), dy, dx, shift, alt) === 1,
@@ -77,6 +79,8 @@ export async function load(source) {
     html: () => text(x.vedi_frame(1)),
     rows: () => text(x.vedi_frame(0)).split("\n").slice(0, -1),
     cells: () => JSON.parse(text(x.vedi_frame(2))),
+    // The link o asked the page to open, once.
+    link: () => text(x.vedi_link()),
     // The text to copy and, for the page to call once it has tried, done.
     copied() {
       const copy = text(x.vedi_copied());

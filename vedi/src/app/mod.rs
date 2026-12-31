@@ -199,6 +199,8 @@ pub struct App<T: Terminal> {
     links: docs::Links,
     /// v, :write and :docs are refused.
     secure: bool,
+    /// The docs and a link are the page's to show: no program is run.
+    in_page: bool,
     stop: Stop,
     suspend: Option<Stop>,
     clock: Clock,
@@ -337,6 +339,7 @@ impl<T: Terminal> App<T> {
             links,
             exited: false,
             secure: opts.secure,
+            in_page: opts.runtime.in_page,
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
             clock,
@@ -907,7 +910,7 @@ impl<T: Terminal> App<T> {
         if let Some(why) = link::refused(url) {
             return Some(why);
         }
-        if self.secure {
+        if self.secure && !self.in_page {
             return Some("secure mode opens no link".to_string());
         }
         match self.open_url {
@@ -938,7 +941,7 @@ impl<T: Terminal> App<T> {
         if self.in_docs {
             return Flow::Fail("these are the docs".to_string());
         }
-        if self.secure {
+        if self.secure && !self.in_page {
             return Flow::Fail("secure mode runs no command".to_string());
         }
         let Some(read) = &self.read_docs else {

@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::io;
 use std::sync::Arc;
 
-use vedi::app::{App, Copier, Done, Event, Flow, Idle, Mouse, MouseKind, Runtime};
+use vedi::app::{App, Copier, Done, Event, Flow, Idle, Mouse, MouseKind, Runtime, StartPage};
 use vedi::cli;
 use vedi::input::config;
 use vedi::input::key::Key;
@@ -64,14 +64,31 @@ impl Terminal for Web {
 
     fn write_raw(&mut self, _: &[u8]) {}
 
-    fn suspend(&mut self, _: &dyn Fn()) {}
+    // Nothing is handed over: what runs meanwhile only leaves a note
+    // for the page.
+    fn suspend(&mut self, run: &dyn Fn()) {
+        run();
+    }
 }
 
 thread_local! {
-    static APP: RefCell<Option<App<Web>>> = const { RefCell::new(None) };
+    /// The app on show, last: the docs `:docs` opened are over the text
+    /// they were asked from, which quitting them shows again as it was.
+    static APPS: RefCell<Vec<App<Web>>> = const { RefCell::new(Vec::new()) };
+    /// The config the apps were opened with, for the docs opened later.
+    static CONF: RefCell<String> = const { RefCell::new(String::new()) };
+    /// `:docs` asked for the docs, which open once its turn is over.
+    static DOCS_ASKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The link `o` asked the page to open.
+    static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
     static CLIP: RefCell<Option<String>> = const { RefCell::new(None) };
-    static WRITING: RefCell<Option<(u32, Done)>> = const { RefCell::new(None) };
+    /// The copy the page is writing: its number, how deep in `APPS` the
+    /// app that made it is, and what tells that app how it went.
+    static WRITING: RefCell<Option<(u32, usize, Done)>> = const { RefCell::new(None) };
+    /// How deep in `APPS` the app on show is: an app cannot ask while it
+    /// is borrowed for its turn.
+    static DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static COPIES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// The inputs given for the next `vedi_open`: each one's name and text.
     static INPUTS: RefCell<Vec<(String, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
@@ -89,7 +106,7 @@ impl Copier for Clip {
             n.set(n.get().wrapping_add(1).max(1));
             n.get()
         });
-        WRITING.with(|w| *w.borrow_mut() = Some((id, done)));
+        WRITING.with(|w| *w.borrow_mut() = Some((id, DEPTH.get(), done)));
         None
     }
 }
@@ -132,12 +149,45 @@ fn buffer(texts: &[&[u8]]) -> Buffer {
 }
 
 fn with<R>(f: impl FnOnce(&mut App<Web>) -> R) -> Option<R> {
-    APP.with(|a| a.borrow_mut().as_mut().map(f))
+    APPS.with(|a| a.borrow_mut().last_mut().map(f))
 }
 
-/// Gives the app an event. 1 on quit.
+/// Gives the app on show an event. 1 on quit: of the text, or of the
+/// docs over it by the exit action, which leaves both.
 fn turn(ev: Event) -> u32 {
-    with(|app| u32::from(app.turn(ev, || None) == Flow::Quit)).unwrap_or(0)
+    let quit = with(|app| app.turn(ev, || None) == Flow::Quit).unwrap_or(false);
+    if DOCS_ASKED.with(|d| d.replace(false)) {
+        let (cols, rows) = with(|app| app.terminal().size()).unwrap_or((80, 24));
+        let conf = CONF.with(|c| c.borrow().clone());
+        let docs = app(&conf, cols, rows, Vec::new(), StartPage::Docs);
+        APPS.with(|a| a.borrow_mut().push(docs));
+        DEPTH.set(DEPTH.get() + 1);
+        return 0;
+    }
+    if !quit {
+        return 0;
+    }
+    let under = APPS.with(|a| {
+        let mut apps = a.borrow_mut();
+        let exited = apps.last().is_some_and(App::exited);
+        (apps.len() > 1 && !exited).then(|| {
+            let docs = apps.pop().expect("more than one");
+            DEPTH.set(apps.len() - 1);
+            docs.terminal().size()
+        })
+    });
+    let Some((cols, rows)) = under else {
+        return 1;
+    };
+    // The screen may have been resized over the docs.
+    with(|app| {
+        if app.terminal().size() != (cols, rows) {
+            app.terminal_mut().resize(cols, rows);
+            app.turn(Event::Resize(cols, rows), || None);
+        }
+        app.draw();
+    });
+    0
 }
 
 fn bytes<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
@@ -166,12 +216,16 @@ pub extern "C" fn vedi_input(text: *const u8, text_len: usize, name: *const u8, 
     INPUTS.with(|i| i.borrow_mut().push((name, bytes(text, text_len).to_vec())));
 }
 
-/// Opens the inputs given since the last open, one after another, with a
-/// config, on a screen of cols by rows.
-#[unsafe(no_mangle)]
-pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
-    let conf = String::from_utf8_lossy(bytes(conf, conf_len));
-    let (cfg, err) = match config::parse("web", &conf) {
+/// An app on a screen of cols by rows, with a config: over `inputs`, each
+/// a name and its text, or on what `start` says.
+fn app(
+    conf: &str,
+    cols: usize,
+    rows: usize,
+    inputs: Vec<(String, Vec<u8>)>,
+    start: StartPage,
+) -> App<Web> {
+    let (cfg, err) = match config::parse("web", conf) {
         Ok(c) => (c, None),
         Err(e) => (config::Config::default(), Some(e.to_string())),
     };
@@ -183,8 +237,15 @@ pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows:
         open_cmd: None,
         slice: None,
         edit: None,
-        docs: None,
-        open_link: None,
+        docs: Some(Box::new(|| {
+            DOCS_ASKED.with(|d| d.set(true));
+            Ok(false)
+        })),
+        open_link: Some(Box::new(|url| {
+            LINK.with(|l| *l.borrow_mut() = Some(url.to_string()));
+            Ok(())
+        })),
+        in_page: true,
         stop: Box::new(|| {}),
         suspend: None,
         workers: None,
@@ -192,7 +253,7 @@ pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows:
     };
     let mut o = opts.app(&[], &cfg, runtime);
     o.secure = true;
-    let inputs = INPUTS.with(|i| std::mem::take(&mut *i.borrow_mut()));
+    o.start = start;
     // Unnamed, it is text piped in.
     o.stdin = inputs.iter().map(|(name, _)| name.is_empty()).collect();
     let texts: Vec<&[u8]> = inputs.iter().map(|(_, text)| &text[..]).collect();
@@ -208,7 +269,33 @@ pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows:
         app.warn(e);
     }
     app.draw();
-    APP.with(|a| *a.borrow_mut() = Some(app));
+    app
+}
+
+/// Opens `start`, alone on the page, and keeps the config for the docs.
+fn open(conf: *const u8, conf_len: usize, cols: usize, rows: usize, start: StartPage) {
+    let conf = String::from_utf8_lossy(bytes(conf, conf_len)).into_owned();
+    let inputs = INPUTS.with(|i| std::mem::take(&mut *i.borrow_mut()));
+    let app = app(&conf, cols, rows, inputs, start);
+    CONF.with(|c| *c.borrow_mut() = conf);
+    DOCS_ASKED.with(|d| d.set(false));
+    LINK.with(|l| *l.borrow_mut() = None);
+    APPS.with(|a| *a.borrow_mut() = vec![app]);
+    DEPTH.set(0);
+}
+
+/// Opens the inputs given since the last open, one after another, with a
+/// config, on a screen of cols by rows.
+#[unsafe(no_mangle)]
+pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
+    open(conf, conf_len, cols, rows, StartPage::Text);
+}
+
+/// Opens vedi's docs, as `vedi --docs` does, in place of any input.
+#[unsafe(no_mangle)]
+pub extern "C" fn vedi_open_docs(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
+    INPUTS.with(|i| i.borrow_mut().clear());
+    open(conf, conf_len, cols, rows, StartPage::Docs);
 }
 
 /// A key by its name in the config file's spelling, as Shift+Down, and
@@ -235,7 +322,7 @@ pub extern "C" fn vedi_paste(text: *const u8, len: usize) -> u32 {
 /// The number of the copy whose result vedi waits for, or 0.
 #[unsafe(no_mangle)]
 pub extern "C" fn vedi_copy_id() -> u32 {
-    WRITING.with(|w| w.borrow().as_ref().map_or(0, |(id, _)| *id))
+    WRITING.with(|w| w.borrow().as_ref().map_or(0, |(id, ..)| *id))
 }
 
 /// Whether the page wrote copy id to its clipboard; a copy since took
@@ -245,13 +332,13 @@ pub extern "C" fn vedi_copy_id() -> u32 {
 pub extern "C" fn vedi_copy_done(id: u32, ok: u32) -> u32 {
     let waited = WRITING.with(|w| {
         let mut w = w.borrow_mut();
-        if w.as_ref().is_some_and(|(n, _)| *n == id) {
+        if w.as_ref().is_some_and(|(n, ..)| *n == id) {
             w.take()
         } else {
             None
         }
     });
-    let Some((_, done)) = waited else {
+    let Some((_, depth, done)) = waited else {
         return 0;
     };
     done(if ok == 0 {
@@ -259,7 +346,23 @@ pub extern "C" fn vedi_copy_done(id: u32, ok: u32) -> u32 {
     } else {
         Ok(())
     });
-    turn(Event::Copied)
+    if depth == DEPTH.get() {
+        return turn(Event::Copied);
+    }
+    // The docs opened over the app that copied: it is told all the same,
+    // and if the copy was its last act, the docs go with it. An app
+    // since closed has nobody to tell.
+    let quit = APPS.with(|a| {
+        let mut apps = a.borrow_mut();
+        let quit =
+            (apps.get_mut(depth)).is_some_and(|app| app.turn(Event::Copied, || None) == Flow::Quit);
+        if quit {
+            apps.truncate(depth + 1);
+            DEPTH.set(depth);
+        }
+        quit
+    });
+    u32::from(quit)
 }
 
 /// kind: 0 press, 1 release, 2 drag, 3 wheel by dy ticks, 4 the right
@@ -546,6 +649,23 @@ pub extern "C" fn vedi_copied() -> *const u8 {
     OUT.with(|o| match text {
         Some(t) => {
             *o.borrow_mut() = t;
+            o.borrow().as_ptr()
+        }
+        None => {
+            o.borrow_mut().clear();
+            std::ptr::null()
+        }
+    })
+}
+
+/// The link `o` asked for since the last call, `vedi_len` bytes of it,
+/// for the page to open; null when there is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn vedi_link() -> *const u8 {
+    let url = LINK.with(|l| l.borrow_mut().take());
+    OUT.with(|o| match url {
+        Some(u) => {
+            *o.borrow_mut() = u;
             o.borrow().as_ptr()
         }
         None => {

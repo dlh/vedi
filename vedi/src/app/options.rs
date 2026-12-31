@@ -176,10 +176,13 @@ pub struct Runtime {
     pub slice: Option<Runner>,
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,
-    /// `None` where no program can be run, as on a web page.
+    /// `None` where the docs cannot be read from a running vedi.
     pub docs: Option<DocsReader>,
-    /// `None` where no program can be run.
+    /// `None` where nothing opens a link.
     pub open_link: Option<LinkOpener>,
+    /// `docs` and `open_link` run no program: a web page shows the docs
+    /// and opens the link itself, so secure mode leaves both be.
+    pub in_page: bool,
     /// Stops vedi alone, on SIGTSTP.
     pub stop: Stop,
     /// Stops vedi's job, the commands it runs too; `None` without job

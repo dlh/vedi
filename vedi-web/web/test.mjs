@@ -317,4 +317,49 @@ function touched({ takes = () => true, ended = [0, 0], glides = true } = {}) {
   touch.forget();
 }
 
+// The docs open as vedi --docs opens them, a page to an input.
+v.docs("", 80, 6);
+rows = sized(80, 6);
+assert.match(rows[0], /^━━ hello\.md ━/);
+assert.match(rows[1], /^vedi's docs /);
+// They are all there is: q quits.
+assert.equal(v.key("q"), true);
+
+// :docs opens them over the text, which q comes back to as it was left.
+v.open("one\ntwo\nthree\n", "", 80, 6, "f");
+keys("j");
+keys(":", ..."docs", "Enter");
+assert.match(sized(80, 6)[0], /^━━ hello\.md ━/);
+// There, :docs has nowhere to go.
+keys(":", ..."docs", "Enter");
+assert.match(v.rows().at(-1), /these are the docs/);
+// A link within them goes to its page without the page's help, and one to
+// the web is the page's to open, once.
+keys(...Array(11).fill("Down"), "Home", ...Array(16).fill("Right"), "o");
+assert.match(v.rows().join("\n"), /━━ search\.md ━/);
+assert.equal(v.link(), null);
+keys("'", "'", ...Array(5).fill("Down"), "Home", ...Array(48).fill("Right"), "o");
+assert.equal(v.link(), "https://vedi.dlh.dev");
+assert.equal(v.link(), null);
+// The screen resized over the docs is the text's too.
+v.resize(40, 5);
+settle();
+assert.equal(v.key("q"), false);
+rows = sized(40, 5);
+assert.match(rows[0], /^one /);
+assert.match(rows.at(-1), /^f  line 2\/3 /);
+// A copy the page is still writing when the docs open is the text's to
+// hear of: back there, it says how the copy went.
+keys("Shift+Right", "y");
+const under = v.copied();
+keys(":", ..."docs", "Enter");
+assert.equal(under.done(true), false);
+assert.doesNotMatch(v.rows().at(-1), /copied/);
+assert.equal(v.key("q"), false);
+assert.match(v.rows().at(-1), /copied 1 char/);
+keys("Escape");
+// The exit key in the docs leaves the text too.
+keys(":", ..."docs", "Enter");
+assert.equal(v.key("Ctrl+q"), true);
+
 console.log("ok");

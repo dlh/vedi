@@ -353,6 +353,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             });
             link::open(open_link_cmd.as_deref(), browser.as_deref(), url, failed)
         })),
+        in_page: false,
         stop: Box::new(proc::stop),
         suspend: proc::job_control().then(|| {
             let stopping = [readers.0.clone(), copies.clone(), slices.clone()];

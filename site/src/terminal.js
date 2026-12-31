@@ -13,8 +13,7 @@ function quit() {
 }
 
 try {
-  const text = await fetch("docs.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
-  const pager = await mount(screen, { text, config: "theme vedi\nwrap_style word\n", maxCols: 400, maxRows: 200, below: () => touch.offsetHeight, quit });
+  const pager = await mount(screen, { docs: true, config: "theme vedi\nwrap no\nwrap_style word\n", maxCols: 400, maxRows: 200, below: () => touch.offsetHeight, quit });
   // With a mouse vedi has the keys at once; a phone asks for them with the Keyboard button.
   if (matchMedia("(pointer: fine)").matches) pager.keyboard();
   for (const b of touch.children) {

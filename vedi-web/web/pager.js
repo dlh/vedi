@@ -54,9 +54,11 @@ async function fetched(url) {
 // screen is as many cells as fit the element holding it and the window,
 // less `below` pixels under it, a number or a function for one. copy
 // writes the clipboard. quit is called when vedi quits; without one, the
-// text opens afresh.
-export async function mount(screen, { text, name = "", config = "", cols, rows = 24, maxCols = 100, maxRows = 30, below = 0, quit,
+// text opens afresh. With docs and no text, vedi's own docs are the text.
+// link opens the link o is pressed on.
+export async function mount(screen, { text, docs = false, name = "", config = "", cols, rows = 24, maxCols = 100, maxRows = 30, below = 0, quit,
   copy = (s) => navigator.clipboard.writeText(s),
+  link = (url) => window.open(url, "_blank", "noopener,noreferrer"),
   wasm = new URL("./vedi_web.wasm", import.meta.url) }) {
   let v;
   try {
@@ -99,7 +101,8 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
     return [within(wide / (width / 100), 20, maxCols), within(tall / height, 6, maxRows)];
   }
   let [COLS, ROWS] = fit();
-  v.open(text, config, COLS, ROWS, name);
+  const reopen = () => (docs && text == null ? v.docs(config, COLS, ROWS) : v.open(text, config, COLS, ROWS, name));
+  reopen();
 
   let timer;
   // The part of a column and of a row that has turned, and the way the text
@@ -112,6 +115,10 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
     // A quit handler may have taken vedi off the page.
     if (off.signal.aborted) return;
     screen.innerHTML = v.html();
+    // In the turn of the key that asked, so a browser takes it for the
+    // reader's own and opens it.
+    const url = v.link();
+    if (url != null) link(url);
     const copied = v.copied();
     // vedi says the copy went once the browser has taken it: a page not on
     // https, or one without the focus, is refused.
@@ -125,7 +132,6 @@ export async function mount(screen, { text, name = "", config = "", cols, rows =
     if (wait === 0) timer = setTimeout(after);
     else if (wait > 0) timer = setTimeout(() => { v.tick(); after(); }, wait);
   }
-  const reopen = () => v.open(text, config, COLS, ROWS, name);
   // Draws what an event left, after telling the page if it was vedi's last.
   function done(quitting) {
     if (quitting) (quit ?? reopen)();

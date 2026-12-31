@@ -464,6 +464,7 @@ mod tests {
             open: None,
             open_cmd: None,
             slice: None,
+            in_page: false,
             stop: Box::new(|| {}),
             edit: None,
             docs: None,

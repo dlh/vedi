@@ -887,6 +887,7 @@ impl Scenario<'_, '_> {
                     Ok(false)
                 })
             }),
+            in_page: false,
             stop: Box::new(|| {}),
             suspend: None,
             // No step waits on a worker's wake: each key is a turn.

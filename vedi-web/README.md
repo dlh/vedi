@@ -37,6 +37,7 @@ module's files do not load, it rejects, and the `<pre>` says why.
 | Option | What it is |
 |---|---|
 | `text` | The text to page, or a list of `{ name, text }` to page one after another, as files are. It may hold SGR colors and OSC 8 links. |
+| `docs` | `true`, with no `text`, to open vedi's own docs as `vedi --docs` does. Default: `false`. |
 | `name` | What the status line calls the text. Default: none, as for text piped in. |
 | `config` | A [config file](../docs/configuration.md)'s text, such as `"theme vedi\n"`. Default: none. |
 | `cols`, `rows` | A screen of that size. Default: as many cells as fit the element holding the `<pre>` and the window, and again when either resizes. |
@@ -44,6 +45,7 @@ module's files do not load, it rejects, and the `<pre>` says why.
 | `below` | Pixels to keep free under a fitted screen, or a function for them. Default: 0. |
 | `quit` | Called when vedi quits. Default: the text opens afresh. |
 | `copy` | Writes the text it is given to the clipboard, and resolves once it has. Default: the browser's clipboard. |
+| `link` | Opens the link it is given, when `o` is pressed on one. Default: a new tab. |
 | `wasm` | Where `vedi_web.wasm` is, its bytes, or a `WebAssembly.Module` of it. Default: beside `pager.js`. |
 
 It resolves to:
@@ -68,7 +70,10 @@ The module's `vedi.css` lays the cells out. The page sets, on the `<pre>`:
 
 ### What differs from a terminal
 
-- A link opens with `Ctrl` or `Cmd` held: a plain click is vedi's.
+- A link opens with `Ctrl` or `Cmd` held: a plain click is vedi's. `o` opens
+  the one under the cursor, by the page's `link`.
+- `:docs` opens vedi's docs over the text, and `q` there shows the text again
+  as it was left.
 - The right button opens vedi's menu.
 - The wheel scrolls the page until vedi has the keys, and again where the text
   ends. Turned sideways, or with `Shift`, it scrolls unwrapped text sideways.
