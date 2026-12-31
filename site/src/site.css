@@ -307,7 +307,7 @@ main { position: relative; }
 .versus p { margin-top: 1rem; }
 
 .recording button { position: relative; display: block; width: calc(100% + 2 * var(--in) + 2 * var(--over)); margin: 0 calc(-1 * var(--in) - var(--over)); padding: 0; border: 0; background: var(--screen); }
-.recording button, .shot, article img, #results { outline: var(--edge) solid var(--night-edge); }
+.recording button, article img, #results { outline: var(--edge) solid var(--night-edge); }
 .recording button:focus-visible { outline: 3px solid var(--route); }
 .recording video { display: block; width: 100%; height: auto; }
 .strip > * + .recording { margin-top: 3rem; }
@@ -346,7 +346,7 @@ figcaption { margin-top: 0.9rem; min-height: 60px; padding-right: 80px; color: v
 .themes label:hover span { border-color: var(--ink); }
 .themes :checked + span { background: var(--ink); border-color: var(--ink); color: var(--strip); }
 .themes :focus-visible + span { outline: 3px solid var(--route); outline-offset: 2px; }
-.shot { display: block; width: calc(100% + 2 * var(--in) + 2 * var(--over)); max-width: none; height: auto; margin-inline: calc(-1 * var(--in) - var(--over)); }
+.shot { display: block; width: calc(100% + 2 * var(--in) + 2 * var(--over)); max-width: none; height: auto; margin-inline: calc(-1 * var(--in) - var(--over)); outline: var(--edge) solid var(--ink); }
 
 .codeblock { position: relative; display: flex; background: var(--wash); }
 .codeblock pre { flex: 1; min-width: 0; margin: 0; padding: 0.95rem 1.1rem 0.85rem; overflow-x: auto; font-size: 1rem; line-height: 1.55; scrollbar-width: thin; }
