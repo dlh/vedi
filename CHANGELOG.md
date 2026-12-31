@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.22.0 - 2026-12-31
+
+### Features
+
+- `o` opens a link: on the web, or to a page or section of the docs ([4bdc2fd8](https://github.com/dlh/vedi/commit/4bdc2fd8), [30966f8e](https://github.com/dlh/vedi/commit/30966f8e))
+- `S` puts hints on links, and `Y` copies a link's address ([ab81634e](https://github.com/dlh/vedi/commit/ab81634e), [321abc78](https://github.com/dlh/vedi/commit/321abc78))
+- `--docs` and `:docs` read vedi's docs, the changelog last ([1919e4b0](https://github.com/dlh/vedi/commit/1919e4b0), [57c68242](https://github.com/dlh/vedi/commit/57c68242), [7d5b797e](https://github.com/dlh/vedi/commit/7d5b797e))
+- `&` filters the index ([d0844319](https://github.com/dlh/vedi/commit/d0844319))
+- `--about` and `--docs` take a file, opened after ([73a1c2d6](https://github.com/dlh/vedi/commit/73a1c2d6))
+
+Full diff: [v2.21.0...v2.22.0](https://github.com/dlh/vedi/compare/v2.21.0...v2.22.0)
+
 ## v2.21.0 - 2026-12-30
 
 ### Features
