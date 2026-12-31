@@ -455,9 +455,9 @@ impl<T: Terminal> App<T> {
         })
     }
 
-    /// Puts `buf` under the text's view, shown or set aside, which keeps its place; a filter's
-    /// list is made again from it. The old buffer's files close with
-    /// it.
+    /// Puts `buf` under the text's view, shown or set aside, which keeps
+    /// its place; a filter's list and the index are made again from it.
+    /// The old buffer's files close with it.
     fn put(&mut self, mut buf: Buffer) {
         self.keep_numbers();
         let swap = |b: &mut Buffer| {
@@ -467,5 +467,6 @@ impl<T: Terminal> App<T> {
         self.views.text_mut().change_text(swap, &self.step);
         self.slicer.reset();
         self.refilter();
+        self.relist_index();
     }
 }

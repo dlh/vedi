@@ -40,9 +40,17 @@ impl<T: Terminal> App<T> {
             return Flow::Say(format!("{first} {k} {}", asked(a, extend)));
         }
         let role = self.views.role();
-        // The index takes Enter whatever it is bound to.
-        if role == Role::ConfigIndex && k.normalized() == Key::new(KeyCode::Enter, Mods::NONE) {
-            return Flow::Say(format!("{k} shows the config under the cursor"));
+        // The lists take Enter whatever it is bound to.
+        if k.normalized() == Key::new(KeyCode::Enter, Mods::NONE) {
+            match role {
+                Role::ConfigIndex => {
+                    return Flow::Say(format!("{k} shows the config under the cursor"));
+                }
+                Role::Index => {
+                    return Flow::Say(format!("{k} goes to the file or title under the cursor"));
+                }
+                _ => {}
+            }
         }
         let (keys, view) = (self.bindings.keymap(), self.views.key_scope());
         let bound = [Some(k), typed]

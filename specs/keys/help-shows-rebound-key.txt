@@ -50,6 +50,7 @@ Alt+h
   z                                       Scroll back to the cursor.
   s                                       Jump to a match or line by hint.
   [  ]                                    Previous, next input or title.
+  i                                       List the files and titles to go to.
   m                                       Mark as a letter; Enter, a free one;
                                           Backspace clears the line's marks.
   '                                       To a mark; ' to before the last jump;
@@ -91,5 +92,4 @@ Alt+h
   /                                       Search as typed; ignores case if
                                           lowercase; empty repeats.
   ?                                       Search backward.
-  n  N  ⌘G  ⇧⌘G                           Next and previous match; ? swaps them.
 help  / searches, a about, c configs, other keys return

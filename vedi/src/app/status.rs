@@ -288,9 +288,9 @@ impl<T: Terminal> App<T> {
 
     /// The right-edge hints, longest first; the first that fits shows.
     /// "h help" names the key bound to help. In the built-in configs
-    /// they name the keys there, since their notes scroll away, and on a
-    /// theme the line that applies it. Over the menu they name its own
-    /// keys: the others type there.
+    /// and the index they name the keys there, since the configs'
+    /// notes scroll away, and on a theme the line that applies it. Over
+    /// the menu they name its own keys: the others type there.
     fn status_hints(&self) -> Vec<String> {
         if let Some(hints) = self.menu_hints() {
             return hints;
@@ -325,8 +325,12 @@ impl<T: Terminal> App<T> {
             ];
         }
         match self.views.role() {
-            Role::ConfigIndex => {
-                let open = Some("Enter opens".to_string());
+            role @ (Role::ConfigIndex | Role::Index) => {
+                let open = match role {
+                    Role::Index => "Enter goes there",
+                    _ => "Enter opens",
+                };
+                let open = Some(open.to_string());
                 vec![
                     join(&[&open, &back, &close]),
                     join(&[&back, &close]),
@@ -555,7 +559,7 @@ impl<T: Terminal> App<T> {
             );
         }
         let (k, lines) = self.views.counted(at);
-        let inputs = match self.views.role().is_config() {
+        let inputs = match self.views.role().is_own_text() {
             true => 1,
             false => self.names.len(),
         };
@@ -782,8 +786,10 @@ impl<T: Terminal> App<T> {
         if let Some(c) = self.views.config_file() {
             return c.file.line();
         }
-        if self.views.role() == Role::ConfigIndex {
-            return "configs".to_string();
+        match self.views.role() {
+            Role::ConfigIndex => return "configs".to_string(),
+            Role::Index => return "index".to_string(),
+            _ => {}
         }
         let buf = self.views.text().buf();
         let part = match self.numbers_were() {

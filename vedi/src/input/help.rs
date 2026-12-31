@@ -200,6 +200,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(PrevFile), Act(NextFile)],
                     "Previous, next input or title",
                 ),
+                bound(&[Act(Index)], "List the files and titles to go to"),
                 bound(
                     &[Act(Mark)],
                     "Mark as a letter; Enter, a free one; Backspace clears the line's marks",

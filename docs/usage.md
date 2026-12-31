@@ -340,7 +340,8 @@ quits, a changed file is read again.
   file.
 - A row above each file names it. `file_separators no`, or
   `--no-file-separators`, leaves those rows out.
-- `[` and `]` go to the previous and next file.
+- `[` and `]` go to the previous and next file, and `i`
+  [lists them](#the-index).
 - The scrollbar marks where each file begins.
 - A directory among the files is skipped; the status line says so.
 
@@ -352,7 +353,27 @@ terminal nor prints it under `-F`. Instead:
 
 - For text read from stdin, the status line shows the title in effect at the
   cursor's line instead of `<stdin>`. A file keeps its name.
-- `[` and `]` stop at each line that sets a title.
+- `[` and `]` stop at each line that sets a title, and `i` lists the titles.
+
+### The index
+
+`i`, or `:index`, lists the files, each file's [titles](#titles) indented under
+its name, with the pointer on the one the cursor is in:
+
+    a.txt
+    b.txt
+      first title
+      second title
+    c.txt
+    index  line 2/5  wrap          Enter goes there, Esc back, q closes
+
+- Enter or a double-click goes to the file or title, as `[` and `]` do. `''`
+  comes back.
+- Keys move there as in the text, and `/` searches the names.
+- `Esc` or `q` leaves the text where it was.
+- A file with no lines is not listed, and one still to be read is added once its
+  first lines are in. A title read while the index is open is added with the
+  next file, or once all is read.
 
 ## The status line
 

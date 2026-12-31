@@ -1,0 +1,44 @@
+A title read while the index is open is listed once the next file has a
+line, or all is read. The titles here are raw OSC 2 sequences,
+ESC ] 2 ; one BEL.
+
+-- size --
+66x7
+-- args --
+a.txt b.txt
+-- input --
+]2;onea1
+-- keys --
+i
+-- input --
+]2;twoa2
+-- screen --
+a.txt
+[  one]
+~
+~
+~
+~
+index  line 2/2  wrap  reading…                 Esc back, q closes
+-- next-file --
+-- input --
+b1
+-- screen --
+a.txt
+[  one]
+  two
+b.txt
+~
+~
+index  line 2/4  wrap  reading…                 Esc back, q closes
+-- input --
+]2;threeb2
+-- eof --
+-- screen --
+a.txt
+[  one]
+  two
+b.txt
+  three
+~
+index  line 2/5  wrap         Enter goes there, Esc back, q closes

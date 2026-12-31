@@ -106,6 +106,9 @@ pub enum Motion {
     ScreenBottom,
     PrevInput,
     NextInput,
+    /// To this line, one where `PrevInput` and `NextInput` stop, placed
+    /// as they place it.
+    Input(usize),
     /// To where the last jump left from.
     Back,
     /// To the mark set as this letter.
@@ -142,6 +145,7 @@ impl Motion {
                 | Motion::Last
                 | Motion::PrevInput
                 | Motion::NextInput
+                | Motion::Input(_)
                 | Motion::Mark(_)
                 | Motion::To(_)
                 | Motion::Goto(_)
@@ -297,6 +301,7 @@ impl TextView {
             }
             Motion::PrevInput => self.prev_input(),
             Motion::NextInput => self.next_input(),
+            Motion::Input(line) => self.jump_to_input(line),
             Motion::Back => to_cursor = self.back(),
             Motion::Mark(c) => {
                 if let Some(&j) = self.marks.get(&c) {
@@ -641,6 +646,11 @@ impl TextView {
             line: p.line,
             col: ln.col(row, self.held().cell(x, self.xoff)),
         }
+    }
+
+    /// Whether the screen's row `y` is past the text's last.
+    pub fn below_text(&mut self, y: usize) -> bool {
+        y > 0 && self.screen_row_at(y) == self.screen_row_at(y - 1)
     }
 
     /// The selection; `None` when there is no anchor or it equals the
@@ -1215,6 +1225,7 @@ impl TextView {
             | Motion::ParagraphDown
             | Motion::PrevInput
             | Motion::NextInput
+            | Motion::Input(_)
             | Motion::Back
             | Motion::Mark(_)
             | Motion::To(_)

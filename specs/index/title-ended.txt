@@ -1,0 +1,20 @@
+The index opens with the pointer on the file, not the title above,
+when the cursor is past an empty title that ended it. "red", "blue" and
+the empty one here are raw OSC 2 sequences, ESC ] 2 ; red BEL.
+
+-- size --
+66x5
+-- input --
+intro
+]2;redr1
+]2;none
+still none
+]2;blueb1
+-- keys --
+Down Down Down i
+-- screen --
+[<stdin>]
+  red
+  blue
+~
+index  line 1/3  wrap         Enter goes there, Esc back, q closes

@@ -1,0 +1,14 @@
+i with one file that sets no title says there is nowhere else to go.
+
+-- size --
+60x3
+-- args --
+a.txt
+-- input --
+a1
+-- keys --
+i
+-- screen --
+a1
+~
+a.txt  line 1/1  wrap  [no other file or title]         h help

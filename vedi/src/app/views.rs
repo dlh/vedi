@@ -6,6 +6,7 @@ use std::ops::Range;
 
 use crate::app::about::Shine;
 use crate::app::configs::ConfigFile;
+use crate::app::index::FileIndex;
 use crate::app::text_view::{Separators, TextView};
 use crate::input::keymap::{Scope, View};
 use crate::text::buffer::Buffer;
@@ -21,6 +22,8 @@ pub(super) enum Role {
     ConfigIndex,
     /// One built-in config.
     ConfigFile,
+    /// The files and titles to go to.
+    Index,
     Help,
     About,
 }
@@ -33,18 +36,19 @@ impl Role {
         matches!(self, Role::Help | Role::About)
     }
 
-    /// Whether it is the built-in configs' index or one of them.
+    /// Whether it has a text of vedi's own, and a cursor in it: a
+    /// built-in config, the list of them or the index.
     #[inline]
-    pub(super) fn is_config(self) -> bool {
-        matches!(self, Role::ConfigIndex | Role::ConfigFile)
+    pub(super) fn is_own_text(self) -> bool {
+        matches!(self, Role::ConfigIndex | Role::ConfigFile | Role::Index)
     }
 
-    /// Whether it is opened over the text, a page or a built-in config,
-    /// which q closes with the rest.
+    /// Whether it is opened over the text, a page or a text of vedi's
+    /// own, which q closes with the rest.
     #[inline]
     pub(super) fn is_aside(self) -> bool {
         match self {
-            Role::ConfigIndex | Role::ConfigFile | Role::Help | Role::About => true,
+            Role::ConfigIndex | Role::ConfigFile | Role::Index | Role::Help | Role::About => true,
             Role::Text | Role::List => false,
         }
     }
@@ -54,7 +58,7 @@ impl Role {
     pub(super) fn has_marks(self) -> bool {
         match self {
             Role::Text | Role::List => true,
-            Role::ConfigIndex | Role::ConfigFile | Role::Help | Role::About => false,
+            Role::ConfigIndex | Role::ConfigFile | Role::Index | Role::Help | Role::About => false,
         }
     }
 
@@ -63,7 +67,7 @@ impl Role {
     #[inline]
     pub(super) fn bar_cursor(self) -> bool {
         match self {
-            Role::Text | Role::List | Role::ConfigIndex | Role::ConfigFile => true,
+            Role::Text | Role::List | Role::ConfigIndex | Role::ConfigFile | Role::Index => true,
             Role::Help | Role::About => false,
         }
     }
@@ -74,7 +78,12 @@ impl Role {
     pub(super) fn bar_matches(self) -> bool {
         match self {
             Role::List => false,
-            Role::Text | Role::Help | Role::About | Role::ConfigIndex | Role::ConfigFile => true,
+            Role::Text
+            | Role::Help
+            | Role::About
+            | Role::ConfigIndex
+            | Role::ConfigFile
+            | Role::Index => true,
         }
     }
 
@@ -84,7 +93,7 @@ impl Role {
     pub(super) fn separators(self, named: bool) -> Separators {
         match self {
             Role::ConfigFile => Separators::Between,
-            Role::ConfigIndex => Separators::Off,
+            Role::ConfigIndex | Role::Index => Separators::Off,
             Role::Text | Role::List | Role::Help | Role::About if named => Separators::Each,
             Role::Text | Role::List | Role::Help | Role::About => Separators::Off,
         }
@@ -95,7 +104,12 @@ impl Role {
     pub(super) fn pins(self) -> bool {
         match self {
             Role::Text => true,
-            Role::List | Role::ConfigIndex | Role::ConfigFile | Role::Help | Role::About => false,
+            Role::List
+            | Role::ConfigIndex
+            | Role::ConfigFile
+            | Role::Index
+            | Role::Help
+            | Role::About => false,
         }
     }
 }
@@ -106,6 +120,7 @@ pub(super) enum Aside {
     List,
     ConfigIndex,
     ConfigFile(ConfigFile),
+    Index(FileIndex),
     Help,
     About(Shine),
 }
@@ -118,6 +133,7 @@ impl Aside {
             Aside::List => Role::List,
             Aside::ConfigIndex => Role::ConfigIndex,
             Aside::ConfigFile(_) => Role::ConfigFile,
+            Aside::Index(_) => Role::Index,
             Aside::Help => Role::Help,
             Aside::About(_) => Role::About,
         }
@@ -156,6 +172,27 @@ impl Views {
         }
     }
 
+    /// The index, shown or under the shown view, if held.
+    pub(super) fn index(&self) -> Option<&FileIndex> {
+        let under = self.under.iter().map(|(a, _)| a);
+        [&self.aside]
+            .into_iter()
+            .chain(under)
+            .find_map(|a| match a {
+                Aside::Index(f) => Some(f),
+                _ => None,
+            })
+    }
+
+    pub(super) fn index_mut(&mut self) -> Option<&mut FileIndex> {
+        let under = self.under.iter_mut().map(|(a, _)| a);
+        let mut all = [&mut self.aside].into_iter().chain(under);
+        all.find_map(|a| match a {
+            Aside::Index(f) => Some(f),
+            _ => None,
+        })
+    }
+
     /// The about page's shine, if it is shown.
     pub(super) fn shine(&self) -> Option<&Shine> {
         match &self.aside {
@@ -175,7 +212,7 @@ impl Views {
     /// a page as help is.
     pub(super) fn key_scope(&self) -> Scope {
         Scope::View(Some(match self.role() {
-            Role::Text | Role::ConfigIndex | Role::ConfigFile => View::Text,
+            Role::Text | Role::ConfigIndex | Role::ConfigFile | Role::Index => View::Text,
             Role::List => View::Filter,
             Role::Help | Role::About => View::Help,
         }))
@@ -197,10 +234,10 @@ impl Views {
     }
 
     /// Every line of the shown view when its inputs count as one text:
-    /// a built-in config's line and the config.
+    /// a built-in config's line and the config, or the index.
     pub(super) fn one_text(&self) -> Option<Range<usize>> {
         match self.role() {
-            Role::ConfigIndex | Role::ConfigFile => Some(0..self.shown.buf().len()),
+            Role::ConfigIndex | Role::ConfigFile | Role::Index => Some(0..self.shown.buf().len()),
             Role::Text | Role::List | Role::Help | Role::About => None,
         }
     }

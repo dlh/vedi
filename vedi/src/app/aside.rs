@@ -1,6 +1,6 @@
-//! Opening and leaving the views over the text: help, about and the
-//! built-in configs. Esc and q leave each alike; a page also goes back
-//! on any key but a motion or a search.
+//! Opening and leaving the views over the text: help, about, the
+//! built-in configs and the index. Esc and q leave each alike; a page
+//! also goes back on any key but a motion or a search.
 
 use crate::app::text_view::TextView;
 use crate::app::views::{Aside, Role};

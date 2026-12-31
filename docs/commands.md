@@ -12,6 +12,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:exit` | Quit, from a config too, where `:quit` only closes it. |
 | `:edit`, `:suspend`, `:follow`, `:copy` | What `v`, `Ctrl+z`, `F` and `y` do. |
 | `:prev_file`, `:next_file` | What `[` and `]` do. |
+| `:index` | List the [files and titles](usage.md#the-index), as `i` does. |
 | `:menu` | Open the [menu](usage.md#the-menu), as Alt+m does. |
 | `:hint` | What `s` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |

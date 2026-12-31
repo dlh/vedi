@@ -721,7 +721,7 @@ impl<T: Terminal> App<T> {
     /// query and its place, or a new one, over every line, on `start`
     /// if given.
     pub(super) fn open_filter(&mut self, start: Option<Query>) {
-        if self.views.role().is_config() {
+        if self.views.role().is_own_text() {
             return;
         }
         self.end_drag();

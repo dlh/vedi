@@ -1,0 +1,26 @@
+A reload under the index that drops the pointed title leaves the
+pointer on the title's file, though the file sets the same title
+earlier. The titles here are raw OSC 2 sequences, ESC ] 2 ; same BEL.
+
+-- size --
+66x6
+-- args --
+a.txt b.txt
+-- input --
+]2;samea1
+]2;samea2
+-- next-file --
+-- input --
+b1
+-- keys --
+i Down
+-- reload a.txt --
+]2;samea1
+a2
+-- screen --
+[a.txt]
+  same
+b.txt
+~
+~
+index  line 1/3  wrap         Enter goes there, Esc back, q closes

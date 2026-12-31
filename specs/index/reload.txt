@@ -1,0 +1,49 @@
+A reload under the index lists the files again: Enter goes to the
+file where it now is, one left with no lines is off the list, and the
+pointer stays on its file.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+i Down Down
+-- reload a.txt --
+a1
+-- screen --
+a.txt
+b.txt
+[c.txt]
+~
+index  line 3/3  wrap         Enter goes there, Esc back, q closes
+-- keys --
+Enter
+-- screen --
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+c1
+c2
+c3
+c.txt 3/3  line 1/3  wrap                                   h help
+-- keys --
+i Up
+-- reload a.txt --
+-- screen --
+[b.txt]
+c.txt
+~
+~
+index  line 1/2  wrap         Enter goes there, Esc back, q closes

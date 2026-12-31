@@ -1,0 +1,58 @@
+i lists the files, the pointer on the one the cursor is in. Enter goes
+to the pointed one, the row naming it at the top of the screen, as ]
+does, and '' comes back. :index lists them too.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+] i
+-- screen --
+a.txt
+[b.txt]
+c.txt
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes
+-- cursor --
+1 0
+-- keys --
+Down Enter
+-- screen --
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+c1
+c2
+c3
+c.txt 3/3  line 1/3  wrap                                   h help
+-- cursor --
+1 0
+-- keys --
+' '
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b1
+b2
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b.txt 2/3  line 1/2  wrap                                   h help
+-- keys --
+: "index" Enter Up Enter
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+a1
+a2
+a3
+a.txt 1/3  line 1/4  wrap                                   h help

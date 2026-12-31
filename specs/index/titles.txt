@@ -1,0 +1,32 @@
+The index has each window title a file sets indented under the file's
+name, and for stdin alone too: a diff that titles each file lists them.
+A title set to nothing is left out. "red", "blue" and the empty one here
+are raw OSC 2 sequences, ESC ] 2 ; red BEL.
+
+-- size --
+66x5
+-- input --
+intro
+]2;redr1
+r2
+]2;none
+]2;blueb1
+b2
+-- keys --
+Down Down i
+-- screen --
+<stdin>
+[  red]
+  blue
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes
+-- keys --
+Down Enter
+-- screen --
+r2
+none
+b1
+b2
+blue  line 5/6  wrap                                        h help
+-- cursor --
+2 0

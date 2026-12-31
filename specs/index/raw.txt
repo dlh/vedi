@@ -1,0 +1,30 @@
+view_style raw takes the titles off the index, as [ and ] then stop at
+none, and the pointer goes to the file. The titles here are raw OSC 2
+sequences, ESC ] 2 ; one BEL.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt
+-- input --
+]2;onea1
+]2;twoa2
+-- next-file --
+-- input --
+b1
+-- keys --
+i Down
+-- screen --
+a.txt
+  one
+[  two]
+b.txt
+index  line 3/4  wrap         Enter goes there, Esc back, q closes
+-- keys --
+: "view_style raw" Enter
+-- screen --
+[a.txt]
+b.txt
+~
+~
+index  line 1/2  wrap  raw    Enter goes there, Esc back, q closes

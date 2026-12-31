@@ -1,0 +1,35 @@
+A file is listed once its first line is read, and one with no lines is
+not. The pointer stays on its file.
+
+-- size --
+66x5
+-- args --
+a.txt empty.txt c.txt d.txt
+-- input --
+a1
+-- next-file --
+-- next-file --
+-- input --
+c1
+-- keys --
+] i
+-- screen --
+a.txt
+[c.txt]
+~
+~
+index  line 2/2  wrap  reading…                 Esc back, q closes
+-- next-file --
+-- input --
+d1
+-- screen --
+a.txt
+[c.txt]
+d.txt
+~
+index  line 2/3  wrap  reading…                 Esc back, q closes
+-- eof --
+-- keys --
+Down Enter
+-- cursor --
+3 0

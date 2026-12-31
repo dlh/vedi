@@ -7,7 +7,7 @@
 //! - Each feature has its own module: `search`, `filter`, `marks`,
 //!   `hint`, `explain`, `mouse`, `write` and so on.
 //! - `views` keeps the stack of views: the text, and the filter list or
-//!   a page (help, about, configs) shown over it.
+//!   a page (help, about, configs, index) shown over it.
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
 //!   over the rows above it, and `tap` gives a prompt it opened
 //!   controls to tap.
@@ -30,6 +30,7 @@ mod explain;
 mod filter;
 mod help;
 mod hint;
+mod index;
 mod input;
 mod keep;
 mod marks;
@@ -604,6 +605,7 @@ impl<T: Terminal> App<T> {
         let flow = self.swap_if_done();
         let found = self.views.text_mut().appended(&self.step);
         self.extend_filter();
+        self.extend_index();
         match found {
             Some(found) if flow == Flow::Continue => self.report(found),
             _ => flow,
@@ -1003,12 +1005,15 @@ impl<T: Terminal> App<T> {
                 self.page_key(cmd)
             }
             Focus::Viewing if self.hint.is_some() => self.hint_key(k),
-            // Enter opens a file from the index, whatever it is bound to.
+            // Enter opens a row of these, whatever it is bound to.
             Focus::Viewing
-                if self.views.role() == Role::ConfigIndex
+                if matches!(self.views.role(), Role::ConfigIndex | Role::Index)
                     && k.normalized() == Key::new(KeyCode::Enter, Mods::NONE) =>
             {
-                self.open_config_file_at_cursor()
+                match self.views.role() {
+                    Role::Index => self.open_index_row(),
+                    _ => self.open_config_file_at_cursor(),
+                }
             }
             Focus::Viewing if self.marking.is_some() => self.mark_key(k),
             Focus::Viewing => match lookup(self.bindings.keymap(), view) {
@@ -1111,6 +1116,7 @@ impl<T: Terminal> App<T> {
             }
             Action::PrevFile => v.go(Motion::PrevInput, e),
             Action::NextFile => v.go(Motion::NextInput, e),
+            Action::Index => return self.show_index(),
             Action::ScrollToCursor => v.reveal_cursor(),
             Action::Mark => return self.open_mark(Marking::Set),
             Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),

@@ -160,6 +160,7 @@ const ROWS: &[Row] = {
         Act(Hint, "Hint"),
         Act(PrevFile, "Previous file"),
         Act(NextFile, "Next file"),
+        Act(Index, "Index of files and titles"),
         Act(GotoMark, "Goto…"),
         Act(Mark, "Mark…"),
         Act(PrevMark, "Previous mark"),

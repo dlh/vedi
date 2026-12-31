@@ -1,0 +1,20 @@
+explain in the index says where Enter goes, whatever it is bound to.
+
+-- size --
+66x4
+-- config --
+map X explain
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- keys --
+i X Enter
+-- screen --
+[a.txt]
+b.txt
+~
+[Enter goes to the file or title under the cursor]          q closes

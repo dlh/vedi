@@ -1,0 +1,42 @@
+A reload under the index keeps the pointer on its title in its own
+file, when another file has the same title and when its file has it
+twice. The titles here are raw OSC 2 sequences, ESC ] 2 ; same BEL.
+
+-- size --
+66x9
+-- args --
+a.txt b.txt
+-- input --
+]2;samea1
+-- next-file --
+-- input --
+]2;sameb1
+]2;sameb2
+b3
+b4
+b5
+b6
+b7
+b8
+b9
+-- keys --
+i Down Down Down Down
+-- reload a.txt --
+]2;newa0
+]2;newer
+]2;newest
+]2;samea1
+-- screen --
+a.txt
+  new
+  newer
+  newest
+  same
+b.txt
+  same
+[  same]
+index  line 8/8  wrap         Enter goes there, Esc back, q closes
+-- keys --
+Enter Shift+End y
+-- clipboard --
+b2

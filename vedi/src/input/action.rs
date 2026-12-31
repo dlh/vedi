@@ -34,6 +34,7 @@ pub enum Action {
     ScrollToCursor,
     Mark,
     MarkClear,
+    Index,
     Follow,
     SelectAll,
     ClearSelection,
@@ -74,7 +75,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 64] = [
+const NAMES: [(Action, &str); 65] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -102,6 +103,7 @@ const NAMES: [(Action, &str); 64] = [
     (Action::ScrollToCursor, "scroll_to_cursor"),
     (Action::Mark, "mark"),
     (Action::MarkClear, "mark_clear"),
+    (Action::Index, "index"),
     (Action::Follow, "follow"),
     (Action::SelectAll, "select_all"),
     (Action::ClearSelection, "clear_selection"),

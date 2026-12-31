@@ -1,0 +1,34 @@
+A selection in the index is all that is highlighted there: the pointer
+does not add its row to it. y copies the names selected.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+i Shift+Down
+-- screen --
+[a.txt ]
+b.txt
+c.txt
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes
+-- keys --
+y
+-- clipboard --
+a.txt
+

@@ -1,0 +1,43 @@
+A click in the index moves the pointer, and a double-click goes to
+the file under it. The release and the motion after it select nothing.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+i
+-- mouse --
+click 1 2
+-- screen --
+a.txt
+[b.txt]
+c.txt
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes
+-- mouse --
+dblpress 2 1
+move 3 1
+release 3 1
+-- screen --
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+c1
+c2
+c3
+c.txt 3/3  line 1/3  wrap                                   h help
+-- cursor --
+1 0

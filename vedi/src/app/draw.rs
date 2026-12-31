@@ -246,9 +246,10 @@ impl<T: Terminal> App<T> {
         let w = geom.cols;
         let area = geom.text_area();
         let (cursor, xoff) = (self.views.shown.cursor(), self.views.shown.xoff());
-        let pointed = self.focus == Focus::Prompting(Kind::Filter)
-            && self.filter.as_ref().is_some_and(|f| f.pointer_shown())
-            && cursor.line == r.line;
+        let pointer = self.views.role() == Role::Index && sel.is_none()
+            || self.focus == Focus::Prompting(Kind::Filter)
+                && self.filter.as_ref().is_some_and(|f| f.pointer_shown());
+        let pointed = pointer && cursor.line == r.line;
         let ln = &r.ln;
         // A copy: a guard on the text's line would hold its block cache
         // while the row is drawn.
@@ -533,11 +534,11 @@ struct Colors<'a> {
     truecolor: bool,
 }
 
-/// The selection, or the & list's pointed line, over the text's style
-/// `st`: the text's foreground and attributes on the selection's
-/// background, its colors where the selection sets none. A foreground
-/// hard to read on that background is moved away from it, in 24-bit
-/// color. The selection is drawn alone:
+/// The selection, or the pointed line of &'s list or the index, over the
+/// text's style `st`: the text's foreground and attributes on the
+/// selection's background, its colors where the selection sets none. A
+/// foreground hard to read on that background is moved away from it, in
+/// 24-bit color. The selection is drawn alone:
 /// - as `reverse` without a background: the text's colors reversed run
 ///   by run would read as stripes;
 /// - with a background, over reversed text or text with a background,

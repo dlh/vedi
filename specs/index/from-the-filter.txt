@@ -1,0 +1,38 @@
+i over the filter's list has the pointer on the listed line's file.
+Esc returns to the list; Enter goes to the file in the text, and &
+brings the list back.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+& "2" Enter Down i
+-- screen --
+a.txt
+[b.txt]
+c.txt
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes
+-- keys --
+Down Enter
+-- screen --
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+c1
+c2
+c3
+c.txt 3/3  line 1/3  wrap                                   h help

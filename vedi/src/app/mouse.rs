@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use crate::app::copy::{By, Then};
 use crate::app::event::{Mouse, MouseKind};
+use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
 use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
@@ -201,6 +202,11 @@ impl State {
         let still = self.still.release(Some((x, y))).is_some();
         let held = |l: Click| now.duration_since(l.at) >= LONG_PRESS;
         still && self.last_press.is_some_and(held)
+    }
+
+    /// The next press is a first one, wherever it is.
+    pub fn forget_press(&mut self) {
+        self.last_press = None;
     }
 
     /// The press held is no long press, whatever its release.
@@ -492,9 +498,10 @@ impl<T: Terminal> App<T> {
     /// release there opens the menu, and otherwise puts the cursor on
     /// the cell and hides it until the release; a second
     /// press there within `DOUBLE_CLICK` selects the word, a third the
-    /// line, and a drag then extends that. With shift the selection
-    /// extends through the cell instead, from the cursor when there is
-    /// none, as a block when `alt` is held too or the selection is one.
+    /// line, and a drag then extends that; in the index the second
+    /// goes to the file. With shift the selection extends through the
+    /// cell instead, from the cursor when there is none, as a block when
+    /// `alt` is held too or the selection is one.
     fn press(&mut self, x: usize, y: usize, shift: bool, alt: bool) {
         // Measured before act: clearing a message gives a hidden status
         // line's row back to the text, and the click was on the message.
@@ -531,6 +538,15 @@ impl<T: Terminal> App<T> {
         }
         v.set_cursor(pos);
         v.deselect();
+        if self.views.role() == Role::Index {
+            if !self.views.shown.below_text(y) {
+                self.open_index_row();
+                // A third press is the first on the text now under it.
+                self.mouse.forget_press();
+            }
+            return;
+        }
+        let v = &mut self.views.shown;
         match n {
             2 => v.select_word(),
             _ => v.select_line(),

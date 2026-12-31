@@ -24,6 +24,8 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
   regex.
 - **[Filter](/docs/usage.md#filter).** `&` lists only the matching lines. Jump
   to a match, or select and copy from the list.
+- **[Index](/docs/usage.md#the-index).** `i` lists the open files and any
+  window titles in their text, like a table of contents. Pick one to jump to it.
 - **[Open commands](/docs/configuration.md#open_cmd).** vedi can run a command
   on each file, chosen by the file's name, to color or format it. With
   [`--highlight`](/docs/configuration.md#colors-only), the command only colors

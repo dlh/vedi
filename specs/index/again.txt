@@ -1,0 +1,28 @@
+i in the index leaves the pointer where it is.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+i Down i
+-- screen --
+a.txt
+[b.txt]
+c.txt
+~
+index  line 2/3  wrap         Enter goes there, Esc back, q closes

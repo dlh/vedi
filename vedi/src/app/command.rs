@@ -62,6 +62,7 @@ const COMMANDS: &[(&str, Args)] = &[
     ("print_and_quit", Args::None),
     ("prev_file", Args::None),
     ("next_file", Args::None),
+    ("index", Args::None),
     ("write", Args::Write),
     ("mark", Args::Mark),
     ("mark_clear", Args::Marks),
@@ -218,6 +219,7 @@ impl<T: Terminal> App<T> {
             let raw = self.settings.view_style == ViewStyle::Raw;
             self.views.text_mut().set_literal(raw, &self.step);
             self.refilter();
+            self.relist_index();
         }
         if old.search_mode() != self.settings.search_mode() {
             self.search_mode_changed();
