@@ -515,12 +515,16 @@ html:has(.term) { background: var(--screen); color-scheme: dark; scrollbar-width
 /* The screen is the page, so its focus needs no ring. */
 .term .vedi:focus, .term .vedi:has(+ .vedi-keys:focus) { box-shadow: none; }
 .term p { padding: 2rem; }
-/* A phone has no keys until it is asked for them. */
-.touch { display: none; gap: 0.5rem; padding: 0.5rem; background: var(--screen); }
+.touch { display: flex; gap: 0.5rem; padding: 0.5rem; background: var(--screen); }
 .touch button { min-height: 44px; padding: 0 0.9rem; border: 2px solid var(--screen-soft); background: none; color: var(--screen-ink); font-weight: 700; font-size: 1rem; }
+.touch button:hover { border-color: var(--screen-ink); }
 .touch button:active { background: var(--screen-ink); color: var(--screen); }
 .touch kbd { border-color: currentColor; margin-right: 0.3rem; }
-@media (pointer: coarse) { .touch { display: flex; } }
+/* With a mouse vedi has the keys already, and a button need not fit a thumb. */
+@media (pointer: fine) {
+  .touch [data-keyboard] { display: none; }
+  .touch button { min-height: 2rem; padding: 0 0.7rem; }
+}
 
 .lost main { max-width: 40rem; padding: 18vh 2rem; }
 .lost h1 { font: 900 5rem/1 var(--sans); letter-spacing: -0.035em; margin-bottom: 1.5rem; }
