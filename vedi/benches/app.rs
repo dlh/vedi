@@ -64,6 +64,7 @@ fn options() -> Options {
         screen: None,
         start_search: None,
         about: false,
+        docs: false,
         secure: false,
         clock: Box::new(Instant::now),
         maps: Maps::default(),

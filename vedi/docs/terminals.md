@@ -1,0 +1,1 @@
+../../docs/terminals.md

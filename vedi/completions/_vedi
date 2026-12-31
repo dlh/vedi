@@ -75,6 +75,7 @@ _arguments -S \
     '--less-flags[read the flags after it, and $LESS, as less flags]' \
     '--secure[run no command and write no file]' \
     '(- *)--about[show the version, license and changelog]' \
+    '(- *)--docs[read vedi'\''s docs]' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \
     '(- *)'{-h,--help}'[show the help]' \
     '(- *)'{-v,--version}'[print the version]' \

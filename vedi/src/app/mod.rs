@@ -8,6 +8,7 @@
 //!   `hint`, `explain`, `mouse`, `write` and so on.
 //! - `views` keeps the stack of views: the text, and the filter list or
 //!   a page (help, about, configs, index) shown over it.
+//! - `docs` holds vedi's docs, which `--docs` opens as the text.
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
 //!   over the rows above it, and `tap` gives a prompt it opened
 //!   controls to tap.
@@ -25,6 +26,7 @@ pub(crate) mod command;
 mod complete;
 mod configs;
 mod copy;
+mod docs;
 mod draw;
 mod explain;
 mod filter;
@@ -247,7 +249,10 @@ enum Waited {
 
 impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
-    pub fn new(term: T, mut buffer: Buffer, generation: Gen, opts: Options) -> App<T> {
+    pub fn new(term: T, mut buffer: Buffer, generation: Gen, mut opts: Options) -> App<T> {
+        if opts.docs {
+            buffer = docs::open(&mut opts);
+        }
         buffer.set_literal(opts.settings.view_style == ViewStyle::Raw);
         let mut step = opts
             .runtime

@@ -17,6 +17,16 @@ fn about_needs_no_input() {
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 
+// The docs are in the binary: no file, and standard input is left unread.
+#[test]
+fn docs_need_no_input() {
+    let d = TempDir::new();
+    // The last page's last line shows: every page was read whole.
+    let steps = [(&b"vedi's docs"[..], &b"G"[..]), (b"surface.", b"q")];
+    let out = on_pty(vedi(&d.0, &["--docs"]), &steps);
+    assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+}
+
 /// `c` with no file allowed a byte: any write to one is past the limit
 /// on its size.
 fn no_file_bytes(mut c: Command) -> Command {

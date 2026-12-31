@@ -118,6 +118,7 @@ Other:
   --secure                          run no command and write no file: no editor, open_cmd,
                                     clipboard_cmd, :write or saved history
   --about                           show the version, license and changelog
+  --docs                            read vedi's docs
   --completion bash|zsh|fish        print the shell's completion script
   -h, --help                        show this help
   -v, --version                     print the version
@@ -175,6 +176,8 @@ pub struct Options {
     /// Show the about page alone, over no text: `parse` then returns no
     /// files or start position.
     pub about: bool,
+    /// Read vedi's docs: `parse` then returns no files.
+    pub docs: bool,
     pub help: bool,
     pub version: bool,
 }
@@ -223,6 +226,7 @@ impl Options {
             screen: self.screen,
             start_search: self.start_search.clone(),
             about: self.about,
+            docs: self.docs,
             secure: self.secure,
             clock: Box::new(Instant::now),
             maps: cfg.maps.clone(),

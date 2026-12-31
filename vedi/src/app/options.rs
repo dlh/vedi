@@ -116,6 +116,8 @@ pub struct Options {
     pub start_search: Option<StartSearch>,
     /// The about page is all there is: leaving it quits.
     pub about: bool,
+    /// The text is vedi's docs, whatever buffer and names are given.
+    pub docs: bool,
     /// No editor is run and no file written.
     pub secure: bool,
     pub clock: Clock,

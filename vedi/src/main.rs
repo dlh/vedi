@@ -205,7 +205,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);
-    let input = if opts.about {
+    let input = if opts.about || opts.docs {
         Input::empty()
     } else {
         open_input(&files, &first, &highlights, Opening::First, &readers.0)
@@ -216,7 +216,12 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             .squeeze(squeeze)
     };
     let on_disk = input.on_disk;
-    let mut buf = readers.start(input, view, 0, &tx);
+    let mut buf = if opts.docs {
+        // The app has the docs: a reader's progress would be applied to them.
+        Buffer::new(Storage::Pieces(Vec::new()), false)
+    } else {
+        readers.start(input, view, 0, &tx)
+    };
     if opts.quit_if_one_page {
         // With no terminal to size, -F still prints what fits the
         // environment's size or 80×25; only paging needs one.

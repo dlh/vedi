@@ -1,0 +1,36 @@
+--docs opens vedi's docs as the text, a page to an input, laid out 80
+columns wide, after a page that names the keys to read them with. No file
+is read: a file and -F are passed over. A page's sections are window
+titles, so ] goes to its first.
+
+-- size --
+80x6
+-- config --
+status_format {name} {input}
+-- args --
+--docs -F a.txt
+-- screen --
+━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+vedi's docs
+
+These are vedi's docs, each page a file, open in vedi itself.
+
+hello.md 1/11                                                             h help
+-- keys --
+.
+-- screen --
+━━ usage.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Using vedi
+
+• The cursor
+• Selecting and copying
+usage.md 2/11                                                             h help
+-- keys --
+]
+-- screen --
+The cursor
+────────────────────────────────────────────────────────────────────────────────
+
+vedi has a cursor, as an editor does. The arrows move it, and a selection starts
+from it.
+usage.md 2/11                                                             h help

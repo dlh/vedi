@@ -73,6 +73,11 @@ pub fn parse_invoked(
             }
         }
     }
+    if o.docs {
+        // The docs are the text: no file is read, and they never fit a page.
+        o.quit_if_one_page = false;
+        return Ok((o, Vec::new()));
+    }
     Ok((o, files))
 }
 
@@ -207,12 +212,13 @@ impl Options {
                     };
                     self.start_line = Some(line.ok_or_else(|| format!("bad line number {a:?}"))?);
                 }
-                "-h" | "--help" | "-v" | "--version" | "--about" if env => {
+                "-h" | "--help" | "-v" | "--version" | "--about" | "--docs" if env => {
                     return Err(format!("{a:?} is not allowed"));
                 }
                 "-h" | "--help" => self.help = true,
                 "-v" | "--version" => self.version = true,
                 "--about" => self.about = true,
+                "--docs" => self.docs = true,
                 "--secure" => self.secure = true,
                 _ if env && (a == "--" || a == "-" || !a.starts_with('-')) => {
                     return Err(format!("{a:?} is not a flag"));
@@ -645,6 +651,16 @@ mod tests {
                 "about drops the text's",
                 &["-F", "+/x", "--search-negate", "--about", "a"],
                 |o| o.about = true,
+                &[],
+            ),
+            ("docs", &["--docs"], |o| o.docs = true, &[]),
+            (
+                "docs keeps a start, not a file",
+                &["-F", "+/x", "--docs", "a"],
+                |o| {
+                    o.docs = true;
+                    o.start_search = Some(StartSearch::Search("x".into()));
+                },
                 &[],
             ),
             ("dash dash", &["--", "-S"], |_| {}, &["-S"]),
@@ -1220,6 +1236,7 @@ mod tests {
                 r#"VEDI: "--version" is not allowed"#,
             ),
             ("about", "--about", r#"VEDI: "--about" is not allowed"#),
+            ("docs", "--docs", r#"VEDI: "--docs" is not allowed"#),
             (
                 "completion",
                 "--completion bash",

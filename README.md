@@ -198,6 +198,7 @@ however it is started.
       --secure                          run no command and write no file: no editor, open_cmd,
                                         clipboard_cmd, :write or saved history
       --about                           show the version, license and changelog
+      --docs                            read vedi's docs
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help
       -v, --version                     print the version
@@ -205,7 +206,8 @@ however it is started.
 ## Documentation
 
 Read the docs at [vedi.dlh.dev](https://vedi.dlh.dev/), in
-[vedi itself in your browser](https://vedi.dlh.dev/terminal.html), or here:
+[vedi itself in your browser](https://vedi.dlh.dev/terminal.html), in your
+terminal with `vedi --docs`, or here:
 
 | Doc | Covers |
 |---|---|
