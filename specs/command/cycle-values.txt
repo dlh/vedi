@@ -147,4 +147,4 @@ h
   ⌃Z                                      Suspend to the shell.
   ⌥M  Tab                                 Show the menu.
   T                                       Cycle tab_width: 2, 4.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

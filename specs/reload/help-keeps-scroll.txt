@@ -16,7 +16,7 @@ h Down Right
 
                                   Show t
                                   Quit.
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D
 -- reload --
 uno
 dos
@@ -26,4 +26,4 @@ dos
 
                                   Show t
                                   Quit.
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D

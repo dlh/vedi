@@ -65,7 +65,7 @@ tick 2
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and C
 
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D
 -- mouse --
 release 4 0
 click 3 0

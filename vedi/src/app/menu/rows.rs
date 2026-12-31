@@ -208,6 +208,7 @@ const ROWS: &[Row] = {
         Act(Suspend, "Suspend"),
         Act(About, "About"),
         Act(Configs, "Configs"),
+        Act(Docs, "Docs"),
         Set("page_quits_at_end", "Page quits at end"),
         Set("search_as_typed", "Search as typed"),
         Set("bell", "Bell"),

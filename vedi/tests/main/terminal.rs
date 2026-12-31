@@ -13,7 +13,7 @@ fn terminal_queries_skip_stdout() {
 #[test]
 fn about_needs_no_input() {
     let d = TempDir::new();
-    let out = on_pty(vedi(&d.0, &["--about"]), &[(b"motion scrolls", b"q")]);
+    let out = on_pty(vedi(&d.0, &["--about"]), &[(b"others quit", b"q")]);
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 
@@ -22,9 +22,27 @@ fn about_needs_no_input() {
 fn docs_need_no_input() {
     let d = TempDir::new();
     // The last page's last line shows: every page was read whole.
-    let steps = [(&b"vedi's docs"[..], &b"G"[..]), (b"surface.", b"q")];
+    let steps = [(&b"vedi's docs"[..], &b"G"[..]), (b"release.", b"q")];
     let out = on_pty(vedi(&d.0, &["--docs"]), &steps);
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+}
+
+// :docs runs this vedi again on the docs: q there comes back to the text,
+// and the exit key quits both.
+#[test]
+fn docs_from_a_running_vedi() {
+    let d = TempDir::new();
+    let f = d.file("f", "abc\n");
+    let back = [
+        (&b"abc"[..], &b":docs\r"[..]),
+        (b"vedi's docs", b"q"),
+        (b"abc", b"q"),
+    ];
+    let out = on_pty(vedi(&d.0, &[&f]), &back);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    let both = [(&b"abc"[..], &b":docs\r"[..]), (b"vedi's docs", b"\x11")];
+    let out = on_pty(vedi(&d.0, &[&f]), &both);
+    assert_eq!(out.code, 0, "{}", out.stderr);
 }
 
 /// `c` with no file allowed a byte: any write to one is past the limit

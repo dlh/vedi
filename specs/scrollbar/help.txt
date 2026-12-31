@@ -15,7 +15,7 @@ wheel down
                                        [ ]
   h                                    [ ]
   q
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D
 -- mouse --
 press 1 39
 move 0 39
@@ -24,4 +24,4 @@ release 0 39
                             SUMMARY OF [ ]
                                        [ ]
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D

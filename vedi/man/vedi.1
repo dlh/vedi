@@ -485,9 +485,11 @@ set to any value, 0 too, as in
 Empty is not a value.
 .It Fl \-about
 Show the version, license and changelog, with no file to page.
-A motion scrolls and
+A motion scrolls,
 .Ic /
-searches; any other key quits.
+searches and
+.Ic D
+reads the docs; any other key quits.
 .It Fl \-docs
 Read vedi's docs, a page to an input, with no file read.
 .Ic i
@@ -809,7 +811,9 @@ Show the key bindings;
 .Ic a
 there shows the version, license and changelog, and
 .Ic c
-lists the built-in configs.
+lists the built-in configs, and
+.Ic D
+reads the docs.
 .Ic q
 closes help and every page over it.
 .El
@@ -919,7 +923,9 @@ does, in color as
 .Cm color_on_quit
 says.
 .It Cm about
-Show the version, license and changelog; any key returns.
+Show the version, license and changelog;
+.Ic D
+reads the docs, and any other key returns.
 .It Cm menu
 Open the menu over the bottom of the text, as
 .Ic Alt+m ,
@@ -960,6 +966,19 @@ open the previous and next config.
 Esc with nothing selected goes back;
 .Ic q
 closes the configs and help.
+.It Cm docs
+Read the docs in another
+.Nm ,
+run as
+.Nm
+.Fl \-docs ;
+.Ic q
+there returns, and
+.Ic Ctrl+q
+quits both.
+Refused under
+.Fl \-secure ,
+and in the docs themselves.
 .It Cm write Oo Fl \-color | Fl \-raw Oc Ar file
 Save the text, or the selection, to a new file as plain text.
 .Cm write\&!

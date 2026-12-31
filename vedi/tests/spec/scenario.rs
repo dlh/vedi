@@ -131,6 +131,8 @@ struct Scenario<'s, 'a> {
     written: Rc<RefCell<BTreeMap<String, Vec<u8>>>>,
     /// What the editor was last run on: `+LINE NAME`.
     edited: Rc<RefCell<Option<String>>>,
+    /// How often another vedi was run on the docs.
+    docs_read: Rc<Cell<usize>>,
     /// What the history file holds.
     history: String,
     /// Tells of a copy's result, and where the telling lands.
@@ -188,6 +190,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         clip: Rc::new(RefCell::new(None)),
         written: Rc::new(RefCell::new(BTreeMap::new())),
         edited: Rc::new(RefCell::new(None)),
+        docs_read: Rc::new(Cell::new(0)),
         history: String::new(),
         copied: Arc::new(move || {
             let _ = copied_tx.send(());
@@ -472,6 +475,15 @@ impl Scenario<'_, '_> {
                 let got = self.edited.borrow().clone();
                 if got.as_deref() != Some(want) {
                     return Err(fail(format!("edited {got:?}, want {want:?}")));
+                }
+            }
+            "docs-read" => {
+                self.ready().map_err(fail)?;
+                let want: usize = (sec.body.trim().parse())
+                    .map_err(|_| fail("docs-read takes a count".into()))?;
+                let got = self.docs_read.get();
+                if got != want {
+                    return Err(fail(format!("docs read {got} times, want {want}")));
                 }
             }
             "kept" => {
@@ -844,6 +856,13 @@ impl Scenario<'_, '_> {
                     *edited.borrow_mut() = Some(format!("+{line} {}", names[part]));
                     Ok(())
                 }) as Editor
+            }),
+            docs: Some({
+                let read = Rc::clone(&self.docs_read);
+                Box::new(move || {
+                    read.set(read.get() + 1);
+                    Ok(false)
+                })
             }),
             stop: Box::new(|| {}),
             suspend: None,

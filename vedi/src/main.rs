@@ -49,7 +49,7 @@ fn main() -> ExitCode {
     // in the locale's.
     let mut charset = Charset::of_locale(|k| env::var_os(k).map(|v| v.to_string_lossy().into()));
     match run(&mut charset) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(f) => {
             say(&spelled(&f.msg, charset));
             if f.usage {
@@ -87,7 +87,7 @@ fn spelled(s: &str, charset: Charset) -> String {
     out
 }
 
-fn run(charset: &mut Charset) -> Result<(), Fail> {
+fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     let mut args = env::args_os();
     let name = args.next();
     let args: Vec<OsString> = args.collect();
@@ -121,11 +121,11 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let mut stdout = io::stdout().lock();
     if opts.help {
         let _ = stdout.write_all(USAGE.as_bytes());
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
     if let Some(shell) = &opts.completion {
         let _ = stdout.write_all(cli::completion(shell).unwrap_or_default().as_bytes());
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
     if opts.version {
         let _ = match by_name {
@@ -137,7 +137,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
             ),
             false => writeln!(stdout, "vedi {}", vedi::VERSION),
         };
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
     // A flag says the charset for an error about the config; the config
     // and the flags, for any after.
@@ -245,7 +245,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 if let Some(msg) = &skipped {
                     say(&spelled(msg, *charset));
                 }
-                return Ok(());
+                return Ok(ExitCode::SUCCESS);
             }
         }
     }
@@ -333,6 +333,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
                 edit::edit(edit_cmd.as_deref(), f, line)
             }) as Editor
         }),
+        docs: Some(Box::new(edit::docs)),
         stop: Box::new(proc::stop),
         suspend: proc::job_control().then(|| {
             let stopping = [readers.0.clone(), copies.clone(), slices.clone()];
@@ -386,6 +387,7 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
     let kept = run::run(&mut app, rx);
     // The watch ends before the terminal is put back.
     drop(watch);
+    let exited = app.exited();
     let (added, size) = app.added_history();
     drop(app);
     if let Some(p) = &history_path
@@ -398,7 +400,10 @@ fn run(charset: &mut Charset) -> Result<(), Fail> {
         let mut out = io::stdout().lock();
         printed(out.write_all(&text).and_then(|()| out.flush()))?;
     }
-    Ok(())
+    Ok(match exited && edit::under_docs() {
+        true => ExitCode::from(edit::EXITED),
+        false => ExitCode::SUCCESS,
+    })
 }
 
 /// Whether `name`, the name vedi was run by, is the config's

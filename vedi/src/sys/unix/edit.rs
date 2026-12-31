@@ -1,4 +1,4 @@
-//! Opens a file in the user's editor.
+//! Opens a file in the user's editor, and the docs in another vedi.
 
 use std::env;
 use std::ffi::{OsStr, OsString};
@@ -6,7 +6,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::OpenOptionsExt;
-use std::process::Command;
+use std::process::{Command, ExitStatus};
 
 use super::proc;
 
@@ -14,7 +14,7 @@ use super::proc;
 /// it: `edit_cmd`, an argv, else `$VISUAL`, else `$EDITOR`, else vi. The
 /// error is what the status line says.
 pub fn edit(edit_cmd: Option<&[String]>, path: &OsStr, line: usize) -> Result<(), String> {
-    let (mut cmd, name) = match edit_cmd {
+    let (cmd, name) = match edit_cmd {
         Some(argv) => {
             let cmd = from_template(argv, path, line)
                 .ok_or_else(|| "edit_cmd takes a command".to_string())?;
@@ -26,6 +26,41 @@ pub fn edit(edit_cmd: Option<&[String]>, path: &OsStr, line: usize) -> Result<()
             (cmd, editor.to_string_lossy().into_owned())
         }
     };
+    let status = on_tty(cmd)?;
+    if !status.success() {
+        return Err(format!("{name}: {status}"));
+    }
+    Ok(())
+}
+
+/// Set for the vedi `docs` runs: the `exit` action there ends it with
+/// `EXITED`, for the one that ran it to quit too.
+const UNDER: &str = "VEDI_DOCS_UNDER";
+
+/// The status of a vedi run by `docs` that `exit` left.
+pub const EXITED: u8 = 3;
+
+/// Whether this vedi was run by another's `docs`.
+pub fn under_docs() -> bool {
+    env::var_os(UNDER).is_some()
+}
+
+/// Runs this vedi again on its docs, and waits for it. The program is the
+/// one running, never one found by name. Whether `exit` left it.
+pub fn docs() -> Result<bool, String> {
+    let exe = env::current_exe().map_err(|e| format!("vedi: {e}"))?;
+    let mut cmd = Command::new(exe);
+    cmd.arg("--docs").env(UNDER, "1");
+    let status = on_tty(cmd)?;
+    match status.code() {
+        Some(0) => Ok(false),
+        Some(c) if c == i32::from(EXITED) => Ok(true),
+        _ => Err(format!("vedi: {status}")),
+    }
+}
+
+/// Runs `cmd` on the terminal and waits for it.
+fn on_tty(mut cmd: Command) -> Result<ExitStatus, String> {
     // stdin may be a pipe, and stdout one too.
     let tty = File::options()
         .read(true)
@@ -37,11 +72,7 @@ pub fn edit(edit_cmd: Option<&[String]>, path: &OsStr, line: usize) -> Result<()
         .stdout(output.map_err(|e| e.to_string())?)
         .stderr(tty);
     let prog = cmd.get_program().to_string_lossy().into_owned();
-    let status = proc::run_in_place(&mut cmd).map_err(|e| format!("exec {prog}: {e}"))?;
-    if !status.success() {
-        return Err(format!("{name}: {status}"));
-    }
-    Ok(())
+    proc::run_in_place(&mut cmd).map_err(|e| format!("exec {prog}: {e}"))
 }
 
 /// The first set and not empty.

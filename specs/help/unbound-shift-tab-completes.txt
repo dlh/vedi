@@ -16,4 +16,4 @@ h G
   ⇧Tab                                    At the : prompt, c
                                           match before.
   Esc  ⌃G  ⌃C                             Cancel.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

@@ -98,6 +98,7 @@ These work only there, in place of the keys above.
 |---|---|
 | a | Show the version, license and changelog |
 | c | List the built-in configs |
+| D | Read vedi's docs |
 
 ## Prompts
 

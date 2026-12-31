@@ -94,6 +94,7 @@ Assertions, checked at that point:
 | `-- clipboard --` | The copied text; a copy ending in a newline ends the section with a blank line. |
 | `-- written NAME --` | What `:write` put in the file NAME, ended as `-- clipboard --` is. Nothing is written to disk: the files in `-- args --` and the names written before are the ones that exist, with the directories on their paths, and what Tab lists. The home directory is `/home/u`. |
 | `-- edited --` | What `v` last ran the editor on: `+LINE NAME`. No editor runs; a file read through an `open_cmd` is matched against its disk text. |
+| `-- docs-read --` | How many times `:docs` has run another vedi on the docs. None runs. |
 | `-- kept --` | What `keep_view_on_quit` printed once the app quit, without its colors and links; empty for nothing. |
 | `-- saved-history --` | What the history file holds once the app has quit; it stays as it was when nothing is saved. |
 | `-- quit --` | The app quit. Follows the section that quit it — keys, or input or eof for `-F`; assertions may follow it, unless `-F` printed the text and the pager never opened. |

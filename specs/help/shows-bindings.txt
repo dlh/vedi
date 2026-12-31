@@ -98,7 +98,7 @@ Down h
 
   /                                       Search as typed; ignores case if
                                           lowercase; empty repeats.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- cursor --
 hidden
 -- keys --

@@ -19,7 +19,7 @@ tres
                             SUMMARY OF V
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and C
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D
 -- keys --
 Esc
 -- screen --

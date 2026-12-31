@@ -61,6 +61,7 @@ pub enum Action {
     Explain,
     About,
     Configs,
+    Docs,
     Menu,
     Reload,
     Edit,
@@ -77,7 +78,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 67] = [
+const NAMES: [(Action, &str); 68] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -132,6 +133,7 @@ const NAMES: [(Action, &str); 67] = [
     (Action::Explain, "explain"),
     (Action::About, "about"),
     (Action::Configs, "configs"),
+    (Action::Docs, "docs"),
     (Action::Menu, "menu"),
     (Action::Reload, "reload"),
     (Action::Edit, "edit"),

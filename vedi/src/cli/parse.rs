@@ -47,7 +47,12 @@ pub fn parse_invoked(
         o.less_flags = true;
     }
     let from_env = o.take_starts();
-    let files = if less_flags {
+    // What `:docs` runs, where $VEDI may say the flags are less's, which
+    // has none so named.
+    let files = if args.len() == 1 && args[0] == "--docs" {
+        o.docs = true;
+        Vec::new()
+    } else if less_flags {
         o.less_args(pending, &args[usize::from(first)..])
     } else {
         o.parse(args, false)?
@@ -1135,6 +1140,14 @@ mod tests {
                 &["f"],
             ),
             ("alone", "", "", &["--less-flags"], |_| {}, &[]),
+            (
+                "docs alone are vedi's",
+                "--less-flags",
+                "",
+                &["--docs"],
+                |o| o.docs = true,
+                &[],
+            ),
             (
                 "in VEDI",
                 "--less-flags",

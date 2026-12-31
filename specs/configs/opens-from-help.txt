@@ -22,7 +22,7 @@ Esc
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- keys --
 c h
 -- screen --
@@ -31,7 +31,7 @@ c h
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   h                                       Show the key bindings.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- keys --
 q
 -- screen --

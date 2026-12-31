@@ -20,4 +20,4 @@ abc
   v1.0.0 - 2026-09-20
 
   First release.
-about  motion scrolls, / searches, any other key returns
+about  / searches, D docs, others return

@@ -13,4 +13,4 @@ abc
 h
 -- screen --
                             SUMMARY OF VEDI COMMANDS
-help  / searches, a about, x configs, other keys return
+help  / searches, a about, x configs, D docs, others return

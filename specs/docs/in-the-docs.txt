@@ -1,0 +1,14 @@
+In the docs, :docs runs no other vedi on them; the status line says so.
+
+-- size --
+40x3
+-- args --
+--docs
+-- keys --
+: "docs" Enter
+-- docs-read --
+0
+-- screen --
+━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+vedi's docs
+[these are the docs]                h help

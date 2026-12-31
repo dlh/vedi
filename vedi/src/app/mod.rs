@@ -62,8 +62,9 @@ pub use event::{Event, Mouse, MouseKind};
 pub use input::{lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
-    Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, Lister, OpenCmdFor, OpenStep,
-    Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop, Writer,
+    Clock, Copied, Copier, CopyResult, DocsReader, Done, EditAt, Editor, Entry, Lister, OpenCmdFor,
+    OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartScreen, StartSearch, Stop,
+    Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -177,7 +178,11 @@ pub struct App<T: Terminal> {
     copying: Option<copy::Copying>,
     copied: Copied,
     edit: Option<Editor>,
-    /// v and :write are refused.
+    read_docs: Option<DocsReader>,
+    exited: bool,
+    /// The text is the docs.
+    in_docs: bool,
+    /// v, :write and :docs are refused.
     secure: bool,
     stop: Stop,
     suspend: Option<Stop>,
@@ -305,6 +310,9 @@ impl<T: Terminal> App<T> {
             copying: None,
             copied: opts.runtime.copied,
             edit: opts.runtime.edit,
+            read_docs: opts.runtime.docs,
+            in_docs: opts.docs,
+            exited: false,
             secure: opts.secure,
             stop: opts.runtime.stop,
             suspend: opts.runtime.suspend,
@@ -777,6 +785,40 @@ impl<T: Terminal> App<T> {
         self.views.shown.resize(g);
     }
 
+    /// Gives the terminal to another vedi that reads the docs, as `edit`
+    /// gives it to an editor. From the docs there is nowhere to go.
+    fn read_docs(&mut self) -> Flow {
+        if self.in_docs {
+            return Flow::Fail("these are the docs".to_string());
+        }
+        if self.secure {
+            return Flow::Fail("secure mode runs no command".to_string());
+        }
+        let Some(read) = &self.read_docs else {
+            return Flow::Fail("the docs cannot be run here".to_string());
+        };
+        let done = Cell::new(Ok(false));
+        self.screen.terminal_mut().suspend(&|| done.set(read()));
+        self.resumed();
+        match done.into_inner() {
+            Ok(true) => self.exit(),
+            Ok(false) => Flow::Continue,
+            Err(e) => Flow::Fail(e),
+        }
+    }
+
+    /// Quits by the exit action.
+    fn exit(&mut self) -> Flow {
+        self.exited = true;
+        Flow::Quit
+    }
+
+    /// Whether the exit action quit: the docs run from a vedi then quit
+    /// that one too.
+    pub fn exited(&self) -> bool {
+        self.exited
+    }
+
     /// After a stop: what ran meanwhile drew over the screen, perhaps at
     /// another size.
     fn resumed(&mut self) {
@@ -993,7 +1035,7 @@ impl<T: Terminal> App<T> {
             }
         };
         if quits {
-            return Flow::Quit;
+            return self.exit();
         }
         if self.menu.is_some() {
             // The key's own bindings, over the view and at the & prompt,
@@ -1181,10 +1223,12 @@ impl<T: Terminal> App<T> {
             Action::Explain => return self.open_explain(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
+            Action::Docs => return self.read_docs(),
             Action::Menu => return self.open_menu(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
-            Action::Quit | Action::Exit => return Flow::Quit,
+            Action::Quit => return Flow::Quit,
+            Action::Exit => return self.exit(),
             Action::Suspend => {
                 let Some(stop) = &self.suspend else {
                     return Flow::Fail("no shell to suspend to".to_string());

@@ -148,6 +148,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(Menu)], "Show the menu"),
                 bound(&[Act(About)], "Show the version, license and changelog"),
                 bound(&[Act(Configs)], "List the built-in configs"),
+                bound(&[Act(Docs)], "Read vedi's docs"),
                 bound(
                     &[Cyc("page_quits_at_end")],
                     "Toggle quitting on a page down at the end",

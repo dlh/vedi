@@ -59,6 +59,10 @@ pub enum EditAt {
 /// once the editor is done. The error is what the status line says.
 pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
 
+/// Runs another vedi on the docs and waits for it: whether `exit` left
+/// it, which quits this one too. The error is what the status line says.
+pub type DocsReader = Box<dyn Fn() -> Result<bool, String>>;
+
 /// Reads the input again for a reload, each file through the command
 /// given for it in the first list, or as it is for `None` or none
 /// given, then colored by the command for it in the second: an empty buffer
@@ -153,6 +157,8 @@ pub struct Runtime {
     pub slice: Option<Runner>,
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,
+    /// `None` where no program can be run, as on a web page.
+    pub docs: Option<DocsReader>,
     /// Stops vedi alone, on SIGTSTP.
     pub stop: Stop,
     /// Stops vedi's job, the commands it runs too; `None` without job

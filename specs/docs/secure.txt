@@ -1,0 +1,17 @@
+With --secure, :docs runs no other vedi; the status line says so.
+
+-- size --
+40x4
+-- args --
+--secure a.txt
+-- input --
+abc
+-- keys --
+: "docs" Enter
+-- docs-read --
+0
+-- screen --
+abc
+~
+~
+[secure mode runs no command]       h help

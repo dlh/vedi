@@ -477,8 +477,8 @@ impl<T: Terminal> App<T> {
 
     /// What the keys do over a page, after its name. With a search
     /// highlighted it names the key that clears it, which then does
-    /// not return, and one that does. Over help it names the keys for
-    /// about and the built-in configs.
+    /// not return, and one that does. It names the key for the docs, and
+    /// over help those for about and the built-in configs.
     fn page_hint(&self) -> String {
         let key = |action| {
             self.bindings
@@ -487,17 +487,21 @@ impl<T: Terminal> App<T> {
         };
         let help = self.views.role() == Role::Help;
         let page = if help { "help" } else { "about" };
-        let pages: Vec<String> = [(Action::About, "about"), (Action::Configs, "configs")]
-            .into_iter()
-            .filter(|_| help)
+        let from_help = [(Action::About, "about"), (Action::Configs, "configs")];
+        let pages: String = (from_help.into_iter().filter(|_| help))
+            .chain([(Action::Docs, "docs")])
             .filter_map(|(a, name)| Some(format!("{} {name}, ", key(a)?)))
             .collect();
-        // Without the motion, to fit 60 columns.
+        let (leaves, others) = match self.about_only {
+            true => ("quits", "quit"),
+            false => ("returns", "return"),
+        };
+        // Without the motion, and "others" for the other keys, to fit 60
+        // columns.
         let rest = if pages.is_empty() {
-            let leaves = if self.about_only { "quits" } else { "returns" };
             format!("motion scrolls, / searches, any other key {leaves}")
         } else {
-            format!("/ searches, {}other keys return", pages.concat())
+            format!("/ searches, {pages}others {others}")
         };
         match (key(Action::ClearSelection), key(Action::Quit)) {
             (Some(clear), Some(quit)) if self.views.shown.highlight() => {

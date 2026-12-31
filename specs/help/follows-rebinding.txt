@@ -14,4 +14,4 @@ h c : "keys vim" Enter Esc
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
 
   ⌥H                                      Show the key bindings.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

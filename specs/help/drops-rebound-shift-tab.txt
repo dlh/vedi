@@ -16,4 +16,4 @@ h G
                                           end of the line.
   Tab                                     Complete; again, t
   Esc  ⌃G  ⌃C                             Cancel.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

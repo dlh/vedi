@@ -76,6 +76,7 @@ fn options() -> Options {
             slice: None,
             stop: Box::new(|| {}),
             edit: None,
+            docs: None,
             suspend: None,
             workers: Some(Pool::new(Arc::new(|| {}))),
             budget: None,

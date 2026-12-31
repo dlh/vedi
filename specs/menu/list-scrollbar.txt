@@ -52,7 +52,7 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Configs
+ Docs
  Page quits at end
  Search as typed ✓
  Bell                                  [ ]
@@ -68,11 +68,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Explain key
- Quit                                q [ ]
- Exit                           Ctrl+q [ ]
- Keep view on quit
- Print and quit                      Q ▌
+ Quit                                q
+ Exit                           Ctrl+q
+ Keep view on quit                     [ ]
+ Print and quit                      Q [ ]
+ Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -83,11 +83,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Explain key
- Quit                                q [ ]
- Exit                           Ctrl+q [ ]
- Keep view on quit
- Print and quit                      Q ▌
+ Quit                                q
+ Exit                           Ctrl+q
+ Keep view on quit                     [ ]
+ Print and quit                      Q [ ]
+ Color on quit: auto                   ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39

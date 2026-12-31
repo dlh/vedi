@@ -13,4 +13,4 @@ h
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   h                                       Show the key bindi
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

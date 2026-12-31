@@ -183,6 +183,7 @@ pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows:
         open_cmd: None,
         slice: None,
         edit: None,
+        docs: None,
         stop: Box::new(|| {}),
         suspend: None,
         workers: None,

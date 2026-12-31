@@ -12,7 +12,7 @@ Down h
                             SUMMARY OF V
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and C
-help  / searches, a about, c configs, ot
+help  / searches, a about, c configs, D
 -- mouse --
 click 0 0
 -- screen --

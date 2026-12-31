@@ -21,7 +21,7 @@ and a start position are passed over.
 
                           Copyright (C) 2026 Daniel Lee Harple
                           GNU General Public License, version 3 only
-about  motion scrolls, / searches, any other key quits
+about  / searches, D docs, others quit
 -- keys --
 / "GNU" Enter
 -- screen --

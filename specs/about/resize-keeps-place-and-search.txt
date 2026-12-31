@@ -13,7 +13,7 @@ abc
                 ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
                  ╚████╔╝ ███████╗██████╔╝██║
                   ╚═══╝  ╚══════╝╚═════╝ ╚═╝
-about  motion scrolls, / searches, any other key returns
+about  / searches, D docs, others return
 -- resize --
 50x6
 -- screen --
@@ -22,7 +22,7 @@ about  motion scrolls, / searches, any other key returns
            ╚██╗ ██╔╝██╔══╝  ██║  ██║██║
             ╚████╔╝ ███████╗██████╔╝██║
              ╚═══╝  ╚══════╝╚═════╝ ╚═╝
-about  motion scrolls, / searches, any other key r
+about  / searches, D docs, others return
 -- resize --
 60x15
 -- keys --
@@ -78,7 +78,7 @@ Esc
 
         Copyright (C) 2026 Daniel Lee Harple
         GNU General Public License, version 3 only
-about  motion scrolls, / searches, any other key r
+about  / searches, D docs, others return
 -- resize --
 80x15
 -- keys --

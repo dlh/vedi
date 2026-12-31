@@ -67,4 +67,4 @@ h
   W                                       Wrap at 80 cells / the screen's edge.
   ⌥W                                      Cycle the wrap style: char, word.
   \  ⌥E                                   Toggle the edge markers.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return

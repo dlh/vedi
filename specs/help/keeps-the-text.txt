@@ -13,7 +13,7 @@ End Shift+Left h
                             SUMMARY OF VEDI COMMANDS
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- keys --
 Down Right q
 -- screen --

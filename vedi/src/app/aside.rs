@@ -62,7 +62,7 @@ impl<T: Terminal> App<T> {
     }
 
     /// A key over help or about: q, Esc, motions and search act as over
-    /// the text, as do about and configs from help; any other key goes
+    /// the text, as do docs, and about and configs from help; any other key goes
     /// back. The search is the text's, as in less.
     pub(super) fn page_key(&mut self, cmd: Option<Command>) -> Flow {
         let help = self.views.role() == Role::Help;
@@ -76,6 +76,7 @@ impl<T: Terminal> App<T> {
                     | Action::Quit
                     | Action::ClearSelection
             ) || (matches!(c.action, Action::About | Action::Configs) && help)
+                || c.action == Action::Docs
                 || (c.action.is_movement()
                     && !c.extend
                     && !matches!(

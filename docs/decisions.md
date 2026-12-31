@@ -2,12 +2,6 @@
 
 Why vedi is the way it is, and what it chose not to be.
 
-## Markdown
-
-`--docs` draws vedi's own docs, and reads only the Markdown they use. vedi
-draws no other Markdown: [`open_cmd`](configuration.md#open_cmd) runs mdcat,
-glow or any other renderer on a file.
-
 ## Inline images
 
 Shelved 2026-10-18 after a working prototype of the kitty graphics protocol.

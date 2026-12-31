@@ -11,7 +11,7 @@ h
                             SUMMARY OF VEDI COMMANDS
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- input --
 two
 -- eof --
@@ -19,7 +19,7 @@ two
                             SUMMARY OF VEDI COMMANDS
 
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in the config file.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- keys --
 Esc
 -- screen --

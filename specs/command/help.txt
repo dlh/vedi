@@ -15,7 +15,7 @@ abc
       ⌃ ⌥ ⇧ ⌘ are Ctrl, Alt, Shift and Cmd: ⌃F is Ctrl+f in
 
   q                                       Quit.
-help  / searches, a about, c configs, other keys return
+help  / searches, a about, c configs, D docs, others return
 -- cursor --
 hidden
 -- keys --

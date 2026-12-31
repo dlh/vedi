@@ -1,0 +1,28 @@
+:docs gives the terminal to another vedi, run on the docs, and takes it
+back when that one quits. D does so from help, which stays up, and from
+about.
+
+-- size --
+40x3
+-- input --
+abc
+-- keys --
+: "docs" Enter
+-- docs-read --
+1
+-- screen --
+abc
+~
+<stdin>  line 1/1  wrap           h help
+-- keys --
+h D
+-- docs-read --
+2
+-- screen --
+                            SUMMARY OF V
+
+help  / searches, a about, c configs, D
+-- keys --
+a D
+-- docs-read --
+3

@@ -23,7 +23,7 @@ abc
 
         Copyright (C) 2026 Daniel Lee Harple
         GNU General Public License, version 3 only
-about  motion scrolls, / searches, any other key r
+about  / searches, D docs, others return
 -- resize --
 70x15
 -- screen --
@@ -41,4 +41,4 @@ about  motion scrolls, / searches, any other key r
 
                      Copyright (C) 2026 Daniel Lee Harple
                      GNU General Public License, version 3 only
-about  motion scrolls, / searches, any other key returns
+about  / searches, D docs, others return

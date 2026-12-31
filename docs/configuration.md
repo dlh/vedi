@@ -919,5 +919,8 @@ map --help a about
 
 # List the built-in configs
 map --help c configs
+
+# Read vedi's docs
+map --help D docs
 ```
 

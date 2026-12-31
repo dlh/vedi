@@ -20,8 +20,8 @@ macro_rules! page {
 }
 
 /// Each page's name and markdown: a greeting that names the keys to read
-/// with, then the docs in the README's order. `vedi/docs` links to those, so
-/// the published crate holds them.
+/// with, then the docs in the README's order, the changelog last. `vedi/docs`
+/// links to the docs, so the published crate holds them.
 const PAGES: &[(&str, &str)] = &[
     ("hello.md", include_str!("hello.md")),
     page!("usage.md"),
@@ -34,6 +34,7 @@ const PAGES: &[(&str, &str)] = &[
     page!("terminals.md"),
     page!("comparison.md"),
     page!("decisions.md"),
+    ("CHANGELOG.md", include_str!("../../../CHANGELOG.md")),
 ];
 
 /// Makes the docs the text `opts` is for: the pages as one buffer, an input
@@ -46,6 +47,7 @@ pub(super) fn open(opts: &mut Options) -> Buffer {
     opts.runtime.open_cmd = None;
     opts.runtime.open = None;
     opts.runtime.edit = None;
+    opts.runtime.docs = None;
     let pages: Vec<String> = PAGES.iter().map(|(_, md)| layout::render(md)).collect();
     let pages: Vec<&str> = pages.iter().map(String::as_str).collect();
     parts_buffer(&pages)
