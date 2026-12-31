@@ -1,0 +1,30 @@
+Y copies the address of the link under the cursor, as the text wrote
+it and of any kind, since nothing is run; where there is no link it says
+so. The links here are raw OSC 8 links.
+
+-- size --
+80x4
+-- input --
+]8;;https://example.com/a\web]8;;\
+]8;;file:///etc/hosts\file]8;;\
+plain
+-- keys --
+Y
+-- screen --
+web
+file
+plain
+<stdin>  line 1/3  wrap  https://example.com/a  [copied https://example.com/a]
+-- clipboard --
+https://example.com/a
+-- keys --
+Down Y
+-- clipboard --
+file:///etc/hosts
+-- keys --
+Down : "copy_link" Enter
+-- screen --
+web
+file
+plain
+<stdin>  line 3/3  wrap  [no link here]                                     h help

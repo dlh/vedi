@@ -15,6 +15,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:prev_section`, `:next_section` | What `[` and `]` do. |
 | `:index` | List the [files and titles](usage.md#the-index), as `i` does. |
 | `:open_link` | Open the link under the cursor, as `o` does. In `vedi --docs` a link to a page or section goes there, and `''` comes back. A link to the web or to mail opens in the system's program for it; `--secure` refuses. [`open_link_cmd`](configuration.md#open_link_cmd) sets the program. |
+| `:copy_link` | Copy the address of the link under the cursor, as `Y` does, whatever its kind and under `--secure` too. A link within `vedi --docs` has none. |
 | `:menu` | Open the [menu](usage.md#the-menu), as `Alt+m` does. |
 | `:hint` | What `s` does. |
 | `:explain` | Say on the status line what the next key does, without running it. `m` and `'` are explained with the key after them: `'[` goes to the previous mark. |

@@ -292,7 +292,8 @@ impl<T: Terminal> App<T> {
     /// The right-edge hints, longest first; the first that fits shows.
     /// "h help" names the key bound to help. In the built-in configs
     /// and the index they name the keys there, since the configs'
-    /// notes scroll away, and on a theme the line that applies it. Over
+    /// notes scroll away, on a theme the line that applies it, and on a
+    /// link the keys that open and copy it. Over
     /// the menu they name its own keys: the others type there.
     fn status_hints(&self) -> Vec<String> {
         if let Some(hints) = self.menu_hints() {
@@ -345,10 +346,28 @@ impl<T: Terminal> App<T> {
                     join(&[&close]),
                 ]
             }
-            _ => key(Action::Help)
-                .map(|k| format!("{k} help"))
-                .into_iter()
-                .collect(),
+            _ => {
+                // On a link, the keys that work on it first: a link within
+                // the docs has no address to copy, and not every other
+                // is opened.
+                let (opens, copies) = match &self.link_drawn {
+                    None => (None, None),
+                    Some(Linked::Docs(..)) => (key(Action::OpenLink), None),
+                    Some(Linked::Url(url)) => {
+                        let opens = self.unopened(url).is_none();
+                        let opens = opens.then(|| key(Action::OpenLink)).flatten();
+                        (opens, key(Action::CopyLink))
+                    }
+                };
+                let opens = opens.map(|k| format!("{k} opens"));
+                let copies = copies.map(|k| format!("{k} copies"));
+                let help = key(Action::Help).map(|k| format!("{k} help"));
+                let link = join(&[&opens, &copies]);
+                [link, help.unwrap_or_default()]
+                    .into_iter()
+                    .filter(|h| !h.is_empty())
+                    .collect()
+            }
         }
     }
 

@@ -65,7 +65,8 @@ link's address as text.
 In Rex, `o` opens a link on the computer you sit at, over SSH too: Rex sets
 `$BROWSER` to `rex-open`, which needs Remote Control on in Rex's settings.
 Elsewhere over SSH, set
-[`open_link_cmd`](configuration.md#open_link_cmd).
+[`open_link_cmd`](configuration.md#open_link_cmd), or copy the address with
+`Y`.
 
 ## Shift+click
 

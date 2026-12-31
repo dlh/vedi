@@ -5,6 +5,8 @@ Cyrillic letter that looks Latin as a bidi control. o has the system
 open a link to the web or to mail, however its scheme is cased, and no
 other kind; a link with no address is none. The links here are raw OSC 8
 links.
+On a link the hint at the right names the keys that open and copy it,
+and not the one that opens where the link is not opened.
 
 -- size --
 80x8
@@ -26,7 +28,7 @@ mail
 file
 none
 bidi
-<stdin>  line 2/7  wrap  https://example.com/a                            h help
+<stdin>  line 2/7  wrap  https://example.com/a                 o opens, Y copies
 -- keys --
 o
 -- screen --
@@ -65,7 +67,7 @@ mail
 file
 none
 bidi
-<stdin>  line 5/7  wrap  file:///etc/passwd  [no file link is opened]       h help
+<stdin>  line 5/7  wrap  file:///etc/passwd  [no file link is opened]     Y copies
 -- opened --
 MAILTO:a@example.com
 -- keys --
@@ -89,4 +91,4 @@ mail
 file
 none
 bidi
-<stdin>  line 7/7  wrap  https://ex<U+0430>mple.com/<U+202E>x             h help
+<stdin>  line 7/7  wrap  https://ex<U+0430>mple.com/<U+202E>x  o opens, Y copies

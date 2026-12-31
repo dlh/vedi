@@ -13,7 +13,7 @@ Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down 
 Quit                               q
 
 The docs are on the web too, at https://vedi.dlh.dev.
-hello.md 1/12  [secure mode opens no link]                                  h help
+hello.md 1/12  [secure mode opens no link]                                Y copies
 -- opened --
 -- keys --
 Up Up Up Up Up Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o

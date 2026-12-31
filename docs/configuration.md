@@ -719,6 +719,9 @@ map i index
 # Open the link under the cursor
 map o open_link
 
+# Copy the link's address
+map Y copy_link
+
 # Mark as a letter; Enter, a free one; Backspace clears the line's marks
 map m mark
 

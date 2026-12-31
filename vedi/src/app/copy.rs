@@ -51,6 +51,12 @@ impl<T: Terminal> App<T> {
         let text = String::from_utf8(out).expect("chars encoded as UTF-8");
         let text = pasted_safely(&text);
         let amount = amount(&text, sel.lines());
+        Ok(self.send(&text, amount, by, then))
+    }
+
+    /// Starts sending `text` to the clipboard; `amount` is what the status
+    /// line says was copied.
+    fn send(&mut self, text: &str, amount: String, by: By, then: Then) -> Copying {
         // A copy still under way would land after this one, maybe last.
         if let Some(k) = self.copying.take().and_then(|c| c.killer) {
             k.kill();
@@ -58,19 +64,19 @@ impl<T: Terminal> App<T> {
         let (tx, rx) = mpsc::channel();
         let copied = Arc::clone(&self.copied);
         let killer = self.copier.copy(
-            &text,
+            text,
             Box::new(move |res| {
                 let _ = tx.send(res);
                 copied();
             }),
         );
-        Ok(Copying {
+        Copying {
             rx,
             amount,
             by,
             then,
             killer,
-        })
+        }
     }
 
     /// Sends the selection to the clipboard and says how it went, then
@@ -78,10 +84,22 @@ impl<T: Terminal> App<T> {
     /// `Event::Copied`, the keys working meanwhile; a new copy ends
     /// one whose result is yet to be taken up.
     pub(super) fn copy(&mut self, by: By, then: Then) -> Flow {
-        let c = match self.start_copy(by, then) {
-            Ok(c) => c,
-            Err(flow) => return flow,
-        };
+        match self.start_copy(by, then) {
+            Ok(c) => self.copy_began(c),
+            Err(flow) => flow,
+        }
+    }
+
+    /// Sends `text` to the clipboard, as `copy` does the selection, and
+    /// says it copied `said`.
+    pub(super) fn copy_text(&mut self, text: &str, said: String, by: By, then: Then) -> Flow {
+        let c = self.send(&pasted_safely(text), said, by, then);
+        self.copy_began(c)
+    }
+
+    /// Says how copy `c` went if it is in, else that it is under way.
+    fn copy_began(&mut self, c: Copying) -> Flow {
+        let by = c.by;
         match c.rx.try_recv() {
             Ok(res) => self.copy_result(&c, res),
             Err(_) => {

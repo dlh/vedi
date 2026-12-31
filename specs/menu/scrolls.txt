@@ -40,8 +40,8 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Docs
  Open link                            o
+ Copy link                            Y
  Page quits at end
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --

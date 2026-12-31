@@ -204,6 +204,7 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 bound(&[Act(Index)], "List the files and titles to go to"),
                 bound(&[Act(OpenLink)], "Open the link under the cursor"),
+                bound(&[Act(CopyLink)], "Copy the link's address"),
                 bound(
                     &[Act(Mark)],
                     "Mark as a letter; Enter, a free one; Backspace clears the line's marks",

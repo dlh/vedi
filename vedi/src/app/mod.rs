@@ -842,19 +842,46 @@ impl<T: Terminal> App<T> {
             }
             Some(Linked::Url(url)) => url,
         };
-        if let Some(why) = link::refused(&url) {
+        if let Some(why) = self.unopened(&url) {
             return Flow::Fail(why);
         }
-        if self.secure {
-            return Flow::Fail("secure mode opens no link".to_string());
-        }
-        let Some(open) = &self.open_url else {
-            return Flow::Fail("no program opens links here".to_string());
-        };
+        let open = self.open_url.as_ref().expect("unopened without one");
         // Not waited for: one that fails says so on `Event::LinkFailed`.
         match open(&url) {
             Ok(()) => Flow::Say(format!("opening {}", link::spelled(&url))),
             Err(e) => Flow::Fail(e),
+        }
+    }
+
+    /// Why `url` is not given to a program to open; `None` for one that
+    /// is. The status line's hint asks too, to name `open_link` only where
+    /// it opens.
+    pub(super) fn unopened(&self, url: &str) -> Option<String> {
+        if let Some(why) = link::refused(url) {
+            return Some(why);
+        }
+        if self.secure {
+            return Some("secure mode opens no link".to_string());
+        }
+        match self.open_url {
+            Some(_) => None,
+            None => Some("no program opens links here".to_string()),
+        }
+    }
+
+    /// Copies the address of the link under the cursor, as the text wrote
+    /// it: of any kind and in secure mode, since nothing is run. A link
+    /// within the docs leads to a line, and has none.
+    fn copy_link(&mut self) -> Flow {
+        match self.link_here() {
+            None => Flow::Fail("no link here".to_string()),
+            Some(Linked::Docs(..)) => {
+                Flow::Fail("a link within the docs has no address".to_string())
+            }
+            Some(Linked::Url(url)) => {
+                let said = link::shown(&url, usize::MAX);
+                self.copy_text(&url, said, copy::By::Key, copy::Then::Stay)
+            }
         }
     }
 
@@ -1250,6 +1277,7 @@ impl<T: Terminal> App<T> {
             Action::NextSection => v.go(Motion::NextStop, e),
             Action::Index => return self.show_index(),
             Action::OpenLink => return self.open_link(),
+            Action::CopyLink => return self.copy_link(),
             Action::ScrollToCursor => v.reveal_cursor(),
             Action::Mark => return self.open_mark(Marking::Set),
             Action::GotoMark => return self.open_mark(Marking::Go { extend: e }),

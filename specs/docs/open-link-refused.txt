@@ -18,7 +18,7 @@ user
 slash
 space
 nohost
-<stdin>  [no link with a user name is opened]                               h help
+<stdin>  [no link with a user name is opened]                             Y copies
 -- opened --
 -- keys --
 Down o
@@ -27,7 +27,7 @@ user
 slash
 space
 nohost
-<stdin>  [no link with a backslash is opened]                               h help
+<stdin>  [no link with a backslash is opened]                             Y copies
 -- opened --
 -- keys --
 Down o
@@ -36,7 +36,7 @@ user
 slash
 space
 nohost
-<stdin>  [no link with a space is opened]                                   h help
+<stdin>  [no link with a space is opened]                                 Y copies
 -- opened --
 -- keys --
 Down o
@@ -45,5 +45,5 @@ user
 slash
 space
 nohost
-<stdin>  [no link without a host is opened]                                 h help
+<stdin>  [no link without a host is opened]                               Y copies
 -- opened --

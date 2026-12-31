@@ -565,15 +565,7 @@ Open the link under the cursor.
 In the docs, one to a page or section goes there, and
 .Ic ''
 comes back.
-One to the web or to mail is opened by
-.Xr open 1
-or
-.Xr xdg-open 1 ,
-and one of any other kind is not; the status line shows where a link leads.
-Refused under
-.Fl \-secure ,
-but in the docs.
-It is opened with
+One to the web or to mail is opened with
 .Cm open_link_cmd ,
 else
 .Ev BROWSER
@@ -582,6 +574,14 @@ for one to the web, else
 or
 .Xr xdg-open 1 ,
 which is not run over ssh or with no display.
+One of any other kind is not opened, and none is under
+.Fl \-secure ;
+the status line shows where a link leads.
+.It Ic Y
+Copy the address of the link under the cursor, of any kind, under
+.Fl \-secure
+too.
+A link within the docs has none.
 .It Ic m Ar letter
 Mark the cursor's place, and the view, as
 .Ar letter ,
@@ -941,6 +941,10 @@ does.
 .It Cm open_link
 What
 .Ic o
+does.
+.It Cm copy_link
+What
+.Ic Y
 does.
 .It Cm hint
 What

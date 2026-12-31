@@ -15,7 +15,7 @@ Down Down Down Down Down Down Down Down Down Down Down Right Right Right Right R
 Search                             /
 List only the lines that match     &
 Open a link, as Search and filter  o; '' comes back
-hello.md 1/12                                                             h help
+hello.md 1/12                                                            o opens
 -- cursor --
 2 16
 -- keys --
@@ -31,7 +31,7 @@ search.md 3/12                                                            h help
 Search                             /
 List only the lines that match     &
 Open a link, as Search and filter  o; '' comes back
-hello.md 1/12                                                             h help
+hello.md 1/12                                                            o opens
 -- cursor --
 2 16
 -- keys --
@@ -48,7 +48,7 @@ Down Down Down Down Down Home Right Right Right Right Right Right Right Right Ri
 Quit                               q
 
 The docs are on the web too, at https://vedi.dlh.dev.
-hello.md 1/12  [opening https://vedi.dlh.dev]                               h help
+hello.md 1/12  [opening https://vedi.dlh.dev]                    o opens, Y copies
 -- opened --
 https://vedi.dlh.dev
 -- cursor --
