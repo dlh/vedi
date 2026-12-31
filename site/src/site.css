@@ -479,7 +479,8 @@ td.right { white-space: nowrap; }
 td.failed svg { width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.17em; }
 td.none { color: var(--ink-soft); }
 /* A note's mark hangs past a result, so the column's numbers stay aligned. Out of the line it is
-   not raised as a superscript is, so it is moved up. */
+   not raised as a superscript is, so it is moved up. Its cell holds it, so it scrolls with the table. */
+td.right { position: relative; }
 td.right sup { position: absolute; padding-left: 0.12em; font-size: 0.7em; line-height: 1; translate: 0 -0.15em; }
 /* A result's bar, drawn to scale on a track 250 ms or 250 MB long that ends under the number.
    The track shows, so a short bar at its start still reads as its own column's. */
