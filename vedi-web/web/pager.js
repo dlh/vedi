@@ -48,7 +48,8 @@ async function fetched(url) {
 }
 
 // Opens text in screen, a <pre>; the status line calls it name, or with
-// none takes it for stdin. config is a vedi.conf's text; wasm, where
+// none takes it for stdin. text may be a list of { name, text }, opened one
+// after another as files are. config is a vedi.conf's text; wasm, where
 // vedi_web.wasm is if not beside this file, or its bytes. With no cols, the
 // screen is as many cells as fit the element holding it and the window,
 // less `below` pixels under it, a number or a function for one. copy

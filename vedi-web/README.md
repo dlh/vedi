@@ -35,7 +35,7 @@ module's files do not load, it rejects, and the `<pre>` says why.
 
 | Option | What it is |
 |---|---|
-| `text` | The text to page. It may hold SGR colors and OSC 8 links. |
+| `text` | The text to page, or a list of `{ name, text }` to page one after another, as files are. It may hold SGR colors and OSC 8 links. |
 | `name` | What the status line calls the text. Default: none, as for text piped in. |
 | `config` | A [config file](../docs/configuration.md)'s text, such as `"theme vedi\n"`. Default: none. |
 | `cols`, `rows` | A screen of that size. Default: as many cells as fit the element holding the `<pre>` and the window, and again when either resizes. |
@@ -51,7 +51,7 @@ It resolves to:
 |---|---|
 | `key(name)` | Presses a key by its [name](../docs/configuration.md), such as `"Shift+Down"`, as a button on the page would. |
 | `keyboard()` | Gives vedi the keys, and brings a phone's keyboard up. Call it from a tap. |
-| `open(text, name)` | Opens another text in the same screen. |
+| `open(text, name)` | Opens another text, or list of them, in the same screen. |
 | `resize(cols, rows)` | A screen of that size, which then no longer fits itself. |
 | `destroy()` | Takes vedi off the page: its listeners, its timers and its text field. |
 | `vedi` | The calls under `mount`, from `vedi.js`. |

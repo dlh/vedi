@@ -73,6 +73,8 @@ thread_local! {
     static CLIP: RefCell<Option<String>> = const { RefCell::new(None) };
     static WRITING: RefCell<Option<(u32, Done)>> = const { RefCell::new(None) };
     static COPIES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// The inputs given for the next `vedi_open`: each one's name and text.
+    static INPUTS: RefCell<Vec<(String, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
 }
 
 struct Clip;
@@ -92,15 +94,31 @@ impl Copier for Clip {
     }
 }
 
-fn buffer(text: &[u8]) -> Buffer {
+/// Each text as an input of one buffer, read in full.
+fn buffer(texts: &[&[u8]]) -> Buffer {
     let mut buf = Buffer::new(Storage::Pieces(Vec::new()), false);
     let mut ix = Indexer::new();
-    buf.apply(Progress::Part { offset: 0 });
-    let indexed = ix.feed(text);
-    buf.apply(Progress::Data {
-        chunk: Some(Arc::from(text)),
-        indexed,
-    });
+    let feed = |buf: &mut Buffer, ix: &mut Indexer, text: &[u8]| {
+        buf.apply(Progress::Data {
+            chunk: Some(Arc::from(text)),
+            indexed: ix.feed(text),
+        });
+    };
+    let mut open = false;
+    for text in texts {
+        // A text that ends mid-line is given its newline, as files
+        // are: the next starts a line of its own.
+        if open {
+            feed(&mut buf, &mut ix, b"\n");
+        }
+        buf.apply(Progress::Part {
+            offset: ix.offset(),
+        });
+        feed(&mut buf, &mut ix, text);
+        open = text.last().is_some_and(|b| *b != b'\n');
+    }
+    // An empty text after the last line leaves the newline before it.
+    let trailing_newline = !open && ix.offset() > 0;
     let indexed = ix.finish();
     buf.apply(Progress::Data {
         chunk: None,
@@ -108,7 +126,7 @@ fn buffer(text: &[u8]) -> Buffer {
     });
     buf.apply(Progress::Done {
         err: None,
-        trailing_newline: text.last() == Some(&b'\n'),
+        trailing_newline,
     });
     buf
 }
@@ -140,19 +158,18 @@ pub extern "C" fn vedi_free(ptr: *mut u8, len: usize) {
     drop(unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) });
 }
 
-/// Opens text with a config, on a screen of cols by rows; the status
-/// line calls it name, or with none takes it for stdin.
+/// An input for the next `vedi_open`, after those already given. The
+/// status line calls it name, or with none takes it for stdin.
 #[unsafe(no_mangle)]
-pub extern "C" fn vedi_open(
-    text: *const u8,
-    text_len: usize,
-    conf: *const u8,
-    conf_len: usize,
-    name: *const u8,
-    name_len: usize,
-    cols: usize,
-    rows: usize,
-) {
+pub extern "C" fn vedi_input(text: *const u8, text_len: usize, name: *const u8, name_len: usize) {
+    let name = String::from_utf8_lossy(bytes(name, name_len)).into_owned();
+    INPUTS.with(|i| i.borrow_mut().push((name, bytes(text, text_len).to_vec())));
+}
+
+/// Opens the inputs given since the last open, one after another, with a
+/// config, on a screen of cols by rows.
+#[unsafe(no_mangle)]
+pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
     let conf = String::from_utf8_lossy(bytes(conf, conf_len));
     let (cfg, err) = match config::parse("web", &conf) {
         Ok(c) => (c, None),
@@ -173,15 +190,18 @@ pub extern "C" fn vedi_open(
     };
     let mut o = opts.app(&[], &cfg, runtime);
     o.secure = true;
-    let name = String::from_utf8_lossy(bytes(name, name_len));
+    let inputs = INPUTS.with(|i| std::mem::take(&mut *i.borrow_mut()));
     // Unnamed, it is text piped in.
-    o.stdin = vec![name.is_empty()];
-    o.names = vec![if name.is_empty() {
-        vedi::app::STDIN.to_string()
-    } else {
-        name.into()
-    }];
-    let mut app = App::new(Web::new(cols, rows), buffer(bytes(text, text_len)), 0, o);
+    o.stdin = inputs.iter().map(|(name, _)| name.is_empty()).collect();
+    let texts: Vec<&[u8]> = inputs.iter().map(|(_, text)| &text[..]).collect();
+    let buf = buffer(&texts);
+    o.names = (inputs.iter())
+        .map(|(name, _)| match name.as_str() {
+            "" => vedi::app::STDIN.to_string(),
+            name => name.to_string(),
+        })
+        .collect();
+    let mut app = App::new(Web::new(cols, rows), buf, 0, o);
     if let Some(e) = err {
         app.warn(e);
     }
@@ -528,17 +548,13 @@ pub extern "C" fn vedi_copied() -> *const u8 {
 mod tests {
     use super::*;
 
+    fn input(text: &str, name: &str) {
+        vedi_input(text.as_ptr(), text.len(), name.as_ptr(), name.len());
+    }
+
     fn open(text: &str, cols: usize, rows: usize) {
-        vedi_open(
-            text.as_ptr(),
-            text.len(),
-            "".as_ptr(),
-            0,
-            "a.txt".as_ptr(),
-            5,
-            cols,
-            rows,
-        );
+        input(text, "a.txt");
+        vedi_open("".as_ptr(), 0, cols, rows);
     }
 
     fn key(name: &str) -> u32 {
@@ -642,17 +658,8 @@ mod tests {
 
     #[test]
     fn unnamed_text_is_stdin() {
-        let text = "one\n";
-        vedi_open(
-            text.as_ptr(),
-            text.len(),
-            "".as_ptr(),
-            0,
-            "".as_ptr(),
-            0,
-            40,
-            4,
-        );
+        input("one\n", "");
+        vedi_open("".as_ptr(), 0, 40, 4);
         let status = frame(0);
         assert!(
             status.lines().last().unwrap().starts_with("<stdin>"),
@@ -668,6 +675,52 @@ mod tests {
             status.lines().last().unwrap().starts_with("a.txt"),
             "{status}"
         );
+    }
+
+    #[test]
+    fn inputs_open_one_after_another() {
+        input("one\n", "a.txt");
+        input("two\nthree\n", "b.txt");
+        vedi_open("".as_ptr(), 0, 40, 6);
+        let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
+        // A row names each file above its lines.
+        assert!(rows[0].starts_with("━━ a.txt ━"), "{rows:?}");
+        assert_eq!(rows[1].trim_end(), "one");
+        assert!(rows[2].starts_with("━━ b.txt ━"), "{rows:?}");
+        assert_eq!(rows[4].trim_end(), "three");
+        assert!(rows[5].starts_with("a.txt 1/2"), "{rows:?}");
+        key("]");
+        let status = frame(0);
+        let last = status.lines().last().unwrap();
+        assert!(last.starts_with("b.txt 2/2"), "{status}");
+        // The next open has only its own.
+        open("alone\n", 40, 4);
+        assert!(frame(0).starts_with("alone"), "{}", frame(0));
+    }
+
+    #[test]
+    fn input_ending_mid_line_keeps_its_line() {
+        input("one", "a.txt");
+        input("", "empty.txt");
+        input("two", "b.txt");
+        vedi_open("".as_ptr(), 0, 40, 6);
+        let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
+        assert!(rows[0].starts_with("━━ a.txt ━"), "{rows:?}");
+        assert_eq!(rows[1].trim_end(), "one");
+        assert!(rows[2].starts_with("━━ b.txt ━"), "{rows:?}");
+        assert_eq!(rows[3].trim_end(), "two");
+    }
+
+    #[test]
+    fn text_ends_as_its_last_byte_does() {
+        let ends = |texts: &[&[u8]]| buffer(texts).trailing_newline();
+        assert!(ends(&[b"one\n"]));
+        assert!(!ends(&[b"one"]));
+        assert!(ends(&[b"one\n", b""]));
+        // The newline a text is given is the text's end too.
+        assert!(ends(&[b"one", b""]));
+        assert!(!ends(&[b"one\n", b"two"]));
+        assert!(!ends(&[b""]));
     }
 
     #[test]
@@ -762,8 +815,9 @@ mod tests {
         let p = vedi_alloc(text.len());
         // SAFETY: p has room for text.
         unsafe { std::ptr::copy_nonoverlapping(text.as_ptr(), p, text.len()) };
-        vedi_open(p, text.len(), "".as_ptr(), 0, "".as_ptr(), 0, 20, 4);
+        vedi_input(p, text.len(), "".as_ptr(), 0);
         vedi_free(p, text.len());
+        vedi_open("".as_ptr(), 0, 20, 4);
         assert!(frame(0).starts_with("kept"));
     }
 

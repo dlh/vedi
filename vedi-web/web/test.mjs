@@ -111,6 +111,18 @@ rows = sized(100, 40);
 assert.match(rows.at(-1), new RegExp(`\\b${count}/${count}\\b`));
 assert.ok(rows.some((r) => r.trimEnd().startsWith(`line ${count - 1}`)), rows.at(-2));
 
+// A list of texts opens as files do: a row names each, and the index lists them.
+v.open([{ name: "a.md", text: "one\n" }, { name: "b.md", text: "two\n" }], "", 40, 6);
+rows = sized(40, 6);
+assert.match(rows[0], /^━━ a\.md ━/);
+assert.equal(rows[1].trimEnd(), "one");
+assert.match(rows[2], /^━━ b\.md ━/);
+assert.match(rows.at(-1), /^a\.md 1\/2 /);
+keys("i");
+rows = sized(40, 6);
+assert.equal(rows[1].trimEnd(), "b.md");
+assert.match(rows.at(-1), /^index /);
+
 // A browser's key event, and the key and text vedi is given.
 for (const [event, want] of [
   [{ key: "2", code: "Digit2" }, ["2", ""]],

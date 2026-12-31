@@ -63,7 +63,11 @@ export async function load(source) {
   const text = (ptr) => (ptr ? dec.decode(new Uint8Array(mem.buffer, ptr, x.vedi_len())) : null);
 
   return {
-    open: (input, conf, cols, rows, name = "") => send(x.vedi_open, [input, conf, name], cols, rows),
+    // input is a text called name, or a list of { name, text } to open one after another.
+    open(input, conf, cols, rows, name = "") {
+      for (const f of Array.isArray(input) ? input : [{ name, text: input }]) send(x.vedi_input, [f.text, f.name ?? ""]);
+      send(x.vedi_open, [conf], cols, rows);
+    },
     key: (name, text = "") => send(x.vedi_key, [name, text]) === 1,
     paste: (s) => send(x.vedi_paste, [s]) === 1,
     mouse: (kind, col, row, { dy = 0, shift = false, alt = false } = {}) => x.vedi_mouse(kind, Math.max(0, col), Math.max(0, row), dy, shift, alt) === 1,
