@@ -880,7 +880,7 @@ impl Scenario<'_, '_> {
                     Ok(())
                 })
             }),
-            docs: Some({
+            read_page: Some({
                 let read = Rc::clone(&self.docs_read);
                 Box::new(move || {
                     read.set(read.get() + 1);

@@ -472,7 +472,7 @@ mod tests {
             in_page: false,
             stop: Box::new(|| {}),
             edit: None,
-            docs: None,
+            read_page: None,
             open_link: None,
             suspend: None,
             workers: Some(crate::text::jobs::Pool::new(Arc::new(|| {}))),

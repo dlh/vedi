@@ -205,7 +205,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     });
     // The docs first, as `:docs` reads them: leaving them comes to the
     // files, and the exit key there quits here too.
-    if opts.start == StartPage::DocsFirst && edit::docs()? {
+    if opts.start == StartPage::DocsFirst && edit::read_page()? {
         return Ok(ExitCode::SUCCESS);
     }
     // Before the files, for a low descriptor; missed only if paging.
@@ -345,7 +345,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
                 edit::edit(edit_cmd.as_deref(), f, line)
             }) as Editor
         }),
-        docs: Some(Box::new(edit::docs)),
+        read_page: Some(Box::new(edit::read_page)),
         open_link: Some(Box::new(move |url| {
             let tx = link_tx.clone();
             let failed = Box::new(move |why| {
@@ -420,7 +420,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
         let mut out = io::stdout().lock();
         printed(out.write_all(&text).and_then(|()| out.flush()))?;
     }
-    Ok(match exited && edit::under_docs() {
+    Ok(match exited && edit::under_page() {
         true => ExitCode::from(edit::EXITED),
         false => ExitCode::SUCCESS,
     })

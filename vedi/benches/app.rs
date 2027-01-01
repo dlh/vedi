@@ -78,7 +78,7 @@ fn options() -> Options {
             in_page: false,
             stop: Box::new(|| {}),
             edit: None,
-            docs: None,
+            read_page: None,
             open_link: None,
             suspend: None,
             workers: Some(Pool::new(Arc::new(|| {}))),

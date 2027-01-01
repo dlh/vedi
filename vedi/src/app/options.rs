@@ -61,7 +61,7 @@ pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
 
 /// Runs another vedi on the docs and waits for it: whether `exit` left
 /// it, which quits this one too. The error is what the status line says.
-pub type DocsReader = Box<dyn Fn() -> Result<bool, String>>;
+pub type PageReader = Box<dyn Fn() -> Result<bool, String>>;
 
 /// Has the system open a link to the web or to mail. The error is what the
 /// status line says.
@@ -177,10 +177,10 @@ pub struct Runtime {
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,
     /// `None` where the docs cannot be read from a running vedi.
-    pub docs: Option<DocsReader>,
+    pub read_page: Option<PageReader>,
     /// `None` where nothing opens a link.
     pub open_link: Option<LinkOpener>,
-    /// `docs` and `open_link` run no program: a web page shows the docs
+    /// `read_page` and `open_link` run no program: a web page shows the docs
     /// and opens the link itself, so secure mode leaves both be.
     pub in_page: bool,
     /// Stops vedi alone, on SIGTSTP.

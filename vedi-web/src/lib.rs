@@ -237,7 +237,7 @@ fn app(
         open_cmd: None,
         slice: None,
         edit: None,
-        docs: Some(Box::new(|| {
+        read_page: Some(Box::new(|| {
             DOCS_ASKED.with(|d| d.set(true));
             Ok(false)
         })),

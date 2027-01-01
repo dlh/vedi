@@ -41,13 +41,13 @@ const UNDER: &str = "VEDI_DOCS_UNDER";
 pub const EXITED: u8 = 3;
 
 /// Whether this vedi was run by another's `docs`.
-pub fn under_docs() -> bool {
+pub fn under_page() -> bool {
     env::var_os(UNDER).is_some()
 }
 
 /// Runs this vedi again on its docs, and waits for it. The program is the
 /// one running, never one found by name. Whether `exit` left it.
-pub fn docs() -> Result<bool, String> {
+pub fn read_page() -> Result<bool, String> {
     let exe = env::current_exe().map_err(|e| format!("vedi: {e}"))?;
     let mut cmd = Command::new(exe);
     cmd.arg("--docs").env(UNDER, "1");

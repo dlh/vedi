@@ -62,8 +62,8 @@ pub use event::{Event, Mouse, MouseKind};
 pub use input::{lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
-    Clock, Copied, Copier, CopyResult, DocsReader, Done, EditAt, Editor, Entry, LinkOpener, Lister,
-    OpenCmdFor, OpenStep, Opener, Options, Runtime, STDIN, Sink, StartLine, StartPage, StartScreen,
+    Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, LinkOpener, Lister, OpenCmdFor,
+    OpenStep, Opener, Options, PageReader, Runtime, STDIN, Sink, StartLine, StartPage, StartScreen,
     StartSearch, Stop, Writer,
 };
 
@@ -191,7 +191,7 @@ pub struct App<T: Terminal> {
     copying: Option<copy::Copying>,
     copied: Copied,
     edit: Option<Editor>,
-    read_docs: Option<DocsReader>,
+    read_page: Option<PageReader>,
     open_url: Option<LinkOpener>,
     exited: bool,
     /// The text is the docs.
@@ -334,7 +334,7 @@ impl<T: Terminal> App<T> {
             copying: None,
             copied: opts.runtime.copied,
             edit: opts.runtime.edit,
-            read_docs: opts.runtime.docs,
+            read_page: opts.runtime.read_page,
             open_url: opts.runtime.open_link,
             in_docs: page == StartPage::Docs,
             links,
@@ -950,14 +950,14 @@ impl<T: Terminal> App<T> {
 
     /// Gives the terminal to another vedi that reads the docs, as `edit`
     /// gives it to an editor. From the docs there is nowhere to go.
-    fn read_docs(&mut self) -> Flow {
+    fn read_page(&mut self) -> Flow {
         if self.in_docs {
             return Flow::Fail("these are the docs".to_string());
         }
         if self.secure && !self.in_page {
             return Flow::Fail("secure mode runs no command".to_string());
         }
-        let Some(read) = &self.read_docs else {
+        let Some(read) = &self.read_page else {
             return Flow::Fail("the docs cannot be run here".to_string());
         };
         let done = Cell::new(Ok(false));
@@ -1395,7 +1395,7 @@ impl<T: Terminal> App<T> {
             Action::Explain => return self.open_explain(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
-            Action::Docs => return self.read_docs(),
+            Action::Docs => return self.read_page(),
             Action::Menu => return self.open_menu(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
