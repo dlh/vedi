@@ -1,0 +1,25 @@
+B and T take a block's cursor to the bottom and top row of the screen
+though a wrapped line has its columns on another row: on the cursor's
+line in the cell it was in, on another line in its side's.
+
+-- size --
+10x5
+-- input --
+abcdef
+abcdefghijklmnopqrstuvwxy
+-- keys --
+Right c Right Right B
+-- cursor --
+3 3
+-- keys --
+T
+-- cursor --
+0 3
+-- keys --
+Down Down T
+-- cursor --
+0 3
+-- keys --
+B T Down Down B
+-- cursor --
+3 3

@@ -1,0 +1,17 @@
+Shift+PgDn with fewer rows below than a page takes a block's cursor
+down the rows there are, to the last row of a wrapped last line, and
+Shift+PgUp back up them.
+
+-- size --
+10x6
+-- input --
+abcdef
+abcdefghijklmnopqrstuvwxy
+-- keys --
+Down Right c Right Right Shift+PgDn
+-- cursor --
+3 3
+-- keys --
+Shift+PgUp
+-- cursor --
+0 3

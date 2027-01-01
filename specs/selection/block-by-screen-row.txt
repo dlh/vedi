@@ -1,0 +1,44 @@
+B, M and T extend a block to the bottom, middle and top row of the
+screen with its columns kept.
+
+-- size --
+40x6
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+3   cat   lima
+4   dan   bern
+-- keys --
+Right Right Right Right c Right Right Right B
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+3   [cat]   lima
+4   [dan]   bern
+<stdin>  line 5/5  wrap  block    h help
+-- cursor --
+4 7
+-- keys --
+M
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+3   cat   lima
+4   dan   bern
+<stdin>  line 3/5  wrap  block    h help
+-- cursor --
+2 7
+-- keys --
+T
+-- screen --
+ID  [NAM]E  CITY
+1   ann   oslo
+2   bob   rome
+3   cat   lima
+4   dan   bern
+<stdin>  line 1/5  wrap  block    h help
+-- cursor --
+0 7

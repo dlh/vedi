@@ -169,7 +169,7 @@ impl TextView {
             return self.scroll_by(m);
         }
         let Some(a) = (self.anchor).filter(|_| self.block && (extend || self.selecting)) else {
-            return self.go_to(m, extend);
+            return self.go_to(m, extend, false);
         };
         // Its sides are where a jump such as a search left its ends.
         let (at, near, far) = self.kept().unwrap_or_else(|| {
@@ -181,16 +181,10 @@ impl TextView {
             let cur = self.cur;
             (a, cell(self, a), cell(self, cur))
         });
-        // The char of the cursor's line at cell `x`, or its end.
-        let col = |v: &mut TextView, line: usize, x: usize| {
-            let ln = v.line_layout(line);
-            let xs = ln.cells();
-            glyph_from(xs, x)
-        };
         // A block keeps its columns up and down, the cursor at
-        // its far side where the line reaches it. Any other motion
-        // moves that side, from the cell it is, which may be past the
-        // cursor's line or inside a tab.
+        // its far side where the line reaches it. A motion along the
+        // line moves that side, from the cell it is, which may be past
+        // the cursor's line or inside a tab.
         let rows = matches!(
             m,
             Motion::Up
@@ -200,12 +194,61 @@ impl TextView {
                 | Motion::HalfPageUp
                 | Motion::HalfPageDown
         );
-        if rows {
-            let line = self.cur.line;
-            self.go_to(m, extend);
-            // Within a wrapped line the motion moved the cursor by a row.
-            if self.anchor == Some(at) && self.cur.line != line {
-                self.cur.col = col(self, self.cur.line, far);
+        // It goes up or down to a line's start, or to the text's end.
+        let line_start = matches!(
+            m,
+            Motion::First
+                | Motion::Last
+                | Motion::ParagraphUp
+                | Motion::ParagraphDown
+                | Motion::ScreenTop
+                | Motion::ScreenMiddle
+                | Motion::ScreenBottom
+                | Motion::PrevInput
+                | Motion::NextInput
+                | Motion::PrevStop
+                | Motion::NextStop
+        );
+        if rows || line_start {
+            // The cursor's row of its line and its cell in the row; on
+            // the end row, the last row of text.
+            let spot = |v: &mut TextView| {
+                let ln = v.line_layout(v.cur.line);
+                if v.at_end_row() {
+                    (ln.rows() - 1, 0)
+                } else {
+                    v.cursor_pos(&ln)
+                }
+            };
+            let (cur, top, xoff) = (self.cur, self.top, self.xoff);
+            let (_, x) = spot(self);
+            self.go_to(m, extend, true);
+            let moved = self.cur.line != cur.line || (line_start && self.cur != cur);
+            if self.anchor == Some(at) && moved {
+                // The view went to the line's start or the text's end,
+                // where the cursor no longer is; an input's start stays
+                // at the top.
+                if line_start {
+                    self.xoff = xoff;
+                }
+                if matches!(m, Motion::ParagraphUp | Motion::ParagraphDown) {
+                    self.top = top;
+                }
+                // In a wrapped line the cursor stays on the row the
+                // motion took it to: in the cell it was in, or on
+                // another line the far side's cell of its own row.
+                let (row, _) = spot(self);
+                let ln = self.line_layout(self.cur.line);
+                self.cur.col = if self.cur.line == cur.line {
+                    ln.col(row, x)
+                } else {
+                    let side = glyph_from(ln.cells(), far);
+                    let (g, _) = ln.glyph(side);
+                    match ln.pos(g) {
+                        (r, _) if r == row => side,
+                        (_, x) => ln.col(row, x),
+                    }
+                };
                 self.scroll_to_cursor();
             }
             return self.keep(at, near, far);
@@ -226,7 +269,7 @@ impl TextView {
         if far <= width {
             self.cur.col = glyph_from(xs, far);
         }
-        self.go_to(m, extend);
+        self.go_to(m, extend, false);
         let ln = self.line_layout(self.cur.line);
         let xs = ln.cells();
         let far = xs[self.cur.col.min(xs.len() - 1)];
@@ -245,8 +288,11 @@ impl TextView {
             .filter(|&(at, ..)| self.block && Some(at) == self.anchor && self.block_at == self.cur)
     }
 
-    /// `go`, with a block's columns left as they are.
-    fn go_to(&mut self, m: Motion, extend: bool) {
+    /// `go`, with a block's columns left as they are. Extending a
+    /// `block` by rows stops at the last row of text and the first: the
+    /// end row, the rest of the last line and the start of the first add
+    /// nothing to one.
+    fn go_to(&mut self, m: Motion, extend: bool, block: bool) {
         let extending = extend || self.selecting;
         if !extending && self.scroll_page(m) {
             return;
@@ -273,17 +319,17 @@ impl TextView {
         // A place gone back to with the cursor scrolled off keeps it off.
         let mut to_cursor = true;
         match m {
-            Motion::Up => left = self.move_rows(-1),
-            Motion::Down => left = self.move_rows(1),
+            Motion::Up => left = self.move_rows(-1, !block),
+            Motion::Down => left = self.move_rows(1, !block),
             Motion::Left => self.move_col(-1),
             Motion::Right => self.move_col(1),
             Motion::LineStart | Motion::LineEnd if self.at_end_row() => {}
             Motion::LineStart => self.cur.col = 0,
             Motion::LineEnd => self.cur.col = self.line_len(self.cur.line),
-            Motion::PageUp => left = self.move_rows(-page),
-            Motion::PageDown => left = self.move_rows(page),
-            Motion::HalfPageUp => left = self.move_rows(-half),
-            Motion::HalfPageDown => left = self.move_rows(half),
+            Motion::PageUp => left = self.move_rows(-page, !block),
+            Motion::PageDown => left = self.move_rows(page, !block),
+            Motion::HalfPageUp => left = self.move_rows(-half, !block),
+            Motion::HalfPageDown => left = self.move_rows(half, !block),
             Motion::WordLeft => self.word_left(),
             Motion::WordRight => self.word_right(),
             Motion::ParagraphUp => self.paragraph_up(),
@@ -327,9 +373,9 @@ impl TextView {
         }
         // Extending past the last row, by Shift or toggle_selection, takes the
         // rest of the last line; past the first, the start of the first.
-        if extending && left > 0 {
+        if extending && !block && left > 0 {
             self.cur = self.end_pos();
-        } else if extending && left < 0 {
+        } else if extending && !block && left < 0 {
             self.cur = Pos::default();
         }
         if !to_cursor {
@@ -369,8 +415,9 @@ impl TextView {
     /// `line_layout` opens a newline row for the cursor's line, and the
     /// old column must not open one on the new line. A row naming an
     /// input counts as a row crossed, though the cursor cannot stop on
-    /// it: one row's move steps over it.
-    fn move_rows(&mut self, mut n: isize) -> isize {
+    /// it: one row's move steps over it. The end row is a row to move
+    /// down to only with `end_row`.
+    fn move_rows(&mut self, mut n: isize, end_row: bool) -> isize {
         let mut ln = self.line_layout(self.cur.line);
         let (mut row, mut x) = self.cursor_pos(&ln);
         // The end row is one past the last line's rows.
@@ -390,7 +437,7 @@ impl TextView {
                 };
                 ln = self.line_layout(self.cur.line);
                 row = 0;
-            } else if row < ln.rows() && self.last_newline(self.cur.line) {
+            } else if end_row && row < ln.rows() && self.last_newline(self.cur.line) {
                 row = ln.rows();
             } else {
                 break;

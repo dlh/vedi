@@ -127,6 +127,9 @@ table. It copies as one line for each of its lines.
 | Make the selection a block that ends at a click | `Alt+Shift+click` |
 
 - Shift with a motion or a click extends a block as a block.
+- A motion up or down keeps a block's columns: by line, page or paragraph, `T`,
+  `M`, `B`, `g`, `G`, and the jumps between inputs and titles. A motion along the
+  line moves the block's side.
 - A block keeps its columns over a shorter line, and `Right` widens it past the
   end of the cursor's line.
 - The status line says `block` while the selection is one.

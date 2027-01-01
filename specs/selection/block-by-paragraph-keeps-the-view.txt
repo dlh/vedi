@@ -1,0 +1,21 @@
+Alt+Shift+Down with no blank line below takes a block to the last line
+with its columns kept, and the view stays where it shows them, though
+the line's end is off the right edge.
+
+-- size --
+40x5
+-- config --
+wrap no
+-- input --
+abcdef
+abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz
+-- keys --
+Right c Right Right Alt+Shift+Down
+-- screen --
+a[bc]def
+a[bc]defghijklmnopqrstuvwxyzabcdefghijklmn
+~
+~
+<stdin>  line 2/2  nowrap  block  h help
+-- cursor --
+1 3

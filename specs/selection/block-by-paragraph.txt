@@ -1,0 +1,40 @@
+Alt+Shift+Down and Alt+Shift+Up extend a block by paragraph with its
+columns kept, though the blank line they go to has none.
+
+-- size --
+40x7
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+
+3   cat   lima
+-- keys --
+Right Right Right Right c Right Right Right Alt+Shift+Down
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+
+3   cat   lima
+~
+<stdin>  line 4/5  wrap  block    h help
+-- cursor --
+3 0
+-- keys --
+Alt+Shift+Down
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   [bob]   rome
+
+3   [cat]   lima
+~
+<stdin>  line 5/5  wrap  block    h help
+-- keys --
+Alt+Shift+Up y
+-- clipboard --
+NAM
+ann
+bob
+

@@ -1,0 +1,24 @@
+. extends a block to the next input's first line with its columns kept,
+as , ] and [ do to the line they go to.
+
+-- size --
+40x8
+-- args --
+a.txt b.txt
+-- input --
+ID  NAME
+1   ann
+-- next-file --
+-- input --
+2   bob
+3   cat
+-- keys --
+Right Right Right Right c Right Right Right .
+-- cursor --
+4 7
+-- keys --
+y
+-- clipboard --
+NAM
+ann
+bob

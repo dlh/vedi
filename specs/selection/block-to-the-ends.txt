@@ -1,0 +1,39 @@
+G and g extend a block to the last and the first line with its columns
+kept, as Ctrl+Shift+End and Ctrl+Shift+Home do.
+
+-- size --
+40x6
+-- input --
+ID  NAME  CITY
+1   ann   oslo
+2   bob   rome
+3   cat   lima
+4   dan   bern
+-- keys --
+Down Right Right Right Right c Right Right Right G
+-- screen --
+ID  NAME  CITY
+1   [ann]   oslo
+2   [bob]   rome
+3   [cat]   lima
+4   [dan]   bern
+<stdin>  line 5/5  wrap  block    h help
+-- cursor --
+4 7
+-- keys --
+g
+-- screen --
+ID  [NAM]E  CITY
+1   [ann]   oslo
+2   bob   rome
+3   cat   lima
+4   dan   bern
+<stdin>  line 1/5  wrap  block    h help
+-- cursor --
+0 7
+-- keys --
+Esc Down Down Home Right Right Right Right c Right Right Right Ctrl+Shift+End Ctrl+Shift+Home y
+-- clipboard --
+NAM
+ann
+bob

@@ -1,0 +1,30 @@
+Down on the last line and Up on the first have no row to take a block
+to, and leave it and the cursor as they are. The end row past the
+input's last newline is no row of a block.
+
+-- size --
+40x5
+-- input --
+abcdef
+abcdef
+
+-- keys --
+Right c Right Right Down Down
+-- screen --
+a[bc]def
+a[bc]def
+
+~
+<stdin>  line 2/2  wrap  block    h help
+-- cursor --
+1 3
+-- keys --
+Up Up Up
+-- screen --
+a[bc]def
+abcdef
+
+~
+<stdin>  line 1/2  wrap  block    h help
+-- cursor --
+0 3
