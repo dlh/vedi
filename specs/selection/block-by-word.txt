@@ -1,0 +1,56 @@
+Alt+Shift+Right and Alt+Shift+Left move a block's side by word and stay
+on its lines, as Ctrl+Shift+Right and Ctrl+Shift+Left do. Where the
+cursor's line has no text that way, the word is the nearest line's of
+the block that has, not the widest's; with none, the side stays. Left
+of a side past every line, the word is the widest line's.
+
+-- size --
+40x5
+-- input --
+1 aa bbbbbb cc
+2 aaaaaa b
+3 aa
+-- keys --
+Right Right c Down Down Alt+Shift+Right
+-- screen --
+1 [aa] bbbbbb cc
+2 [aa]aaaa b
+3 [aa]
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 4
+-- keys --
+Alt+Shift+Right
+-- screen --
+1 [aa bbb]bbb cc
+2 [aaaaaa] b
+3 [aa]
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 4
+-- keys --
+Alt+Shift+Right Alt+Shift+Right Alt+Shift+Right Alt+Shift+Right y
+-- clipboard --
+aa bbbbbb cc
+aaaaaa b
+aa
+-- keys --
+Right Right Alt+Shift+Left
+-- screen --
+1 [aa bbbbbb ]cc
+2 [aaaaaa b]
+3 [aa]
+~
+<stdin>  line 3/3  wrap  block    h help
+-- keys --
+Alt+Shift+Left Alt+Shift+Left Alt+Shift+Left Alt+Shift+Left
+-- screen --
+[1 ]aa bbbbbb cc
+[2 ]aaaaaa b
+[3 ]aa
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 0

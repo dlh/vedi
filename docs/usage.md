@@ -130,6 +130,9 @@ table. It copies as one line for each of its lines.
 - A motion up or down keeps a block's columns: by line, page or paragraph, `T`,
   `M`, `B`, `g`, `G`, and the jumps between inputs and titles. A motion along the
   line moves the block's side.
+- A word motion stays on a block's lines. Where the cursor's line has no text
+  left, it goes by the words of the nearest line of the block that has. Back
+  from a side past every line, it goes by the widest line's.
 - A block keeps its columns over a shorter line, and `Right` widens it past the
   end of the cursor's line.
 - The status line says `block` while the selection is one.

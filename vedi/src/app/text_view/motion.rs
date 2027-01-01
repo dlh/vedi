@@ -21,6 +21,30 @@ pub(crate) fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || is_mark(c)
 }
 
+/// The end of the word at or after `col`.
+fn word_end(text: &[char], col: usize) -> usize {
+    let mut i = col;
+    while i < text.len() && !is_word(text[i]) {
+        i += 1;
+    }
+    while i < text.len() && is_word(text[i]) {
+        i += 1;
+    }
+    i
+}
+
+/// The start of the word at or before `col`.
+fn word_start(text: &[char], col: usize) -> usize {
+    let mut i = col.min(text.len());
+    while i > 0 && !is_word(text[i - 1]) {
+        i -= 1;
+    }
+    while i > 0 && is_word(text[i - 1]) {
+        i -= 1;
+    }
+    i
+}
+
 /// The word a double-click on `col` selects: a run of word characters
 /// and the punctuation between it and the next, so a path, a link and
 /// `std::fs` are one word. Brackets and quotes never join: `f(x)` is
@@ -252,6 +276,15 @@ impl TextView {
                 self.scroll_to_cursor();
             }
             return self.keep(at, near, far);
+        }
+        if matches!(m, Motion::WordLeft | Motion::WordRight) {
+            let side = self.block_word(m == Motion::WordRight, at.line, far);
+            if side != far {
+                let ln = self.line_layout(self.cur.line);
+                self.cur.col = glyph_from(ln.cells(), side);
+                self.scroll_to_cursor();
+            }
+            return self.keep(at, near, side);
         }
         let ln = self.line_layout(self.cur.line);
         let xs = ln.cells();
@@ -513,14 +546,7 @@ impl TextView {
             self.move_col(1);
             return;
         }
-        let mut i = self.cur.col;
-        while i < text.len() && !is_word(text[i]) {
-            i += 1;
-        }
-        while i < text.len() && is_word(text[i]) {
-            i += 1;
-        }
-        self.cur.col = i;
+        self.cur.col = word_end(text, self.cur.col);
     }
 
     /// To the start of the current or previous word.
@@ -531,14 +557,48 @@ impl TextView {
         }
         self.buf.text(self.cur.line, &mut self.scratch);
         let text = &self.scratch;
-        let mut i = self.cur.col.min(text.len());
-        while i > 0 && !is_word(text[i - 1]) {
-            i -= 1;
+        self.cur.col = word_start(text, self.cur.col);
+    }
+
+    /// Where a word motion takes a block's side from cell `far`: to the
+    /// word's end or start on the cursor's line, or where that line has
+    /// no text that way, on the nearest line towards `anchor` that has.
+    /// It never leaves the block's lines: with no text left, `far`.
+    fn block_word(&mut self, right: bool, anchor: usize, far: usize) -> usize {
+        if !right && far == 0 {
+            return far;
         }
-        while i > 0 && is_word(text[i - 1]) {
-            i -= 1;
-        }
-        self.cur.col = i;
+        let mut line = self.cur.line;
+        // Left of a side past every line, the words are the widest's.
+        let mut widest = (0, line);
+        let from = loop {
+            let ln = self.line_layout(line);
+            let xs = ln.cells();
+            let width = xs[xs.len() - 1];
+            if width > far || (!right && width == far) {
+                break line;
+            }
+            if width > widest.0 {
+                widest = (width, line);
+            }
+            if line == anchor {
+                if right {
+                    return far;
+                }
+                break widest.1;
+            }
+            line = if anchor > line { line + 1 } else { line - 1 };
+        };
+        let ln = self.line_layout(from);
+        let xs = ln.cells();
+        let col = glyph_from(xs, far);
+        self.buf.text(from, &mut self.scratch);
+        let text = &self.scratch;
+        xs[if right {
+            word_end(text, col)
+        } else {
+            word_start(text, col)
+        }]
     }
 
     /// To the blank line after the cursor's run of lines with text, or
