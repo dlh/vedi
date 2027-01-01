@@ -268,6 +268,15 @@ Default: on.
 .It Fl \-index\-titles , Fl \-no\-index\-titles
 List each file's titles in the index.
 Default: on.
+.It Fl \-index\-results Ar files
+While a search is highlighted, list in the index every file
+.Pq Cm all ,
+only the files with a match
+.Pq Cm matches
+or only those without
+.Pq Cm no_matches .
+Default:
+.Cm all .
 .It Fl \-scroll\-past\-end , Fl \-no\-scroll\-past\-end
 Let a scroll down take the last line up the screen.
 Default: off.
@@ -584,6 +593,12 @@ unfolds it, as Enter or a click on its mark does;
 toggles the directories' rows and
 .Ic a
 the titles, as the buttons on the status line do.
+While a search is highlighted in the text, each file's row has after it the
+number of its lines that match, and each title's the number in its section;
+.Ic r
+lists only the files with a match and their titles with one, then only the
+files without, then every file again, as the status line's results button
+does.
 .It Ic o
 Open the link under the cursor.
 In the docs, one to a page or section goes there, and
@@ -911,7 +926,7 @@ Takes
 .Cm default_colors , Cm theme , Cm keys ,
 .Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
 .Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end , Cm index_tree , Cm index_titles
+.Cm page_quits_at_end , Cm index_tree , Cm index_titles , Cm index_results
 or
 .Cm open_cmd .
 .Pp
@@ -1093,7 +1108,7 @@ for
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm program_status ,
-.Cm index_tree , Cm index_titles ,
+.Cm index_tree , Cm index_titles , Cm index_results ,
 .Cm history_size ,
 .Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,

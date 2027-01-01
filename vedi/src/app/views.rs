@@ -120,7 +120,7 @@ pub(super) enum Aside {
     List,
     ConfigIndex,
     ConfigFile(ConfigFile),
-    Index(FileIndex),
+    Index(Box<FileIndex>),
     Help,
     About(Shine),
 }
@@ -179,7 +179,7 @@ impl Views {
             .into_iter()
             .chain(under)
             .find_map(|a| match a {
-                Aside::Index(f) => Some(f),
+                Aside::Index(f) => Some(&**f),
                 _ => None,
             })
     }
@@ -188,7 +188,7 @@ impl Views {
         let under = self.under.iter_mut().map(|(a, _)| a);
         let mut all = [&mut self.aside].into_iter().chain(under);
         all.find_map(|a| match a {
-            Aside::Index(f) => Some(f),
+            Aside::Index(f) => Some(&mut **f),
             _ => None,
         })
     }

@@ -37,9 +37,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Program status ✓
  Index directories ✓
-[ Index titles ✓                         ]
+ Index titles ✓
+[ Index results: all                     ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Tab Tab

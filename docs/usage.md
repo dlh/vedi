@@ -254,8 +254,9 @@ terminal nor prints it under `-F`. Instead:
 
 ### The index
 
-`i`, or `:index`, lists the files. The pointer starts on the file the cursor is
-in.
+`i`, or `:index`, lists the files. The pointer starts on the cursor's file or
+title, or on the first file listed if [`r`](#search-matches) leaves that one
+out.
 
     ▼ src/
       ▼ app/
@@ -273,6 +274,7 @@ in.
 | Fold or unfold a directory | `e`, or a click on its `▼` or `▶` |
 | Show whole paths instead of the tree | `t` |
 | Hide or show the titles | `a` |
+| List only the files a search matches | `r` |
 | Move to the previous, next file | `,`, `.` |
 | Move to the previous, next row | `[`, `]` |
 | Search the rows | `/` |
@@ -280,49 +282,54 @@ in.
 | Close the index | `Esc` or `q` |
 
 The keys that move, select and copy in the text work here too. After `Enter`,
-`''` goes back to where the cursor was.
+`''` goes back to where the cursor was. `t`, `a` and `r` are also buttons on
+the status line.
 
 #### Directories
 
-The index lists the files in the order they were given to vedi; it does not
-sort them. Files next to each other in the same directory go under one row for
-it. A file alone in its directory keeps its whole path.
+Files are listed in the order they were given to vedi. Files next to each other
+in the same directory go under one row for it. `e` folds the directory the
+pointer is on, or the one over the pointed file.
 
-A directory whose files are not next to each other has a row for each group:
-`vedi src/a.rs src/b.rs README.md src/c.rs src/d.rs` lists `src/` twice.
-
-- `e` folds the directory the pointer is on or under. `Enter` or a double-click
-  on the directory's row folds it too.
-- A fold lasts until the index closes.
-- `t` switches between the tree and whole paths. `index_tree no` starts with
-  whole paths.
+- A file alone in its directory keeps its whole path.
+- A directory whose files are not next to each other has a row for each group.
+- `t` switches to whole paths and back. `index_tree no` starts with whole
+  paths.
 
 #### Titles
 
-A file's [titles](#titles) are under its name, each after a `#`.
-
-- `a` hides or shows them. `index_titles no` starts without them.
-- A title read while the index is open appears with the next file, or once all
-  is read.
+A file's [titles](#titles) are under its name, each after a `#`. `a` hides or
+shows them, and `index_titles no` starts without them.
 
 #### Searching and filtering
 
-- `/` searches each row on its own, so it does not find a path that is split
-  between a directory's row and a file's. `t` shows whole paths to search or
-  copy.
-- `&` matches a file by its whole path, and keeps each match under its
-  directories. `Enter` keeps the narrowed rows; `Esc` lists them all again.
-- While `&` narrows the rows, folded directories open to show their matches and
-  `e` folds nothing. `Esc` folds them again.
+- `/` searches the rows as shown. It does not find a path split between a
+  directory's row and a file's: `t` shows whole paths.
+- `&` lists only the files and titles that match, a file by its whole path.
+  `Enter` keeps the filter; `Esc` clears it, and leaves `r` as it was.
 
-#### Details
+#### Search matches
 
-- The status line's `tree` and `titles` buttons do what `t` and `a` do. A
-  screen under 48 columns wide has no room for them.
-- `t`, `a` and `e` end a selection when they change the rows.
-- A file with no lines is not listed. One still being read is added once its
-  first lines are in.
-- A terminal that reads no UTF-8 shows `-` and `+` for `▼` and `▶`.
+While a [search](search.md) is highlighted in the text, each file's row shows
+how many of its lines match, each directory's how many under it, and each
+title's how many in its section:
+
+    ▼ src/           5
+      ▼ app/         4
+        draw.rs      4
+          # setup    1
+          # render   2
+        index.rs
+      lib.rs         1
+
+`r` lists only the files with a match and their titles with one, then only the
+files with no match anywhere, with all their titles, then every file again. [`index_results`](configuration.md#settings) sets which to
+start with.
+
+- The numbers count lines, not matches, and are not copied with the rows.
+- A file's number may be more than its titles' together: lines before its
+  first title count for the file alone.
+- `r` and `&` work together: each narrows what the other leaves.
 
 ## The status line
 

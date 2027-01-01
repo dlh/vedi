@@ -31,4 +31,4 @@ t
     b.rs
   lib.rs
 [README.md]
-index  line 6/6  wrap                 & filters  [t tree]  [a titles]
+index  line 6/6  wrap  [index_tree yes]           Esc back, q closes

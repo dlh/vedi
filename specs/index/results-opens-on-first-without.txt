@@ -1,0 +1,25 @@
+With the cursor in a file index_results no_matches leaves out, the
+index opens with the pointer on the first file listed.
+
+-- size --
+66x5
+-- config --
+index_results no_matches
+-- args --
+a.txt b.txt c.txt
+-- input --
+other
+-- next-file --
+-- input --
+other
+-- next-file --
+-- input --
+x
+-- keys --
+/ "x" Enter i
+-- screen --
+[a.txt]
+b.txt
+~
+~
+index  line 1/2  wrap   & filters  [t tree]  [a titles]  [r no matches]

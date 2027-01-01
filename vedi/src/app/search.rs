@@ -198,6 +198,7 @@ impl<T: Terminal> App<T> {
             self.rematch_filter(mode);
         }
         self.rematch_index(mode);
+        self.follow_matches();
     }
 
     /// What to say of what a search found.

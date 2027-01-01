@@ -1,0 +1,33 @@
+A click on what the index's status line says, where a button was, is a
+click on the line: it opens the menu, and steps no setting.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i a
+-- mouse --
+click 7 50
+-- keys --
+Esc
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap                 & filters  [t tree]  a titles

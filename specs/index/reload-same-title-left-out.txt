@@ -1,0 +1,29 @@
+A reload keeps the pointer on its title among those of the same name,
+though index_results left the others out before.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- args --
+a.txt
+-- input --
+]2;sameno
+]2;samex
+-- keys --
+/ "x" Enter i
+-- screen --
+a.txt     1
+[  # same]  [1]
+~
+~
+index  line 2/2  wrap   & filters  [t tree]  [a titles]  [r matches]
+-- reload a.txt --
+]2;samex
+]2;samex
+-- screen --
+a.txt     2
+  # same  1
+[  # same]  [1]
+~
+index  line 3/3  wrap   & filters  [t tree]  [a titles]  [r matches]

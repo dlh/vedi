@@ -1,0 +1,18 @@
+On a screen too narrow for the numbers' column past the widest row, it
+is at the screen's edge, and a row that reaches it has no number.
+
+-- size --
+24x3
+-- args --
+a-longer-file-name.text b.txt
+-- input --
+x
+-- next-file --
+-- input --
+x
+-- keys --
+/ "x" Enter i
+-- screen --
+[a-longer-file-name.text]
+b.txt                  1
+index  line 1/2  wrap

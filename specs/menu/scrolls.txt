@@ -29,9 +29,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Program status ✓
  Index directories ✓
-[ Index titles ✓                         ]
+ Index titles ✓
+[ Index results: all                     ]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 wheel up at 6 3
@@ -40,9 +40,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Page quits at end
  Search as typed ✓
  Bell
+ Program status ✓
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Ctrl+Home

@@ -1,6 +1,6 @@
 a in the index is cycle index_titles: index_titles no leaves the
-titles out, and a pointer on one goes to its file. Nothing is said, the
-list and the status line's button showing it. Each title here is set by
+titles out, and a pointer on one goes to its file. The status line says
+the setting's value. Each title here is set by
 a raw OSC 2 sequence, ESC ] 2 ; red BEL.
 
 -- size --
@@ -28,7 +28,7 @@ a
 b.txt
 ~
 ~
-index  line 1/2  wrap                 & filters  [t tree]  a titles
+index  line 1/2  wrap  [index_titles no]          Esc back, q closes
 -- keys --
 a
 -- screen --
@@ -36,4 +36,4 @@ a
   # red
 b.txt
   # blue
-index  line 1/4  wrap                 & filters  [t tree]  [a titles]
+index  line 1/4  wrap  [index_titles yes]         Esc back, q closes

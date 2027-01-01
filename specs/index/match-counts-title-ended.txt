@@ -1,0 +1,19 @@
+A title set to nothing ends the one before it: a match after it counts
+for the file, and for no title.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- input --
+]2;redno
+]2;x
+none
+-- keys --
+/ "x" Enter i
+-- screen --
+[<stdin>]  [1]
+~
+~
+~
+index  line 1/1  wrap   & filters  [t tree]  [a titles]  [r matches]

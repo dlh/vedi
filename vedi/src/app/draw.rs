@@ -129,6 +129,10 @@ impl<T: Terminal> App<T> {
                     let x = self.draw_row(g, y, &r, &matches, sel);
                     if r.segment().start == 0 {
                         self.draw_number(g, y, r.line);
+                        // Only after a line that ends in this row.
+                        if let ([_], Some(&w)) = (r.ln.segments(), r.ln.cells().last()) {
+                            self.draw_index_matches(g, y, r.line, w);
+                        }
                     }
                     let col = r.segment().end;
                     end = Some(if col + 1 >= r.ln.cells().len() {
@@ -444,6 +448,39 @@ impl<T: Terminal> App<T> {
             area.put(g, x, y, "\\", theme[Element::EdgeMarker], None);
         }
         r.cursor.filter(|c| c.shown).map(|c| c.x as usize)
+    }
+
+    /// Draws, after the index's row `i`, how many lines under its file
+    /// or directory the text's search matches, if any do: over the row,
+    /// not in its text, so it is neither copied nor searched. The
+    /// numbers are in one column, just past the widest row, to be read
+    /// with the names, or at the screen's edge if that is nearer. A row
+    /// whose `cells` reach the number has none. The pointed row's is in
+    /// the pointer's colors, which tell it from the column's others.
+    fn draw_index_matches(&self, g: &mut Grid, y: usize, i: usize, cells: usize) {
+        if self.views.role() != Role::Index {
+            return;
+        }
+        let Some((n, end)) = self.index_matches(i).filter(|&(n, _)| n > 0) else {
+            return;
+        };
+        let area = self.views.shown.geometry().text_area();
+        let n = n.to_string();
+        let Some(x) = end.min(area.width()).checked_sub(n.len()) else {
+            return;
+        };
+        if x <= cells {
+            return;
+        }
+        let v = &self.views.shown;
+        let pointed = !v.has_selection() && v.cursor().line == i;
+        let st = match pointed {
+            true => self.theme()[Element::Selection],
+            false => self.theme()[Element::LineNumber],
+        };
+        for (k, c) in n.chars().enumerate() {
+            area.put(g, (x + k) as isize, y, c.encode_utf8(&mut [0; 4]), st, None);
+        }
     }
 
     /// Draws line `i`'s number at line_numbers_side's edge, counted

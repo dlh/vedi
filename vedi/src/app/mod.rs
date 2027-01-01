@@ -516,7 +516,14 @@ impl<T: Terminal> App<T> {
 
     /// Whether a search, the filter's list or a count is under way.
     fn busy(&self) -> bool {
-        self.views.shown.searching() || self.listing() || self.views.shown.counting()
+        self.views.shown.searching() || self.listing() || self.counting()
+    }
+
+    /// Whether a count is under way: the shown view's, or under the
+    /// index the text's, which the index's rows show.
+    fn counting(&self) -> bool {
+        self.views.shown.counting()
+            || self.views.role() == Role::Index && self.views.text().counting()
     }
 
     /// Goes on with a search, then the filter's list, then a count of
@@ -528,7 +535,7 @@ impl<T: Terminal> App<T> {
     pub fn work(&mut self) -> bool {
         self.step.begin(self.budget);
         let (searching, listing) = (self.views.shown.searching(), self.listing());
-        let counting = self.views.shown.counting();
+        let counting = self.counting();
         let until = (self.clock)() + COUNT_FOR;
         let now = loop {
             // A search in a list still being made waits for it.
@@ -536,8 +543,10 @@ impl<T: Terminal> App<T> {
                 self.seek();
             } else if self.listing() {
                 self.list_step();
-            } else {
+            } else if self.views.shown.counting() {
                 self.views.shown.count_more(&self.step);
+            } else if self.views.role() == Role::Index {
+                self.views.text_mut().count_more(&self.step);
             }
             let now = (self.clock)();
             let over = self.step.out_of_time() || self.step.left();
@@ -547,7 +556,10 @@ impl<T: Terminal> App<T> {
         };
         let made = searching && !self.views.shown.searching()
             || listing && !self.listing()
-            || counting && !self.views.shown.counting();
+            || counting && !self.counting();
+        if counting && !self.counting() {
+            self.follow_matches();
+        }
         made && self.hold().is_none() || self.deadline().is_some_and(|d| now >= d)
     }
 

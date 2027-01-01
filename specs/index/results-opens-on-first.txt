@@ -1,0 +1,25 @@
+With the cursor in a file index_results matches leaves out, the index
+opens with the pointer on the first file listed.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- args --
+a.txt b.txt c.txt
+-- input --
+x
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+other
+-- keys --
+/ "x" Enter . . i
+-- screen --
+[a.txt]  [1]
+b.txt  1
+~
+~
+index  line 1/2  wrap   & filters  [t tree]  [a titles]  [r matches]

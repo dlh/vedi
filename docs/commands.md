@@ -65,7 +65,7 @@ takes these settings:
 - `wrap`, `wrap_style`
 - `edge_markers`, `end_markers`, `file_separators`
 - `line_numbers`, `line_numbers_side`
-- `index_tree`, `index_titles`
+- `index_tree`, `index_titles`, `index_results`
 - `scroll_past_end`, `scrollbar`, `status_line`, `view_style`, `hint_order`
 - `auto_reload`, `copy_on_select`, `extend_selection`, `default_colors`,
   `keep_view_on_quit`, `color_on_quit`, `page_quits_at_end`,

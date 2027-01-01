@@ -26,6 +26,7 @@ use crate::app::views::{Aside, Role};
 use crate::app::{App, Flow, Focus, Kind, STDIN};
 use crate::input::action::Action;
 use crate::input::key::Key;
+use crate::input::setting::IndexResults;
 use crate::text::buffer::{Buffer, Pos};
 use crate::text::search::{Matcher, Mode};
 use crate::view::charset::Charset;
@@ -56,7 +57,7 @@ impl<T: Terminal> App<T> {
         if self.views.role() == Role::Index {
             return Flow::Continue;
         }
-        let list = self.make_index();
+        let mut list = self.make_index();
         if list.rows.len() < 2 {
             let other = match self.settings.index_titles {
                 true => "no other file or title",
@@ -71,9 +72,10 @@ impl<T: Terminal> App<T> {
         let at = at.unwrap_or_else(|| self.views.text().cursor()).line;
         let title = self.views.text().buf().line(at).title.clone();
         let titled = self.settings.index_titles && title.is_some_and(|t| !t.is_empty());
+        list.narrow(Matcher::default());
         let line = list.row_at(at, titled);
         let view = TextView::new(rows_buffer(list.lines()), Start::default(), self.geometry());
-        self.raise_aside(Aside::Index(list), view);
+        self.raise_aside(Aside::Index(Box::new(list)), view);
         let to = Motion::To(Pos { line, col: 0 });
         self.views.shown.go(to, false);
         Flow::Continue
@@ -135,6 +137,13 @@ impl<T: Terminal> App<T> {
         let whole = text.finished().is_some();
         if f.whole != whole || f.inputs != inputs(text).count() {
             self.relist_index();
+            return;
+        }
+        // Lines added to the last file make no row: its numbers and
+        // index_results read them where they are.
+        let len = text.len();
+        if self.views.index_mut().is_some_and(|f| f.grow(len)) {
+            self.follow_matches();
         }
     }
 
@@ -207,6 +216,44 @@ impl<T: Terminal> App<T> {
         }
         if v.counts() {
             v.recount(&self.step);
+        }
+    }
+
+    /// The lines with a match of the text's search under the index's
+    /// shown row `i`, a file or a directory, once the search has counted
+    /// them all; `None` with no search highlighted there. With it, the
+    /// cell their column ends before: two after the widest row and the
+    /// widest number, which the lines' own count is no less than.
+    pub(super) fn index_matches(&self, i: usize) -> Option<(usize, usize)> {
+        let f = self.views.index()?;
+        // Each file listed has none, and a directory's would be of
+        // files that are not.
+        if self.index_results() == IndexResults::NoMatches {
+            return None;
+        }
+        let lines = self.views.text().match_lines()?;
+        let span = f.span(i, self.views.text().buf().titles())?;
+        let before = |end: usize| lines.partition_point(|&l| l < end);
+        let end = f.width() + 2 + lines.len().to_string().len();
+        Some((before(span.end) - before(span.start), end))
+    }
+
+    /// The files the index lists, as index_results has it applied: all
+    /// of them with no index held, no search highlighted in the text
+    /// and counted, or none of its lines matched.
+    pub(in crate::app) fn index_results(&self) -> IndexResults {
+        let applied = self.views.index().is_some_and(|f| !f.unmatched.is_empty());
+        match applied {
+            true => self.settings.index_results,
+            false => IndexResults::All,
+        }
+    }
+
+    /// Has the index list the files index_results says to of the text's
+    /// search as it now is: its mode changed, or its count is made.
+    pub(super) fn follow_matches(&mut self) {
+        if self.settings.index_results != IndexResults::All {
+            self.restrict_index();
         }
     }
 
@@ -314,6 +361,56 @@ impl<T: Terminal> App<T> {
         }
     }
 
+    /// The rows of `f` index_results leaves out, as the text's search
+    /// now stands: none while its matches are being counted, until
+    /// `follow_matches`, nor with no search or no match. The one place
+    /// that reads the search for this, so the rows left out and what
+    /// the status line says agree.
+    fn restriction(&self, f: &FileIndex) -> Vec<bool> {
+        let only = self.settings.index_results;
+        let text = self.views.text();
+        let lines = text.match_lines();
+        let lines = lines.filter(|l| only != IndexResults::All && !l.is_empty());
+        let titles = text.buf().titles();
+        lines
+            .map(|l| f.left_out(l, titles, only))
+            .unwrap_or_default()
+    }
+
+    /// Leaves out of the index's rows, as they are, those `restriction`
+    /// says to: the rows are the same rows, so none is made again. The
+    /// pointer stays on its row, or goes to the directory over one left
+    /// out, else to the first row; nothing is selected after.
+    pub(in crate::app) fn restrict_index(&mut self) {
+        // A count under way has no lines yet: the rows stay as they are
+        // until it is made, when `follow_matches` comes back.
+        if self.settings.index_results != IndexResults::All && self.views.text().counting() {
+            return;
+        }
+        let Some(out) = self.views.index().map(|f| self.restriction(f)) else {
+            return;
+        };
+        let at = self.views.held_mut(Role::Index).map(|v| v.cursor().line);
+        let Some((f, at)) = self.views.index_mut().zip(at) else {
+            return;
+        };
+        f.unmatched = out;
+        let rows = f.shown.clone();
+        let was = rows.get(at).copied();
+        let first = f.narrow(f.matcher.clone());
+        // A count made behind the index may change no row: the
+        // selection and the pointer's column are then left be.
+        if f.shown == rows {
+            return;
+        }
+        let shown = |w: usize| f.shown.iter().position(|&i| i == w);
+        let line = was.and_then(|w| shown(w).or_else(|| f.shown_over(w)));
+        let line = line.unwrap_or(first);
+        self.list_index(Pointer::Kept(Pos { line, col: 0 }));
+    }
+
+    /// The index's rows, with those `restriction` leaves out: none is
+    /// shown until `narrow`, which the caller has the query for.
     fn make_index(&self) -> FileIndex {
         let text = self.views.text().buf();
         let mut titles = text.titles().iter().copied().peekable();
@@ -321,6 +418,8 @@ impl<T: Terminal> App<T> {
             rows: Vec::new(),
             shown: Vec::new(),
             matcher: Matcher::default(),
+            width: 0,
+            unmatched: Vec::new(),
             folded: HashMap::new(),
             utf8: self.settings.charset() == Charset::Utf8,
             inputs: 0,
@@ -350,6 +449,8 @@ impl<T: Terminal> App<T> {
                 text,
                 name: None,
                 line: start,
+                end: start,
+                after: 0,
             };
             for (depth, dir, path) in place.dirs {
                 list.rows.push(Row {
@@ -374,7 +475,8 @@ impl<T: Terminal> App<T> {
                 }
             }
         }
-        list.shown = (0..list.rows.len()).collect();
+        list.set_ends(text.len());
+        list.unmatched = self.restriction(&list);
         list
     }
 }

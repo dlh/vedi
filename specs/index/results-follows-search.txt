@@ -1,0 +1,31 @@
+The files index_results lists follow the text's search: read another
+way, it lists the files that match now.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+X
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+other
+-- keys --
+/ "x" Enter i r
+-- screen --
+[a.txt]  [1]
+b.txt  1
+~
+~
+index  line 1/2  wrap  [index_results matches]    Esc back, q closes
+-- keys --
+: "search_case sensitive" Enter
+-- screen --
+[b.txt]  [1]
+~
+~
+~
+index  line 1/1  wrap   & filters  [t tree]  [a titles]  [r matches]

@@ -37,6 +37,8 @@ pub struct Settings {
     pub index_tree: bool,
     /// The index has each file's titles.
     pub index_titles: bool,
+    /// The files the index lists while a search is highlighted.
+    pub index_results: IndexResults,
     /// A scroll down may take the last row up off the bottom.
     pub scroll_past_end: bool,
     /// A column right of the text is a scrollbar's.
@@ -121,6 +123,7 @@ impl Default for Settings {
             end_markers: true,
             index_tree: true,
             index_titles: true,
+            index_results: IndexResults::All,
             scroll_past_end: false,
             scrollbar: true,
             auto_reload: true,
@@ -758,6 +761,40 @@ pub struct Verb {
     pub flag: bool,
 }
 
+/// The files the index lists while a search is highlighted in the text.
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
+pub enum IndexResults {
+    #[default]
+    All,
+    /// Those with a line the search matches.
+    Matches,
+    /// Those with none.
+    NoMatches,
+}
+
+impl FromStr for IndexResults {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<IndexResults, ()> {
+        match s {
+            "all" => Ok(IndexResults::All),
+            "matches" => Ok(IndexResults::Matches),
+            "no_matches" => Ok(IndexResults::NoMatches),
+            _ => Err(()),
+        }
+    }
+}
+
+impl fmt::Display for IndexResults {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            IndexResults::All => "all",
+            IndexResults::Matches => "matches",
+            IndexResults::NoMatches => "no_matches",
+        })
+    }
+}
+
 const YES_NO: Cycle = Cycle::Values(&["yes", "no"]);
 
 /// Every verb `config::parse_line` takes, in the order cycle and the
@@ -1257,6 +1294,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.index_titles),
             set: |s, a| {
                 s.index_titles = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "index_results",
+        cycle: Cycle::Values(&["all", "matches", "no_matches"]),
+        field: Some(Field {
+            get: |s| s.index_results.to_string(),
+            set: |s, a| {
+                s.index_results = a.parse().expect("checked");
                 Ok(())
             },
         }),

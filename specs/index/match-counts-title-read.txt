@@ -1,0 +1,33 @@
+A title read while the index is open ends the one before it at once,
+though its own row waits for the text's end.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- input --
+x
+]2;redno
+-- keys --
+/ "x" Enter i
+-- screen --
+[<stdin>]  [1]
+~
+~
+~
+index  line 1/1  wrap  reading…    [t tree]  [a titles]  [r matches]
+-- input --
+]2;bluex
+-- screen --
+[<stdin>]  [2]
+~
+~
+~
+index  line 1/1  wrap  reading…    [t tree]  [a titles]  [r matches]
+-- eof --
+-- screen --
+[<stdin>]   [2]
+  # blue  1
+~
+~
+index  line 1/2  wrap   & filters  [t tree]  [a titles]  [r matches]

@@ -7,7 +7,7 @@ use crate::app::status::cells;
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
 use crate::input::action::Command;
-use crate::input::setting::{self, Verb};
+use crate::input::setting::{self, IndexResults};
 use crate::view::screen::{Grid, Region, Terminal};
 use crate::view::style::Style;
 
@@ -18,9 +18,17 @@ const TOGGLES: [(&str, &str); 2] = [("index_tree", "tree"), ("index_titles", "ti
 /// The cells of the status row the buttons leave the summary.
 const SUMMARY_COLS: usize = 30;
 
+/// The setting with a button only while a search is highlighted in
+/// the text: it lists by that.
+const RESULTS: &str = "index_results";
+
+/// The longest word index_results's button reads.
+const WIDEST: &str = "no matches";
+
 /// A button for a setting of the index.
 pub(in crate::app) struct Toggle {
-    verb: &'static Verb,
+    /// The setting's name.
+    name: &'static str,
     label: String,
     on: bool,
     /// The cells it takes: its label and a blank either side.
@@ -48,22 +56,37 @@ impl<T: Terminal> App<T> {
             return Vec::new();
         }
         let keys = self.bindings.keymap();
+        // index_results's names what is listed, and is on while that
+        // is not every file.
+        let results = match self.index_results() {
+            IndexResults::All => ("results", false),
+            IndexResults::Matches => ("matches", true),
+            IndexResults::NoMatches => ("no matches", true),
+        };
+        let searched = self.views.text().counts();
         let toggle = |(name, word): (&'static str, &str)| {
             let verb = setting::verb(name)?;
+            let on = verb.value(&self.settings) == "yes";
+            let (word, on) = if name == RESULTS { results } else { (word, on) };
             let cycles = |c: &Command| c.cycle.as_ref().is_some_and(|a| a.verb.name == name);
             let key = keys.find_by(cycles, self.views.key_scope());
-            let label = match key {
+            let named = |word: &str| match &key {
                 Some(k) => format!("{} {word}", help_glyphs(&k.to_string())),
                 None => word.to_string(),
             };
+            let label = named(word);
+            // Room for its longest word, whichever it reads: a click
+            // on it must not move the buttons, or take them away.
+            let widest = if name == RESULTS { WIDEST } else { word };
             Some(Toggle {
-                verb,
-                on: verb.value(&self.settings) == "yes",
-                cells: cells(&label) + 2,
+                name,
+                on,
+                cells: cells(&named(widest)) + 2,
                 label,
             })
         };
-        let toggles: Vec<Toggle> = TOGGLES.into_iter().filter_map(toggle).collect();
+        let named = TOGGLES.into_iter().chain(searched.then_some((RESULTS, "")));
+        let toggles: Vec<Toggle> = named.filter_map(toggle).collect();
         // A key may be named at any length.
         let taken: usize = toggles.iter().map(|t| t.cells).sum();
         match taken + SUMMARY_COLS <= w {
@@ -72,13 +95,8 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// The cells those buttons take.
-    fn index_toggle_cells(&self) -> usize {
-        toggle_cells(&self.index_toggles())
-    }
-
-    /// The setting whose button is at cell `x` of the status row.
-    pub(in crate::app) fn index_toggle_at(&self, x: usize) -> Option<&'static Verb> {
+    /// The name of the button at cell `x` of the status row.
+    pub(in crate::app) fn index_toggle_at(&self, x: usize) -> Option<&'static str> {
         let (w, _) = self.screen.size();
         let toggles = self.index_toggles();
         let mut end = w.checked_sub(toggle_cells(&toggles))?;
@@ -87,14 +105,19 @@ impl<T: Terminal> App<T> {
         }
         toggles.iter().find_map(|t| {
             end += t.cells;
-            (x < end).then_some(t.verb)
+            (x < end).then_some(t.name)
         })
     }
 
-    /// Steps the setting a button is for, as its key does.
-    pub(in crate::app) fn toggle_index(&mut self, verb: &'static Verb) -> Flow {
-        match Command::cycle(verb).cycle {
-            Some(arg) => self.cycle(&arg),
+    /// Steps the setting the button `name` is for, as its key does,
+    /// but says nothing of its value: the button shows it, and what is
+    /// said would take the buttons' place.
+    pub(in crate::app) fn toggle_index(&mut self, name: &'static str) -> Flow {
+        match setting::verb(name).and_then(|v| Command::cycle(v).cycle) {
+            Some(arg) => match self.cycle(&arg) {
+                Flow::Say(_) => Flow::Continue,
+                flow => flow,
+            },
             None => Flow::Continue,
         }
     }
@@ -119,9 +142,9 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Whether a button shows `verb`'s value: stepping it then needs no
+    /// Whether a button shows `name`'s value: stepping it then needs no
     /// message.
-    pub(in crate::app) fn index_shows(&self, verb: &str) -> bool {
-        TOGGLES.iter().any(|(name, _)| *name == verb) && self.index_toggle_cells() > 0
+    pub(in crate::app) fn index_shows(&self, name: &str) -> bool {
+        self.index_toggles().iter().any(|t| t.name == name)
     }
 }

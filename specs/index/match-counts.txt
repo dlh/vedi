@@ -1,0 +1,49 @@
+While a search is highlighted in the text, each file's row in the index
+has after it how many of its lines match, and a directory's how many do
+under it, folded or not; a file with none has no number. The numbers
+are in one column past the widest row, the pointed row's in the
+pointer's colors. They are no part of the rows, so none is copied.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+x x
+x
+no
+-- next-file --
+-- input --
+no
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+no
+x
+-- keys --
+/ "x" Enter i
+-- screen --
+▼ src/     3
+  ▼ app/   2
+[    a.rs]   [2]
+    b.rs
+  lib.rs   1
+README.md  1
+~
+index  line 3/6  wrap   & filters  [t tree]  [a titles]  r results
+-- keys --
+e Shift+Down y
+-- screen --
+▼ src/     3
+[  ▶ app/ ]  2
+  lib.rs   1
+README.md  1
+~
+~
+~
+index  line 3/4  wrap  [copied 1 line]            Esc back, q closes
+-- clipboard --
+  ▶ app/
+

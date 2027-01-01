@@ -1,0 +1,32 @@
+Lines read into the last file while the index is open are counted in
+its row and its directory's, and index_results lists it once one of
+them matches.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- args --
+src/a.txt src/b.txt
+-- input --
+x
+-- next-file --
+-- input --
+other
+-- keys --
+/ "x" Enter i
+-- screen --
+▼ src/   1
+[  a.txt]  [1]
+~
+~
+index  line 2/2  wrap   & filters  [t tree]  [a titles]  [r matches]
+-- input --
+x
+x
+-- screen --
+▼ src/   3
+[  a.txt]  [1]
+  b.txt  2
+~
+index  line 2/3  wrap   & filters  [t tree]  [a titles]  [r matches]

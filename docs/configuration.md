@@ -105,6 +105,7 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
 | `index_tree` | `no`, `yes` | `yes` | In the [index](usage.md#the-index), put files that follow one another in a directory under a row for it. `t` toggles there. | `--[no-]index-tree` |
 | `index_titles` | `no`, `yes` | `yes` | List each file's titles in the [index](usage.md#the-index). `a` toggles there. | `--[no-]index-titles` |
+| `index_results` | `all`, `matches`, `no_matches` | `all` | While a search is highlighted, list in the [index](usage.md#search-matches) every file, only the files with a match, or only those without. `r` steps it there. | `--index-results` |
 | `scroll_past_end` | `no`, `yes` | `no` | Let a scroll down take the last line up the screen, not stop with it at the bottom. | `--[no-]scroll-past-end` |
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#the-scrollbar) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
@@ -967,5 +968,8 @@ map --index t cycle index_tree
 
 # Toggle the index's titles
 map --index a cycle index_titles
+
+# List only the files with a match, or without
+map --index r cycle index_results
 ```
 

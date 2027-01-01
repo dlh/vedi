@@ -60,6 +60,10 @@ _vedi() {
         COMPREPLY=($(compgen -W 'smart sensitive insensitive' -- "$cur"))
         return
         ;;
+    --index-results)
+        COMPREPLY=($(compgen -W 'all matches no_matches' -- "$cur"))
+        return
+        ;;
     --line-numbers-side)
         COMPREPLY=($(compgen -W 'left right' -- "$cur"))
         return
@@ -99,7 +103,7 @@ _vedi() {
             --squeeze-blank-lines --no-squeeze-blank-lines
             --file-separators --no-file-separators
             --end-markers --no-end-markers
-            --index-tree --no-index-tree --index-titles --no-index-titles
+            --index-tree --no-index-tree --index-titles --no-index-titles --index-results
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line --bell --no-bell

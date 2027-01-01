@@ -1,7 +1,7 @@
 index_tree no lists each file by its whole name, with no rows for
 directories. t in the index is cycle index_tree: the pointer stays on
-its file, and nothing is said, the list and the status line's button
-showing it. Its column is kept only in a row that reads as it did.
+its file, and the status line says the setting's value. Its column is
+kept only in a row that reads as it did.
 
 -- size --
 66x8
@@ -41,7 +41,7 @@ End t
   lib.rs
 README.md
 ~
-index  line 4/6  wrap                 & filters  [t tree]  [a titles]
+index  line 4/6  wrap  [index_tree yes]           Esc back, q closes
 -- cursor --
 3 0
 -- keys --
@@ -54,6 +54,6 @@ README.md
 ~
 ~
 ~
-index  line 2/4  wrap                 & filters  t tree  [a titles]
+index  line 2/4  wrap  [index_tree no]            Esc back, q closes
 -- cursor --
 1 0

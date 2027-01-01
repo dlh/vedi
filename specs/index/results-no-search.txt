@@ -1,0 +1,32 @@
+With no search highlighted in the text, r in the index steps
+index_results and says its value, and every file is listed still.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+x x
+x
+no
+-- next-file --
+-- input --
+no
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+no
+x
+-- keys --
+i r
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap  [index_results matches]    Esc back, q closes

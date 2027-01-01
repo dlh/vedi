@@ -49,6 +49,7 @@ _arguments -S \
     '(--index-tree --no-index-tree)--no-index-tree[list each file by its whole name in the index]' \
     '(--index-titles --no-index-titles)--index-titles[list each file'\''s titles in the index]' \
     '(--index-titles --no-index-titles)--no-index-titles[list no titles in the index]' \
+    '--index-results=[list in the index every file, those a search matches or those it does not]:files:(all matches no_matches)' \
     '(--scroll-past-end --no-scroll-past-end)--scroll-past-end[let a scroll down take the last line up the screen]' \
     '(--scroll-past-end --no-scroll-past-end)--no-scroll-past-end[stop a scroll down with the last line at the bottom]' \
     '(--scrollbar --no-scrollbar)--scrollbar[show a scrollbar right of the text]' \

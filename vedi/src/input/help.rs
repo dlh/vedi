@@ -208,6 +208,10 @@ const SECTIONS: &[HelpSection] = {
                     "Toggle the index's rows for directories",
                 ),
                 bound(&[Cyc("index_titles")], "Toggle the index's titles"),
+                bound(
+                    &[Cyc("index_results")],
+                    "List only the files with a match, or without",
+                ),
                 bound(&[Act(OpenLink)], "Open the link under the cursor"),
                 bound(&[Act(CopyLink)], "Copy the link's address"),
                 bound(&[Act(HintLinks)], "Jump to a link by hint"),

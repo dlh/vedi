@@ -1,0 +1,76 @@
+r in the index is cycle index_results: while a search is highlighted in
+the text it lists only the files with a line that matches, under their
+directories, then only the files without, then every file again, and
+says the setting's value. The status line has a button for it then,
+which names what is listed and is out of the line's colors unless that
+is every file. A click on it steps the setting and says nothing. It
+keeps the room of its longest word, so a click on it moves no button. A
+screen with no room for the buttons says what is listed after index. The
+rows have no numbers while only the files without a match are listed.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+x x
+x
+no
+-- next-file --
+-- input --
+no
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+no
+x
+-- keys --
+/ "x" Enter i r
+-- screen --
+▼ src/     3
+  ▼ app/   2
+[    a.rs]   [2]
+  lib.rs   1
+README.md  1
+~
+~
+index  line 3/5  wrap  [index_results matches]    Esc back, q closes
+-- keys --
+Down Up
+-- mouse --
+click 7 58
+-- screen --
+▼ src/
+[  ▼ app/]
+    b.rs
+~
+~
+~
+~
+index  line 2/3  wrap   & filters  [t tree]  [a titles]  [r no matches]
+-- mouse --
+click 7 58
+-- screen --
+▼ src/     3
+[  ▼ app/]   [2]
+    a.rs   2
+    b.rs
+  lib.rs   1
+README.md  1
+~
+index  line 2/6  wrap   & filters  [t tree]  [a titles]  r results
+-- mouse --
+click 7 58
+-- resize --
+40x8
+-- screen --
+▼ src/     3
+[  ▼ app/]   [2]
+    a.rs   2
+  lib.rs   1
+README.md  1
+~
+~
+index  matches  line 2/5  wrap  q closes

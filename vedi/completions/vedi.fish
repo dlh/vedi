@@ -48,6 +48,7 @@ complete -c vedi -l index-tree -d 'In the index, put files under a row for the d
 complete -c vedi -l no-index-tree -d 'List each file by its whole name in the index'
 complete -c vedi -l index-titles -d "List each file's titles in the index"
 complete -c vedi -l no-index-titles -d 'List no titles in the index'
+complete -c vedi -l index-results -x -a 'all matches no_matches' -d 'List in the index every file, those a search matches or those it does not'
 complete -c vedi -l scroll-past-end -d 'Let a scroll down take the last line up the screen'
 complete -c vedi -l no-scroll-past-end -d 'Stop a scroll down with the last line at the bottom'
 complete -c vedi -l scrollbar -d 'Show a scrollbar right of the text'

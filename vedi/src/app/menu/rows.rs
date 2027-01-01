@@ -218,6 +218,7 @@ const ROWS: &[Row] = {
         Set("program_status", "Program status"),
         Set("index_tree", "Index directories"),
         Set("index_titles", "Index titles"),
+        Set("index_results", "Index results"),
     ]
 };
 

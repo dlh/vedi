@@ -1,0 +1,26 @@
+The index opens with the pointer on the cursor's title when
+index_results leaves rows before it out.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- args --
+a.txt b.txt c.txt
+-- input --
+no
+-- next-file --
+-- input --
+]2;redb1
+x
+-- next-file --
+-- input --
+x
+-- keys --
+/ "x" Enter i
+-- screen --
+b.txt    1
+[  # red]  [1]
+c.txt    1
+~
+index  line 2/3  wrap   & filters  [t tree]  [a titles]  [r matches]

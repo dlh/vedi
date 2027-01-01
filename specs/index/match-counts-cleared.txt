@@ -1,0 +1,17 @@
+With the search's highlight cleared, the index's rows have no numbers.
+
+-- size --
+66x3
+-- args --
+a.txt b.txt
+-- input --
+x
+-- next-file --
+-- input --
+x
+-- keys --
+/ "x" Enter Esc i
+-- screen --
+[a.txt]
+b.txt
+index  line 1/2  wrap                 & filters  [t tree]  [a titles]

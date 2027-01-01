@@ -1,0 +1,20 @@
+index_results matches leaves out, of a file with a match, the titles
+with none in their section.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- input --
+x
+]2;redx
+x
+]2;blueno
+-- keys --
+/ "x" Enter i
+-- screen --
+[<stdin>]  [3]
+  # red  2
+~
+~
+index  line 1/2  wrap   & filters  [t tree]  [a titles]  [r matches]

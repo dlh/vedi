@@ -1,0 +1,44 @@
+A reload under the index that index_results narrowed lists the files
+that match now. One that leaves the search no match lists every file,
+until another brings a match back.
+
+-- size --
+66x5
+-- config --
+index_results matches
+-- args --
+a.txt b.txt c.txt
+-- input --
+x
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+other
+-- keys --
+/ "x" Enter i
+-- reload a.txt --
+no
+-- screen --
+[b.txt]  [1]
+~
+~
+~
+index  line 1/1  wrap   & filters  [t tree]  [a titles]  [r matches]
+-- reload b.txt --
+no
+-- screen --
+a.txt
+[b.txt]
+c.txt
+~
+index  line 2/3  wrap   & filters  [t tree]  [a titles]  r results
+-- reload a.txt --
+x
+-- screen --
+[a.txt]  [1]
+~
+~
+~
+index  line 1/1  wrap   & filters  [t tree]  [a titles]  [r matches]

@@ -231,6 +231,9 @@ impl<T: Terminal> App<T> {
         let listed = |s: &Settings| (s.index_tree, s.index_titles);
         if listed(&old) != listed(&self.settings) {
             self.relist_index();
+        } else if old.index_results != self.settings.index_results {
+            // The rows are the same rows: only which are shown changes.
+            self.restrict_index();
         }
         if old.search_mode() != self.settings.search_mode() {
             self.search_mode_changed();
@@ -260,9 +263,7 @@ impl<T: Terminal> App<T> {
         };
         let line = format!("{name} {next}");
         match self.run_command(&line) {
-            Flow::Continue if !status::summarizes(name) && !self.index_shows(name) => {
-                Flow::Say(line)
-            }
+            Flow::Continue if !status::summarizes(name) => Flow::Say(line),
             flow => flow,
         }
     }

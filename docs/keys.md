@@ -102,6 +102,7 @@ These work only there, in place of the keys above.
 | e | Fold the directory / unfold it |
 | t | Toggle the index's rows for directories |
 | a | Toggle the index's titles |
+| r | List only the files with a match, or without |
 
 ## In help
 

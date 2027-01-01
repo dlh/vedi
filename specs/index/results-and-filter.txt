@@ -1,0 +1,32 @@
+index_results and & narrow the index apart: & lists the rows its query
+matches of those index_results leaves, and Esc there leaves that as it
+was.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+x
+-- next-file --
+-- input --
+x
+-- next-file --
+-- input --
+other
+-- keys --
+/ "x" Enter i r & "b" Enter
+-- screen --
+[b.txt]  [1]
+~
+~
+~
+index  &b  line 1/1  wrap          [t tree]  [a titles]  [r matches]
+-- keys --
+& Esc
+-- screen --
+a.txt  1
+[b.txt]  [1]
+~
+~
+index  line 2/2  wrap   & filters  [t tree]  [a titles]  [r matches]

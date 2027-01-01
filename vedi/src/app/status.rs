@@ -14,7 +14,7 @@ use crate::app::views::Role;
 use crate::app::{App, Flow, Focus, Kind, Linked, STDIN, link};
 use crate::input::action::{Action, Command};
 use crate::input::keymap::Scope;
-use crate::input::setting::{StatusCond, StatusField, StatusPiece};
+use crate::input::setting::{IndexResults, StatusCond, StatusField, StatusPiece};
 use crate::input::{builtin, setting};
 use crate::text::ansi::ViewStyle;
 use crate::text::buffer::ReadError;
@@ -867,9 +867,19 @@ impl<T: Terminal> App<T> {
             Role::Index => {
                 let narrowed =
                     (self.views.index().map(|f| f.narrowed().0)).filter(|m| !m.is_empty());
+                // Said here only with no button to say it.
+                let index = match self.index_results() {
+                    _ if self.index_shows("index_results") => "index",
+                    // What is said is the setting's value, or has the
+                    // room.
+                    _ if self.status.is_some() => "index",
+                    IndexResults::All => "index",
+                    IndexResults::Matches => "index  matches",
+                    IndexResults::NoMatches => "index  no matches",
+                };
                 return match narrowed {
-                    Some(m) => format!("index  {}", m.said("&")),
-                    None => "index".to_string(),
+                    Some(m) => format!("{index}  {}", m.said("&")),
+                    None => index.to_string(),
                 };
             }
             _ => {}

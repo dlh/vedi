@@ -9,7 +9,6 @@ use crate::app::copy::{By, Then};
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
-use crate::input::setting;
 use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
 
@@ -136,6 +135,8 @@ pub(super) struct State {
     /// The press on the status line: the setting whose button it is
     /// on, or none.
     status: Hold<Option<&'static str>>,
+    /// That press was on what the line said, in its buttons' place.
+    status_said: bool,
     /// The cell a first press on the text holds, until it moves off:
     /// a long press in the making.
     still: Hold<(usize, usize)>,
@@ -233,15 +234,23 @@ impl State {
         self.right = false;
     }
 
-    /// Button 1 pressed the status line, on the button for `on`.
-    pub fn press_status(&mut self, on: Option<&'static str>) {
+    /// Button 1 pressed the status line, on the button for `on`;
+    /// `said`, while the line said something.
+    pub fn press_status(&mut self, on: Option<&'static str>, said: bool) {
         self.status.press(Some(on));
+        self.status_said = said;
     }
 
     /// Button 1 moved, to the status line's button `on`, or off the
     /// line.
     pub fn moved_status(&mut self, on: Option<Option<&'static str>>) {
         self.status.moved(on);
+    }
+
+    /// Whether button 1 is down from a press on the status line while
+    /// it said something, which the press cleared.
+    pub fn on_status_said(&self) -> bool {
+        self.status.on().is_some() && self.status_said
     }
 
     /// Whether button 1 is down from a press on the status line that
@@ -401,7 +410,13 @@ impl<T: Terminal> App<T> {
     /// What of the status line the cell is on: the setting whose button
     /// it is, or none; `None` off the line.
     fn status_at(&self, x: usize, y: usize) -> Option<Option<&'static str>> {
-        (y >= self.views.shown.rows()).then(|| self.index_toggle_at(x).map(|v| v.name))
+        let on = (y >= self.views.shown.rows()).then(|| self.index_toggle_at(x));
+        // A press on what the line said is on the line, wherever on
+        // it: a button may since have come back under it.
+        match self.mouse.on_status_said() {
+            true => on.map(|_| None),
+            false => on,
+        }
     }
 
     /// A press returns from help like any key, and one held still on
@@ -452,8 +467,8 @@ impl<T: Terminal> App<T> {
                     .status_at(m.x, m.y)
                     .filter(|_| self.settings.status_line);
                 if let Some(picked) = self.mouse.release_status(on) {
-                    return match picked.and_then(setting::verb) {
-                        Some(verb) => self.toggle_index(verb),
+                    return match picked {
+                        Some(name) => self.toggle_index(name),
                         None => self.open_menu(),
                     };
                 }
@@ -524,14 +539,16 @@ impl<T: Terminal> App<T> {
         // Measured before act: clearing a message gives a hidden status
         // line's row back to the text, and the click was on the message.
         let rows = self.views.shown.rows();
+        // Read before `act` clears what the status line says: a button
+        // that comes back under the press was not the one pressed.
+        let (button, said) = (self.index_toggle_at(x), self.status.is_some());
         self.act();
         if self.views.role().is_page() {
             self.go_back();
             return;
         }
         if y >= rows {
-            let on = self.index_toggle_at(x).map(|v| v.name);
-            self.mouse.press_status(on);
+            self.mouse.press_status(button, said);
             return;
         }
         let now = self.now();

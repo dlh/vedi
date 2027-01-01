@@ -1,7 +1,8 @@
 The index's status line ends in a button for index_tree and one for
 index_titles, each out of the line's colors while its setting is on. A
 click on one steps its setting, as its key does, which it names; a
-press on one let go on the other steps neither. They
+press on one let go on the other steps neither, nor does one on the
+line let go on a button, which opens no menu. They
 take the place of the hint the line ends in; a screen under 48 columns
 wide has no room for them, and keeps the hint; stepping a setting there
 says its value.
@@ -47,6 +48,7 @@ README.md
 index  line 1/4  wrap                 & filters  t tree  a titles
 -- mouse --
 drag 7 50 7 60
+drag 7 5 7 50
 -- screen --
 [src/app/a.rs]
 src/app/b.rs

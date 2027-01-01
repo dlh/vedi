@@ -1107,6 +1107,17 @@ keys emacs
     }
 
     #[test]
+    fn index_results() {
+        let get = |src: &str| parse("vedi.conf", src).map(|c| c.settings.index_results);
+        assert_eq!(get(""), Ok(crate::input::setting::IndexResults::All));
+        assert_eq!(
+            get("index_results no_matches\n"),
+            Ok(crate::input::setting::IndexResults::NoMatches)
+        );
+        assert!(get("index_results some\n").is_err());
+    }
+
+    #[test]
     fn index_titles() {
         check_yes_no("index_titles", |s| s.index_titles);
     }

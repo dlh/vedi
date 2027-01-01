@@ -52,11 +52,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Search as typed ✓
  Bell
  Program status ✓
- Index directories ✓                   [ ]
-[ Index titles ✓                        ▌]
+ Index directories ✓
+ Index titles ✓                        [ ]
+[ Index results: all                    ▌]
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 press 10 39
@@ -69,9 +69,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Print and quit                      Q
- Color on quit: auto
+ Color on quit: auto                   [ ]
  Wrap ✓                              w [ ]
- Wrap style: char                Alt+w [ ]
+ Wrap style: char                Alt+w
  Edge markers                        \ ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
@@ -84,9 +84,9 @@ abc
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
  Print and quit                      Q
- Color on quit: auto
+ Color on quit: auto                   [ ]
  Wrap ✓                              w [ ]
- Wrap style: char                Alt+w [ ]
+ Wrap style: char                Alt+w
  Edge markers                        \ ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --

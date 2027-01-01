@@ -162,6 +162,9 @@ however it is started.
       --[no-]end-markers                start each row below the text with ~ (default: on)
       --[no-]index-tree                 in the index, put files under a row for the directory they share (default: on)
       --[no-]index-titles               list each file's titles in the index (default: on)
+      --index-results all|matches|no_matches
+                                        with a search highlighted, list in the index every file, only
+                                        those with a match, or only those without (default: all)
       --[no-]scroll-past-end            let the last line scroll up the screen (default: off)
       --[no-]scrollbar                  show a scrollbar right of the text (default: on)
       --[no-]status-line                draw the status line; off, only for a prompt or a message
