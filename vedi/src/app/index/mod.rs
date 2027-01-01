@@ -110,23 +110,32 @@ impl<T: Terminal> App<T> {
 
     /// Moves the pointer as `action` moves the cursor in the text: by
     /// row for prev_section and next_section, past the titles and
-    /// directories for prev_file and next_file.
+    /// directories for prev_file and next_file, and to a directory's
+    /// row for paragraph_up and paragraph_down, or with none left that
+    /// way, to the rows' start or end, as to the text's.
     pub(super) fn step_index(&mut self, action: Action, extend: bool) {
         let Some(f) = self.views.index() else {
             return;
         };
         let at = self.views.shown.cursor().line;
-        let file = |&i: &usize| f.row(i).is_some_and(|r| r.kind == RowKind::File);
+        let is = |kind| move |&i: &usize| f.row(i).is_some_and(|r| r.kind == kind);
+        let rows = f.shown.len();
         let to = match action {
-            Action::PrevFile => (0..at).rfind(file),
-            Action::NextFile => (at + 1..f.shown.len()).find(file),
+            Action::PrevFile => (0..at).rfind(is(RowKind::File)),
+            Action::NextFile => (at + 1..rows).find(is(RowKind::File)),
+            Action::ParagraphUp => Some((0..at).rfind(is(RowKind::Dir)).unwrap_or(0)),
+            // None goes to the end, which a selection then takes the
+            // last row to.
+            Action::ParagraphDown => (at + 1..rows).find(is(RowKind::Dir)),
             Action::PrevSection => at.checked_sub(1),
-            _ => Some(at + 1).filter(|&i| i < f.shown.len()),
+            _ => Some(at + 1).filter(|&i| i < rows),
         };
-        if let Some(line) = to {
-            let to = Motion::To(Pos { line, col: 0 });
-            self.views.shown.go(to, extend);
-        }
+        let to = match to {
+            Some(line) => Motion::To(Pos { line, col: 0 }),
+            None if action == Action::ParagraphDown => Motion::Last,
+            None => return,
+        };
+        self.views.shown.go(to, extend);
     }
 
     /// Lists the files again, if the list is held, once another has

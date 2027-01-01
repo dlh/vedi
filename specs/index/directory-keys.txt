@@ -1,0 +1,64 @@
+In the index Alt+Up and Alt+Down move the pointer to the previous and
+next directory's row, at any depth, one directly under another too. With
+no directory left that way they go to the first row and to the last
+row's end, so Alt+Shift+Down selects through the last row.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i Alt+Up
+-- screen --
+▼ src/
+[  ▼ app/]
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 2/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+Alt+Up
+-- screen --
+[▼ src/]
+  ▼ app/
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 1/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+Alt+Up Alt+Down Alt+Down
+-- screen --
+▼ src/
+  ▼ app/
+    a.rs
+    b.rs
+  lib.rs
+[README.md]
+~
+index  line 6/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+Alt+Up Alt+Shift+Down
+-- screen --
+▼ src/
+[  ▼ app/ ]
+[    a.rs ]
+[    b.rs ]
+[  lib.rs ]
+[README.md]
+~
+index  line 6/6  wrap                 & filters  [t tree]  [a titles]

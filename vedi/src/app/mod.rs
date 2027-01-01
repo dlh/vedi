@@ -1315,6 +1315,9 @@ impl<T: Terminal> App<T> {
             Action::HalfPageDown => v.go(Motion::HalfPageDown, e),
             Action::WordLeft => v.go(Motion::WordLeft, e),
             Action::WordRight => v.go(Motion::WordRight, e),
+            Action::ParagraphUp | Action::ParagraphDown if index => {
+                self.step_index(c.action, e);
+            }
             Action::ParagraphUp => v.go(Motion::ParagraphUp, e),
             Action::ParagraphDown => v.go(Motion::ParagraphDown, e),
             Action::First => v.go(Motion::First, e),

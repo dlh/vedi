@@ -281,6 +281,7 @@ out.
 | List only the files a search matches | `r` |
 | Move to the previous, next file | `,`, `.` |
 | Move to the previous, next row | `[`, `]` |
+| Move to the previous, next directory | `Alt+Up`, `Alt+Down` |
 | Search the rows | `/` |
 | List only the rows that match | `&` |
 | Close the index | `Esc` or `q` |
