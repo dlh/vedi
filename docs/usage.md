@@ -127,15 +127,12 @@ table. It copies as one line for each of its lines.
 | Make the selection a block that ends at a click | `Alt+Shift+click` |
 
 - Shift with a motion or a click extends a block as a block.
-- A motion up or down keeps a block's columns: by line, page or paragraph, `T`,
-  `M`, `B`, `g`, `G`, and the jumps between inputs and titles. A motion along the
-  line moves the block's side.
-- A word motion stays on a block's lines. Where the cursor's line has no text
-  left, it goes by the words of the nearest line of the block that has. Back
-  from a side past every line, it goes by the widest line's.
-- `End` takes a block's side to the end of its widest line.
-- A block keeps its columns over a shorter line, and `Right` widens it past the
-  end of the cursor's line.
+- Moving up or down keeps a block's columns, even over shorter lines.
+- Moving left or right changes a block's width. `Right` can move past the end
+  of the cursor's line.
+- A word motion stays on a block's lines. It uses the nearest line with text in
+  that direction. Past every line, word-left uses the widest.
+- `End` moves a block's edge to the end of its widest line.
 - The status line says `block` while the selection is one.
 - Terminal.app and iTerm2 keep Alt with the mouse for themselves, so neither
   `Alt+drag` nor `Alt+Shift+click` reaches vedi there. Drag without Alt, then
