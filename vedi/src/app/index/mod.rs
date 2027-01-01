@@ -97,6 +97,7 @@ impl<T: Terminal> App<T> {
         let Some(line) = to else {
             return Flow::Continue;
         };
+        self.saw(super::tutorial::Seen::Opened(line));
         self.end_drag();
         self.close_views();
         if self.views.role() == Role::List {

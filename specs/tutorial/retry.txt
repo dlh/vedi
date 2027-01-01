@@ -1,0 +1,36 @@
+The lesson uses the default keys and line numbers despite the config.
+Retrying clears the selection, search history and changes to settings.
+
+-- config --
+map c down
+line_numbers yes
+-- size --
+40x7
+-- args --
+--tutorial
+-- keys --
+2 Down c
+-- screen --
+JOB  NAME    RESULT
+104  build   passed
+105  test    failed
+106  lint    passed
+107  deploy  failed
+> Right x3  Take three columns
+jobs  line 2/5  wrap  block       h help
+-- keys --
+Esc / "deploy" Enter : "line_numbers yes" Enter 2
+-- screen --
+JOB  NAME    RESULT
+104  build   passed
+105  test    failed
+106  lint    passed
+107  deploy  failed
+> Down  c   Start a block at 104
+jobs  line 1/5  wrap              h help
+-- cursor --
+0 0
+-- keys --
+/ Up Enter
+-- cursor --
+0 0

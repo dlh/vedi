@@ -364,16 +364,19 @@ impl<T: Terminal> App<T> {
                 // On a link, the keys that work on it first: a link within
                 // the docs has no address to copy, and not every other
                 // is opened.
+                let open = |verb: &str| key(Action::OpenLink).map(|k| format!("{k} {verb}"));
                 let (opens, copies) = match &self.link_drawn {
                     None => (None, None),
-                    Some(Linked::Docs(..)) => (key(Action::OpenLink), None),
+                    Some(Linked::Docs(..)) => (open("opens"), None),
                     Some(Linked::Url(url)) => {
-                        let opens = self.unopened(url).is_none();
-                        let opens = opens.then(|| key(Action::OpenLink)).flatten();
+                        let opens = match self.url_action(url) {
+                            Ok(super::UrlAction::Open(_)) => open("opens"),
+                            Ok(super::UrlAction::Preview) => open("previews"),
+                            Err(_) => None,
+                        };
                         (opens, key(Action::CopyLink))
                     }
                 };
-                let opens = opens.map(|k| format!("{k} opens"));
                 let copies = copies.map(|k| format!("{k} copies"));
                 let help = key(Action::Help).map(|k| format!("{k} help"));
                 let link = join(&[&opens, &copies]);

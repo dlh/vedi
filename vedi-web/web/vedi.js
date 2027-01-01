@@ -68,7 +68,8 @@ export async function load(source) {
       for (const f of Array.isArray(input) ? input : [{ name, text: input }]) send(x.vedi_input, [f.text, f.name ?? ""]);
       send(x.vedi_open, [conf], cols, rows);
     },
-    // vedi's own docs, as vedi --docs opens them.
+    // Both built-in pages supply their own text.
+    tutorial: (conf, cols, rows) => send(x.vedi_open_tutorial, [conf], cols, rows),
     docs: (conf, cols, rows) => send(x.vedi_open_docs, [conf], cols, rows),
     key: (name, text = "") => send(x.vedi_key, [name, text]) === 1,
     paste: (s) => send(x.vedi_paste, [s]) === 1,

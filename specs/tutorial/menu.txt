@@ -1,0 +1,31 @@
+Tab draws the menu over the bottom of the lesson list. The introduction
+and the goal stay below it.
+
+-- size --
+40x17
+-- args --
+--tutorial
+-- keys --
+Tab
+-- screen --
+1. Select and copy
+2. Copy a column
+3. Search and jump
+━━ menu ━━━━━━━━━━━━━━━━━━━━━━━━━━ ✕ ━━━
+       Search              Filter
+       Extend               Copy
+       Start                End
+       Wrap ✓              Index
+        Exit               More…
+Copy just the number 104.
+
+Practice with the default keys.
+Each lesson starts fresh.
+Follow the arrow or explore.
+
+1-8 start  Enter open  q quit
+Tutorial  line 1/8  wrap      Esc closes
+-- mouse --
+click 3 35
+-- cursor --
+0 0

@@ -83,6 +83,7 @@ _arguments -S \
     '--secure[run no command and write no file]' \
     '--about[show the version and license]' \
     '--docs[read vedi'\''s docs]' \
+    '--tutorial[practice on sample text]' \
     '(- *)--completion=[print the completion script for a shell]:shell:(bash zsh fish)' \
     '(- *)'{-h,--help}'[show the help]' \
     '(- *)'{-v,--version}'[print the version]' \

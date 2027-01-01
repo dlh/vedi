@@ -1,4 +1,4 @@
-.Dd December 31, 2026
+.Dd January 1, 2027
 .Dt VEDI 1
 .Os
 .Sh NAME
@@ -518,6 +518,8 @@ searches and
 reads the docs; any other key quits, or with a
 .Ar file
 shows it.
+.It Fl \-tutorial
+Practice on sample text with the default keys.
 .It Fl \-docs
 Read vedi's docs, a page to an input.
 With a
@@ -1056,6 +1058,18 @@ open the previous and next config.
 Esc with nothing selected goes back;
 .Ic q
 closes the configs and help.
+.It Cm tutorial
+Start another
+.Nm
+with
+.Fl \-tutorial .
+On the lesson list,
+.Ic q
+returns to the text.
+.Ic Ctrl+q
+quits both.
+Refused under
+.Fl \-secure .
 .It Cm docs
 Read the docs in another
 .Nm ,

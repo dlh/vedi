@@ -68,11 +68,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Print and quit                      Q
- Color on quit: auto                   [ ]
- Wrap ✓                              w [ ]
- Wrap style: char                Alt+w
- Edge markers                        \ ▌
+ Color on quit: auto
+ Wrap ✓                              w
+ Wrap style: char                Alt+w [ ]
+ Edge markers                        \ [ ]
+ File separators ✓                     ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 release 8 39
@@ -83,11 +83,11 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Print and quit                      Q
- Color on quit: auto                   [ ]
- Wrap ✓                              w [ ]
- Wrap style: char                Alt+w
- Edge markers                        \ ▌
+ Color on quit: auto
+ Wrap ✓                              w
+ Wrap style: char                Alt+w [ ]
+ Edge markers                        \ [ ]
+ File separators ✓                     ▌
 <stdin>  line 1/1  wrap       Esc closes
 -- mouse --
 click 6 39

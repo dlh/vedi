@@ -13,6 +13,10 @@ history and hints. [Keys](keys.md) lists every key, [Commands](commands.md) what
 `:` takes, and [Colors](configuration.md#colors) what vedi draws in colors of
 its own.
 
+To practice on sample text, run `vedi --tutorial` or use `:tutorial` in vedi.
+Each lesson starts with the default keys and resets view settings except
+colors and character encoding. Copies go to your usual clipboard.
+
 ## The cursor
 
 vedi has a cursor, as an editor does. The arrows move it, and a selection starts

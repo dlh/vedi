@@ -1,0 +1,55 @@
+Link labels take precedence over lesson numbers. Copying the
+wrong address leaves the lesson open. The guide follows hint_order.
+
+-- size --
+60x7
+-- args --
+--tutorial
+-- keys --
+5
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  log
+105  test    failed  log
+106  lint    passed  log
+107  deploy  failed  log
+> S      Label the links
+jobs  line 1/5  wrap                                  h help
+-- keys --
+S
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  <1>og
+105  test    failed  <2>og
+106  lint    passed  <3>og
+107  deploy  failed  <4>og
+> 2      Jump to the test log
+jobs  line 1/5  wrap                                  h help
+-- keys --
+1 Y
+-- clipboard --
+https://example.com/logs/104
+-- keys --
+: "hint_order bottom_up" Enter g S
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  <4>og
+105  test    failed  <3>og
+106  lint    passed  <2>og
+107  deploy  failed  <1>og
+> 3      Jump to the test log
+jobs  line 1/5  wrap                                  h help
+-- keys --
+3 Y
+-- clipboard --
+https://example.com/logs/105
+-- keys --
+g
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  log
+105  test    failed  log
+106  lint    passed  log
+107  deploy  failed  log
+6  Next: Pin a header
+jobs  line 1/5  wrap                                  h help

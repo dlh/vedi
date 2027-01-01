@@ -16,7 +16,7 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use vedi::app::{
     App, Copied, Copier, Done, EditAt, Editor, Entry, Event, Flow, Mouse, MouseKind, Opener,
-    Options, Runtime, Sink, StartPage, Verdict, one_page,
+    Options, Page, Runtime, Sink, StartPage, Verdict, one_page,
 };
 use vedi::cli;
 use vedi::input::config::{self, Config};
@@ -135,6 +135,7 @@ struct Scenario<'s, 'a> {
     opened: Rc<RefCell<Option<String>>>,
     /// How often another vedi was run on the docs.
     docs_read: Rc<Cell<usize>>,
+    tutorial_read: Rc<Cell<usize>>,
     /// What the history file holds.
     history: String,
     /// Tells of a copy's result, and where the telling lands.
@@ -193,7 +194,8 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         written: Rc::new(RefCell::new(BTreeMap::new())),
         edited: Rc::new(RefCell::new(None)),
         opened: Rc::new(RefCell::new(None)),
-        docs_read: Rc::new(Cell::new(0)),
+        docs_read: Rc::default(),
+        tutorial_read: Rc::default(),
         history: String::new(),
         copied: Arc::new(move || {
             let _ = copied_tx.send(());
@@ -488,13 +490,17 @@ impl Scenario<'_, '_> {
                     return Err(fail(format!("opened {got:?}, want {want:?}")));
                 }
             }
-            "docs-read" => {
+            "docs-read" | "tutorial-read" => {
                 self.ready().map_err(fail)?;
-                let want: usize = (sec.body.trim().parse())
-                    .map_err(|_| fail("docs-read takes a count".into()))?;
-                let got = self.docs_read.get();
+                let want: usize =
+                    (sec.body.trim().parse()).map_err(|_| fail(format!("{verb} takes a count")))?;
+                let got = if verb == "docs-read" {
+                    self.docs_read.get()
+                } else {
+                    self.tutorial_read.get()
+                };
                 if got != want {
-                    return Err(fail(format!("docs read {got} times, want {want}")));
+                    return Err(fail(format!("{verb} {got} times, want {want}")));
                 }
             }
             "kept" => {
@@ -881,8 +887,13 @@ impl Scenario<'_, '_> {
                 })
             }),
             read_page: Some({
-                let read = Rc::clone(&self.docs_read);
-                Box::new(move || {
+                let docs = Rc::clone(&self.docs_read);
+                let tutorial = Rc::clone(&self.tutorial_read);
+                Box::new(move |page| {
+                    let read = match page {
+                        Page::Docs => &docs,
+                        Page::Tutorial => &tutorial,
+                    };
                     read.set(read.get() + 1);
                     Ok(false)
                 })

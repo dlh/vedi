@@ -128,6 +128,7 @@ Other:
                                     clipboard_cmd, :write or saved history
   --about                           show the version and license
   --docs                            read vedi's docs
+  --tutorial                        practice on sample text
   --completion bash|zsh|fish        print the shell's completion script
   -h, --help                        show this help
   -v, --version                     print the version
@@ -183,8 +184,9 @@ pub struct Options {
     pub less_prompts: [Option<String>; 3],
     /// The prompt less shows: 1 after -m, 2 after -M.
     pub less_prompt: usize,
-    /// --about or --docs, alone or before the files. Alone, `parse`
-    /// returns no files, and for the about page no start position.
+    /// --about and --docs can precede files. Alone, each makes `parse`
+    /// return no files. --tutorial takes none. The about page alone
+    /// and the tutorial also discard the start position.
     pub start: StartPage,
     pub help: bool,
     pub version: bool,

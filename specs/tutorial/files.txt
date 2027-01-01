@@ -1,0 +1,24 @@
+The index needs a search. Closing it without opening a result leaves the lesson open.
+
+-- size --
+40x3
+-- args --
+--tutorial
+-- keys --
+7 i r Home
+-- screen --
+[build.log]
+> q  Go back and search for errors
+index  line 1/5  wrap           q closes
+-- keys --
+q 7 / "error" Enter i r q Esc g
+-- screen --
+build started
+> /error  Enter  Search all five logs
+build.log 1/5  line 1/2  wrap     h help
+-- keys --
+7 / "error" Enter i r Down Enter Esc g
+-- screen --
+build started
+8  Next: Find a forgotten key
+build.log 1/5  line 1/2  wrap     h help

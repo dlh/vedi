@@ -960,6 +960,8 @@ map --help c configs
 # Read vedi's docs
 map --help D docs
 
+# Start the tutorial: tutorial; unbound by default
+
 # Fold the directory / unfold it
 map --index e fold
 

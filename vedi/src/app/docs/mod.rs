@@ -113,7 +113,6 @@ pub(super) fn open(opts: &mut Options) -> (Buffer, Links) {
     opts.runtime.open_cmd = None;
     opts.runtime.open = None;
     opts.runtime.edit = None;
-    opts.runtime.read_page = None;
     text()
 }
 

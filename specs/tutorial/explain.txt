@@ -1,0 +1,18 @@
+Explain names a lesson shortcut and the ordinary binding of the closing bracket.
+
+-- size --
+96x3
+-- args --
+--tutorial
+-- keys --
+1 : "explain" Enter 1
+-- screen --
+JOB  NAME    RESULT
+> Down            Move to job 104
+jobs  line 1/5  wrap  [1 opens lesson 1]                                                    h help
+-- keys --
+: "explain" Enter ]
+-- screen --
+JOB  NAME    RESULT
+> Down            Move to job 104
+jobs  line 1/5  wrap  [] runs next_section: Previous, next input or title]                  h help

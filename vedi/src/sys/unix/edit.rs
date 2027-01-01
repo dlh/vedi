@@ -1,4 +1,4 @@
-//! Opens a file in the user's editor, and the docs in another vedi.
+//! Opens a file in the user's editor or a built-in page in another vedi.
 
 use std::env;
 use std::ffi::{OsStr, OsString};
@@ -33,24 +33,28 @@ pub fn edit(edit_cmd: Option<&[String]>, path: &OsStr, line: usize) -> Result<()
     Ok(())
 }
 
-/// Set for the vedi `docs` runs: the `exit` action there ends it with
+/// Set for a child pager: the `exit` action there ends it with
 /// `EXITED`, for the one that ran it to quit too.
 const UNDER: &str = "VEDI_DOCS_UNDER";
 
-/// The status of a vedi run by `docs` that `exit` left.
+/// The status of a child pager that `exit` left.
 pub const EXITED: u8 = 3;
 
-/// Whether this vedi was run by another's `docs`.
+/// Whether this vedi was run by another's `docs` or `tutorial`.
 pub fn under_page() -> bool {
     env::var_os(UNDER).is_some()
 }
 
-/// Runs this vedi again on its docs, and waits for it. The program is the
+/// Runs this vedi on its docs or tutorial and waits for it. The program is the
 /// one running, never one found by name. Whether `exit` left it.
-pub fn read_page() -> Result<bool, String> {
+pub fn read_page(page: crate::app::Page) -> Result<bool, String> {
     let exe = env::current_exe().map_err(|e| format!("vedi: {e}"))?;
     let mut cmd = Command::new(exe);
-    cmd.arg("--docs").env(UNDER, "1");
+    cmd.arg(match page {
+        crate::app::Page::Tutorial => "--tutorial",
+        crate::app::Page::Docs => "--docs",
+    })
+    .env(UNDER, "1");
     let status = on_tty(cmd)?;
     match status.code() {
         Some(0) => Ok(false),

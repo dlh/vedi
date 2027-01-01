@@ -237,3 +237,18 @@ fn legacy_terminal_gets_no_links() {
         assert_eq!(pty.contains("\x1b]8;;http://x/"), links, "{term}: {pty:?}");
     }
 }
+
+#[test]
+fn tutorial_returns_to_the_file() {
+    let d = TempDir::new();
+    let f = d.file("f", "original text\n");
+    let steps = [
+        (&b"original text"[..], &b":tutorial\r"[..]),
+        (b"Select and copy", b"\r"),
+        (b"JOB", b"q"),
+        (b"Tutorial", b"q"),
+        (b"original text", b"q"),
+    ];
+    let out = on_pty(vedi(&d.0, &[&f]), &steps);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+}

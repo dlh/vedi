@@ -39,6 +39,13 @@ impl<T: Terminal> App<T> {
             let extend = self.mark_extends(m == Marking::Go { extend: true });
             return Flow::Say(format!("{first} {k} {}", asked(a, extend)));
         }
+        match self.lesson_key(k) {
+            Some(super::tutorial::LessonKey::Open(n)) => {
+                return Flow::Say(format!("{k} opens lesson {n}"));
+            }
+            Some(super::tutorial::LessonKey::Hint(hint)) => return Flow::Say(hint.into()),
+            None => {}
+        }
         let role = self.views.role();
         // The lists take Enter whatever it is bound to.
         if k.normalized() == Key::new(KeyCode::Enter, Mods::NONE) {
@@ -62,6 +69,13 @@ impl<T: Terminal> App<T> {
         let Some((k, c)) = bound else {
             return Flow::Say(format!("{k} is not bound"));
         };
+        if c.action == Action::OpenLink && self.tutorial.is_some() {
+            return Flow::Say(format!("{k} previews the link address"));
+        }
+        if c.action == Action::Quit && self.in_lesson() && !role.is_aside() {
+            return Flow::Say(format!("{k} lists the lessons"));
+        }
+        self.saw(super::tutorial::Seen::Explained(c.action));
         let marking = match c.action {
             Action::Mark => Some(Marking::Set),
             Action::GotoMark => Some(Marking::Go {

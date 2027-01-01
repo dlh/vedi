@@ -1,0 +1,25 @@
+A copy spanning parts of both failures still needs both whole rows.
+Selecting all and copying again finishes the exercise on leaving the list.
+
+-- size --
+60x3
+-- args --
+--tutorial
+-- keys --
+4 & "failed" Enter Shift+Down Ctrl+c
+-- screen --
+[107  deploy  ]{{failed}}
+> Ctrl+a  Select both complete rows
+&failed  2/2  line 5/5  wrap  [copied 2 lines]          h help
+-- keys --
+Ctrl+a Ctrl+c
+-- clipboard --
+105  test    failed
+107  deploy  failed
+
+-- keys --
+Esc Esc g
+-- screen --
+JOB  NAME    RESULT
+5  Next: Jump to a link
+jobs  line 1/5  wrap                                  h help

@@ -15,3 +15,5 @@ These are vedi's docs, each page a file, open in vedi itself.
 | Quit | `q` |
 
 The docs are on the web too, at [https://vedi.dlh.dev](https://vedi.dlh.dev).
+
+Use `:tutorial` to practice on sample text.

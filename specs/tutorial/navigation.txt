@@ -1,0 +1,20 @@
+The section keys move between logs. Zero goes to the start of the line.
+
+-- size --
+40x3
+-- args --
+--tutorial
+-- keys --
+7 ] Right 0
+-- cursor --
+0 0
+-- screen --
+running tests
+> /error  Enter  Search all five logs
+test.log 2/5  line 1/5  wrap      h help
+-- keys --
+[
+-- screen --
+build started
+> /error  Enter  Search all five logs
+build.log 1/5  line 1/2  wrap     h help

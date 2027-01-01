@@ -1,0 +1,14 @@
+A lesson cannot start another pager.
+
+-- size --
+40x3
+-- args --
+--tutorial
+-- keys --
+1 : "tutorial" Enter
+-- tutorial-read --
+0
+-- screen --
+JOB  NAME    RESULT
+> Down            Move to job 104
+[leave the tutorial first]          h help

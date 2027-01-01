@@ -37,7 +37,7 @@ pub(super) struct Hints {
     /// since.
     found: Vec<(usize, Vec<usize>)>,
     /// The labels are the links', not the matches' or the lines'.
-    links: bool,
+    pub(super) links: bool,
 }
 
 /// Digits first, so the top lines are 1 to 9.
@@ -327,6 +327,16 @@ impl<T: Terminal> App<T> {
             .collect();
         self.hint = Some(h);
         left
+    }
+
+    /// The tutorial's sample has at most one short label per line.
+    pub(super) fn hint_on_line(&mut self, line: usize) -> Option<char> {
+        self.hints()
+            .into_iter()
+            .find(|(_, t)| t.pos.line == line)?
+            .0
+            .chars()
+            .next()
     }
 
     /// A key while the labels are up: a label's character narrows them,

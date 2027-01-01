@@ -1,0 +1,31 @@
+Pinning a job prompts the learner to unpin it and find the header.
+After paging under the pinned header, P alone finishes the lesson.
+
+-- size --
+60x4
+-- args --
+--tutorial
+-- keys --
+6 : "scrollbar no" Enter Down P
+-- screen --
+JOB  NAME    RESULT
+200  lint    passed
+> P  Unpin the wrong row
+jobs  line 2/101  wrap  [pinned 1 line]                 h help
+-- keys --
+P Home
+-- screen --
+JOB  NAME    RESULT
+200  lint    passed
+> g  Go to the header
+jobs  line 2/101  wrap                                h help
+-- resize --
+40x14
+-- keys --
+g P Space P g
+-- resize --
+40x3
+-- screen --
+JOB  NAME    RESULT
+7  Next: Navigate several files
+jobs  line 1/101  wrap            h help

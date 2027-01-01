@@ -1,0 +1,47 @@
+The introduction sits below the lessons, outside the text. Clicking it
+or resizing the screen leaves the cursor on the chosen lesson.
+
+-- size --
+80x16
+-- args --
+--tutorial
+-- screen --
+1. Select and copy
+2. Copy a column
+3. Search and jump
+4. Filter matching lines
+5. Jump to a link
+6. Pin a header
+7. Navigate several files
+8. Find a forgotten key
+
+Copy just the number 104.
+
+Practice on sample text with the default keys.
+Each lesson starts fresh. Follow the arrow or explore on your own.
+
+1-8 start   Up/Down choose   Enter open   q quit
+Tutorial  line 1/8  wrap                                                  h help
+-- cursor --
+0 0
+-- mouse --
+click 1 0
+click 11 0
+-- cursor --
+1 0
+-- resize --
+80x11
+-- cursor --
+1 0
+-- resize --
+40x17
+-- cursor --
+1 0
+-- keys --
+Enter
+-- cursor --
+0 0
+-- keys --
+q
+-- cursor --
+1 0

@@ -82,6 +82,7 @@ complete -c vedi -l less-flags -d 'Read the flags after it, and $LESS, as less f
 complete -c vedi -l secure -d 'Run no command and write no file'
 complete -c vedi -l about -d 'Show the version and license'
 complete -c vedi -l docs -d 'Read vedi\'s docs'
+complete -c vedi -l tutorial -d 'Practice on sample text'
 complete -c vedi -l completion -x -a 'bash zsh fish' -d 'Print the completion script for a shell'
 complete -c vedi -s h -l help -d 'Show the help'
 complete -c vedi -s v -l version -d 'Print the version'

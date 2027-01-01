@@ -1,0 +1,22 @@
+The guide flags an extra space and accepts a corrected copy.
+
+-- size --
+40x3
+-- args --
+--tutorial
+-- keys --
+1 Down Shift+Right Shift+Right Shift+Right Shift+Right y
+-- screen --
+[104 ] build   passed
+> Select only 104
+jobs  line 2/5  wrap  [copied 4 chars]
+-- keys --
+Shift+Left Ctrl+c
+-- clipboard --
+104
+-- keys --
+Esc g
+-- screen --
+JOB  NAME    RESULT
+2  Next: Copy a column
+jobs  line 1/5  wrap              h help

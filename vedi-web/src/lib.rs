@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::io;
 use std::sync::Arc;
 
-use vedi::app::{App, Copier, Done, Event, Flow, Idle, Mouse, MouseKind, Runtime, StartPage};
+use vedi::app::{App, Copier, Done, Event, Flow, Idle, Mouse, MouseKind, Page, Runtime, StartPage};
 use vedi::cli;
 use vedi::input::config;
 use vedi::input::key::Key;
@@ -72,13 +72,14 @@ impl Terminal for Web {
 }
 
 thread_local! {
-    /// The app on show, last: the docs `:docs` opened are over the text
-    /// they were asked from, which quitting them shows again as it was.
+    /// The last app is on screen. Each page keeps the one it opened
+    /// over, so quitting returns to the same place.
     static APPS: RefCell<Vec<App<Web>>> = const { RefCell::new(Vec::new()) };
-    /// The config the apps were opened with, for the docs opened later.
+    /// Pages opened later start from the original config, even after
+    /// a setting changed in the app beneath them.
     static CONF: RefCell<String> = const { RefCell::new(String::new()) };
-    /// `:docs` asked for the docs, which open once its turn is over.
-    static DOCS_ASKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// A new page must wait until the turn releases its borrow of APPS.
+    static PAGE_ASKED: std::cell::Cell<Option<StartPage>> = const { std::cell::Cell::new(None) };
     /// The link `o` asked the page to open.
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
@@ -152,15 +153,14 @@ fn with<R>(f: impl FnOnce(&mut App<Web>) -> R) -> Option<R> {
     APPS.with(|a| a.borrow_mut().last_mut().map(f))
 }
 
-/// Gives the app on show an event. 1 on quit: of the text, or of the
-/// docs over it by the exit action, which leaves both.
+/// Returns 1 when the last app quits or `exit` leaves all pages.
 fn turn(ev: Event) -> u32 {
     let quit = with(|app| app.turn(ev, || None) == Flow::Quit).unwrap_or(false);
-    if DOCS_ASKED.with(|d| d.replace(false)) {
+    if let Some(page) = PAGE_ASKED.take() {
         let (cols, rows) = with(|app| app.terminal().size()).unwrap_or((80, 24));
         let conf = CONF.with(|c| c.borrow().clone());
-        let docs = app(&conf, cols, rows, Vec::new(), StartPage::Docs);
-        APPS.with(|a| a.borrow_mut().push(docs));
+        let child = app(&conf, cols, rows, Vec::new(), page);
+        APPS.with(|a| a.borrow_mut().push(child));
         DEPTH.set(DEPTH.get() + 1);
         return 0;
     }
@@ -171,15 +171,15 @@ fn turn(ev: Event) -> u32 {
         let mut apps = a.borrow_mut();
         let exited = apps.last().is_some_and(App::exited);
         (apps.len() > 1 && !exited).then(|| {
-            let docs = apps.pop().expect("more than one");
+            let child = apps.pop().expect("more than one");
             DEPTH.set(apps.len() - 1);
-            docs.terminal().size()
+            child.terminal().size()
         })
     });
     let Some((cols, rows)) = under else {
         return 1;
     };
-    // The screen may have been resized over the docs.
+    // The screen may have been resized over the child page.
     with(|app| {
         if app.terminal().size() != (cols, rows) {
             app.terminal_mut().resize(cols, rows);
@@ -237,8 +237,11 @@ fn app(
         open_cmd: None,
         slice: None,
         edit: None,
-        read_page: Some(Box::new(|| {
-            DOCS_ASKED.with(|d| d.set(true));
+        read_page: Some(Box::new(|page| {
+            PAGE_ASKED.set(Some(match page {
+                Page::Docs => StartPage::Docs,
+                Page::Tutorial => StartPage::Tutorial,
+            }));
             Ok(false)
         })),
         open_link: Some(Box::new(|url| {
@@ -272,13 +275,13 @@ fn app(
     app
 }
 
-/// Opens `start`, alone on the page, and keeps the config for the docs.
+/// Opens `start`, alone on the page, and keeps the config for later pages.
 fn open(conf: *const u8, conf_len: usize, cols: usize, rows: usize, start: StartPage) {
     let conf = String::from_utf8_lossy(bytes(conf, conf_len)).into_owned();
     let inputs = INPUTS.with(|i| std::mem::take(&mut *i.borrow_mut()));
     let app = app(&conf, cols, rows, inputs, start);
     CONF.with(|c| *c.borrow_mut() = conf);
-    DOCS_ASKED.with(|d| d.set(false));
+    PAGE_ASKED.set(None);
     LINK.with(|l| *l.borrow_mut() = None);
     APPS.with(|a| *a.borrow_mut() = vec![app]);
     DEPTH.set(0);
@@ -296,6 +299,13 @@ pub extern "C" fn vedi_open(conf: *const u8, conf_len: usize, cols: usize, rows:
 pub extern "C" fn vedi_open_docs(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
     INPUTS.with(|i| i.borrow_mut().clear());
     open(conf, conf_len, cols, rows, StartPage::Docs);
+}
+
+/// Starts the tutorial on its sample inputs.
+#[unsafe(no_mangle)]
+pub extern "C" fn vedi_open_tutorial(conf: *const u8, conf_len: usize, cols: usize, rows: usize) {
+    INPUTS.with(|i| i.borrow_mut().clear());
+    open(conf, conf_len, cols, rows, StartPage::Tutorial);
 }
 
 /// A key by its name in the config file's spelling, as Shift+Down, and
@@ -349,9 +359,9 @@ pub extern "C" fn vedi_copy_done(id: u32, ok: u32) -> u32 {
     if depth == DEPTH.get() {
         return turn(Event::Copied);
     }
-    // The docs opened over the app that copied: it is told all the same,
-    // and if the copy was its last act, the docs go with it. An app
-    // since closed has nobody to tell.
+    // A page may have opened over the app that copied. If the copy
+    // was its last act, the pages over it go with it. A closed app
+    // has nobody to tell.
     let quit = APPS.with(|a| {
         let mut apps = a.borrow_mut();
         let quit =

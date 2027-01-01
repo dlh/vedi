@@ -37,6 +37,7 @@ module's files do not load, it rejects, and the `<pre>` says why.
 | Option | What it is |
 |---|---|
 | `text` | The text to page, or a list of `{ name, text }` to page one after another, as files are. It may hold SGR colors and OSC 8 links. |
+| `tutorial` | `true`, with no `text`, to practice on sample text as in `vedi --tutorial`. Default: `false`. |
 | `docs` | `true`, with no `text`, to open vedi's own docs as `vedi --docs` does. Default: `false`. |
 | `name` | What the status line calls the text. Default: none, as for text piped in. |
 | `config` | A [config file](../docs/configuration.md)'s text, such as `"theme vedi\n"`. Default: none. |
@@ -72,8 +73,9 @@ The module's `vedi.css` lays the cells out. The page sets, on the `<pre>`:
 
 - A link opens with `Ctrl` or `Cmd` held: a plain click is vedi's. `o` opens
   the one under the cursor, by the page's `link`.
-- `:docs` opens vedi's docs over the text, and `q` there shows the text again
-  as it was left.
+- `:docs` and `:tutorial` open over the text. Press `q` in the docs or on the
+  lesson list to return to the same place.
+- In the tutorial, `o` previews the address without calling `link`.
 - The right button opens vedi's menu.
 - The wheel scrolls the page until vedi has the keys, and again where the text
   ends. Turned sideways, or with `Shift`, it scrolls unwrapped text sideways.

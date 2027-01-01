@@ -1,0 +1,16 @@
+Secure mode refuses to start another process for the tutorial.
+
+-- size --
+40x3
+-- args --
+--secure a.txt
+-- input --
+abc
+-- keys --
+: "tutorial" Enter
+-- tutorial-read --
+0
+-- screen --
+abc
+~
+[secure mode runs no command]       h help

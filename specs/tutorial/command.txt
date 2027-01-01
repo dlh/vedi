@@ -1,0 +1,14 @@
+:tutorial runs a second pager. Leaving it keeps the place
+in the original text.
+
+-- size --
+40x3
+-- input --
+one
+two
+-- keys --
+Down : "tutorial" Enter
+-- tutorial-read --
+1
+-- cursor --
+1 0

@@ -51,6 +51,7 @@ const COMMANDS: &[(&str, Args)] = &[
     ("about", Args::None),
     ("configs", Args::Configs),
     ("docs", Args::None),
+    ("tutorial", Args::None),
     ("menu", Args::None),
     ("hint", Args::None),
     ("reload", Args::None),

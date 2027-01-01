@@ -24,6 +24,7 @@ there. When `:goto` goes to a line off screen, that line is centered.
 | `:about` | Show the version and license; `D` reads the docs, and any other key returns. `vedi --about` shows them without a file, and before one it is given. |
 | `:configs` | List the [built-in configs](#configs). |
 | `:configs NAME` | Show a [built-in config](#configs), such as `nord` or `keys default`. |
+| `:tutorial` | Run `vedi --tutorial` in another vedi. On the lesson list, `q` returns to the text. `Ctrl+q` quits both. `--secure` refuses. |
 | `:docs` | Read vedi's docs in another vedi, as `vedi --docs` shows them; `q` there returns, and `Ctrl+q` quits both. `vedi --docs FILE` reads them first, then opens the file. |
 | `:<setting> <value>` | [Change a setting](#settings) for the rest of the run. |
 | `:cycle <setting> [value...]` | [Step a setting](#cycle) to its next value. |

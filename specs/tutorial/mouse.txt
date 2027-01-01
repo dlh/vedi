@@ -1,0 +1,26 @@
+A click on the guide leaves the menu closed. Hiding the status line keeps the guide.
+
+-- size --
+40x7
+-- args --
+--tutorial
+-- keys --
+1
+-- mouse --
+click 5 10
+-- keys --
+: "status_line no" Enter Home
+-- mouse --
+click 6 10
+-- screen --
+JOB  NAME    RESULT
+104  build   passed
+105  test    failed
+106  lint    passed
+107  deploy  failed
+
+> Down            Move to job 104
+-- keys --
+Down
+-- cursor --
+1 0

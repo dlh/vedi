@@ -47,10 +47,13 @@ pub fn parse_invoked(
         o.less_flags = true;
     }
     let from_env = o.take_starts();
-    // What `:docs` runs, where $VEDI may say the flags are less's, which
-    // has none so named.
+    // Child pagers need --docs and --tutorial even when $VEDI asks
+    // for less flags.
     let files = if args.len() == 1 && args[0] == "--docs" {
         o.start = StartPage::Docs;
+        Vec::new()
+    } else if args.len() == 1 && args[0] == "--tutorial" {
+        o.start = StartPage::Tutorial;
         Vec::new()
     } else if less_flags {
         o.less_args(pending, &args[usize::from(first)..])
@@ -67,7 +70,10 @@ pub fn parse_invoked(
         // The page is up: the text is not printed in its place.
         o.quit_if_one_page = false;
     }
-    if o.start == StartPage::About {
+    if o.start == StartPage::Tutorial && !files.is_empty() {
+        return Err("--tutorial takes no files".into());
+    }
+    if matches!(o.start, StartPage::About | StartPage::Tutorial) {
         // No text to start in or print, whatever $VEDI says.
         o.quit_if_one_page = false;
         (o.start_line, o.follow, o.screen, o.start_search) = Default::default();
@@ -228,11 +234,14 @@ impl Options {
                     };
                     self.start_line = Some(line.ok_or_else(|| format!("bad line number {a:?}"))?);
                 }
-                "-h" | "--help" | "-v" | "--version" | "--about" | "--docs" if env => {
+                "-h" | "--help" | "-v" | "--version" | "--about" | "--docs" | "--tutorial"
+                    if env =>
+                {
                     return Err(format!("{a:?} is not allowed"));
                 }
                 "-h" | "--help" => self.help = true,
                 "-v" | "--version" => self.version = true,
+                "--tutorial" => self.start = StartPage::Tutorial,
                 "--about" => self.start = StartPage::About,
                 // With both, the about page.
                 "--docs" if self.start != StartPage::About => self.start = StartPage::Docs,
@@ -955,6 +964,11 @@ mod tests {
     #[test]
     fn flag_errors_name_the_flag() {
         let cases: &[(&str, &[&str], &str)] = &[
+            (
+                "tutorial with a file",
+                &["--tutorial", "jobs"],
+                "--tutorial takes no files",
+            ),
             (
                 "bad tab width",
                 &["--tab-width", "0"],

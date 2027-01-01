@@ -54,9 +54,9 @@ async function fetched(url) {
 // screen is as many cells as fit the element holding it and the window,
 // less `below` pixels under it, a number or a function for one. copy
 // writes the clipboard. quit is called when vedi quits; without one, the
-// text opens afresh. With docs and no text, vedi's own docs are the text.
-// link opens the link o is pressed on.
-export async function mount(screen, { text, docs = false, name = "", config = "", cols, rows = 24, maxCols = 100, maxRows = 30, below = 0, quit,
+// text opens afresh. With no text, tutorial takes precedence over docs.
+// Practice links stay in vedi. For other URLs, o calls link.
+export async function mount(screen, { text, docs = false, tutorial = false, name = "", config = "", cols, rows = 24, maxCols = 100, maxRows = 30, below = 0, quit,
   copy = (s) => navigator.clipboard.writeText(s),
   link = (url) => window.open(url, "_blank", "noopener,noreferrer"),
   wasm = new URL("./vedi_web.wasm", import.meta.url) }) {
@@ -101,7 +101,11 @@ export async function mount(screen, { text, docs = false, name = "", config = ""
     return [within(wide / (width / 100), 20, maxCols), within(tall / height, 6, maxRows)];
   }
   let [COLS, ROWS] = fit();
-  const reopen = () => (docs && text == null ? v.docs(config, COLS, ROWS) : v.open(text, config, COLS, ROWS, name));
+  const reopen = () => {
+    if (text == null && tutorial) v.tutorial(config, COLS, ROWS);
+    else if (text == null && docs) v.docs(config, COLS, ROWS);
+    else v.open(text, config, COLS, ROWS, name);
+  };
   reopen();
 
   let timer;

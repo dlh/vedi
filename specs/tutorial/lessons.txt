@@ -1,0 +1,68 @@
+--tutorial opens the lessons without reading stdin. Enter starts the pointed
+lesson. Its instructions stay outside the text. Moving between lessons
+starts each afresh, including when leaving a filter.
+
+-- size --
+80x11
+-- args --
+--tutorial -F
+-- screen --
+1. Select and copy
+2. Copy a column
+3. Search and jump
+4. Filter matching lines
+5. Jump to a link
+6. Pin a header
+7. Navigate several files
+8. Find a forgotten key
+Copy just the number 104.
+1-8 start   Up/Down choose   Enter open   q quit
+Tutorial  line 1/8  wrap                                                  h help
+-- keys --
+Down Enter
+-- resize --
+80x12
+-- screen --
+JOB  NAME    RESULT
+104  build   passed
+105  test    failed
+106  lint    passed
+107  deploy  failed
+2/8  Copy a column                        2 retry   q lessons   Ctrl+q quit vedi
+Copy all four job numbers.
+> Down  c   Start a block at 104
+  Right x3  Take three columns
+  Down x3   Extend through 107
+  Ctrl+c    Copy four numbers
+jobs  line 1/5  wrap                                                      h help
+-- resize --
+40x13
+-- screen --
+JOB  NAME    RESULT
+104  build   passed
+105  test    failed
+106  lint    passed
+107  deploy  failed
+2/8  Copy a column
+Copy all four job numbers.
+> Down  c   Start a block at 104
+  Right x3  Take three columns
+  Down x3   Extend through 107
+  Ctrl+c    Copy four numbers
+2 retry   q lessons   Ctrl+q quit vedi
+jobs  line 1/5  wrap              h help
+-- keys --
+Down c Right Right Right Down Down Down Ctrl+c
+-- clipboard --
+104
+105
+106
+107
+-- keys --
+q 4 & "failed" Enter 4 q 2
+-- cursor --
+0 0
+-- keys --
+q
+-- cursor --
+1 0

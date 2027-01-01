@@ -14,8 +14,8 @@ use std::thread;
 
 use vedi::app::slice::Job as SliceJob;
 use vedi::app::{
-    App, EditAt, Editor, Event, Opener, Runtime, StartPage, Stop, Verdict, colored_text, one_page,
-    pick_highlights, pick_open_cmds,
+    App, EditAt, Editor, Event, Opener, Page, Runtime, StartPage, Stop, Verdict, colored_text,
+    one_page, pick_highlights, pick_open_cmds,
 };
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
@@ -205,7 +205,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     });
     // The docs first, as `:docs` reads them: leaving them comes to the
     // files, and the exit key there quits here too.
-    if opts.start == StartPage::DocsFirst && edit::read_page()? {
+    if opts.start == StartPage::DocsFirst && edit::read_page(Page::Docs)? {
         return Ok(ExitCode::SUCCESS);
     }
     // Before the files, for a low descriptor; missed only if paging.
@@ -217,7 +217,10 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     // Before the first read: the terminal can take seconds to answer
     // before the watch starts, and a change meanwhile must reload.
     let stamped = Watch::stamp(&files);
-    let input = if matches!(opts.start, StartPage::About | StartPage::Docs) {
+    let input = if matches!(
+        opts.start,
+        StartPage::About | StartPage::Docs | StartPage::Tutorial
+    ) {
         Input::empty()
     } else {
         open_input(&files, &first, &highlights, Opening::First, &readers.0)
@@ -228,8 +231,8 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             .squeeze(squeeze)
     };
     let on_disk = input.on_disk;
-    let mut buf = if opts.start == StartPage::Docs {
-        // The app has the docs: a reader's progress would be applied to them.
+    let mut buf = if matches!(opts.start, StartPage::Docs | StartPage::Tutorial) {
+        // A reader's progress would be applied to the built-in text.
         Buffer::new(Storage::Pieces(Vec::new()), false)
     } else {
         readers.start(input, view, 0, &tx)
@@ -378,7 +381,8 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     // less keeps no history file for these.
     let less_off =
         opts.less_flags && matches!(env::var("LESSHISTFILE").as_deref(), Ok("-" | "/dev/null"));
-    let history_path = history::path().filter(|_| !opts.secure && !less_off);
+    let history_path =
+        history::path().filter(|_| !opts.secure && !less_off && opts.start != StartPage::Tutorial);
     let history = history_path
         .as_ref()
         .map(|p| history::load(p, settings.history_size));

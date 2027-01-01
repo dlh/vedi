@@ -99,6 +99,8 @@ for bash, zsh and fish. An archive holds them in `man/` and `completions/`; see
 
 With no files, vedi reads stdin. `h` shows the keys and `q` quits.
 
+Run `vedi --tutorial` to practice selecting, copying and searching sample text.
+
 To make vedi your pager:
 
     export PAGER="vedi -F"
@@ -213,6 +215,7 @@ however it is started.
                                         clipboard_cmd, :write or saved history
       --about                           show the version and license
       --docs                            read vedi's docs
+      --tutorial                        practice on sample text
       --completion bash|zsh|fish        print the shell's completion script
       -h, --help                        show this help
       -v, --version                     print the version

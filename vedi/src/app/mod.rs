@@ -9,6 +9,7 @@
 //! - `views` keeps the stack of views: the text, and the filter list or
 //!   a page (help, about, configs, index) shown over it.
 //! - `docs` holds vedi's docs, which `--docs` opens as the text.
+//! - `tutorial` owns the samples, progress and guide for each lesson.
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
 //!   over the rows above it, and `tap` gives a prompt it opened
 //!   controls to tap.
@@ -48,6 +49,7 @@ mod tap;
 #[cfg(test)]
 mod tests;
 mod text_view;
+mod tutorial;
 mod views;
 mod write;
 
@@ -63,8 +65,8 @@ pub use input::{lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
     Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, LinkOpener, Lister, OpenCmdFor,
-    OpenStep, Opener, Options, PageReader, Runtime, STDIN, Sink, StartLine, StartPage, StartScreen,
-    StartSearch, Stop, Writer,
+    OpenStep, Opener, Options, Page, PageReader, Runtime, STDIN, Sink, StartLine, StartPage,
+    StartScreen, StartSearch, Stop, Writer,
 };
 
 use crate::input::action::{Action, Command};
@@ -109,13 +111,18 @@ pub enum Flow {
     Quit,
 }
 
+enum UrlAction<'a> {
+    Open(&'a LinkOpener),
+    Preview,
+}
+
 /// A link under the cursor.
 #[derive(Clone)]
 pub(super) enum Linked {
     /// One of the docs' to another: the line it goes to, and its address
     /// as the doc wrote it.
     Docs(usize, String),
-    /// One the text carries, by its address.
+    /// A web address.
     Url(String),
 }
 
@@ -196,11 +203,11 @@ pub struct App<T: Terminal> {
     exited: bool,
     /// The text is the docs.
     in_docs: bool,
-    /// The docs' links to each other.
+    tutorial: Option<Box<tutorial::Tutorial>>,
     links: link::Links,
-    /// v, :write and :docs are refused.
+    /// v, :write, :docs and :tutorial are refused.
     secure: bool,
-    /// The docs and a link are the page's to show: no program is run.
+    /// The browser handles pages and links without running a program.
     in_page: bool,
     stop: Stop,
     suspend: Option<Stop>,
@@ -274,6 +281,94 @@ enum Waited {
 }
 
 impl<T: Terminal> App<T> {
+    /// Opens self-contained text with no readers or editor. The terminal,
+    /// event queue and runtime callbacks live across changes of text.
+    fn open_text(&mut self, files: &[(&str, &str)], targets: link::Links, defaults: Settings) {
+        self.end_drag();
+        let buf = help::parts_buffer(&files.iter().map(|(_, text)| *text).collect::<Vec<_>>());
+        // An exhaustive pattern makes a new field choose a lifetime.
+        let Self {
+            screen: _,
+            frame: _,
+            copier: _,
+            copied: _,
+            read_page: _,
+            open_url: _,
+            exited: _,
+            tutorial: _,
+            secure: _,
+            in_page: _,
+            stop: _,
+            suspend: _,
+            clock: _,
+            program: _,
+            write: _,
+            list: _,
+            home: _,
+            stdout_tty: _,
+            scratch: _,
+            step: _,
+            budget: _,
+            waiting: _,
+            came: _,
+            views,
+            names,
+            input,
+            edit,
+            links,
+            settings,
+            bindings,
+            about_only,
+            in_docs,
+            pin_spot,
+            filter_after,
+            filter,
+            focus,
+            search,
+            origin,
+            command,
+            query,
+            hint,
+            marking,
+            explaining,
+            menu,
+            tapped,
+            tap,
+            mouse,
+            bar,
+            copying,
+            printing,
+            status,
+            link_drawn,
+            last_draw,
+            room,
+            color_until,
+            pending,
+            slicer,
+        } = self;
+        *views = Views::new(TextView::new(buf, Start::default(), Geometry::default()));
+        *names = files.iter().map(|(name, _)| name.to_string()).collect();
+        *input = Input::new(None, None, names.clone(), vec![false; files.len()], 0);
+        *edit = None;
+        *links = targets;
+        *settings = defaults;
+        *bindings = Bindings::new(Default::default(), settings.keys);
+        (*about_only, *in_docs) = (false, false);
+        (*pin_spot, *filter_after, *filter) = (None, None, None);
+
+        *focus = Focus::Viewing;
+        (*search, *origin, *command, *query) = Default::default();
+        (*hint, *marking, *explaining, *menu) = Default::default();
+        (*tapped, *tap, *mouse, *bar) = Default::default();
+        (*copying, *printing) = (None, None);
+        (*status, *link_drawn) = (None, None);
+        (*last_draw, *room, *color_until) = (None, None, None);
+        *pending = false;
+        *slicer = slice::Slicer::new(None);
+        self.sync_view();
+        self.views.shown.appended(&self.step);
+    }
+
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, mut opts: Options) -> App<T> {
         let mut links = link::Links::default();
@@ -337,6 +432,8 @@ impl<T: Terminal> App<T> {
             read_page: opts.runtime.read_page,
             open_url: opts.runtime.open_link,
             in_docs: page == StartPage::Docs,
+            tutorial: (page == StartPage::Tutorial)
+                .then(|| Box::new(tutorial::Tutorial::new(&opts.settings))),
             links,
             exited: false,
             secure: opts.secure,
@@ -379,6 +476,9 @@ impl<T: Terminal> App<T> {
             waiting: VecDeque::new(),
             came: None,
         };
+        if page == StartPage::Tutorial {
+            a.lesson(0);
+        }
         a.sync_view();
         // -F hands over a buffer whose readers may have ended.
         a.warn_colors_ended();
@@ -794,6 +894,9 @@ impl<T: Terminal> App<T> {
     fn handle_one(&mut self, ev: Event) -> Flow {
         self.sync_view();
         let flow = self.dispatch(ev);
+        if self.tutorial.is_some() {
+            self.update_guide();
+        }
         if self.about_only && !self.views.role().is_page() {
             return Flow::Quit;
         }
@@ -831,13 +934,15 @@ impl<T: Terminal> App<T> {
         self.views.shown.resize(g);
     }
 
-    /// The link under the cursor: one of the docs', or one the text
-    /// carries.
+    /// The link under the cursor, from a built-in page or the text itself.
     pub(super) fn link_here(&self) -> Option<Linked> {
         let v = &self.views.shown;
         let at = v.cursor();
-        let laid_out = self.docs_links_shown();
-        if let Some(target) = self.links.at(at).filter(|_| laid_out) {
+        // A docs jump needs the text view. URLs work in the list too.
+        if let Some(line) = self.link_line(at.line)
+            && let Some(target) = self.links.at(Pos { line, ..at })
+            && (self.views.role() == Role::Text || matches!(target, Linked::Url(_)))
+        {
             return Some(target.clone());
         }
         let line = v.buf().line(at.line);
@@ -851,20 +956,24 @@ impl<T: Terminal> App<T> {
         Some(Linked::Url(url.to_string()))
     }
 
-    /// The chars `[start, end)` of each link on `line` of what is shown,
-    /// in order: the docs' links, and the text's own with an address.
-    pub(super) fn link_spans(&self, line: usize) -> Vec<(usize, usize)> {
-        // The filter's list shows the text's lines, and their links.
-        let in_text = match self.views.role() {
+    /// In raw text the escape sequences move labels out of their columns.
+    fn link_line(&self, line: usize) -> Option<usize> {
+        if self.settings.view_style == ViewStyle::Raw {
+            return None;
+        }
+        match self.views.role() {
             Role::Text => Some(line),
-            Role::List => self.filter.as_ref().and_then(|f| f.line(line)),
+            Role::List => self.filter.as_ref()?.line(line),
             _ => None,
-        };
-        let raw = self.settings.view_style == ViewStyle::Raw;
-        let mut spans = match in_text.filter(|_| !raw) {
-            Some(line) => self.links.on(line),
-            None => Vec::new(),
-        };
+        }
+    }
+
+    /// Link ranges on the shown line, in column order, end exclusive.
+    pub(super) fn link_spans(&self, line: usize) -> Vec<(usize, usize)> {
+        let mut spans = self
+            .link_line(line)
+            .map(|i| self.links.on(i))
+            .unwrap_or_default();
         let runs = &self.views.shown.buf().line(line).runs;
         let linked = |i: usize| runs[i].link.as_ref().filter(|l| !l.url.is_empty());
         let mut i = 0;
@@ -884,16 +993,7 @@ impl<T: Terminal> App<T> {
         spans
     }
 
-    /// Raw, the text shows its escape sequences, and the links are not
-    /// where the docs laid them out.
-    fn docs_links_shown(&self) -> bool {
-        self.views.role() == Role::Text && self.settings.view_style != ViewStyle::Raw
-    }
-
-    /// Goes to where the docs' link under the cursor leads, as
-    /// next_section goes to a title; a link to the web or to mail is the
-    /// system's to open, if `link` does not refuse it, and leaves the
-    /// cursor where it is.
+    /// Jumps within the docs. A web link leaves the cursor in place.
     fn open_link(&mut self) -> Flow {
         let url = match self.link_here() {
             None => return Flow::Fail("no link here".to_string()),
@@ -905,10 +1005,13 @@ impl<T: Terminal> App<T> {
             }
             Some(Linked::Url(url)) => url,
         };
-        if let Some(why) = self.unopened(&url) {
-            return Flow::Fail(why);
-        }
-        let open = self.open_url.as_ref().expect("unopened without one");
+        let open = match self.url_action(&url) {
+            Err(why) => return Flow::Fail(why),
+            Ok(UrlAction::Preview) => {
+                return Flow::Say(format!("would open {}", link::spelled(&url)));
+            }
+            Ok(UrlAction::Open(open)) => open,
+        };
         // Not waited for: one that fails says so on `Event::LinkFailed`.
         match open(&url) {
             Ok(()) => Flow::Say(format!("opening {}", link::spelled(&url))),
@@ -916,20 +1019,21 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Why `url` is not given to a program to open; `None` for one that
-    /// is. The status line's hint asks too, to name `open_link` only where
-    /// it opens.
-    pub(super) fn unopened(&self, url: &str) -> Option<String> {
+    /// The status hint and the action must agree on what can leave vedi.
+    fn url_action(&self, url: &str) -> Result<UrlAction<'_>, String> {
         if let Some(why) = link::refused(url) {
-            return Some(why);
+            return Err(why);
+        }
+        if self.tutorial.is_some() {
+            return Ok(UrlAction::Preview);
         }
         if self.secure && !self.in_page {
-            return Some("secure mode opens no link".to_string());
+            return Err("secure mode opens no link".to_string());
         }
-        match self.open_url {
-            Some(_) => None,
-            None => Some("no program opens links here".to_string()),
-        }
+        self.open_url
+            .as_ref()
+            .map(UrlAction::Open)
+            .ok_or_else(|| "no program opens links here".to_string())
     }
 
     /// Copies the address of the link under the cursor, as the text wrote
@@ -948,20 +1052,28 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Gives the terminal to another vedi that reads the docs, as `edit`
-    /// gives it to an editor. From the docs there is nowhere to go.
-    fn read_page(&mut self) -> Flow {
-        if self.in_docs {
+    /// Gives the terminal to a child pager so the reader and all views
+    /// stay with the parent. Only the docs can open the tutorial from a child.
+    fn read_page(&mut self, page: Page) -> Flow {
+        if self.tutorial.is_some() {
+            return Flow::Fail("leave the tutorial first".into());
+        }
+        if self.in_docs && page == Page::Docs {
             return Flow::Fail("these are the docs".to_string());
         }
         if self.secure && !self.in_page {
             return Flow::Fail("secure mode runs no command".to_string());
         }
         let Some(read) = &self.read_page else {
-            return Flow::Fail("the docs cannot be run here".to_string());
+            let name = if page == Page::Tutorial {
+                "tutorial"
+            } else {
+                "docs"
+            };
+            return Flow::Fail(format!("the {name} cannot be run here"));
         };
         let done = Cell::new(Ok(false));
-        self.screen.terminal_mut().suspend(&|| done.set(read()));
+        self.screen.terminal_mut().suspend(&|| done.set(read(page)));
         self.resumed();
         match done.into_inner() {
             Ok(true) => self.exit(),
@@ -976,8 +1088,7 @@ impl<T: Terminal> App<T> {
         Flow::Quit
     }
 
-    /// Whether the exit action quit: the docs run from a vedi then quit
-    /// that one too.
+    /// Whether the exit action quit a child pager and its parent too.
     pub fn exited(&self) -> bool {
         self.exited
     }
@@ -1227,10 +1338,20 @@ impl<T: Terminal> App<T> {
                 }
             }
             Focus::Viewing if self.marking.is_some() => self.mark_key(k),
-            Focus::Viewing => match lookup(self.bindings.keymap(), view) {
-                Some(c) => self.view_key(c),
-                None => Flow::Fail(format!("not bound: {k}")),
-            },
+            Focus::Viewing => {
+                match self.lesson_key(k) {
+                    Some(tutorial::LessonKey::Open(n)) => {
+                        self.lesson(n);
+                        return Flow::Continue;
+                    }
+                    Some(tutorial::LessonKey::Hint(hint)) => return Flow::Say(hint.into()),
+                    None => {}
+                }
+                match lookup(self.bindings.keymap(), view) {
+                    Some(c) => self.view_key(c),
+                    None => Flow::Fail(format!("not bound: {k}")),
+                }
+            }
             Focus::Prompting(kind) => {
                 match lookup(self.bindings.keymap(), Scope::Prompt(Some(kind.prompt()))) {
                     Some(c) => self.prompt_command(kind, c),
@@ -1395,10 +1516,12 @@ impl<T: Terminal> App<T> {
             Action::Explain => return self.open_explain(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
-            Action::Docs => return self.read_page(),
+            Action::Docs => return self.read_page(Page::Docs),
+            Action::Tutorial => return self.read_page(Page::Tutorial),
             Action::Menu => return self.open_menu(),
             Action::Reload => return self.reload(true),
             Action::Edit => return self.edit(),
+            Action::Quit if self.in_lesson() => self.lesson(0),
             Action::Quit => return Flow::Quit,
             Action::Exit => return self.exit(),
             Action::Suspend => {
@@ -1502,14 +1625,11 @@ impl<T: Terminal> App<T> {
         })
     }
 
-    /// The rows left for text: all but the status line, which needs two
-    /// rows to exist, or all of them while it is hidden or drawn over
-    /// the text.
+    /// The guide needs rows of its own. The status line does too,
+    /// unless hidden or drawn over the text.
     fn text_rows(&self) -> usize {
         let (_, h) = self.screen.size();
-        if !self.status_shown() || h < 2 || self.status_over_text() {
-            return h;
-        }
-        h - 1
+        let status = h >= 2 && self.status_shown() && !self.status_over_text();
+        self.practice_rows(h - usize::from(status))
     }
 }

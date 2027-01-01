@@ -59,9 +59,16 @@ pub enum EditAt {
 /// once the editor is done. The error is what the status line says.
 pub type Editor = Box<dyn Fn(usize, EditAt) -> Result<(), String>>;
 
-/// Runs another vedi on the docs and waits for it: whether `exit` left
+/// A built-in page that can run in a child pager.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Docs,
+    Tutorial,
+}
+
+/// Runs the docs or tutorial and waits for it: whether `exit` left
 /// it, which quits this one too. The error is what the status line says.
-pub type PageReader = Box<dyn Fn() -> Result<bool, String>>;
+pub type PageReader = Box<dyn Fn(Page) -> Result<bool, String>>;
 
 /// Has the system open a link to the web or to mail. The error is what the
 /// status line says.
@@ -142,8 +149,7 @@ pub struct Options {
     pub notice: Option<String>,
 }
 
-/// What a run starts on: `--about` and `--docs` say, and whether files
-/// are named with them.
+/// The first page depends on the flags and whether files were named.
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Default)]
 pub enum StartPage {
     /// The text.
@@ -158,6 +164,8 @@ pub enum StartPage {
     /// The docs in another vedi, then the text. The docs are read before
     /// there is an app, which starts on the text.
     DocsFirst,
+    /// Built-in lessons with their own sample inputs.
+    Tutorial,
 }
 
 /// What exists once the terminal and the loop do: the copier writes to
@@ -176,12 +184,12 @@ pub struct Runtime {
     pub slice: Option<Runner>,
     /// `None` when an input is not a file.
     pub edit: Option<Editor>,
-    /// `None` where the docs cannot be read from a running vedi.
+    /// `None` where no page can be opened from a running vedi.
     pub read_page: Option<PageReader>,
     /// `None` where nothing opens a link.
     pub open_link: Option<LinkOpener>,
-    /// `read_page` and `open_link` run no program: a web page shows the docs
-    /// and opens the link itself, so secure mode leaves both be.
+    /// The browser handles pages and links without running a program,
+    /// so secure mode allows both.
     pub in_page: bool,
     /// Stops vedi alone, on SIGTSTP.
     pub stop: Stop,

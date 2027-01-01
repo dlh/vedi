@@ -1,0 +1,24 @@
+A shorter search that finds both failures works. Visit both before clearing.
+
+-- size --
+60x3
+-- args --
+--tutorial
+-- keys --
+3 / "fail" Enter
+-- screen --
+205  test    {{fail}}ed
+> n               Jump to job 287
+jobs  line 7/101  /fail  1/2  wrap                    h help
+-- keys --
+n Esc g
+-- screen --
+JOB  NAME    RESULT
+> /failed  Enter  Find both failures
+jobs  line 1/101  wrap                                h help
+-- keys --
+/ "fail" Enter Esc g
+-- screen --
+JOB  NAME    RESULT
+4  Next: Filter matching lines
+jobs  line 1/101  wrap                                h help

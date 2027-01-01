@@ -90,6 +90,36 @@ fn theme_styles_help_keys() {
     }
 }
 
+#[test]
+fn tutorial_link_labels() {
+    let mut opts = options();
+    opts.start = StartPage::Tutorial;
+    let mut a = app(80, 12, "", opts);
+    press(&mut a, "5");
+    let underline = Style::default().with(Attrs::UNDERLINE);
+    for y in 1..=4 {
+        assert!(
+            a.views
+                .shown
+                .buf()
+                .line(y)
+                .runs
+                .iter()
+                .all(|run| run.link.is_none())
+        );
+        assert_eq!(style(&a, 20, y), Style::default());
+        for x in 21..24 {
+            assert_eq!(style(&a, x, y), underline);
+            assert!(a.terminal().cell(x, y).link.is_none());
+        }
+    }
+    press(&mut a, "S");
+    assert_eq!(style(&a, 21, 2), a.theme()[Element::Hint]);
+    assert_eq!(style(&a, 22, 2), underline);
+    press(&mut a, "2");
+    assert_eq!(style(&a, 21, 2), underline);
+}
+
 /// A shine sweeps the about page's logo along its / diagonals, one a
 /// frame, bold in the terminal's foreground in its middle and in the
 /// logo's color either side; between sweeps the loop sleeps until the

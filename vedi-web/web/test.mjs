@@ -317,6 +317,48 @@ function touched({ takes = () => true, ended = [0, 0], glides = true } = {}) {
   touch.forget();
 }
 
+// The browser uses the native tutorial, alone or over an existing view.
+v.tutorial("", 80, 24);
+assert.match(v.rows()[0], /^1\. Select and copy/);
+assert.match(v.rows()[9], /^Copy just the number 104\./);
+assert.match(v.rows()[11], /^Practice on sample text/);
+keys("Down");
+assert.match(v.rows()[9], /^Copy all four job numbers\./);
+keys("3", "/", ..."fail", "Enter", "n");
+assert.match(v.rows().join("\n"), /Go back to job 205/);
+keys("4");
+assert.match(v.rows().join("\n"), /q for lessons/);
+keys("N", "Esc");
+assert.match(v.rows().join("\n"), /4  Next: Filter matching lines/);
+keys("4", "&", ..."failed", "Enter", "Ctrl+a", "Ctrl+c");
+const failures = v.copied();
+assert.equal(failures.text, "105  test    failed\n107  deploy  failed\n");
+failures.done(true);
+keys("Esc", "Esc", "5");
+assert.equal(v.html().match(/text-decoration: underline;">log<\/span>/g)?.length, 4);
+keys("S", "Esc", "2", "S", "2", "2", "o");
+assert.doesNotMatch(v.html(), /<a\b/);
+assert.equal(v.link(), null);
+assert.match(v.rows().join("\n"), /would open https:\/\/example\.com\/logs\/105/);
+keys("Y");
+const logAddress = v.copied();
+assert.equal(logAddress.text, "https://example.com/logs/105");
+assert.equal(v.link(), null);
+logAddress.done(true);
+assert.match(v.rows().join("\n"), /6  Next: Pin a header/);
+keys("6");
+assert.match(v.rows().join("\n"), /6\/8  Pin a header/);
+keys("q");
+assert.equal(v.key("q"), true);
+v.open("one\ntwo\n", "", 80, 12);
+keys("Down");
+const beforeLesson = v.rows();
+keys(":", ..."tutorial", "Enter", "7", "i");
+assert.match(v.rows().join("\n"), /deploy\.log/);
+keys("Esc", "q");
+assert.equal(v.key("q"), false);
+assert.deepEqual(v.rows(), beforeLesson);
+
 // The docs open as vedi --docs opens them, a page to an input.
 v.docs("", 80, 6);
 rows = sized(80, 6);

@@ -1,0 +1,22 @@
+The tutorial previews the sample address without calling the link opener.
+The link stays under the cursor for copying.
+
+-- size --
+40x7
+-- args --
+--tutorial
+-- keys --
+5 S 2 o
+-- opened --
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  log
+105  test    failed  log
+106  lint    passed  log
+107  deploy  failed  log
+> Y      Copy the link address
+[would open https://example.com/logs/105]
+-- keys --
+Y
+-- clipboard --
+https://example.com/logs/105

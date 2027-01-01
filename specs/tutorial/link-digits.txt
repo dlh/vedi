@@ -1,0 +1,40 @@
+A digit after a cancelled or completed hint leaves the learner in the
+link lesson and explains how to choose a lesson. The next number works once
+the learner has copied the address.
+
+-- size --
+80x7
+-- args --
+--tutorial
+-- keys --
+5 S Esc 3 s Esc 3 S 2
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  log
+105  test    failed  log
+106  lint    passed  log
+107  deploy  failed  log
+> Y      Copy the link address
+jobs  line 3/5  wrap  https://example.com/logs/105          o previews, Y copies
+-- keys --
+2 6 7
+-- screen --
+JOB  NAME    RESULT  LOG
+104  build   passed  log
+105  test    failed  log
+106  lint    passed  log
+107  deploy  failed  log
+> Y      Copy the link address
+jobs  line 3/5  wrap  https://example.com/logs/105  [q for lessons]         h help
+-- keys --
+5
+-- cursor --
+0 0
+-- keys --
+S 2 Y 6
+-- resize --
+40x3
+-- screen --
+JOB  NAME    RESULT
+> P      Pin the header
+jobs  line 1/101  wrap            h help

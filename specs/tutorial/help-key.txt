@@ -1,0 +1,58 @@
+The tutorial suggests Home only while the follow binding is off the left
+edge. The guide accepts the key bound to follow, even after a remap.
+
+-- size --
+80x3
+-- args --
+--tutorial
+-- keys --
+8 h / "follow" Enter
+-- screen --
+  F                                       End of the text, {{follow}}ing new lines.
+> Esc  Esc         Leave help
+help  Esc clears the search, q closes
+-- resize --
+40x3
+-- keys --
+End
+-- screen --
+ End of the text, {{follow}}ing new lines.
+> Home             Reveal the follow key
+help  Esc clears the search, q closes
+-- keys --
+Home
+-- screen --
+  F
+> Esc  Esc         Leave help
+help  Esc clears the search, q closes
+-- keys --
+Esc
+-- screen --
+  F
+> Esc              Leave help
+help  / searches, a about, c configs, D
+-- keys --
+Esc : "explain" Enter P Home
+-- screen --
+JOB  NAME    RESULT
+> :explain  Enter  Press the follow key
+jobs  line 1/5  wrap              h help
+-- keys --
+: "explain" Enter F Home
+-- screen --
+JOB  NAME    RESULT
+q  All lessons
+jobs  line 1/5  wrap              h help
+-- keys --
+8 : "map F down" Enter : "map J follow" Enter h / "follow" Enter Esc Esc
+: "explain" Enter F Home
+-- screen --
+JOB  NAME    RESULT
+> :explain  Enter  Press the follow key
+jobs  line 1/5  wrap              h help
+-- keys --
+: "explain" Enter J Home
+-- screen --
+JOB  NAME    RESULT
+q  All lessons
+jobs  line 1/5  wrap              h help

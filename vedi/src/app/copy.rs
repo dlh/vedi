@@ -17,6 +17,7 @@ pub(super) struct Copying {
     by: By,
     then: Then,
     killer: Option<Killer>,
+    text: Option<String>,
 }
 
 /// What a copy does once it is in.
@@ -76,6 +77,7 @@ impl<T: Terminal> App<T> {
             by,
             then,
             killer,
+            text: self.in_lesson().then(|| text.to_owned()),
         }
     }
 
@@ -126,6 +128,11 @@ impl<T: Terminal> App<T> {
 
     /// Says how copy `c` went, or quits if it went and is to.
     fn copy_result(&mut self, c: &Copying, res: CopyResult) -> Flow {
+        if res.is_ok()
+            && let Some(text) = &c.text
+        {
+            self.saw(super::tutorial::Seen::Copied(text));
+        }
         let flow = match (copied(&c.amount, res), c.then) {
             ((_, true), Then::Quit) => return Flow::Quit,
             ((msg, true), Then::Stay) => Flow::Say(msg),

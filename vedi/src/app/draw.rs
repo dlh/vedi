@@ -48,6 +48,7 @@ impl<T: Terminal> App<T> {
             self.draw_shine(&mut g);
             self.draw_scrollbar(&mut g, end);
         }
+        self.draw_lesson(&mut g);
         let typing = self.draw_menu(&mut g);
         self.draw_recalls(&mut g);
         // A prompt has the cursor, and the menu its pointer, or its own
