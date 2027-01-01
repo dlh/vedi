@@ -410,7 +410,9 @@ impl<T: Terminal> App<T> {
     /// What of the status line the cell is on: the setting whose button
     /// it is, or none; `None` off the line.
     fn status_at(&self, x: usize, y: usize) -> Option<Option<&'static str>> {
-        let on = (y >= self.views.shown.rows()).then(|| self.index_toggle_at(x));
+        let on =
+            (y >= self.views.shown.rows() && y + 1 == self.screen.size().1 && self.status_shown())
+                .then(|| self.index_toggle_at(x));
         // A press on what the line said is on the line, wherever on
         // it: a button may since have come back under it.
         match self.mouse.on_status_said() {
@@ -548,7 +550,9 @@ impl<T: Terminal> App<T> {
             return;
         }
         if y >= rows {
-            self.mouse.press_status(button, said);
+            if y + 1 == self.screen.size().1 && self.status_shown() {
+                self.mouse.press_status(button, said);
+            }
             return;
         }
         let now = self.now();
