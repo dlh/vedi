@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.23.1 - 2026-12-31
+
+### Fixes
+
+- `Alt+Up` and `Alt+Down` move by directory in the index ([2123dd41](https://github.com/dlh/vedi/commit/2123dd41))
+- a crowded scrollbar marks only the cursor's file ([d0cbf130](https://github.com/dlh/vedi/commit/d0cbf130))
+- a match's `•` shows over a file's `━` on the scrollbar ([d0cbf130](https://github.com/dlh/vedi/commit/d0cbf130))
+- a character the terminal draws wider stays off the scrollbar ([971c3581](https://github.com/dlh/vedi/commit/971c3581))
+
+Full diff: [v2.23.0...v2.23.1](https://github.com/dlh/vedi/compare/v2.23.0...v2.23.1)
+
 ## v2.23.0 - 2026-12-31
 
 ### Features
