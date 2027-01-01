@@ -78,6 +78,7 @@ pub fn parse_invoked(
         o.quit_if_one_page = false;
         (o.start_line, o.follow, o.screen, o.start_search) = Default::default();
         o.search_negate = false;
+        o.index = false;
         return Ok((o, Vec::new()));
     }
     o.or_starts(from_env);
@@ -247,6 +248,7 @@ impl Options {
                 "--docs" if self.start != StartPage::About => self.start = StartPage::Docs,
                 "--docs" => {}
                 "--secure" => self.secure = true,
+                "--index" => self.index = true,
                 _ if env && (a == "--" || a == "-" || !a.starts_with('-')) => {
                     return Err(format!("{a:?} is not a flag"));
                 }
@@ -692,6 +694,13 @@ mod tests {
                     o.follow = true;
                 },
                 &["a"],
+            ),
+            ("index", &["--index", "a"], |o| o.index = true, &["a"]),
+            (
+                "about alone drops the index",
+                &["--index", "--about"],
+                |o| o.start = StartPage::About,
+                &[],
             ),
             ("docs", &["--docs"], |o| o.start = StartPage::Docs, &[]),
             (

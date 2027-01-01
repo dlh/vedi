@@ -177,6 +177,9 @@ pub struct App<T: Terminal> {
     /// The filter asked for at the start, kept till the about page shown
     /// first is left: its prompt would take the page's keys.
     filter_after: Option<crate::text::search::Query>,
+    /// --index waits for two rows to list, until a key or the mouse:
+    /// the inputs and titles there were when it last listed them.
+    index_at_start: Option<usize>,
     /// The & filter, while one is open.
     filter: Option<Filter>,
     /// The hints' labels, while they are up.
@@ -322,6 +325,7 @@ impl<T: Terminal> App<T> {
             in_docs,
             pin_spot,
             filter_after,
+            index_at_start,
             filter,
             focus,
             search,
@@ -355,6 +359,7 @@ impl<T: Terminal> App<T> {
         *bindings = Bindings::new(Default::default(), settings.keys);
         (*about_only, *in_docs) = (false, false);
         (*pin_spot, *filter_after, *filter) = (None, None, None);
+        *index_at_start = None;
 
         *focus = Focus::Viewing;
         (*search, *origin, *command, *query) = Default::default();
@@ -411,6 +416,8 @@ impl<T: Terminal> App<T> {
             views: Views::new(TextView::new(buffer, start, Geometry::default())),
             about_only: page == StartPage::About,
             filter_after: None,
+            // The filter's prompt has the keys the index would take.
+            index_at_start: (opts.index && filter.is_none()).then_some(0),
             filter: None,
             hint: None,
             marking: None,
@@ -500,6 +507,8 @@ impl<T: Terminal> App<T> {
         if matches!(page, StartPage::About | StartPage::AboutFirst) {
             a.show_about();
         }
+        let flow = a.start_index(Flow::Continue);
+        a.say(flow);
         a
     }
 
@@ -761,10 +770,11 @@ impl<T: Terminal> App<T> {
         let found = self.views.text_mut().appended(&self.step);
         self.extend_filter();
         self.extend_index();
-        match found {
+        let flow = match found {
             Some(found) if flow == Flow::Continue => self.report(found),
             _ => flow,
-        }
+        };
+        self.start_index(flow)
     }
 
     /// Processes one event and reports whether to quit. A search the
@@ -904,6 +914,7 @@ impl<T: Terminal> App<T> {
             let q = self.filter_after.take();
             self.open_filter(q);
         }
+        let flow = self.start_index(flow);
         let flow = self.say(flow);
         self.sync_view();
         flow
@@ -1374,6 +1385,11 @@ impl<T: Terminal> App<T> {
     /// Records that the user did something: startup positioning stops,
     /// held places go and the one-shot status clears.
     fn act(&mut self) {
+        // The about page shown first is left by a key: the index
+        // comes after it.
+        if !self.views.role().is_page() {
+            self.index_at_start = None;
+        }
         self.views.shown.end_startup();
         self.views.release();
         self.status = None;

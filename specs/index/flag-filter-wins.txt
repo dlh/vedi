@@ -1,0 +1,21 @@
+With +& or --filter, --index gives way: the filter opens, not the
+index.
+
+-- size --
+40x6
+-- args --
+--index --filter 1 a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+-- eof --
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[a]{{1}}
+━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b{1}
+~
+&1           2/3 smart   regex  not  [ ✕ ]

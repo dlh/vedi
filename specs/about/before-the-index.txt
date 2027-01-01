@@ -1,0 +1,25 @@
+--about with files and --index opens the about page first, and the
+index once the page is left.
+
+-- size --
+66x4
+-- args --
+--about --index a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- eof --
+-- screen --
+
+                   ██╗   ██╗███████╗██████╗ ██╗
+                   ██║   ██║██╔════╝██╔══██╗██║
+about  / searches, D docs, others return
+-- keys --
+Esc
+-- screen --
+[a.txt]
+b.txt
+~
+index  line 1/2  wrap                 & filters  [t tree]  [a titles]

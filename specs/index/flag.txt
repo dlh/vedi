@@ -1,0 +1,37 @@
+--index starts in the index, once a second file has a line: until then
+the text shows. The pointer is on the first file, and Esc shows the
+text.
+
+-- size --
+66x5
+-- args --
+--index a.txt b.txt
+-- input --
+a1
+a2
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+a1
+a2
+
+a.txt 1/2  line 1/2  wrap  reading…                         h help
+-- next-file --
+-- input --
+b1
+-- screen --
+[a.txt]
+b.txt
+~
+~
+index  line 1/2  wrap  reading…       & filters  [t tree]  [a titles]
+-- cursor --
+0 0
+-- eof --
+-- keys --
+Esc
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+a1
+a2
+━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+a.txt 1/2  line 1/2  wrap                                   h help

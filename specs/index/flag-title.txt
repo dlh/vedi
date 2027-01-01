@@ -1,0 +1,25 @@
+--index opens the index when a file's first title is read, with no
+second file and more to read. The title here is a raw OSC 2 sequence,
+ESC ] 2 ; one BEL.
+
+-- size --
+66x5
+-- args --
+--index a.txt
+-- input --
+a1
+-- screen --
+a1
+
+~
+~
+a.txt  line 1/1  wrap  reading…                             h help
+-- input --
+]2;onea2
+-- screen --
+[a.txt]
+  # one
+~
+~
+index  line 1/2  wrap  reading…       & filters  [t tree]  [a titles]
+-- eof --

@@ -1,0 +1,18 @@
+--index with one file that sets no title shows the text, and once it
+is read says there is nowhere else to go.
+
+-- size --
+60x3
+-- args --
+--index a.txt
+-- input --
+a1
+-- screen --
+a1
+
+a.txt  line 1/1  wrap  reading…                       h help
+-- eof --
+-- screen --
+a1
+~
+a.txt  line 1/1  wrap  [no other file or title]         h help

@@ -84,6 +84,35 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
+    /// Opens the index --index asked for, once it has two rows: until
+    /// then the text shows, and read whole with fewer, it says so. A
+    /// page shown first is left first. The rows are listed only when
+    /// an input or a title is new: listing them reads each title.
+    /// Gives `flow` back, unless it has a failure of its own to say.
+    pub(in crate::app) fn start_index(&mut self, flow: Flow) -> Flow {
+        let Some(tried) = self.index_at_start else {
+            return flow;
+        };
+        let text = self.views.text().buf();
+        let whole = text.finished().is_some();
+        let titles = match self.settings.index_titles {
+            true => text.titles().len(),
+            false => 0,
+        };
+        let rows = inputs(text).count() + titles;
+        if self.views.role().is_page() || !whole && rows == tried {
+            return flow;
+        }
+        let opened = self.show_index();
+        let waits = opened != Flow::Continue && !whole;
+        self.index_at_start = waits.then_some(rows);
+        match opened {
+            Flow::Continue => flow,
+            _ if waits => flow,
+            failed => failed,
+        }
+    }
+
     /// Goes to the pointed file or title in the text, as next_section
     /// does; a filter's list is set aside for & to bring back. A
     /// directory has no line of its own to go to: it folds.

@@ -130,6 +130,8 @@ pub struct Options {
     pub screen: Option<StartScreen>,
     pub start_search: Option<StartSearch>,
     pub start: StartPage,
+    /// Open the index once it has two rows to list (--index).
+    pub index: bool,
     /// No editor is run and no file written.
     pub secure: bool,
     pub clock: Clock,

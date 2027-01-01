@@ -121,6 +121,7 @@ however it is started.
                                         start on the last match of PATTERN, once all is read
       +&PATTERN, --filter PATTERN       start in the filter, listing lines that match PATTERN
       --search-negate                   have +/, +? and +& take the lines without a match
+      --index                           start in the index, once two files or titles are read
       --scrolled-by N                   start on the last screenful, scrolled N rows up
       --cursor-row N                    put the cursor on row N of the last screenful
       --cursor-col N                    put the cursor in column N of the last screenful

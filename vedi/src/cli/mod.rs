@@ -35,6 +35,7 @@ Start:
                                     start on the last match of PATTERN, once all is read
   +&PATTERN, --filter PATTERN       start in the filter, listing lines that match PATTERN
   --search-negate                   have +/, +? and +& take the lines without a match
+  --index                           start in the index, once two files or titles are read
   --scrolled-by N                   start on the last screenful, scrolled N rows up
   --cursor-row N                    put the cursor on row N of the last screenful
   --cursor-col N                    put the cursor in column N of the last screenful
@@ -188,6 +189,8 @@ pub struct Options {
     /// return no files. --tutorial takes none. The about page alone
     /// and the tutorial also discard the start position.
     pub start: StartPage,
+    /// --index: the index opens once it has two rows to list.
+    pub index: bool,
     pub help: bool,
     pub version: bool,
 }
@@ -236,6 +239,7 @@ impl Options {
             screen: self.screen,
             start_search: self.start_search.clone(),
             start: self.start,
+            index: self.index,
             secure: self.secure,
             clock: Box::new(Instant::now),
             maps: cfg.maps.clone(),

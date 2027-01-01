@@ -268,7 +268,7 @@ terminal nor prints it under `-F`. Instead:
 
 `i`, or `:index`, lists the files. The pointer starts on the cursor's file or
 title, or on the first file listed if [`r`](#search-matches) leaves that one
-out.
+out. `vedi --index` starts there, once two files or titles are read, unless `+&` opens the filter.
 
     ▼ src/
       ▼ app/

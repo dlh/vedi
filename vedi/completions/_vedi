@@ -20,6 +20,7 @@ _arguments -S \
     '(--search --search-backward --filter)--search-backward=[start on the last match of a pattern]:pattern:' \
     '(--search --search-backward --filter)--filter=[start with the filter listing the lines that match a pattern]:pattern:' \
     '--search-negate[read the start pattern as lines without a match]' \
+    '--index[start in the index]' \
     '--scrolled-by=[start on the last screenful, scrolled this many rows up]:rows:' \
     '--cursor-row=[put the cursor on this row of the last screenful]:row:' \
     '--cursor-col=[put the cursor in this column of the last screenful]:column:' \

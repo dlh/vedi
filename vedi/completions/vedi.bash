@@ -90,7 +90,7 @@ _vedi() {
             --page-quits-at-end --no-page-quits-at-end
             --keep-view-on-quit --no-keep-view-on-quit --color-on-quit --history-size
             --auto-reload --no-auto-reload
-            --search --search-backward --filter --search-negate
+            --search --search-backward --filter --search-negate --index
             --scrolled-by --cursor-row --cursor-col
             --clipboard-cmd --no-clipboard-cmd
             --edit-cmd --no-edit-cmd
