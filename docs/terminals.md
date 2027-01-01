@@ -6,7 +6,7 @@ What a terminal needs before every key and the clipboard work in vedi.
 |---|---|
 | kitty | [`Shift+click`](#shiftclick), [Scrollbar](#scrollbar), [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [scrollback](#kitty-scrollback) |
 | Ghostty, iTerm2 | [Option as Alt](#option-as-alt) |
-| Rex | [`Shift+click`](#shiftclick), [Program status](#program-status), [Links](#links) |
+| Rex | [Links](#links), [Program status](#program-status), [`Shift+click`](#shiftclick) |
 | Terminal.app | [Cmd keys](#cmd-keys), [Option as Alt](#option-as-alt), [its other keys](#macos-terminalapp) |
 | tmux | [Clipboard](#clipboard) |
 
@@ -26,47 +26,55 @@ support OSC 52, so vedi uses `pbcopy` there by itself.
 
 In tmux, `set -g set-clipboard on` lets OSC 52 through.
 
-## Program status
-
-vedi tells the terminal how reading its input goes with
-[OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), so a
-tab that is not in front shows when a slow command behind a pipe has finished.
-Rex shows it; a terminal that does not know the sequence ignores it.
-
-| When | vedi reports | With the message |
-|---|---|---|
-| The status line says `reading…` or `following…` | `working` | That word and the file the read has reached: `reading b.log` |
-| The read ends | `done` | The lines read and the file: `340 lines: a.log` |
-| The status line shows a read error | `error` | The status line's message and the file, when it is known: `read error: Input/output error: b.log` |
-| A key or the mouse comes as the read ends, or after it | `idle` | None |
-
-- A file is named as it was given. Input from a pipe has no name: its messages
-  are `reading` and `340 lines`.
-- With several inputs, `done` names the files and counts no lines, as
-  `a.log, b.log`: the status line counts each file's lines apart. Past three
-  files, `done` counts the rest, as `a.log, b.log, c.log and 2 more`.
-- A read error stays reported through keys and a quit, until a reload reads the
-  input.
-- Quitting while reading, or as the first key after `done`, reports `idle`.
-- vedi reports nothing when its input is all read before its first screen, or
-  when `-F` prints text that fits the screen.
-- `program_status no` or `--no-program-status` reports nothing.
-  `:program_status no` while a report stands reports `idle` first.
-- A `$TERM` of `linux`, `sun` or `sun-color`, one that starts with `vt` and one
-  that contains `ansi` get no report: such a terminal may print the report as
-  text.
-
 ## Links
 
-The text's OSC 8 links are drawn as links, but not where `$TERM` is one that
-gets no [program status](#program-status) report: such a terminal may print a
-link's address as text.
+vedi draws the text's OSC 8 links as links. An old terminal may print a link's
+address as text, so vedi draws plain text when `$TERM` is `linux`, `sun` or
+`sun-color`, starts with `vt` or contains `ansi`.
 
 In Rex, `o` opens a link on the computer you sit at, over SSH too: Rex sets
 `$BROWSER` to `rex-open`, which needs Remote Control on in Rex's settings.
 Elsewhere over SSH, set
 [`open_link_cmd`](configuration.md#open_link_cmd), or copy the address with
 `Y`.
+
+## Program status
+
+vedi reports how reading its input goes with
+[OSC 7501](https://www.superlogical.com/rex/docs/build/program-status), so a
+tab that is not in front shows when a slow command behind a pipe has finished.
+Rex shows the report; a terminal that does not know OSC 7501 ignores it.
+
+| vedi reports | When |
+|---|---|
+| `working` | The status line says `reading…` or `following…`. |
+| `done` | The read ends. |
+| `idle` | A key or the mouse comes as the read ends or after it, or a quit cuts the read short. |
+| `error` | The status line shows a read error. Keys and a quit leave `error` reported; a reload that reads the input clears it. |
+
+Each report but `idle` has a message:
+
+| Input | `working` | `done` |
+|---|---|---|
+| One file | `reading a.log` | `340 lines: a.log` |
+| A pipe | `reading` | `340 lines` |
+| Two or three files | `reading b.log` | `a.log, b.log` |
+| More than three files | `reading b.log` | `a.log, b.log, c.log and 2 more` |
+
+`working` names the file vedi is reading. While following, it says
+`following a.log` instead of `reading a.log`. A file is named as it was given.
+
+The message of `error` is the status line's, then the file when it is known:
+`read error: Input/output error: b.log`.
+
+vedi reports nothing when:
+
+- Its input is all read before its first screen, or `-F` prints text that fits
+  the screen.
+- `program_status no` or `--no-program-status` is set. `:program_status no`
+  while a report stands reports `idle` first.
+- `$TERM` is `linux`, `sun` or `sun-color`, starts with `vt` or contains
+  `ansi`: such a terminal may print the report as text.
 
 ## Shift+click
 
