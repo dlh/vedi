@@ -1,0 +1,40 @@
+Listing the index's rows another way ends a selection there: its other
+end is a row's place, which another row now has.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i Shift+Down t
+-- screen --
+src/app/a.rs
+[src/app/b.rs]
+src/lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  t tree  [a titles]
+-- keys --
+t Shift+Up e
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]

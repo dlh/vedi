@@ -26,7 +26,7 @@ i Shift+Down
 b.txt
 c.txt
 ~
-index  line 2/3  wrap         Enter goes there, Esc back, q closes
+index  line 2/3  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 y
 -- clipboard --

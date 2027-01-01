@@ -1,0 +1,34 @@
+Listing the index another way scrolls it as far as shows the pointer's
+row.
+
+-- size --
+66x4
+-- config --
+index_tree no
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i G
+-- screen --
+src/app/b.rs
+src/lib.rs
+[README.md]
+index  line 4/4  wrap                 & filters  t tree  [a titles]
+-- keys --
+t
+-- screen --
+    b.rs
+  lib.rs
+[README.md]
+index  line 6/6  wrap                 & filters  [t tree]  [a titles]

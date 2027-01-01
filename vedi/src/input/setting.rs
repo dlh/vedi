@@ -33,6 +33,10 @@ pub struct Settings {
     pub file_separators: bool,
     /// A row below the text starts with a ~.
     pub end_markers: bool,
+    /// The index has a row for a directory files share, over them.
+    pub index_tree: bool,
+    /// The index has each file's titles.
+    pub index_titles: bool,
     /// A scroll down may take the last row up off the bottom.
     pub scroll_past_end: bool,
     /// A column right of the text is a scrollbar's.
@@ -115,6 +119,8 @@ impl Default for Settings {
             edge_markers: false,
             file_separators: true,
             end_markers: true,
+            index_tree: true,
+            index_titles: true,
             scroll_past_end: false,
             scrollbar: true,
             auto_reload: true,
@@ -1223,6 +1229,34 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.program_status),
             set: |s, a| {
                 s.program_status = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "index_tree",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.index_tree),
+            set: |s, a| {
+                s.index_tree = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "index_titles",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.index_titles),
+            set: |s, a| {
+                s.index_titles = a == "yes";
                 Ok(())
             },
         }),

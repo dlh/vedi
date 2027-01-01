@@ -37,9 +37,9 @@ abc
 ~
 ~
 ‹ Back ━━ menu ━━━━━━━━━━━━━━━━━━━ ✕ ━━━
- Search as typed ✓
- Bell
-[ Program status ✓                       ]
+ Program status ✓
+ Index directories ✓
+[ Index titles ✓                         ]
 <stdin>  line 1/1  wrap       Esc closes
 -- keys --
 Tab Tab

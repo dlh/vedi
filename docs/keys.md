@@ -93,6 +93,16 @@ These work only there, in place of the keys above.
 | Enter | Go to the pointed line in the text |
 | Esc | Clear a selection, then leave the filter |
 
+## In the index
+
+These work only there, in place of the keys above.
+
+| Key | Action |
+|---|---|
+| e | Fold the directory / unfold it |
+| t | Toggle the index's rows for directories |
+| a | Toggle the index's titles |
+
 ## In help
 
 These work only there, in place of the keys above.

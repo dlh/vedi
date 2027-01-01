@@ -261,6 +261,13 @@ Default: on.
 Start each row below the text with
 .Ql ~ .
 Default: on.
+.It Fl \-index\-tree , Fl \-no\-index\-tree
+In the index, put files that follow one another in a directory under a row
+for it.
+Default: on.
+.It Fl \-index\-titles , Fl \-no\-index\-titles
+List each file's titles in the index.
+Default: on.
 .It Fl \-scroll\-past\-end , Fl \-no\-scroll\-past\-end
 Let a scroll down take the last line up the screen.
 Default: off.
@@ -565,8 +572,18 @@ Previous, next input.
 .It Ic \&[ , Ic \&]
 Previous, next input or title.
 .It Ic i
-List the files, each one's window titles under it.
-Enter or a double-click goes to one, Esc goes back.
+List the files, each one's window titles under it after a
+.Ql # ,
+and files that follow one another in a directory under a row for it.
+Enter or a double-click goes to a file or title, Esc goes back.
+There
+.Ic e
+folds the directory the pointer is on or in, hiding the rows under it, and
+unfolds it, as Enter or a click on its mark does;
+.Ic t
+toggles the directories' rows and
+.Ic a
+the titles, as the buttons on the status line do.
 .It Ic o
 Open the link under the cursor.
 In the docs, one to a page or section goes there, and
@@ -894,7 +911,7 @@ Takes
 .Cm default_colors , Cm theme , Cm keys ,
 .Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
 .Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end
+.Cm page_quits_at_end , Cm index_tree , Cm index_titles
 or
 .Cm open_cmd .
 .Pp
@@ -1076,6 +1093,7 @@ for
 .Cm squeeze_blank_lines ,
 .Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
 .Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm program_status ,
+.Cm index_tree , Cm index_titles ,
 .Cm history_size ,
 .Cm utf8 , Cm menu_buttons ,
 .Cm status_format ,
@@ -1203,8 +1221,8 @@ draws an element, see
 .El
 .Ss Where a key works
 .Bl -tag -width Ds
-.It Fl \-text , Fl \-filter , Fl \-help
-Bind the key in that view alone: the text, the filter, help.
+.It Fl \-text , Fl \-filter , Fl \-index , Fl \-help
+Bind the key in that view alone: the text, the filter, the index, help.
 There it beats the key's binding for every view,
 .Cm none
 included; a later binding for every view replaces the views' own.
@@ -1212,7 +1230,11 @@ included; a later binding for every view replaces the views' own.
 and
 .Cm filter_close
 take
-.Fl \-filter .
+.Fl \-filter ,
+and
+.Cm fold
+takes
+.Fl \-index .
 .It Fl \-search\-prompt , Fl \-filter\-prompt , Fl \-command\-prompt
 Bind the key at that prompt:
 .Ic / No and Ic \&? ,

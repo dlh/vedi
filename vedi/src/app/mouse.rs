@@ -9,6 +9,7 @@ use crate::app::copy::{By, Then};
 use crate::app::event::{Mouse, MouseKind};
 use crate::app::views::Role;
 use crate::app::{App, Flow, Focus};
+use crate::input::setting;
 use crate::text::buffer::Pos;
 use crate::view::screen::Terminal;
 
@@ -132,8 +133,9 @@ pub(super) struct State {
     drag_y: usize,
     /// When the auto-scroll tick a drag at an edge armed is due.
     ticking: Option<Instant>,
-    /// The press on the status line.
-    status: Hold<()>,
+    /// The press on the status line: the setting whose button it is
+    /// on, or none.
+    status: Hold<Option<&'static str>>,
     /// The cell a first press on the text holds, until it moves off:
     /// a long press in the making.
     still: Hold<(usize, usize)>,
@@ -231,14 +233,15 @@ impl State {
         self.right = false;
     }
 
-    /// Button 1 pressed the status line.
-    pub fn press_status(&mut self) {
-        self.status.press(Some(()));
+    /// Button 1 pressed the status line, on the button for `on`.
+    pub fn press_status(&mut self, on: Option<&'static str>) {
+        self.status.press(Some(on));
     }
 
-    /// Button 1 moved, onto the status line when `on`.
-    pub fn moved_status(&mut self, on: bool) {
-        self.status.moved(on.then_some(()));
+    /// Button 1 moved, to the status line's button `on`, or off the
+    /// line.
+    pub fn moved_status(&mut self, on: Option<Option<&'static str>>) {
+        self.status.moved(on);
     }
 
     /// Whether button 1 is down from a press on the status line that
@@ -247,10 +250,13 @@ impl State {
         self.status.on().is_some()
     }
 
-    /// Button 1 is up, as `release`, on the status line when `on`;
-    /// whether that picks it.
-    pub fn release_status(&mut self, on: bool) -> bool {
-        let picked = self.status.release(on.then_some(())).is_some();
+    /// Button 1 is up, as `release`, over the status line's button
+    /// `on`, or off the line: what it picks, if it never left that.
+    pub fn release_status(
+        &mut self,
+        on: Option<Option<&'static str>>,
+    ) -> Option<Option<&'static str>> {
+        let picked = self.status.release(on);
         self.release();
         picked
     }
@@ -392,6 +398,12 @@ impl<T: Terminal> App<T> {
         });
     }
 
+    /// What of the status line the cell is on: the setting whose button
+    /// it is, or none; `None` off the line.
+    fn status_at(&self, x: usize, y: usize) -> Option<Option<&'static str>> {
+        (y >= self.views.shown.rows()).then(|| self.index_toggle_at(x).map(|v| v.name))
+    }
+
     /// A press returns from help like any key, and one held still on
     /// the text for `LONG_PRESS` opens the menu, the cursor and the
     /// selection back where it found them. At a prompt only the
@@ -435,10 +447,15 @@ impl<T: Terminal> App<T> {
             }
             MouseKind::Release if self.mouse.on_status() => {
                 // A press on the status line, let go there: a drag off
-                // it opens nothing.
-                let on = m.y >= self.views.shown.rows() && self.settings.status_line;
-                if self.mouse.release_status(on) {
-                    self.open_menu();
+                // it, or off the button pressed, does nothing.
+                let on = self
+                    .status_at(m.x, m.y)
+                    .filter(|_| self.settings.status_line);
+                if let Some(picked) = self.mouse.release_status(on) {
+                    return match picked.and_then(setting::verb) {
+                        Some(verb) => self.toggle_index(verb),
+                        None => self.open_menu(),
+                    };
                 }
             }
             MouseKind::Release => {
@@ -466,7 +483,7 @@ impl<T: Terminal> App<T> {
                 Down::Press => self.press(m.x, m.y, m.shift, m.alt),
                 Down::Drag => self.drag(m.x, m.y, m.alt),
                 Down::Held => {
-                    let on = m.y >= self.views.shown.rows();
+                    let on = self.status_at(m.x, m.y);
                     self.mouse.moved_status(on);
                 }
             },
@@ -500,7 +517,7 @@ impl<T: Terminal> App<T> {
     /// the cell and hides it until the release; a second
     /// press there within `DOUBLE_CLICK` selects the word, a third the
     /// line, and a drag then extends that; in the index the second
-    /// goes to the file. With shift the selection extends through the
+    /// goes to the file, and one on a directory's mark folds it. With shift the selection extends through the
     /// cell instead, from the cursor when there is none, as a block when
     /// `alt` is held too or the selection is one.
     fn press(&mut self, x: usize, y: usize, shift: bool, alt: bool) {
@@ -513,7 +530,8 @@ impl<T: Terminal> App<T> {
             return;
         }
         if y >= rows {
-            self.mouse.press_status();
+            let on = self.index_toggle_at(x).map(|v| v.name);
+            self.mouse.press_status(on);
             return;
         }
         let now = self.now();
@@ -535,13 +553,16 @@ impl<T: Terminal> App<T> {
         // A first press may prove a long one, to be taken back.
         if n == 1 {
             v.press(pos);
+            self.fold_pressed(pos);
             return;
         }
         v.set_cursor(pos);
         v.deselect();
         if self.views.role() == Role::Index {
-            if !self.views.shown.below_text(y) {
-                self.open_index_row();
+            // A directory's mark folds at each press.
+            if !self.fold_pressed(pos) && !self.views.shown.below_text(y) {
+                let flow = self.open_index_row();
+                self.say_by(flow, By::Mouse);
                 // A third press is the first on the text now under it.
                 self.mouse.forget_press();
             }

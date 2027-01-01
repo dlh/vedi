@@ -1,0 +1,76 @@
+The index puts files that follow one another in a directory under a
+row for as much of their path as they share, and names each from there;
+a file alone in its directory keeps its path. . and , pass the
+directories' rows, and [ and ] stop on them. Enter on a file under one
+goes to it; the text scrolls no further than its last line allows.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+. .
+-- screen --
+▼ src/
+  ▼ app/
+    a.rs
+    b.rs
+[  lib.rs]
+README.md
+~
+index  line 5/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+, , ,
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+] [ [
+-- screen --
+▼ src/
+[  ▼ app/]
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 2/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+] ] Enter
+-- screen --
+a1
+━━ src/app/b.rs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b1
+━━ src/lib.rs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+l1
+━━ README.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+r1
+src/app/b.rs 2/4  line 1/1  wrap                            h help

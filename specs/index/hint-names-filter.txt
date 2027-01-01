@@ -1,7 +1,8 @@
-With room for it, the index's status line names the filter's key too.
+With room for it, the index's status line names the filter's key
+before its buttons.
 
 -- size --
-80x3
+66x3
 -- args --
 a.txt b.txt
 -- input --
@@ -14,4 +15,4 @@ i
 -- screen --
 [a.txt]
 b.txt
-index  line 1/2  wrap            Enter goes there, & filters, Esc back, q closes
+index  line 1/2  wrap                 & filters  [t tree]  [a titles]

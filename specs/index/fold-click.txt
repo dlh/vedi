@@ -1,0 +1,65 @@
+A click on the mark before a directory in the index folds it, and
+another unfolds it; one on its name only moves the pointer, and a
+double-click there folds it.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i
+-- mouse --
+click 1 2
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]
+-- mouse --
+click 1 2
+-- screen --
+▼ src/
+[  ▼ app/]
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 2/6  wrap                 & filters  [t tree]  [a titles]
+-- mouse --
+click 0 3
+-- screen --
+[▼ src/]
+  ▼ app/
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 1/6  wrap                 & filters  [t tree]  [a titles]
+-- mouse --
+dblclick 0 3
+-- screen --
+[▶ src/]
+README.md
+~
+~
+~
+~
+~
+index  line 1/2  wrap                 & filters  [t tree]  [a titles]

@@ -203,6 +203,11 @@ const SECTIONS: &[HelpSection] = {
                     "Previous, next input or title",
                 ),
                 bound(&[Act(Index)], "List the files and titles to go to"),
+                bound(
+                    &[Cyc("index_tree")],
+                    "Toggle the index's rows for directories",
+                ),
+                bound(&[Cyc("index_titles")], "Toggle the index's titles"),
                 bound(&[Act(OpenLink)], "Open the link under the cursor"),
                 bound(&[Act(CopyLink)], "Copy the link's address"),
                 bound(&[Act(HintLinks)], "Jump to a link by hint"),
@@ -326,6 +331,7 @@ const SECTIONS: &[HelpSection] = {
                     &[Act(FilterClose)],
                     "Clear a selection, then leave the filter",
                 ),
+                bound(&[Act(Fold)], "Fold the directory / unfold it"),
                 bound(
                     &[Cyc("search_case")],
                     "Cycle the case: smart, sensitive, insensitive",

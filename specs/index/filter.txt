@@ -22,7 +22,7 @@ a.txt b.txt
 i & "bl"
 -- screen --
 a.txt
-[  blue]
+[  # blue]
 ~
 ~
 &bl          2/5 smart   regex  not  [ ✕ ]
@@ -30,31 +30,31 @@ a.txt
 Esc
 -- screen --
 a.txt
-  red
-[  blue]
+  # red
+[  # blue]
 b.txt
 index  line 3/5  wrap           q closes
 -- keys --
 & "gr" Enter
 -- screen --
 b.txt
-[  green]
+[  # green]
 ~
 ~
 index  &gr  line 2/2  wrap      q closes
 -- keys --
 & Esc
 -- screen --
-  red
-  blue
+  # red
+  # blue
 b.txt
-[  green]
+[  # green]
 index  line 5/5  wrap           q closes
 -- keys --
 & "GREEN" Enter : "search_case insensitive" Enter
 -- screen --
 b.txt
-[  green]
+[  # green]
 ~
 ~
 index  &GREEN  line 2/2  wrap   q closes

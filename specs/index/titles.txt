@@ -1,5 +1,5 @@
 The index has each window title a file sets indented under the file's
-name, and for stdin alone too: a diff that titles each file lists them.
+name, and for stdin alone too: a diff thaa titles each file lists them.
 A title set to nothing is left out. "red", "blue" and the empty one here
 are raw OSC 2 sequences, ESC ] 2 ; red BEL.
 
@@ -16,10 +16,10 @@ b2
 Down Down i
 -- screen --
 <stdin>
-[  red]
-  blue
+[  # red]
+  # blue
 ~
-index  line 2/3  wrap         Enter goes there, Esc back, q closes
+index  line 2/3  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 Down Enter
 -- screen --

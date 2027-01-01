@@ -19,59 +19,59 @@ b1
 i , [
 -- screen --
 [a.txt]
-  red
+  # red
 b.txt
-  blue
-  green
+  # blue
+  # green
 ~
-index  line 1/5  wrap         Enter goes there, Esc back, q closes
+index  line 1/5  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 .
 -- screen --
 a.txt
-  red
+  # red
 [b.txt]
-  blue
-  green
+  # blue
+  # green
 ~
-index  line 3/5  wrap         Enter goes there, Esc back, q closes
+index  line 3/5  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 . ] ] ]
 -- screen --
 a.txt
-  red
+  # red
 b.txt
-  blue
-[  green]
+  # blue
+[  # green]
 ~
-index  line 5/5  wrap         Enter goes there, Esc back, q closes
+index  line 5/5  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 [
 -- screen --
 a.txt
-  red
+  # red
 b.txt
-[  blue]
-  green
+[  # blue]
+  # green
 ~
-index  line 4/5  wrap         Enter goes there, Esc back, q closes
+index  line 4/5  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 ,
 -- screen --
 a.txt
-  red
+  # red
 [b.txt]
-  blue
-  green
+  # blue
+  # green
 ~
-index  line 3/5  wrap         Enter goes there, Esc back, q closes
+index  line 3/5  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 [ ,
 -- screen --
 [a.txt]
-  red
+  # red
 b.txt
-  blue
-  green
+  # blue
+  # green
 ~
-index  line 1/5  wrap         Enter goes there, Esc back, q closes
+index  line 1/5  wrap                 & filters  [t tree]  [a titles]

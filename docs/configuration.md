@@ -49,13 +49,14 @@ from this file's directory.
     map k up
 
     # or, keeping the prompts' keys
-    clear_all_shortcuts --text --filter --help
+    clear_all_shortcuts --text --filter --index --help
     map q quit
 
 ### Where a key works
 
-`--text`, `--filter` and `--help` before the key bind it in that view alone: the
-text, the [filter](search.md#filter), help. There it beats the key's binding for
+`--text`, `--filter`, `--index` and `--help` before the key bind it in that view
+alone: the text, the [filter](search.md#filter), the
+[index](usage.md#the-index), help. There it beats the key's binding for
 every view, `none` included; a later binding for every view replaces the views'
 own. Help lists each view's own keys in a section of their own.
 
@@ -80,7 +81,8 @@ but `exit` leave the prompt open:
 key takes no view. A key bound at no prompt types there. Help lists prompt keys
 under Prompts.
 
-`filter_jump` and `filter_close` take `--filter`; the line's actions take a
+`filter_jump` and `filter_close` take `--filter`, and `fold` takes `--index`; the
+line's actions take a
 prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 
     # x moves down in the filter alone
@@ -101,6 +103,8 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | [`edge_markers`](#edge_markers) | `no`, `yes` | `no` | Mark text that runs off the screen. | `--[no-]edge-markers` |
 | `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
+| `index_tree` | `no`, `yes` | `yes` | In the [index](usage.md#the-index), put files that follow one another in a directory under a row for it. `t` toggles there. | `--[no-]index-tree` |
+| `index_titles` | `no`, `yes` | `yes` | List each file's titles in the [index](usage.md#the-index). `a` toggles there. | `--[no-]index-titles` |
 | `scroll_past_end` | `no`, `yes` | `no` | Let a scroll down take the last line up the screen, not stop with it at the bottom. | `--[no-]scroll-past-end` |
 | `scrollbar` | `no`, `yes` | `yes` | Show a [scrollbar](usage.md#the-scrollbar) right of the text. | `--[no-]scrollbar` |
 | [`status_line`](#status_line) | `no`, `yes` | `yes` | Draw the status line. | `--[no-]status-line` |
@@ -954,5 +958,14 @@ map --help c configs
 
 # Read vedi's docs
 map --help D docs
+
+# Fold the directory / unfold it
+map --index e fold
+
+# Toggle the index's rows for directories
+map --index t cycle index_tree
+
+# Toggle the index's titles
+map --index a cycle index_titles
 ```
 

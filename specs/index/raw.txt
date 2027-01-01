@@ -16,10 +16,10 @@ b1
 i Down
 -- screen --
 a.txt
-  one
-[  two]
+  # one
+[  # two]
 b.txt
-index  line 3/4  wrap         Enter goes there, Esc back, q closes
+index  line 3/4  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 : "view_style raw" Enter
 -- screen --
@@ -27,4 +27,4 @@ index  line 3/4  wrap         Enter goes there, Esc back, q closes
 b.txt
 ~
 ~
-index  line 1/2  wrap  raw    Enter goes there, Esc back, q closes
+index  line 1/2  wrap  raw            & filters  [t tree]  [a titles]

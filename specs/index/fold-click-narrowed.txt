@@ -1,0 +1,28 @@
+A click on a directory's mark while & narrows the index says why it
+folds nothing, as e does.
+
+-- size --
+66x5
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i & "lib" Enter
+-- mouse --
+click 0 0
+-- screen --
+[▼ src/]
+  lib.rs
+~
+~
+index  &lib  line 1/2  wrap  [& lists its matches unfolded]

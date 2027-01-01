@@ -17,4 +17,4 @@ i X Enter
 [a.txt]
 b.txt
 ~
-[Enter goes to the file or title under the cursor]          q closes
+[Enter goes to the file or title, or folds the directory]   q closes

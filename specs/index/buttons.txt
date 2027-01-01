@@ -1,0 +1,102 @@
+The index's status line ends in a button for index_tree and one for
+index_titles, each out of the line's colors while its setting is on. A
+click on one steps its setting, as its key does, which it names; a
+press on one let go on the other steps neither. They
+take the place of the hint the line ends in; a screen under 48 columns
+wide has no room for them, and keeps the hint; stepping a setting there
+says its value.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i
+-- mouse --
+click 7 50
+-- screen --
+[src/app/a.rs]
+src/app/b.rs
+src/lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap                 & filters  t tree  [a titles]
+-- mouse --
+click 7 60
+-- screen --
+[src/app/a.rs]
+src/app/b.rs
+src/lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap                 & filters  t tree  a titles
+-- mouse --
+drag 7 50 7 60
+-- screen --
+[src/app/a.rs]
+src/app/b.rs
+src/lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap                 & filters  t tree  a titles
+-- resize --
+50x8
+-- screen --
+[src/app/a.rs]
+src/app/b.rs
+src/lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap            t tree  a titles
+-- mouse --
+click 7 37
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap            [t tree]  a titles
+-- resize --
+40x8
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap           q closes
+-- keys --
+a
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap  [index_titles yes]

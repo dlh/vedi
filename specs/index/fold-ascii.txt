@@ -1,0 +1,29 @@
+Where the terminal reads no UTF-8, the marks before a directory are -
+and +.
+
+-- size --
+40x6
+-- config --
+utf8 no
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i [ e
+-- screen --
+- src/
+[  + app/]
+  lib.rs
+README.md
+~
+index  line 2/4  wrap           q closes

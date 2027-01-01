@@ -1,0 +1,87 @@
+e in the index folds the pointed directory, hiding the rows under it,
+and unfolds a folded one, as Enter does there; on a file e folds the
+directory it is in, and the pointer goes to that. A directory folded under another
+stays folded when that one is unfolded. With no directory over the row
+there is nothing to fold.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i [ e
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+Enter
+-- screen --
+▼ src/
+[  ▼ app/]
+    a.rs
+    b.rs
+  lib.rs
+README.md
+~
+index  line 2/6  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+] ] e
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+[ e
+-- screen --
+[▶ src/]
+README.md
+~
+~
+~
+~
+~
+index  line 1/2  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+e
+-- screen --
+[▼ src/]
+  ▶ app/
+  lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+Down Down Down e
+-- screen --
+▼ src/
+  ▶ app/
+  lib.rs
+[README.md]
+~
+~
+~
+index  line 4/4  wrap  [no directory to fold]     Esc back, q closes

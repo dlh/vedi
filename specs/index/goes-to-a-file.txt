@@ -27,7 +27,7 @@ a.txt
 [b.txt]
 c.txt
 ~
-index  line 2/3  wrap         Enter goes there, Esc back, q closes
+index  line 2/3  wrap                 & filters  [t tree]  [a titles]
 -- cursor --
 1 0
 -- keys --

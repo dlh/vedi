@@ -254,30 +254,75 @@ terminal nor prints it under `-F`. Instead:
 
 ### The index
 
-`i`, or `:index`, lists the files, each file's [titles](#titles) indented under
-its name, with the pointer on the one the cursor is in:
+`i`, or `:index`, lists the files. The pointer starts on the file the cursor is
+in.
 
-    a.txt
-    b.txt
-      first title
-      second title
-    c.txt
-    index  line 2/5  wrap          Enter goes there, Esc back, q closes
+    ▼ src/
+      ▼ app/
+        draw.rs
+        index.rs
+          # first title
+          # second title
+      lib.rs
+    README.md
+    index  line 4/8  wrap                   & filters  t tree  a titles
 
 | To | Use |
 |---|---|
-| Go to the pointed file or title | `Enter` or a double-click, which lands as `[` and `]` do; `''` comes back |
-| Move the pointer to the previous, next file | `,`, `.` |
-| Move the pointer to the previous, next row | `[`, `]`, or the keys that move in the text |
-| Search the names | `/` |
-| List only the rows that match | `&`; `Enter` keeps them, `Esc` lists every row |
-| Leave the text where it was | `Esc` or `q` |
+| Go to the pointed file or title | `Enter` or a double-click |
+| Fold or unfold a directory | `e`, or a click on its `▼` or `▶` |
+| Show whole paths instead of the tree | `t` |
+| Hide or show the titles | `a` |
+| Move to the previous, next file | `,`, `.` |
+| Move to the previous, next row | `[`, `]` |
+| Search the rows | `/` |
+| List only the rows that match | `&` |
+| Close the index | `Esc` or `q` |
 
-- A file with no lines is not listed, and one still to be read is added once its
-  first lines are in.
-- A file's name stays over any of its titles that `&` lists.
-- A title read while the index is open is added with the next file, or once all
+The keys that move, select and copy in the text work here too. After `Enter`,
+`''` goes back to where the cursor was.
+
+#### Directories
+
+The index lists the files in the order they were given to vedi; it does not
+sort them. Files next to each other in the same directory go under one row for
+it. A file alone in its directory keeps its whole path.
+
+A directory whose files are not next to each other has a row for each group:
+`vedi src/a.rs src/b.rs README.md src/c.rs src/d.rs` lists `src/` twice.
+
+- `e` folds the directory the pointer is on or under. `Enter` or a double-click
+  on the directory's row folds it too.
+- A fold lasts until the index closes.
+- `t` switches between the tree and whole paths. `index_tree no` starts with
+  whole paths.
+
+#### Titles
+
+A file's [titles](#titles) are under its name, each after a `#`.
+
+- `a` hides or shows them. `index_titles no` starts without them.
+- A title read while the index is open appears with the next file, or once all
   is read.
+
+#### Searching and filtering
+
+- `/` searches each row on its own, so it does not find a path that is split
+  between a directory's row and a file's. `t` shows whole paths to search or
+  copy.
+- `&` matches a file by its whole path, and keeps each match under its
+  directories. `Enter` keeps the narrowed rows; `Esc` lists them all again.
+- While `&` narrows the rows, folded directories open to show their matches and
+  `e` folds nothing. `Esc` folds them again.
+
+#### Details
+
+- The status line's `tree` and `titles` buttons do what `t` and `a` do. A
+  screen under 48 columns wide has no room for them.
+- `t`, `a` and `e` end a selection when they change the rows.
+- A file with no lines is not listed. One still being read is added once its
+  first lines are in.
+- A terminal that reads no UTF-8 shows `-` and `+` for `▼` and `▶`.
 
 ## The status line
 

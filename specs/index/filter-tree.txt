@@ -1,0 +1,69 @@
+& in the index matches a file by its whole name, so a query may span
+the directories' rows, and each row it lists stays under those. It
+lists what it finds in a folded directory, which is folded again once
+Esc lists every row, the pointer on it. Nothing folds while a query
+narrows the rows.
+
+-- size --
+40x5
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i & "lib"
+-- screen --
+▼ src/
+[  lib.rs]
+~
+~
+&lib         2/6 smart   regex  not  [ ✕ ]
+-- keys --
+Esc & "app/b"
+-- screen --
+▼ src/
+  ▼ app/
+[    b.rs]
+~
+&app/b       3/6 smart   regex  not  [ ✕ ]
+-- keys --
+Esc e
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+index  line 2/4  wrap           q closes
+-- keys --
+& "/b."
+-- screen --
+▼ src/
+  ▼ app/
+[    b.rs]
+~
+&/b.         3/6 smart   regex  not  [ ✕ ]
+-- keys --
+Esc
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+index  line 2/4  wrap           q closes
+-- keys --
+& "lib" Enter e
+-- screen --
+▼ src/
+[  lib.rs]
+~
+~
+[& lists its matches unfolded]    q closes

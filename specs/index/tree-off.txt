@@ -1,0 +1,59 @@
+index_tree no lists each file by its whole name, with no rows for
+directories. t in the index is cycle index_tree: the pointer stays on
+its file, and nothing is said, the list and the status line's button
+showing it. Its column is kept only in a row that reads as it did.
+
+-- size --
+66x8
+-- config --
+index_tree no
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i .
+-- screen --
+src/app/a.rs
+[src/app/b.rs]
+src/lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  t tree  [a titles]
+-- keys --
+End t
+-- screen --
+▼ src/
+  ▼ app/
+    a.rs
+[    b.rs]
+  lib.rs
+README.md
+~
+index  line 4/6  wrap                 & filters  [t tree]  [a titles]
+-- cursor --
+3 0
+-- keys --
+t
+-- screen --
+src/app/a.rs
+[src/app/b.rs]
+src/lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  t tree  [a titles]
+-- cursor --
+1 0

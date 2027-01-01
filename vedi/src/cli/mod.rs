@@ -82,6 +82,8 @@ View:
   --[no-]squeeze-blank-lines        show each run of blank lines as one (default: off)
   --[no-]file-separators            with several inputs, draw a row naming each (default: on)
   --[no-]end-markers                start each row below the text with ~ (default: on)
+  --[no-]index-tree                 in the index, put files under a row for the directory they share (default: on)
+  --[no-]index-titles               list each file's titles in the index (default: on)
   --[no-]scroll-past-end            let the last line scroll up the screen (default: off)
   --[no-]scrollbar                  show a scrollbar right of the text (default: on)
   --[no-]status-line                draw the status line; off, only for a prompt or a message

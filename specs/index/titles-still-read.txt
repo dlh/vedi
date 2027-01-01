@@ -14,31 +14,31 @@ i
 ]2;twoa2
 -- screen --
 a.txt
-[  one]
+[  # one]
 ~
 ~
 ~
 ~
-index  line 2/2  wrap  reading…                 Esc back, q closes
+index  line 2/2  wrap  reading…       & filters  [t tree]  [a titles]
 -- next-file --
 -- input --
 b1
 -- screen --
 a.txt
-[  one]
-  two
+[  # one]
+  # two
 b.txt
 ~
 ~
-index  line 2/4  wrap  reading…                 Esc back, q closes
+index  line 2/4  wrap  reading…       & filters  [t tree]  [a titles]
 -- input --
 ]2;threeb2
 -- eof --
 -- screen --
 a.txt
-[  one]
-  two
+[  # one]
+  # two
 b.txt
-  three
+  # three
 ~
-index  line 2/5  wrap         Enter goes there, Esc back, q closes
+index  line 2/5  wrap                 & filters  [t tree]  [a titles]

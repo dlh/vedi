@@ -99,6 +99,7 @@ _vedi() {
             --squeeze-blank-lines --no-squeeze-blank-lines
             --file-separators --no-file-separators
             --end-markers --no-end-markers
+            --index-tree --no-index-tree --index-titles --no-index-titles
             --scroll-past-end --no-scroll-past-end
             --scrollbar --no-scrollbar
             --status-line --no-status-line --bell --no-bell

@@ -1,0 +1,18 @@
+--no-index-titles leaves the titles out of the index for one run, and
+with one file there is then nowhere else to go.
+
+-- size --
+66x5
+-- args --
+--no-index-titles a.txt
+-- input --
+]2;reda1
+a2
+-- keys --
+i
+-- screen --
+a1
+a2
+~
+~
+a.txt  line 1/2  wrap  [no other file]                        h help

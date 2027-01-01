@@ -213,8 +213,9 @@ impl<T: Terminal> App<T> {
 
     /// Puts `new` in force: the view is laid out for it, the text is
     /// decoded as its view style has it and a filter's list made again
-    /// as it shows it, and auto_reload turning off drops the reload a
-    /// change asked for during the current one.
+    /// as it shows it, the index is listed as it says, and auto_reload
+    /// turning off drops the reload a change asked for during the
+    /// current one.
     fn apply_settings(&mut self, new: Settings) {
         let old = mem::replace(&mut self.settings, new);
         if (old.pin_line, old.pin_lines) != (self.settings.pin_line, self.settings.pin_lines) {
@@ -225,6 +226,10 @@ impl<T: Terminal> App<T> {
             let raw = self.settings.view_style == ViewStyle::Raw;
             self.views.text_mut().set_literal(raw, &self.step);
             self.refilter();
+            self.relist_index();
+        }
+        let listed = |s: &Settings| (s.index_tree, s.index_titles);
+        if listed(&old) != listed(&self.settings) {
             self.relist_index();
         }
         if old.search_mode() != self.settings.search_mode() {
@@ -255,7 +260,9 @@ impl<T: Terminal> App<T> {
         };
         let line = format!("{name} {next}");
         match self.run_command(&line) {
-            Flow::Continue if !status::summarizes(name) => Flow::Say(line),
+            Flow::Continue if !status::summarizes(name) && !self.index_shows(name) => {
+                Flow::Say(line)
+            }
             flow => flow,
         }
     }
@@ -335,6 +342,8 @@ mod tests {
         CommandPrompt,
         FilterJump,
         FilterClose,
+        // The index's e.
+        Fold,
         // y and q in one key.
         CopyAndQuit,
         // Works at prompts alone.

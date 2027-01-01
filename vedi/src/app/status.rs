@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use crate::app::copy::By;
 use crate::app::draw::runes;
 use crate::app::help::help_glyphs;
+use crate::app::index::toggle_cells;
 use crate::app::prompt::Prompt;
 use crate::app::search::SearchMode;
 use crate::app::text_view::At;
@@ -226,8 +227,9 @@ impl<T: Terminal> App<T> {
         };
         g.fill_row(h - 1, st);
         // The row's last cells are its controls': a prompt's mode
-        // buttons and its ✕.
-        let controls = self.tap_cells();
+        // buttons and its ✕, or the index's buttons.
+        let toggles = self.index_toggles();
+        let controls = self.tap_cells() + toggle_cells(&toggles);
         let w = w - controls;
         self.draw_tap_controls(g, h - 1, mark);
         let line = Region::new(0, w);
@@ -278,14 +280,19 @@ impl<T: Terminal> App<T> {
             runes(g, line, at, h - 1, &text, st);
         }
         if self.focus == Focus::Viewing && !self.views.role().is_page() {
-            let hints = self.status_hints();
+            let hints = self.status_hints(!toggles.is_empty());
+            // A blank more before the index's buttons, which start
+            // with one: two tell the hint from them.
+            let gap = usize::from(!toggles.is_empty());
             // Bound keys may be wide, so the fit is in cells.
-            if let Some(hint) = hints.into_iter().find(|h| width + 2 + cells(h) <= w) {
-                let at = w - cells(&hint);
+            let fits = |h: &String| width + 2 + cells(h) + gap <= w;
+            if let Some(hint) = hints.into_iter().find(fits) {
+                let at = w - gap - cells(&hint);
                 let hint: Vec<char> = hint.chars().collect();
                 runes(g, line, at, h - 1, &hint, st);
             }
         }
+        self.draw_index_toggles(g, h - 1, &toggles, (mark, st));
         cur
     }
 
@@ -294,8 +301,9 @@ impl<T: Terminal> App<T> {
     /// and the index they name the keys there, since the configs'
     /// notes scroll away, on a theme the line that applies it, and on a
     /// link the keys that open and copy it. Over
-    /// the menu they name its own keys: the others type there.
-    fn status_hints(&self) -> Vec<String> {
+    /// the menu they name its own keys: the others type there. Beside
+    /// the index's `buttons` they name the filter's alone.
+    fn status_hints(&self, buttons: bool) -> Vec<String> {
         if let Some(hints) = self.menu_hints() {
             return hints;
         }
@@ -329,6 +337,12 @@ impl<T: Terminal> App<T> {
             ];
         }
         match self.views.role() {
+            // Beside its buttons, the one key nothing else names: the
+            // rest would crowd the row.
+            Role::Index if buttons => {
+                let filters = key(Action::Filter).map(|k| format!("{k} filters"));
+                filters.into_iter().collect()
+            }
             role @ (Role::ConfigIndex | Role::Index) => {
                 let open = match role {
                     Role::Index => "Enter goes there",

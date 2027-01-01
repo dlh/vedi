@@ -28,14 +28,14 @@ i Down Down Down Down
 ]2;samea1
 -- screen --
 a.txt
-  new
-  newer
-  newest
-  same
+  # new
+  # newer
+  # newest
+  # same
 b.txt
-  same
-[  same]
-index  line 8/8  wrap         Enter goes there, Esc back, q closes
+  # same
+[  # same]
+index  line 8/8  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 Enter Shift+End y
 -- clipboard --

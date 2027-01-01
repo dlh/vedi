@@ -1,0 +1,31 @@
+--index-tree puts the directories' rows in over a config that leaves
+them out.
+
+-- size --
+66x8
+-- config --
+index_tree no
+-- args --
+--index-tree src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i
+-- screen --
+▼ src/
+  ▼ app/
+[    a.rs]
+    b.rs
+  lib.rs
+README.md
+~
+index  line 3/6  wrap                 & filters  [t tree]  [a titles]

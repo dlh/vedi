@@ -212,7 +212,8 @@ impl Views {
     /// a page as help is.
     pub(super) fn key_scope(&self) -> Scope {
         Scope::View(Some(match self.role() {
-            Role::Text | Role::ConfigIndex | Role::ConfigFile | Role::Index => View::Text,
+            Role::Text | Role::ConfigIndex | Role::ConfigFile => View::Text,
+            Role::Index => View::Index,
             Role::List => View::Filter,
             Role::Help | Role::About => View::Help,
         }))

@@ -2,7 +2,7 @@ Tab after map, on a word beginning with --, offers the flags not yet
 given: after a view's, only views', after a prompt's, only prompts',
 and after both, none. After the key it offers the actions the flags
 take: a prompt's only those that work at each prompt named, and
-filter_ ones only after --filter alone. A cycle's setting completes as
+filter_ ones only after --filter alone, as fold after --index. A cycle's setting completes as
 without flags, but for open_cmd at a prompt.
 
 -- size --
@@ -15,14 +15,14 @@ line 1
 line 1
 ~
 ~
-:map --command-prompt   [--command-prompt]  --filter  --filter-prompt  --help  --prompt  --search-prompt  -- [ ✕ ]
+:map --command-prompt   [--command-prompt]  --filter  --filter-prompt  --help  --index  --prompt  --search-p [ ✕ ]
 -- keys --
 Esc : "map --text --" Tab
 -- screen --
 line 1
 ~
 ~
-:map --text --filter   [--filter]  --help                                                                    [ ✕ ]
+:map --text --filter   [--filter]  --help  --index                                                           [ ✕ ]
 -- keys --
 Esc : "map --search-prompt --" Tab
 -- screen --

@@ -19,8 +19,8 @@ i Down
 a2
 -- screen --
 [a.txt]
-  same
+  # same
 b.txt
 ~
 ~
-index  line 1/3  wrap         Enter goes there, Esc back, q closes
+index  line 1/3  wrap                 & filters  [t tree]  [a titles]

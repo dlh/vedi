@@ -1,0 +1,40 @@
+A fold outlasts index_tree no: the directory is folded still once its
+row is back, and the pointer on the file it hides goes to it.
+
+-- size --
+66x8
+-- args --
+src/app/a.rs src/app/b.rs src/lib.rs README.md
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+l1
+-- next-file --
+-- input --
+r1
+-- keys --
+i [ e t
+-- screen --
+[src/app/a.rs]
+src/app/b.rs
+src/lib.rs
+README.md
+~
+~
+~
+index  line 1/4  wrap                 & filters  t tree  [a titles]
+-- keys --
+t
+-- screen --
+▼ src/
+[  ▶ app/]
+  lib.rs
+README.md
+~
+~
+~
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]

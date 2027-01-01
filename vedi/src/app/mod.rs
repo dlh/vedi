@@ -1364,6 +1364,8 @@ impl<T: Terminal> App<T> {
             Action::FilterClose if v.has_selection() => v.clear_selection(),
             Action::FilterClose if list => self.close_filter(),
             Action::FilterJump | Action::FilterClose => {}
+            Action::Fold if index => return self.fold_index(),
+            Action::Fold => {}
             Action::Hint => return self.open_hints(false),
             Action::HintLinks => return self.open_hints(true),
             Action::Pin => return self.toggle_pins(),

@@ -27,8 +27,8 @@ compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
   regex.
 - **[Filter](/docs/search.md#filter).** `&` lists only the matching lines, to
   jump to or copy.
-- **[Index](/docs/usage.md#the-index).** `i` lists the open files and the
-  window titles in their text.
+- **[Index](/docs/usage.md#the-index).** `i` lists the open files under their
+  directories, which fold, and the window titles in their text.
 - **[Marks](/docs/usage.md#marks).** `m` and a letter bookmarks a place; `'` and
   the letter jumps back.
 - **[Pinned lines](/docs/usage.md#pinned-lines).** `P` holds a table's header
@@ -160,6 +160,8 @@ however it is started.
       --[no-]squeeze-blank-lines        show each run of blank lines as one (default: off)
       --[no-]file-separators            with several inputs, draw a row naming each (default: on)
       --[no-]end-markers                start each row below the text with ~ (default: on)
+      --[no-]index-tree                 in the index, put files under a row for the directory they share (default: on)
+      --[no-]index-titles               list each file's titles in the index (default: on)
       --[no-]scroll-past-end            let the last line scroll up the screen (default: off)
       --[no-]scrollbar                  show a scrollbar right of the text (default: on)
       --[no-]status-line                draw the status line; off, only for a prompt or a message

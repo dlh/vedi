@@ -216,6 +216,8 @@ const ROWS: &[Row] = {
         Set("search_as_typed", "Search as typed"),
         Set("bell", "Bell"),
         Set("program_status", "Program status"),
+        Set("index_tree", "Index directories"),
+        Set("index_titles", "Index titles"),
     ]
 };
 

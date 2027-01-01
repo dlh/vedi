@@ -26,7 +26,7 @@ a.txt
 b.txt
 {{c.}}[txt]
 ~
-index  line 3/3  /c.  1/1  wrap    Esc clears the search, q closes
+index  line 3/3  /c.  1/1  wrap       & filters  [t tree]  [a titles]
 -- keys --
 Enter
 -- screen --

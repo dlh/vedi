@@ -1,0 +1,39 @@
+a in the index is cycle index_titles: index_titles no leaves the
+titles out, and a pointer on one goes to its file. Nothing is said, the
+list and the status line's button showing it. Each title here is set by
+a raw OSC 2 sequence, ESC ] 2 ; red BEL.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt
+-- input --
+]2;reda1
+a2
+-- next-file --
+-- input --
+]2;blueb1
+-- keys --
+Down i
+-- screen --
+a.txt
+[  # red]
+b.txt
+  # blue
+index  line 2/4  wrap                 & filters  [t tree]  [a titles]
+-- keys --
+a
+-- screen --
+[a.txt]
+b.txt
+~
+~
+index  line 1/2  wrap                 & filters  [t tree]  a titles
+-- keys --
+a
+-- screen --
+[a.txt]
+  # red
+b.txt
+  # blue
+index  line 1/4  wrap                 & filters  [t tree]  [a titles]

@@ -70,6 +70,7 @@ pub enum Action {
     Edit,
     FilterJump,
     FilterClose,
+    Fold,
     HistoryPrev,
     HistoryNext,
     DeleteLeft,
@@ -81,7 +82,7 @@ pub enum Action {
 }
 
 /// In declaration order: `name` indexes it.
-const NAMES: [(Action, &str); 71] = [
+const NAMES: [(Action, &str); 72] = [
     (Action::Up, "up"),
     (Action::Down, "down"),
     (Action::Left, "left"),
@@ -145,6 +146,7 @@ const NAMES: [(Action, &str); 71] = [
     (Action::Edit, "edit"),
     (Action::FilterJump, "filter_jump"),
     (Action::FilterClose, "filter_close"),
+    (Action::Fold, "fold"),
     (Action::HistoryPrev, "history_prev"),
     (Action::HistoryNext, "history_next"),
     (Action::DeleteLeft, "delete_left"),
@@ -182,6 +184,7 @@ impl Action {
     pub fn only(self) -> Option<Only> {
         match self {
             Action::FilterJump | Action::FilterClose => Some(Only::Filter),
+            Action::Fold => Some(Only::Index),
             Action::HistoryPrev
             | Action::HistoryNext
             | Action::DeleteLeft
@@ -230,6 +233,7 @@ pub enum AtPrompt {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum Only {
     Filter,
+    Index,
     Prompt,
 }
 

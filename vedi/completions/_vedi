@@ -45,6 +45,10 @@ _arguments -S \
     '(--file-separators --no-file-separators)--no-file-separators[draw no row naming each input]' \
     '(--end-markers --no-end-markers)--end-markers[start each row below the text with ~]' \
     '(--end-markers --no-end-markers)--no-end-markers[leave the rows below the text blank]' \
+    '(--index-tree --no-index-tree)--index-tree[in the index, put files under a row for the directory they share]' \
+    '(--index-tree --no-index-tree)--no-index-tree[list each file by its whole name in the index]' \
+    '(--index-titles --no-index-titles)--index-titles[list each file'\''s titles in the index]' \
+    '(--index-titles --no-index-titles)--no-index-titles[list no titles in the index]' \
     '(--scroll-past-end --no-scroll-past-end)--scroll-past-end[let a scroll down take the last line up the screen]' \
     '(--scroll-past-end --no-scroll-past-end)--no-scroll-past-end[stop a scroll down with the last line at the bottom]' \
     '(--scrollbar --no-scrollbar)--scrollbar[show a scrollbar right of the text]' \

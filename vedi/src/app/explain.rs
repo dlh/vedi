@@ -47,7 +47,9 @@ impl<T: Terminal> App<T> {
                     return Flow::Say(format!("{k} shows the config under the cursor"));
                 }
                 Role::Index => {
-                    return Flow::Say(format!("{k} goes to the file or title under the cursor"));
+                    return Flow::Say(format!(
+                        "{k} goes to the file or title, or folds the directory"
+                    ));
                 }
                 _ => {}
             }

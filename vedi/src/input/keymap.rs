@@ -10,17 +10,19 @@ pub const DEFAULTS: &str = include_str!("defaults.conf");
 pub enum View {
     Text,
     Filter,
+    Index,
     Help,
 }
 
 impl View {
-    pub const ALL: [View; 3] = [View::Text, View::Filter, View::Help];
+    pub const ALL: [View; 4] = [View::Text, View::Filter, View::Index, View::Help];
 
     /// What help calls it.
     pub fn name(self) -> &'static str {
         match self {
             View::Text => "the text",
             View::Filter => "the filter",
+            View::Index => "the index",
             View::Help => "help",
         }
     }
@@ -30,6 +32,7 @@ impl View {
         match self {
             View::Text => "--text",
             View::Filter => "--filter",
+            View::Index => "--index",
             View::Help => "--help",
         }
     }
@@ -129,9 +132,10 @@ impl Default for Scope {
 
 impl Scope {
     /// Those a flag names, in the order completion offers them.
-    const FLAGGED: [Scope; 7] = [
+    const FLAGGED: [Scope; 8] = [
         Scope::View(Some(View::Text)),
         Scope::View(Some(View::Filter)),
+        Scope::View(Some(View::Index)),
         Scope::View(Some(View::Help)),
         Scope::Prompt(Some(Prompt::Search)),
         Scope::Prompt(Some(Prompt::Filter)),
@@ -249,11 +253,16 @@ impl Scopes {
             let Some(c) = cmd else {
                 return Ok(());
             };
-            let filter = Scope::View(Some(View::Filter));
-            return match c.action.only() {
-                Some(Only::Filter) if self.0.is_empty() || self.0.iter().any(|&s| s != filter) => {
-                    Err(format!("{} takes --filter", c.action))
+            let only = |view: View| {
+                let view = Scope::View(Some(view));
+                match self.0.is_empty() || self.0.iter().any(|&s| s != view) {
+                    true => Err(format!("{} takes {}", c.action, view.flag().unwrap_or(""))),
+                    false => Ok(()),
                 }
+            };
+            return match c.action.only() {
+                Some(Only::Filter) => only(View::Filter),
+                Some(Only::Index) => only(View::Index),
                 Some(Only::Prompt) => Err(format!("{} takes a prompt's flag", c.action)),
                 _ => Ok(()),
             };
@@ -586,7 +595,7 @@ mod tests {
             same.listed().all(|b| b.scope != TEXT),
             "x does there what it does in every view"
         );
-        let got = got.clear(FILTER).clear(HELP);
+        let got = (got.clear(FILTER).clear(HELP)).clear(Scope::View(Some(View::Index)));
         assert_eq!(got, m.clear(Scope::View(None)));
         assert_eq!(
             got.bindings(),

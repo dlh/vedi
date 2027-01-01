@@ -1102,6 +1102,16 @@ keys emacs
     }
 
     #[test]
+    fn index_tree() {
+        check_yes_no("index_tree", |s| s.index_tree);
+    }
+
+    #[test]
+    fn index_titles() {
+        check_yes_no("index_titles", |s| s.index_titles);
+    }
+
+    #[test]
     fn end_markers() {
         check_yes_no("end_markers", |s| s.end_markers);
     }
@@ -1676,6 +1686,7 @@ open_cmd cat %s
                 "Copying",
                 "Searching",
                 "In the filter",
+                "In the index",
                 "In help",
                 "Prompts"
             ]
