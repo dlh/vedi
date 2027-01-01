@@ -15,7 +15,7 @@ vedi's docs
 These are vedi's docs, each page a file, open in vedi itself.
 
 To                                 Use
-hello.md 1/12                                                             h help
+hello.md 1/13                                                             h help
 -- keys --
 .
 -- screen --
@@ -24,7 +24,7 @@ Using vedi
 • The cursor
 • Selecting and copying
 • Marks
-usage.md 2/12                                                             h help
+usage.md 2/13                                                             h help
 -- keys --
 ]
 -- screen --
@@ -33,4 +33,4 @@ The cursor
 
 vedi has a cursor, as an editor does. The arrows move it, and a selection starts
 from it.
-usage.md 2/12                                                             h help
+usage.md 2/13                                                             h help

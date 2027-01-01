@@ -12,4 +12,4 @@ status_format {name} {input}
 -- screen --
 vedi's docs
 
-hello.md 1/12                                                             h help
+hello.md 1/13                                                             h help

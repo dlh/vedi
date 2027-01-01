@@ -37,6 +37,7 @@ const PAGES: &[(&str, &str)] = &[
     page!("less.md"),
     page!("terminals.md"),
     page!("comparison.md"),
+    page!("open-cmd.md"),
     page!("decisions.md"),
     ("CHANGELOG.md", include_str!("../../../CHANGELOG.md")),
 ];

@@ -398,6 +398,7 @@ come first, in any order:
 - A command that fails ends the text with a read error naming its exit status
   and stderr.
 - `R` and auto-reload run the command again.
+- [`open_cmd` examples](open-cmd.md) has lines for many kinds of file.
 
 ### By file type
 

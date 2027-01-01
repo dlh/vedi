@@ -30,7 +30,7 @@ const section = (name) => {
 const PAGES = [
   { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, packages, a binary or cargo" },
   { slug: "flags", title: "Flags", source: "README.md", text: section("Usage").replace("# Usage", "# Flags"), covers: "Every command-line flag, and its default" },
-  ...["usage", "search", "keys", "commands", "configuration", "themes", "pager", "less", "terminals", "comparison", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
+  ...["usage", "search", "keys", "commands", "configuration", "themes", "pager", "less", "terminals", "comparison", "open-cmd", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
   // Its Features and Fixes repeat under each version, and its length would
   // crowd the docs out of the search.
   { slug: "changelog", source: "CHANGELOG.md", releases: true },
@@ -46,7 +46,7 @@ for (const page of PAGES) {
   // The README's table names each doc and says what it covers.
   const row = readme.match(new RegExp(`^\\| \\[([^\\]]+)\\]\\(/${page.source.replace(/\./g, "\\.")}\\) \\| (.+) \\|$`, "m"));
   if (!row) throw new Error(`README.md's table lacks ${page.source}`);
-  page.title = row[1];
+  page.title = row[1].replace(/`/g, "");
   page.covers = plain(row[2].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, ""));
 }
 

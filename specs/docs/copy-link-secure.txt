@@ -13,7 +13,7 @@ Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down Down 
 Quit                               q
 
 The docs are on the web too, at https://vedi.dlh.dev.
-hello.md 1/12  [copied https://vedi.dlh.dev]                              Y copies
+hello.md 1/13  [copied https://vedi.dlh.dev]                              Y copies
 -- clipboard --
 https://vedi.dlh.dev
 -- keys --
@@ -22,4 +22,4 @@ Up Up Up Up Up Home Right Right Right Right Right Right Right Right Right Right 
 Open a link, as Search and filter  o; '' comes back
 Select and copy                    Shift with the arrows; Ctrl+c or Cmd+c
 See every key                      h
-hello.md 1/12  [a link within the docs has no address]                     o opens
+hello.md 1/13  [a link within the docs has no address]                     o opens
