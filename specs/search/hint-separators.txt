@@ -6,7 +6,7 @@ the file separators between them.
 -- config --
 status_line no
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- input --
 ax
 -- next-file --

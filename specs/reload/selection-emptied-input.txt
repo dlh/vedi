@@ -5,7 +5,7 @@ in another file. A selection made since is kept as made.
 -- size --
 28x8
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- input --
 a1
 a2

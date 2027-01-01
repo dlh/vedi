@@ -560,7 +560,7 @@ fn excerpts_of_a_file_among_others() {
     f.finish(None);
     f.buf.take_colors(1);
     let (mut a, jobs, now) = slicing_over(f.buf, &["a.txt", "b.rs"]);
-    press(&mut a, "j j j j j j j j");
+    press(&mut a, ".");
     rest(&mut a, &now);
     let jobs = jobs.borrow();
     let [(_, job)] = &jobs[..] else {
@@ -617,7 +617,7 @@ fn excerpts_of_a_file_beside_one_rewritten() {
     let (buf, paths) = pending_files(&["aa\n", &numbered()]);
     let (mut a, jobs, now) = slicing_over(buf, &["a.rs", "b.rs"]);
     fs::write(&paths[0], "other\n").unwrap();
-    press(&mut a, "G");
+    press(&mut a, ". G");
     rest(&mut a, &now);
     let jobs = jobs.borrow();
     let [(_, job)] = &jobs[..] else {
@@ -638,6 +638,7 @@ fn excerpts_of_the_second_file_on_screen() {
     f.finish(None);
     f.buf.take_colors(1);
     let (mut a, jobs, now) = slicing_over(f.buf, &["a.txt", "b.rs"]);
+    a.settings.join_files = true;
     press(&mut a, "j");
     assert_eq!((row(&a, 0), row(&a, 2)), ("aa".into(), "l0".into()));
     rest(&mut a, &now);
@@ -657,6 +658,7 @@ fn excerpts_below_a_file_that_has_none() {
     let (buf, paths) = pending_files(&["aa\n", &numbered()]);
     let (mut a, jobs, now) = slicing_over(buf, &["a.rs", "b.rs"]);
     fs::write(&paths[0], "other\n").unwrap();
+    a.settings.join_files = true;
     press(&mut a, "j");
     assert_eq!((row(&a, 0), row(&a, 2)), ("aa".into(), "l0".into()));
     // The first file is given up and the second asked for in one draw:

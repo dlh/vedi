@@ -101,6 +101,7 @@ _vedi() {
             --tab-width --tab-stops
             --edge-markers --no-edge-markers
             --squeeze-blank-lines --no-squeeze-blank-lines
+            --join-files --no-join-files
             --file-separators --no-file-separators
             --end-markers --no-end-markers
             --index-tree --no-index-tree --index-titles --no-index-titles --index-results

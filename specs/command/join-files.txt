@@ -1,0 +1,46 @@
+:join_files yes puts the inputs on one screen for the rest of the
+run, the row naming the cursor's at the top when its first line was;
+:cycle join_files gives each the screen again and reports the
+setting.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- keys --
+. : "join_files yes" Enter
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b2
+b3
+b.txt 2/2  line 1/3  wrap
+-- cursor --
+1 0
+-- keys --
+Up
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━
+a1
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+a.txt 1/2  line 1/1  wrap
+-- cursor --
+1 0
+-- keys --
+Down : "cycle join_files" Enter
+-- screen --
+b1
+b2
+b3
+~
+[join_files no]         h help
+-- cursor --
+0 0

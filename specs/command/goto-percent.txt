@@ -3,7 +3,7 @@ through the cursor's input, rounded up, column 0, with no selection.
 0% is its first line and past 100% its last.
 
 -- args --
---no-file-separators a.txt b.txt
+--join-files --no-file-separators a.txt b.txt
 -- input --
 a1
 a2

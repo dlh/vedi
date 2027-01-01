@@ -5,7 +5,7 @@
 -- config --
 file_separators no
 -- args --
---file-separators a.txt b.txt
+--join-files --file-separators a.txt b.txt
 -- input --
 a1
 -- next-file --

@@ -190,6 +190,7 @@ const ROWS: &[Row] = {
         Set("wrap", "Wrap"),
         Set("wrap_style", "Wrap style"),
         Set("edge_markers", "Edge markers"),
+        Set("join_files", "Join files"),
         Set("file_separators", "File separators"),
         Set("end_markers", "End markers"),
         Set("scrollbar", "Scrollbar"),

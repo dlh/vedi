@@ -4,7 +4,7 @@ the top and line N under it, the cursor on the line.
 -- size --
 28x5
 -- args --
-+3 a.txt b.txt
+--join-files +3 a.txt b.txt
 -- input --
 a1
 a2

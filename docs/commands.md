@@ -65,7 +65,7 @@ back, and `q` closes the configs and help.
 takes these settings:
 
 - `wrap`, `wrap_style`
-- `edge_markers`, `end_markers`, `file_separators`
+- `edge_markers`, `end_markers`, `join_files`, `file_separators`
 - `line_numbers`, `line_numbers_side`
 - `index_tree`, `index_titles`, `index_results`
 - `scroll_past_end`, `scrollbar`, `status_line`, `view_style`, `hint_order`

@@ -1,7 +1,7 @@
 The cursor reaches the end of a file even while the next file is still arriving.
 
 -- args --
---no-file-separators a b
+--join-files --no-file-separators a b
 -- config --
 status_format {?end F|N}{?next +|-}
 -- size --

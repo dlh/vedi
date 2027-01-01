@@ -54,7 +54,7 @@ marks these rows:
 | • | One with a match, while a search is highlighted |
 | A letter | One with that [mark](#marks); on the cursor's row it takes the cursor's color |
 | ▌ | The cursor's row; in another color, each row the selection covers |
-| ━ | One where a file after the first starts; ▛ when the cursor or selection is there too; • when a match is |
+| ━ | With [`join_files yes`](#several-files), one where a file after the first starts; ▛ when the cursor or selection is there too; • when a match is |
 
 When the ━ marks would take more than a third of the rows, only the cursor's
 file is marked: where it starts and where the next file does. A file within one
@@ -245,13 +245,22 @@ another command. Once the editor quits, a changed file is read again.
 
 ### Several files
 
-- The status line names the file the cursor is in and its number among them,
-  `b.txt 2/3`.
+Each file has the screen to itself. `,` and `.` go to the file before and
+after, and [the index](#the-index) to any.
+
+- The status line names the file and its number among them: `b.txt 2/3`.
 - Lines are numbered within each file.
+- `g`, `G` and the scrollbar keep to the file shown.
+- A search covers every file: `n` past a file's last match goes to the next
+  file's first.
+- A directory among the files is skipped; the status line says so.
+
+`join_files yes`, or `--join-files`, shows the files one after
+another on one screen:
+
 - A row above each file names it. `file_separators no`, or
   `--no-file-separators`, leaves those rows out.
 - The scrollbar marks where each file begins.
-- A directory among the files is skipped; the status line says so.
 
 ### Titles
 

@@ -824,16 +824,15 @@ mod tests {
         input("two\nthree\n", "b.txt");
         vedi_open("".as_ptr(), 0, 40, 6);
         let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
-        // A row names each file above its lines.
-        assert!(rows[0].starts_with("━━ a.txt ━"), "{rows:?}");
-        assert_eq!(rows[1].trim_end(), "one");
-        assert!(rows[2].starts_with("━━ b.txt ━"), "{rows:?}");
-        assert_eq!(rows[4].trim_end(), "three");
+        // Each file has the screen to itself.
+        assert_eq!(rows[0].trim_end(), "one");
+        assert!(rows[2].starts_with('~'), "{rows:?}");
         assert!(rows[5].starts_with("a.txt 1/2"), "{rows:?}");
         key("]");
-        let status = frame(0);
-        let last = status.lines().last().unwrap();
-        assert!(last.starts_with("b.txt 2/2"), "{status}");
+        let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
+        assert_eq!(rows[0].trim_end(), "two");
+        assert_eq!(rows[1].trim_end(), "three");
+        assert!(rows[5].starts_with("b.txt 2/2"), "{rows:?}");
         // The next open has only its own.
         open("alone\n", 40, 4);
         assert!(frame(0).starts_with("alone"), "{}", frame(0));
@@ -846,10 +845,11 @@ mod tests {
         input("two", "b.txt");
         vedi_open("".as_ptr(), 0, 40, 6);
         let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
-        assert!(rows[0].starts_with("━━ a.txt ━"), "{rows:?}");
-        assert_eq!(rows[1].trim_end(), "one");
-        assert!(rows[2].starts_with("━━ b.txt ━"), "{rows:?}");
-        assert_eq!(rows[3].trim_end(), "two");
+        assert_eq!(rows[0].trim_end(), "one");
+        key("]");
+        let rows: Vec<String> = frame(0).lines().map(str::to_string).collect();
+        assert_eq!(rows[0].trim_end(), "two", "{rows:?}");
+        assert!(rows[5].starts_with("b.txt 3/3"), "{rows:?}");
     }
 
     #[test]

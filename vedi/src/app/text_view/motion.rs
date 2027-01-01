@@ -371,10 +371,11 @@ impl TextView {
             Motion::ParagraphUp => self.paragraph_up(),
             Motion::ParagraphDown => self.paragraph_down(),
             Motion::First => {
-                self.cur = Pos::default();
+                let line = self.span().start;
+                self.cur = Pos { line, col: 0 };
                 // A cursor on a pinned line scrolls nothing, and the
                 // text below would stay where it was.
-                self.top = Row::sep(0);
+                self.top = Row::sep(line);
             }
             Motion::Last => self.cur = self.end_pos(),
             Motion::ScreenTop => self.screen_row(0),
@@ -386,7 +387,7 @@ impl TextView {
                 let n = self.body_rows().saturating_sub(1);
                 self.screen_row(n);
             }
-            Motion::PrevInput => self.prev_stop(self.buf.parts().to_vec()),
+            Motion::PrevInput => self.prev_input(),
             Motion::NextInput => self.next_stop(self.buf.parts().to_vec()),
             Motion::PrevStop => self.prev_stop(self.stops()),
             Motion::NextStop => self.next_stop(self.stops()),
@@ -412,7 +413,10 @@ impl TextView {
         if extending && !block && left > 0 {
             self.cur = self.end_pos();
         } else if extending && !block && left < 0 {
-            self.cur = Pos::default();
+            self.cur = Pos {
+                line: self.span().start,
+                col: 0,
+            };
         }
         if !to_cursor {
             return;
@@ -460,10 +464,11 @@ impl TextView {
         if self.at_end_row() {
             (row, x) = (ln.rows(), 0);
         }
+        let lines = self.span();
         while n > 0 {
             if row + 1 < ln.rows() {
                 row += 1;
-            } else if self.cur.line + 1 < self.buf.len() {
+            } else if self.cur.line + 1 < lines.end {
                 if n > 1 && self.sep_at(self.cur.line + 1) {
                     n -= 1;
                 }
@@ -483,7 +488,7 @@ impl TextView {
         while n < 0 {
             if row > 0 {
                 row -= 1;
-            } else if self.cur.line > 0 {
+            } else if self.cur.line > lines.start {
                 if n < -1 && self.sep_at(self.cur.line) {
                     n += 1;
                 }
@@ -516,6 +521,7 @@ impl TextView {
         self.cur.col = self.cur.col.min(end);
         let ln = self.line_layout(self.cur.line);
         let xs = ln.cells();
+        let lines = self.span();
         if d < 0 {
             if self.cur.col > n {
                 self.cur.col = n;
@@ -524,7 +530,7 @@ impl TextView {
                 while self.cur.col > 0 && xs[self.cur.col + 1] == xs[self.cur.col] {
                     self.cur.col -= 1;
                 }
-            } else if self.cur.line > 0 {
+            } else if self.cur.line > lines.start {
                 self.cur.line -= 1;
                 self.cur.col = self.line_len(self.cur.line);
             }
@@ -535,7 +541,7 @@ impl TextView {
             }
         } else if self.cur.col < end {
             self.cur.col = end;
-        } else if self.cur.line + 1 < self.buf.len() {
+        } else if self.cur.line + 1 < lines.end {
             self.cur.line += 1;
             self.cur.col = 0;
         }
@@ -620,7 +626,7 @@ impl TextView {
     /// from a blank line the next run's; past the last, the end of the
     /// text. A blank line is only whitespace.
     fn paragraph_down(&mut self) {
-        let n = self.buf.len();
+        let n = self.span().end;
         let mut i = self.cur.line;
         while i < n && self.blank(i) {
             i += 1;
@@ -639,15 +645,16 @@ impl TextView {
     /// from a blank line or the end row the previous run's; past the
     /// first, the start of the text.
     fn paragraph_up(&mut self) {
+        let first = self.span().start;
         let mut i = self.cur.line + 1;
-        while i > 0 && self.blank(i - 1) {
+        while i > first && self.blank(i - 1) {
             i -= 1;
         }
-        while i > 0 && !self.blank(i - 1) {
+        while i > first && !self.blank(i - 1) {
             i -= 1;
         }
         self.cur = Pos {
-            line: i.saturating_sub(1),
+            line: i.saturating_sub(1).max(first),
             col: 0,
         };
     }
@@ -677,6 +684,22 @@ impl TextView {
         }
     }
 
+    /// To the first line of the cursor's input, or from there to the
+    /// one before's. An input with the screen to itself is left from
+    /// any line of it, first being what goes to its own; the first
+    /// input has none before it to leave for.
+    fn prev_input(&mut self) {
+        let stops = self.buf.parts().to_vec();
+        if !self.geom.separate {
+            return self.prev_stop(stops);
+        }
+        let first = self.span().start;
+        let to = stops.into_iter().rfind(|&s| s < first).unwrap_or(first);
+        if to < self.cur.line {
+            self.jump_to_input(to);
+        }
+    }
+
     /// Where prev_section and next_section stop, ascending: the line each input begins at and
     /// each line that sets a window title.
     fn stops(&self) -> Vec<usize> {
@@ -700,10 +723,12 @@ impl TextView {
         if self.buf.is_empty() {
             return;
         }
-        let p = Pos {
-            line: line.min(self.buf.len() - 1),
-            col: 0,
-        };
+        let line = line.min(self.buf.len() - 1);
+        // Another input's line is not this screen's to show.
+        if !self.span().contains(&line) {
+            return;
+        }
+        let p = Pos { line, col: 0 };
         let top = if sep { self.with_sep(p) } else { Row::text(p) };
         self.place_top(top, Clamp::UnlessPastEnd);
     }
@@ -788,8 +813,7 @@ impl TextView {
         if !self.has_selection() {
             return None;
         }
-        let a = self.anchor?;
-        let (start, mut end) = (a.min(self.cur), a.max(self.cur));
+        let (start, mut end) = self.ends()?;
         let n = self.line_len(end.line);
         if self.block {
             end.col = end.col.min(n);
@@ -832,7 +856,27 @@ impl TextView {
     pub fn has_selection(&self) -> bool {
         // A dragged block of one row has both ends at one char.
         let dragged = matches!(self.kept(), Some((_, near, far)) if near != far);
-        self.anchor.is_some_and(|a| a != self.cur || dragged)
+        self.ends()
+            .is_some_and(|(start, end)| start != end || dragged)
+    }
+
+    /// The anchor and the cursor, the earlier first. One on an
+    /// input's end row, the other in a later input, is past that
+    /// input's newline: at the next one's first line.
+    fn ends(&self) -> Option<(Pos, Pos)> {
+        let a = self.anchor?;
+        let (mut start, end) = (a.min(self.cur), a.max(self.cur));
+        if !self.block
+            && start.line < end.line
+            && self.last_newline(start.line)
+            && start.col > self.buf.line(start.line).text.len()
+        {
+            start = Pos {
+                line: start.line + 1,
+                col: 0,
+            };
+        }
+        Some((start, end))
     }
 
     /// Whether the selection holds no text: a block where no line of it
@@ -950,7 +994,10 @@ impl TextView {
     /// Selects the whole text. The view stays: the cursor goes to the end,
     /// off screen if it must.
     pub fn select_all(&mut self) {
-        self.anchor = Some(Pos::default());
+        self.anchor = Some(Pos {
+            line: self.span().start,
+            col: 0,
+        });
         self.cur = self.end_pos();
         self.whole_unit = None;
         self.block = false;
@@ -960,10 +1007,9 @@ impl TextView {
     /// selection's start for Left or Up and at its end for Right or Down;
     /// whether that was the whole move, as for Left and Right.
     fn collapse(&mut self, m: Motion) -> bool {
-        let Some(a) = self.anchor.filter(|_| self.has_selection()) else {
+        let Some((mut start, mut end)) = self.ends().filter(|_| self.has_selection()) else {
             return false;
         };
-        let (mut start, mut end) = (a.min(self.cur), a.max(self.cur));
         // A block's start and end are its corners, whichever were dragged.
         if let Some((from, to)) = self
             .selection()
@@ -1168,7 +1214,7 @@ impl TextView {
             line: self.cur.line,
             col: 0,
         });
-        self.cur = if self.cur.line + 1 < self.buf.len() {
+        self.cur = if self.cur.line + 1 < self.span().end {
             Pos {
                 line: self.cur.line + 1,
                 col: 0,
@@ -1433,7 +1479,7 @@ impl TextView {
         }
         self.top = self.top();
         // A row a line.
-        let last = (self.top.line + rows).min(self.buf.len());
+        let last = (self.top.line + rows).min(self.span().end);
         let pinned = match self.shown_pins() {
             Some(h) => h.first.line..h.end.line,
             None => 0..0,

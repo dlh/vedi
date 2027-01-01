@@ -1,0 +1,42 @@
+Pinned lines stay at the top of their own input's screen, and of no
+other's.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+HEAD
+a1
+a2
+a3
+a4
+a5
+-- next-file --
+-- input --
+b1
+b2
+b3
+b4
+b5
+b6
+-- keys --
+P G
+-- screen --
+HEAD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+a5
+
+a.txt 1/2  line 6+1/6  wrap
+-- cursor --
+3 0
+-- keys --
+.
+-- screen --
+b1
+b2
+b3
+b4
+b.txt 2/2  line 1/6  wrap
+-- cursor --
+0 0

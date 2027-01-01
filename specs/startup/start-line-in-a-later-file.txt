@@ -1,0 +1,24 @@
++N counts the lines of every input: a line of a later one starts on
+that input's screen, the cursor on the line.
+
+-- size --
+28x5
+-- args --
++3 a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- eof --
+-- screen --
+b1
+b2
+b3
+~
+b.txt 2/2  line 1/3  wrap
+-- cursor --
+0 0

@@ -1,0 +1,50 @@
+With each input on a screen of its own, the track is the cursor's
+input: the thumb spans the share of it on screen, no row marks where
+another begins, and an input that fits has no bar.
+
+-- size --
+40x6
+-- config --
+scrollbar yes
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+-- screen --
+a1
+a2
+
+~
+~
+a.txt 1/2  line 1/2  wrap         h help
+-- keys --
+.
+-- screen --
+line 1                                 [▌]
+line 2                                 [ ]
+line 3                                 [ ]
+line 4
+line 5
+b.txt 2/2  line 1/10  wrap        h help
+-- keys --
+G
+-- screen --
+line 6
+line 7
+line 8                                 [ ]
+line 9                                 [ ]
+line 10                                [▌]
+b.txt 2/2  line 10/10  wrap       h help

@@ -7,7 +7,7 @@ ESC ] 2 ; title BEL, whose title holds é.
 -- size --
 30x6
 -- args --
---utf8 no aÛ.txt -
+--join-files --utf8 no aÛ.txt -
 -- input --
 a
 -- next-file --

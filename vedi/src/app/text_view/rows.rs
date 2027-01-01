@@ -1,5 +1,6 @@
 //! The rows of the text as the screen shows them: a line's segments
-//! and, with several inputs, the row naming each.
+//! and, with several inputs, the row naming each, or the cursor's
+//! input's rows alone when each has the screen to itself.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -322,12 +323,15 @@ impl TextView {
         self.laid.newline_row(i, ln, l)
     }
 
-    /// Whether line `i` ends in the input's last newline, after which
-    /// comes the end row: an empty row where the cursor rests past the
-    /// text, as it rests on the next line's start past any other
-    /// newline. The row is no line: the count stays what wc says.
+    /// Whether line `i` ends in the last newline of the lines shown
+    /// with it, after which comes the end row: an empty row where the
+    /// cursor rests past the text, as it rests on the next line's
+    /// start past any other newline. The row is no line: the count
+    /// stays what wc says.
     pub(super) fn last_newline(&self, i: usize) -> bool {
-        i + 1 == self.buf.len() && self.buf.trailing_newline()
+        let end = self.span_of(i).end;
+        // An input is given a newline before the next begins.
+        i + 1 == end && (end < self.buf.len() || self.buf.trailing_newline())
     }
 
     /// The last cursor column on line `i`: its newline, or the end row
@@ -363,16 +367,27 @@ impl TextView {
         }
     }
 
-    /// The end of the text, past the last newline if there is one.
+    /// The end of the lines shown, past the last newline if there is
+    /// one.
     pub(super) fn end_pos(&mut self) -> Pos {
-        let n = self.buf.len();
-        if n == 0 {
+        self.end_of(self.cur.line)
+    }
+
+    /// `end_pos`, were the cursor on `line`.
+    pub(super) fn end_of(&mut self, line: usize) -> Pos {
+        let lines = self.span_of(line);
+        if lines.is_empty() {
             return Pos::default();
         }
         Pos {
-            line: n - 1,
-            col: self.end_col(n - 1),
+            line: lines.end - 1,
+            col: self.end_col(lines.end - 1),
         }
+    }
+
+    /// The end of the whole text: where new lines come in.
+    pub(super) fn text_end(&mut self) -> Pos {
+        self.end_of(self.buf.len().saturating_sub(1))
     }
 
     /// Whether line `i` has a row above it naming its input: the first
@@ -381,6 +396,7 @@ impl TextView {
     pub(super) fn sep_at(&self, i: usize) -> bool {
         match self.geom.separators {
             Separators::Off => false,
+            _ if self.geom.separate => false,
             Separators::Each => self.buf.starts_part(i),
             Separators::Between => i > 0 && self.buf.starts_part(i),
         }
@@ -541,6 +557,15 @@ impl TextView {
     /// segment, so it can serve as a row start.
     pub(super) fn snap(&mut self, p: Row) -> Row {
         let n = self.buf.len();
+        let lines = self.span();
+        // A row of another input than the cursor's: the view starts
+        // over from this one's first.
+        if self.geom.separate && !lines.contains(&p.line) && n > 0 {
+            return Row::text(Pos {
+                line: lines.start,
+                col: 0,
+            });
+        }
         let line = p.line.min(n.saturating_sub(1));
         // A separator row stays one; the first row of an empty buffer
         // waits there for the lines, whose first may have a separator.
@@ -580,9 +605,9 @@ impl TextView {
         if p.line != i || n == 0 {
             p.line
         } else if n > 0 {
-            (i + 1).min(self.buf.len().saturating_sub(1))
+            (i + 1).min(self.span_of(i).end.saturating_sub(1))
         } else {
-            i.saturating_sub(1)
+            i.saturating_sub(1).max(self.span_of(i).start)
         }
     }
 
@@ -612,7 +637,7 @@ impl TextView {
                 col: Some(ln.segments()[i + 1].start),
             };
         }
-        if p.line + 1 < self.buf.len() {
+        if p.line + 1 < self.span_of(p.line).end {
             if self.sep_at(p.line + 1) {
                 return Row::sep(p.line + 1);
             }
@@ -653,7 +678,7 @@ impl TextView {
                 return Row::sep(p.line);
             }
         }
-        if p.line > 0 {
+        if p.line > self.span_of(p.line).start {
             let prev = self.line_layout(p.line - 1);
             let segs = prev.segments();
             return Row {

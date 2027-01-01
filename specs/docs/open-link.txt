@@ -21,9 +21,9 @@ hello.md 1/12                                                            o opens
 -- keys --
 o
 -- screen --
-━━ search.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Search and filter
 
+• Search
 search.md 3/12                                                            h help
 -- keys --
 ' '

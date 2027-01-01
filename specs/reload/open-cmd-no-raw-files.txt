@@ -7,7 +7,7 @@ stays on its last command.
 open_cmd --no-raw *.tar tar %s
 open_cmd *.md mdcat %s
 -- args --
-a.tar b.md
+--join-files a.tar b.md
 -- input --
 listing
 -- next-file --

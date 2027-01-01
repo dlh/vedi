@@ -6,7 +6,7 @@ ESC ] 2 ; title BEL.
 -- size --
 30x4
 -- args --
---no-file-separators a.txt - b.txt
+--join-files --no-file-separators a.txt - b.txt
 -- input --
 ]2;Aa
 -- next-file --

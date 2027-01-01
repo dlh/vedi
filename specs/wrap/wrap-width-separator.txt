@@ -6,7 +6,7 @@ wider name there, and the bar goes on through it.
 -- config --
 wrap_width 12
 -- args --
-a.txt averyverylongname.txt
+--join-files a.txt averyverylongname.txt
 -- input --
 a1
 -- next-file --

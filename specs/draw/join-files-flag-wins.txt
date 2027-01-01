@@ -1,0 +1,19 @@
+--no-join-files gives each input the screen over a config that joins
+them.
+
+-- size --
+28x4
+-- config --
+join_files yes
+-- args --
+--no-join-files a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- screen --
+a1
+
+~
+a.txt 1/2  line 1/1  wrap

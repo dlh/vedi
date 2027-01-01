@@ -1,0 +1,45 @@
+A search looks through every input: n past the last match in the
+cursor's goes to the first in a later one, whose screen it then is,
+and wraps from the last input to the first.
+
+-- size --
+40x5
+-- args --
+a.txt b.txt
+-- input --
+a1 x
+a2
+-- next-file --
+-- input --
+b1
+b2 x
+-- keys --
+/ "x" Enter
+-- screen --
+a1 {{x}}
+a2
+
+~
+a.txt 1/2  line 1/2  /x  1/2  wrap
+-- cursor --
+0 3
+-- keys --
+n
+-- screen --
+b1
+b2 {{x}}
+~
+~
+b.txt 2/2  line 2/2  /x  2/2  wrap
+-- cursor --
+1 3
+-- keys --
+n
+-- screen --
+a1 {{x}}
+a2
+
+~
+[search wrapped]                    h help
+-- cursor --
+0 3

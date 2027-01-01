@@ -6,7 +6,7 @@ follow one another, and the status line still counts them.
 -- config --
 file_separators no
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- input --
 a1
 -- next-file --

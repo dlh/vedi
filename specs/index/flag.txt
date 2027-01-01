@@ -10,10 +10,10 @@ text.
 a1
 a2
 -- screen --
-━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 a1
 a2
 
+~
 a.txt 1/2  line 1/2  wrap  reading…                         h help
 -- next-file --
 -- input --
@@ -30,8 +30,8 @@ index  line 1/2  wrap  reading…       & filters  [t tree]  [a titles]
 -- keys --
 Esc
 -- screen --
-━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 a1
 a2
-━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+~
 a.txt 1/2  line 1/2  wrap                                   h help

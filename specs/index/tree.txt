@@ -2,7 +2,7 @@ The index puts files that follow one another in a directory under a
 row for as much of their path as they share, and names each from there;
 a file alone in its directory keeps its path. . and , pass the
 directories' rows, and [ and ] stop on them. Enter on a file under one
-goes to it; the text scrolls no further than its last line allows.
+goes to it.
 
 -- size --
 66x8
@@ -66,11 +66,11 @@ index  line 2/6  wrap                 & filters  [t tree]  [a titles]
 -- keys --
 ] ] Enter
 -- screen --
-a1
-━━ src/app/b.rs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 b1
-━━ src/lib.rs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-l1
-━━ README.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-r1
+
+~
+~
+~
+~
+~
 src/app/b.rs 2/4  line 1/1  wrap                            h help

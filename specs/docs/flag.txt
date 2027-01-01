@@ -10,20 +10,20 @@ status_format {name} {input}
 -- args --
 --docs -F
 -- screen --
-━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 vedi's docs
 
 These are vedi's docs, each page a file, open in vedi itself.
 
+To                                 Use
 hello.md 1/12                                                             h help
 -- keys --
 .
 -- screen --
-━━ usage.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Using vedi
 
 • The cursor
 • Selecting and copying
+• Marks
 usage.md 2/12                                                             h help
 -- keys --
 ]

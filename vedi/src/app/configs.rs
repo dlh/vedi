@@ -139,7 +139,8 @@ impl<T: Terminal> App<T> {
     }
 
     fn raise_config_view(&mut self, aside: Aside, parts: &[&str]) {
-        let view = TextView::new(parts_buffer(parts), Start::default(), self.geometry());
+        let geom = self.geometry_for(aside.role());
+        let view = TextView::new(parts_buffer(parts), Start::default(), geom);
         self.raise_aside(aside, view);
     }
 }

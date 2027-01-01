@@ -65,7 +65,7 @@ fn open_cmd_status_follows_cursor() {
     for _ in 0..3 {
         press(&mut a, "O");
     }
-    press(&mut a, "Down");
+    press(&mut a, ".");
     let g = gens.borrow()[2].0;
     let mut ix = Indexer::new();
     let chunk = |s: &str| Some(Arc::from(s.as_bytes()));

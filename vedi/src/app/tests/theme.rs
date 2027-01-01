@@ -307,6 +307,7 @@ fn theme_styles_separators() {
         ..themed()
     };
     let mut a = App::new(TestTerminal::new(20, 4), f.buf, GEN, opts);
+    a.settings.join_files = true;
     a.draw();
     assert_eq!(style(&a, 0, 0), t[Element::Separator]);
     assert_eq!(style(&a, 3, 0), t[Element::SeparatorName]);

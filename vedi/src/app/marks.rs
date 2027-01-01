@@ -136,7 +136,7 @@ impl<T: Terminal> App<T> {
         };
         let gone = match self.views.role() {
             Role::List => {
-                let g = self.geometry();
+                let g = self.geometry_for(Role::Text);
                 let text = self.views.text_mut();
                 text.resize(g);
                 text.put_mark_at(c, at)

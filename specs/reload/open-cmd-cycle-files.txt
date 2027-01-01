@@ -8,7 +8,7 @@ open_cmd *.md mdcat %s
 open_cmd *.md bat %s
 open_cmd *.txt sed %s
 -- args --
-a.md b.txt
+--join-files a.md b.txt
 -- input --
 # A
 -- next-file --

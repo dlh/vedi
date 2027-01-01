@@ -1,0 +1,38 @@
+A selection extended from the row after an input's last line into the
+next input starts at that input's first line: the newline before it
+is not selected, and with the cursor on that line nothing is. Here }
+is bound to select_next_file.
+
+-- size --
+28x5
+-- config --
+map } select_next_file
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+-- keys --
+G } Right
+-- cursor --
+0 1
+-- keys --
+, G } Shift+Right Shift+Right Left
+-- cursor --
+0 0
+-- keys --
+, G } Shift+Right y
+-- screen --
+[b]1
+b2
+~
+~
+[copied 1 char]         h help
+-- cursor --
+0 1
+-- clipboard --
+b

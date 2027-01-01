@@ -21,9 +21,10 @@ fn about_needs_no_input() {
 #[test]
 fn docs_need_no_input() {
     let d = TempDir::new();
-    // The last page's last line shows: every page was read whole.
+    // The last page's last line shows: every page was read whole. On one
+    // screen, G goes there.
     let steps = [(&b"vedi's docs"[..], &b"G"[..]), (b"release.", b"q")];
-    let out = on_pty(vedi(&d.0, &["--docs"]), &steps);
+    let out = on_pty(vedi(&d.0, &["--join-files", "--docs"]), &steps);
     assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
 }
 

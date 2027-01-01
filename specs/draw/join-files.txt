@@ -1,0 +1,29 @@
+join_files yes in the config shows the inputs one after another on
+one screen, a row naming each, and the cursor goes from one into the
+next.
+
+-- size --
+28x4
+-- config --
+join_files yes
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━
+a1
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+a.txt 1/2  line 1/1  wrap
+-- keys --
+Down
+-- screen --
+a1
+━━ b.txt ━━━━━━━━━━━━━━━━━━━
+b1
+b.txt 2/2  line 1/1  wrap
+-- cursor --
+2 0

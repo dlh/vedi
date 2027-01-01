@@ -259,8 +259,15 @@ Default: 0, none.
 Show each run of blank lines as one.
 The lines are numbered as shown, and a file is read whole, not paged from disk.
 Default: off.
+.It Fl \-join\-files , Fl \-no\-join\-files
+Show several inputs one after another on one screen.
+Off, each has the screen to itself: the cursor and the view stop at its
+first and last lines.
+Default: off.
 .It Fl \-file\-separators , Fl \-no\-file\-separators
-With several inputs, draw a row naming each.
+With several inputs on one screen, or printed by
+.Fl F ,
+draw a row naming each.
 Default: on.
 .It Fl \-end\-markers , Fl \-no\-end\-markers
 Start each row below the text with
@@ -931,7 +938,8 @@ Go to the mark
 .It Cm cycle Ar setting Op Ar value ...
 Step a setting to its next value, wrapping to the first.
 Takes
-.Cm wrap , Cm wrap_style , Cm edge_markers , Cm file_separators ,
+.Cm wrap , Cm wrap_style , Cm edge_markers , Cm join_files ,
+.Cm file_separators ,
 .Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
 .Cm status_line , Cm view_style , Cm copy_on_select , Cm extend_selection ,
 .Cm default_colors , Cm theme , Cm keys ,
@@ -1124,7 +1132,7 @@ Set a setting, named as its flag with
 for
 .Ql \- :
 .Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm tab_stops ,
-.Cm edge_markers ,
+.Cm edge_markers , Cm join_files ,
 .Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
 .Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
 .Cm extend_selection ,

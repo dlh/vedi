@@ -4,7 +4,7 @@ match's •, not the ━.
 -- size --
 40x5
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- config --
 scrollbar yes
 -- input --

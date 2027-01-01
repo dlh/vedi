@@ -1,0 +1,27 @@
+With several inputs, Ctrl+A selects the cursor's alone: the one on
+screen.
+
+-- size --
+40x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+-- keys --
+. Ctrl+A y
+-- screen --
+[b1 ]
+[b2]
+~
+~
+[copied 2 lines]                    h help
+-- cursor --
+1 2
+-- clipboard --
+b1
+b2

@@ -6,7 +6,7 @@ input's number follows the name, and lines are counted within it.
 -- size --
 28x3
 -- args --
---no-file-separators a.txt - b.txt
+--join-files --no-file-separators a.txt - b.txt
 -- input --
 abc
 -- next-file --

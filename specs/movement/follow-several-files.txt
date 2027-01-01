@@ -1,0 +1,33 @@
+With several inputs, F goes to the end of the last, where new lines
+come in, and keeps the cursor there as they do.
+
+-- size --
+40x4
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+-- keys --
+F
+-- screen --
+b1
+b2
+
+b.txt 2/2  line 2+1/2  wrap  following…
+-- cursor --
+2 0
+-- input --
+b3
+-- screen --
+b2
+b3
+
+b.txt 2/2  line 3+1/3  wrap  following…
+-- cursor --
+2 0
+-- eof --

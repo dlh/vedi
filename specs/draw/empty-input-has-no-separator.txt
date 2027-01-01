@@ -4,7 +4,7 @@ cursor is never in it, though it counts among the inputs.
 -- size --
 28x4
 -- args --
-a.txt b.txt c.txt
+--join-files a.txt b.txt c.txt
 -- input --
 a1
 -- next-file --

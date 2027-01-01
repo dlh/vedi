@@ -167,7 +167,8 @@ however it is started.
       --pin-columns N|N-M               hold the first N columns, or columns N to M, in place while
                                         unwrapped text scrolls sideways (default: 0)
       --[no-]squeeze-blank-lines        show each run of blank lines as one (default: off)
-      --[no-]file-separators            with several inputs, draw a row naming each (default: on)
+      --[no-]join-files                 show several inputs one after another on one screen (default: off)
+      --[no-]file-separators            with several inputs on one screen, draw a row naming each (default: on)
       --[no-]end-markers                start each row below the text with ~ (default: on)
       --[no-]index-tree                 in the index, put files under a row for the directory they share (default: on)
       --[no-]index-titles               list each file's titles in the index (default: on)

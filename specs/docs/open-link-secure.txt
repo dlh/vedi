@@ -18,7 +18,7 @@ hello.md 1/12  [secure mode opens no link]                                Y copi
 -- keys --
 Up Up Up Up Up Home Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right Right o
 -- screen --
-━━ search.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Search and filter
 
+• Search
 search.md 3/12                                                            h help

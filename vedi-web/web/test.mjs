@@ -126,13 +126,15 @@ assert.match(v.rows()[0], /^3456789012/);
 v.mouse(5, 0, 0, { dx: -3 });
 assert.match(v.rows()[0], /^0123456789/);
 
-// A list of texts opens as files do: a row names each, and the index lists them.
+// A list of texts opens as files do: each has the screen, and the index lists them.
 v.open([{ name: "a.md", text: "one\n" }, { name: "b.md", text: "two\n" }], "", 40, 6);
 rows = sized(40, 6);
-assert.match(rows[0], /^━━ a\.md ━/);
-assert.equal(rows[1].trimEnd(), "one");
-assert.match(rows[2], /^━━ b\.md ━/);
+assert.equal(rows[0].trimEnd(), "one");
 assert.match(rows.at(-1), /^a\.md 1\/2 /);
+keys(".");
+rows = sized(40, 6);
+assert.equal(rows[0].trimEnd(), "two");
+assert.match(rows.at(-1), /^b\.md 2\/2 /);
 keys("i");
 rows = sized(40, 6);
 assert.equal(rows[1].trimEnd(), "b.md");
@@ -362,8 +364,8 @@ assert.deepEqual(v.rows(), beforeLesson);
 // The docs open as vedi --docs opens them, a page to an input.
 v.docs("", 80, 6);
 rows = sized(80, 6);
-assert.match(rows[0], /^━━ hello\.md ━/);
-assert.match(rows[1], /^vedi's docs /);
+assert.match(rows[0], /^vedi's docs /);
+assert.match(rows.at(-1), /^hello\.md /);
 // They are all there is: q quits.
 assert.equal(v.key("q"), true);
 
@@ -371,14 +373,14 @@ assert.equal(v.key("q"), true);
 v.open("one\ntwo\nthree\n", "", 80, 6, "f");
 keys("j");
 keys(":", ..."docs", "Enter");
-assert.match(sized(80, 6)[0], /^━━ hello\.md ━/);
+assert.match(sized(80, 6).at(-1), /^hello\.md /);
 // There, :docs has nowhere to go.
 keys(":", ..."docs", "Enter");
 assert.match(v.rows().at(-1), /these are the docs/);
 // A link within them goes to its page without the page's help, and one to
 // the web is the page's to open, once.
 keys(...Array(11).fill("Down"), "Home", ...Array(16).fill("Right"), "o");
-assert.match(v.rows().join("\n"), /━━ search\.md ━/);
+assert.match(v.rows().at(-1), /^search\.md /);
 assert.equal(v.link(), null);
 keys("'", "'", ...Array(5).fill("Down"), "Home", ...Array(48).fill("Right"), "o");
 assert.equal(v.link(), "https://vedi.dlh.dev");

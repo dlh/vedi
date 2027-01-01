@@ -101,7 +101,8 @@ prompt's flag, and `search_negate` takes `--search-prompt` or `--filter-prompt`.
 | `tab_width` | A number | `8` | Cells per tab stop. | `--tab-width` |
 | `tab_stops` | Columns such as `9,17`, or `none` | `none` | Stop tabs at these columns, counted from 1, in place of `tab_width`: up to 8, in rising order. Past the last, the stops repeat its gap from the one before: after `9,17`, at 25 and 33. | `--tab-stops` |
 | [`edge_markers`](#edge_markers) | `no`, `yes` | `no` | Mark text that runs off the screen. | `--[no-]edge-markers` |
-| `file_separators` | `no`, `yes` | `yes` | Name each input in a row when [several are given](usage.md#several-files). | `--[no-]file-separators` |
+| `join_files` | `no`, `yes` | `no` | Show [several inputs](usage.md#several-files) one after another on one screen; `no` gives each the screen to itself. | `--[no-]join-files` |
+| `file_separators` | `no`, `yes` | `yes` | Name each input in a row when several share the screen, and when `-F` prints them. | `--[no-]file-separators` |
 | `end_markers` | `no`, `yes` | `yes` | Start each row below the text with `~`. | `--[no-]end-markers` |
 | `index_tree` | `no`, `yes` | `yes` | In the [index](usage.md#the-index), put files that follow one another in a directory under a row for it. `t` toggles there. | `--[no-]index-tree` |
 | `index_titles` | `no`, `yes` | `yes` | List each file's titles in the [index](usage.md#the-index). `a` toggles there. | `--[no-]index-titles` |

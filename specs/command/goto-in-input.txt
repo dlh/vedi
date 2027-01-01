@@ -3,7 +3,7 @@ cursor's input, past its end its last line, and 0 its first. The
 status line counts the same way.
 
 -- args --
---no-file-separators a.txt b.txt
+--join-files --no-file-separators a.txt b.txt
 -- input --
 a1
 a2

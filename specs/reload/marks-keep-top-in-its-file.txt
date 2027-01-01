@@ -4,7 +4,7 @@ top and the cursor that grew does not move it.
 -- size --
 28x5
 -- args --
---no-file-separators a.txt b.txt
+--join-files --no-file-separators a.txt b.txt
 -- input --
 a1
 a2

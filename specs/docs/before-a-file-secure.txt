@@ -10,6 +10,6 @@ status_format {name} {input}
 -- docs-read --
 0
 -- screen --
-━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 vedi's docs
+
 hello.md 1/12                                                             h help

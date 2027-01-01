@@ -120,6 +120,14 @@ impl Role {
         }
     }
 
+    /// Whether each input has the screen, unless join_files: the text's
+    /// alone. A list runs its inputs' lines together, and a built-in
+    /// config is under the line that selects it.
+    #[inline]
+    pub(super) fn separates(self) -> bool {
+        self == Role::Text
+    }
+
     /// Whether pin_lines and pin_columns pin: the text's alone.
     #[inline]
     pub(super) fn pins(self) -> bool {

@@ -4,7 +4,7 @@ line, not the row naming the input: the cursor must stay on screen.
 -- size --
 28x2
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- input --
 a1
 -- next-file --

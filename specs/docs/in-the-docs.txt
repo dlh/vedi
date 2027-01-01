@@ -9,6 +9,6 @@ In the docs, :docs runs no other vedi on them; the status line says so.
 -- docs-read --
 0
 -- screen --
-━━ hello.md ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 vedi's docs
+
 [these are the docs]                h help

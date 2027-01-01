@@ -1,4 +1,5 @@
-The index needs a search. Closing it without opening a result leaves the lesson open.
+The index needs a search. Closing it without opening a result leaves the lesson
+open. g goes to the first line of the log the cursor is in.
 
 -- size --
 40x3
@@ -13,12 +14,12 @@ index  line 1/5  wrap           q closes
 -- keys --
 q 7 / "error" Enter i r q Esc g
 -- screen --
-build started
+running tests
 > /error  Enter  Search all five logs
-build.log 1/5  line 1/2  wrap     h help
+test.log 2/5  line 1/5  wrap      h help
 -- keys --
 7 / "error" Enter i r Down Enter Esc g
 -- screen --
-build started
+deploy started
 8  Next: Find a forgotten key
-build.log 1/5  line 1/2  wrap     h help
+deploy.log 4/5  line 1/2  wrap    h help

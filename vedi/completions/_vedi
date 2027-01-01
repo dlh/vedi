@@ -42,7 +42,9 @@ _arguments -S \
     '(--edge-markers --no-edge-markers)--no-edge-markers[do not mark text off the sides or wrapped rows]' \
     '(--squeeze-blank-lines --no-squeeze-blank-lines)--squeeze-blank-lines[show each run of blank lines as one]' \
     '(--squeeze-blank-lines --no-squeeze-blank-lines)--no-squeeze-blank-lines[show every blank line]' \
-    '(--file-separators --no-file-separators)--file-separators[with several inputs, draw a row naming each]' \
+    '(--join-files --no-join-files)--join-files[show several inputs one after another on one screen]' \
+    '(--join-files --no-join-files)--no-join-files[with several inputs, show each on a screen of its own]' \
+    '(--file-separators --no-file-separators)--file-separators[with several inputs on one screen, draw a row naming each]' \
     '(--file-separators --no-file-separators)--no-file-separators[draw no row naming each input]' \
     '(--end-markers --no-end-markers)--end-markers[start each row below the text with ~]' \
     '(--end-markers --no-end-markers)--no-end-markers[leave the rows below the text blank]' \

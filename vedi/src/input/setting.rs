@@ -31,6 +31,8 @@ pub struct Settings {
     pub edge_markers: bool,
     /// A row names each input, when there are several.
     pub file_separators: bool,
+    /// Each input has the screen to itself.
+    pub join_files: bool,
     /// A row below the text starts with a ~.
     pub end_markers: bool,
     /// The index has a row for a directory files share, over them.
@@ -120,6 +122,7 @@ impl Default for Settings {
             pin_column: 0,
             edge_markers: false,
             file_separators: true,
+            join_files: false,
             end_markers: true,
             index_tree: true,
             index_titles: true,
@@ -904,6 +907,20 @@ pub const VERBS: &[Verb] = &[
             get: |s| yes_no(s.file_separators),
             set: |s, a| {
                 s.file_separators = a == "yes";
+                Ok(())
+            },
+        }),
+        summarized: false,
+        prompt: true,
+        flag: true,
+    },
+    Verb {
+        name: "join_files",
+        cycle: YES_NO,
+        field: Some(Field {
+            get: |s| yes_no(s.join_files),
+            set: |s, a| {
+                s.join_files = a == "yes";
                 Ok(())
             },
         }),

@@ -736,7 +736,7 @@ impl<T: Terminal> App<T> {
                 let query = start.or_else(|| seed.then(|| v.matcher().query().clone()));
                 let literal = self.settings.view_style == ViewStyle::Raw;
                 let buf = Buffer::new(Storage::Pieces(Vec::new()), literal);
-                let list = TextView::new(buf, Start::default(), self.geometry());
+                let list = TextView::new(buf, Start::default(), self.geometry_for(Role::List));
                 self.views.raise(Aside::List, list);
                 self.filter = Some(Filter {
                     state: State {

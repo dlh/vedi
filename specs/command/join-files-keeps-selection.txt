@@ -1,0 +1,20 @@
+:join_files yes keeps what is selected: a selection to the row
+after an input's last line ends at the next input's first line, and
+still holds the newline.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+-- keys --
+Ctrl+A : "join_files yes" Enter y
+-- clipboard --
+a1
+a2
+

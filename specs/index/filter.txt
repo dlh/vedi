@@ -61,4 +61,4 @@ index  &GREEN  line 2/2  wrap   q closes
 -- keys --
 Enter
 -- cursor --
-3 0
+0 0

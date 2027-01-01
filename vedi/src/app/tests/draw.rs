@@ -184,6 +184,7 @@ fn separator_style() {
         ..options()
     };
     let mut a = App::new(TestTerminal::new(20, 4), f.buf, GEN, opts);
+    a.settings.join_files = true;
     a.draw();
     assert_eq!(row(&a, 0), "━━ a.txt ━━━━━━━━━━━");
     for (x, want) in [

@@ -1,0 +1,48 @@
+With several inputs each has the screen to itself, as it would were it
+the only one: no row names it, the rows below its last line start with
+~, and the cursor, a page and the wheel stop at its ends. The status
+line names it and counts it among the inputs. Every input but the last
+ends in a newline, its own or one it is given, so the cursor rests on
+the row after its last line.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+b2
+-- screen --
+a1
+a2
+
+~
+a.txt 1/2  line 1/2  wrap
+-- cursor --
+0 0
+-- keys --
+Down Down Down Right
+-- screen --
+a1
+a2
+
+~
+a.txt 1/2  line 2+1/2  wrap
+-- cursor --
+2 0
+-- keys --
+PgDn
+-- mouse --
+wheel down 3
+-- screen --
+a1
+a2
+
+~
+a.txt 1/2  line 2+1/2  wrap
+-- cursor --
+2 0

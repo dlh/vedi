@@ -74,7 +74,11 @@ impl<T: Terminal> App<T> {
         let titled = self.settings.index_titles && title.is_some_and(|t| !t.is_empty());
         list.narrow(Matcher::default());
         let line = list.row_at(at, titled);
-        let view = TextView::new(rows_buffer(list.lines()), Start::default(), self.geometry());
+        let view = TextView::new(
+            rows_buffer(list.lines()),
+            Start::default(),
+            self.geometry_for(Role::Index),
+        );
         self.raise_aside(Aside::Index(Box::new(list)), view);
         // In the middle, with rows to read either side: the view is
         // new, with no scroll of its own to keep.

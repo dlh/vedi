@@ -1,0 +1,29 @@
+A reload of another input leaves the cursor's on screen as it was:
+a file before it that grew moves nothing.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- keys --
+. Down
+-- reload a.txt --
+a1
+a2
+a3
+
+-- screen --
+b1
+b2
+b3
+~
+b.txt 2/2  line 2/3  wrap
+-- cursor --
+1 0

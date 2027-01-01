@@ -6,7 +6,7 @@ here starts with a raw OSC 2 sequence, ESC ] 2 ; t BEL.
 -- size --
 28x5
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- config --
 scrollbar yes
 -- input --

@@ -1,0 +1,24 @@
+m in the filter's list marks the pointed line in the text and moves
+nothing there: with several inputs, the cursor on the row after one's
+last line is still there once the list closes.
+
+-- size --
+40x5
+-- args --
+a.txt b.txt
+-- input --
+a1
+a2
+-- next-file --
+-- input --
+b1
+-- keys --
+G & "a" Enter m x Esc
+-- screen --
+a1
+a2
+
+~
+a.txt 1/2  line 2+1/2  wrap       h help
+-- cursor --
+2 0

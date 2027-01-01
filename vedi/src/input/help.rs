@@ -114,6 +114,7 @@ const SECTIONS: &[HelpSection] = {
                 ),
                 bound(&[Cyc("wrap_style")], "Cycle the wrap style: char, word"),
                 bound(&[Cyc("edge_markers")], "Toggle the edge markers"),
+                bound(&[Cyc("join_files")], "Toggle joining the inputs"),
                 bound(
                     &[Cyc("file_separators")],
                     "Toggle the rows naming the inputs",

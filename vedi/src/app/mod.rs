@@ -1121,7 +1121,15 @@ impl<T: Terminal> App<T> {
         self.sync_view();
     }
 
+    /// The geometry of the view shown.
     fn geometry(&self) -> Geometry {
+        self.geometry_for(self.views.role())
+    }
+
+    /// The geometry of the view that is `role`, which need not be the
+    /// one shown: the text's, set aside under a list, separates its
+    /// inputs and pins its lines as the list does not.
+    fn geometry_for(&self, role: Role) -> Geometry {
         let (screen_width, height) = self.screen.size();
         // The scrollbar keeps its column whether the text fits or not,
         // so the text does not shift as the text or the view changes.
@@ -1140,18 +1148,18 @@ impl<T: Terminal> App<T> {
             tab_stops: self.settings.tab_stops,
             wrap_style: self.settings.wrap_style,
             charset: self.settings.charset(),
-            separators: (self.views.role())
-                .separators(self.settings.file_separators && self.names.len() > 1),
+            separators: role.separators(self.settings.file_separators && self.names.len() > 1),
+            separate: !self.settings.join_files && role.separates(),
             edge_markers: self.settings.edge_markers,
             end_markers: self.settings.end_markers,
             scroll_past_end: self.settings.scroll_past_end,
             jump_row: self.settings.jump_row,
-            pin_lines: match self.views.role().pins() {
+            pin_lines: match role.pins() {
                 true => self.settings.pin_lines,
                 false => 0,
             },
             pin_line: self.settings.pin_line,
-            pin_cols: match self.views.role().pins() {
+            pin_cols: match role.pins() {
                 true => self.settings.pin_columns,
                 false => 0,
             },
@@ -1634,7 +1642,7 @@ impl<T: Terminal> App<T> {
             _ => (0, 0),
         };
         // Pinned lines stay only as text scrolls under them.
-        if n > 0 && line + n >= v.buf().len() {
+        if n > 0 && line + n >= v.span().end {
             return Flow::Say("no line below to pin over".to_string());
         }
         (self.settings.pin_line, self.settings.pin_lines) = (line, n);

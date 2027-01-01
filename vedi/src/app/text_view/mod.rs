@@ -11,6 +11,7 @@ mod search;
 mod selection;
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use crate::app::{StartLine, StartScreen};
 use crate::input::setting::{JumpRow, Side};
@@ -64,6 +65,9 @@ pub struct Geometry {
     pub wrap_style: WrapStyle,
     pub charset: Charset,
     pub separators: Separators,
+    /// Each input has the screen to itself: the view shows the
+    /// cursor's, and ends where it does.
+    pub separate: bool,
     /// Text off the sides is marked with < and >, a wrapped row with \.
     pub edge_markers: bool,
     /// A row below the text starts with a ~.
@@ -331,6 +335,21 @@ impl TextView {
         &self.buf
     }
 
+    /// The lines the view shows and scrolls through: the cursor's
+    /// input's when each has the screen to itself, else the text's.
+    pub fn span(&self) -> Range<usize> {
+        self.span_of(self.cur.line)
+    }
+
+    /// `span`, were the cursor on `line`.
+    pub(super) fn span_of(&self, line: usize) -> Range<usize> {
+        let n = self.buf.len();
+        if !self.geom.separate || n == 0 {
+            return 0..n;
+        }
+        self.buf.part(line.min(n - 1)).1
+    }
+
     /// Whether the cursor is drawn: a view-led view's is not, nor a
     /// hidden one.
     pub fn cursor_shown(&self) -> bool {
@@ -517,21 +536,24 @@ impl TextView {
 
     /// The pinned lines, once a line follows them.
     fn pins(&mut self) -> Option<Pins> {
+        let span = self.span();
         let (a, k) = (self.geom.pin_line, self.geom.pin_lines);
-        if k == 0 || self.buf.len() <= a + k || self.geom.rows < 3 || self.lead == Lead::View {
+        // Another input's lines are not pinned over this one's.
+        let here = a >= span.start && a + k < span.end;
+        if k == 0 || !here || self.geom.rows < 3 || self.lead == Lead::View {
             return None;
         }
         // The cursor at the end of a pinned line gives it a newline row.
         let key = PinsKey {
             geom: self.geom,
             edition: self.edition,
-            len: self.buf.len(),
+            lines: span,
             cur: Some(self.cur).filter(|c| (a..a + k).contains(&c.line) && !self.hidden),
         };
-        if let Some((k, h)) = self.pins_cache
-            && k == key
+        if let Some((k, h)) = &self.pins_cache
+            && *k == key
         {
-            return Some(h);
+            return Some(*h);
         }
         let start = self.with_sep(Pos { line: a, col: 0 });
         let body = self.with_sep(Pos {
@@ -729,7 +751,20 @@ impl TextView {
             self.xoff = 0;
         }
         let pins = (geom.pin_line, geom.pin_lines) != (self.geom.pin_line, self.geom.pin_lines);
+        let joined = self.geom.separate && !geom.separate;
         self.geom = geom;
+        if joined {
+            // An input's first row was the top: the row naming it now is.
+            if self.top.col == Some(0) {
+                self.top = self.with_sep(self.top.pos());
+            }
+            // An input's end row is now the next one's first line: a
+            // selection to it still holds the newline.
+            self.cur = self.past_old_end(self.cur);
+            if let Some(a) = self.anchor {
+                self.anchor = Some(self.past_old_end(a));
+            }
+        }
         // Unpinned at the end, the rows they and the rule took are below it.
         if pins {
             let top = self.top();
@@ -800,7 +835,7 @@ impl TextView {
             self.start.line = None;
         }
         if self.start.follow {
-            self.cur = self.end_pos();
+            self.cur = self.text_end();
         }
         if let Some(s) = self.start.screen
             && eof
@@ -831,7 +866,7 @@ impl TextView {
             // From past the end, the match before the cursor is the
             // last: one at the end itself too.
             let (was, origin) = (self.cur, self.here());
-            self.cur = self.end_pos();
+            self.cur = self.text_end();
             self.cur.col += 1;
             let found = self.search(Some(m), true, None, step);
             match found {
@@ -863,7 +898,7 @@ impl TextView {
     /// `p`, or the start of the line after it when `p` was on the end
     /// row before more lines came in: that is where they start.
     fn past_old_end(&mut self, p: Pos) -> Pos {
-        if p.col > 0 && p.line + 1 < self.buf.len() && p.col > self.line_len(p.line) {
+        if p.col > 0 && p.line + 1 < self.span_of(p.line).end && p.col > self.line_len(p.line) {
             return Pos {
                 line: p.line + 1,
                 col: 0,
@@ -936,6 +971,15 @@ impl TextView {
     /// show_screen, in the terminal's geometry.
     fn show_terminal_rows(&mut self, s: StartScreen) {
         let rows = self.geom.rows;
+        // The terminal's bottom row was the last input's: its screen
+        // is the one to show.
+        let last = self.span_of(self.buf.len().saturating_sub(1));
+        if last != self.span() {
+            self.cur = Pos {
+                line: last.start,
+                col: 0,
+            };
+        }
         let mut top = self.last_top();
         for _ in 0..s.scrolled_by {
             let up = self.top_up(top);
@@ -1222,15 +1266,20 @@ impl TextView {
             t.pos = put(t.pos, place, scratch);
         }
         self.laid.clear();
-        let end = self.end_pos();
         if cur.past {
-            self.cur = end;
+            self.cur = self.end_of(self.cur.line);
         }
-        if anchor.is_some_and(|place| place.past) {
-            self.anchor = Some(end);
+        if let Some(a) = self
+            .anchor
+            .filter(|_| anchor.is_some_and(|place| place.past))
+        {
+            self.anchor = Some(self.end_of(a.line));
         }
-        if let (Some(t), Some(Place { past: true, .. })) = (&mut self.tentative, pressed) {
-            t.pos = end;
+        if let (Some(p), Some(Place { past: true, .. })) =
+            (self.tentative.as_ref().map(|t| t.pos), pressed)
+        {
+            let end = self.end_of(p.line);
+            self.tentative.as_mut().expect("just read").pos = end;
         }
         if self.cur != was {
             self.scroll_to_cursor();
@@ -1311,11 +1360,12 @@ pub(super) enum Paging {
 }
 
 /// What the pinned lines' rows depend on.
-#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 struct PinsKey {
     geom: Geometry,
     edition: usize,
-    len: usize,
+    /// The lines the view shows, which the pinned ones are among.
+    lines: Range<usize>,
     cur: Option<Pos>,
 }
 

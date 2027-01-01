@@ -25,13 +25,13 @@ B2
 b3
 
 -- screen --
-━━ b.txt ━━━━━━━━━━━━━━━━━━━
 b1
 B2
 b3
+
 b.txt 2/2  line 2/3  wrap
 -- cursor --
-2 0
+1 0
 -- keys --
 Up : "edit" Enter
 -- edited --

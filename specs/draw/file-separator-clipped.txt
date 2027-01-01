@@ -4,7 +4,7 @@ wraps, and nowrap mode scrolls the text past it, never the row.
 -- size --
 12x4
 -- args --
--S a.txt averyveryverylongname.txt
+--join-files -S a.txt averyveryverylongname.txt
 -- input --
 a1
 -- next-file --

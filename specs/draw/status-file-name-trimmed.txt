@@ -7,7 +7,7 @@ as it always has, as the separator row above the file does.
 -- size --
 40x5
 -- args --
-vedi/src/app/status.rs b.txt
+--join-files vedi/src/app/status.rs b.txt
 -- input --
 abc
 -- next-file --

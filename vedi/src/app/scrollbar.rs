@@ -234,11 +234,15 @@ impl<T: Terminal> App<T> {
     pub(super) fn draw_scrollbar(&mut self, g: &mut Grid, end: Option<Pos>) {
         self.bar.drawn = None;
         let role = self.views.role();
-        let marked = match role {
+        let mut marked = match role {
             Role::List => self.listed_marks(),
             _ if role.has_marks() => self.views.shown.mark_lines(),
             _ => Vec::new(),
         };
+        // The track is the lines the view scrolls through: an input
+        // with the screen to itself has it too.
+        let lines = self.views.shown.span();
+        marked.retain(|(l, _)| lines.contains(l));
         // Copied: `self.views` is borrowed mutably below.
         let theme = self.theme();
         let v = &mut self.views.shown;
@@ -263,9 +267,9 @@ impl<T: Terminal> App<T> {
         let top = v.top();
         let held = self.mouse.on_bar();
         let span = Span {
-            start: v.lines_to(top.pos()),
-            end: v.lines_to(end),
-            total: v.buf().len() as f64,
+            start: v.lines_to(top.pos()) - lines.start as f64,
+            end: v.lines_to(end) - lines.start as f64,
+            total: lines.len() as f64,
         };
         // Text that fits keeps the bar for its marks, with no thumb and
         // nothing to scroll.
@@ -305,11 +309,14 @@ impl<T: Terminal> App<T> {
         });
         let found = role.bar_matches().then(|| v.match_lines()).flatten();
         let buf = v.buf();
-        let total = buf.len();
-        let parts = starts(buf.parts(), cur.unwrap_or(top.pos().line), rows, total);
+        let total = lines.len();
+        let parts = match lines.len() == buf.len() {
+            true => starts(buf.parts(), cur.unwrap_or(top.pos().line), rows, total),
+            false => &[],
+        };
         for y in 0..rows {
-            let lo = (y * total).div_ceil(rows);
-            let hi = ((y + 1) * total).div_ceil(rows);
+            let lo = lines.start + (y * total).div_ceil(rows);
+            let hi = lines.start + ((y + 1) * total).div_ceil(rows);
             let holds = |lines: &[usize], lo: usize| {
                 let i = lines.partition_point(|&l| l < lo);
                 lines.get(i).is_some_and(|&l| l < hi)
@@ -440,16 +447,18 @@ impl<T: Terminal> App<T> {
         self.act();
         self.scroll_view(|a| {
             let v = &mut a.views.shown;
-            let n = v.buf().len().saturating_sub(1);
+            let lines = v.span();
+            let n = lines.end.saturating_sub(1);
             let to = match place {
                 Place::End => Pos {
                     line: n,
                     col: v.line_len(n),
                 },
                 Place::Lines(start) => {
-                    let line = (start as usize).min(n);
+                    let line = (lines.start + start as usize).min(n);
                     let len = v.line_len(line);
-                    let col = ((start - line as f64) * len as f64) as usize;
+                    let into = start - (line - lines.start) as f64;
+                    let col = (into * len as f64) as usize;
                     Pos { line, col }
                 }
             };

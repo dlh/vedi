@@ -6,7 +6,7 @@ row has no mark: crowded-small-file.txt.
 -- size --
 28x5
 -- args --
-a.txt b.txt c.txt
+--join-files a.txt b.txt c.txt
 -- config --
 scrollbar yes
 -- input --

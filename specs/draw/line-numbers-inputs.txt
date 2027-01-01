@@ -5,7 +5,7 @@ does.
 -- size --
 28x7
 -- args --
-a.txt b.txt
+--join-files a.txt b.txt
 -- config --
 line_numbers yes
 -- input --

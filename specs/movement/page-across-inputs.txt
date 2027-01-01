@@ -6,7 +6,7 @@ The cursor stays on its line.
 -- size --
 28x5
 -- args --
-a.txt b.txt c.txt d.txt e.txt
+--join-files a.txt b.txt c.txt d.txt e.txt
 -- input --
 a1
 -- next-file --

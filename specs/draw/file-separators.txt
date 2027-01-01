@@ -7,7 +7,7 @@ wheel too.
 -- size --
 28x5
 -- args --
-a.txt - b.txt
+--join-files a.txt - b.txt
 -- input --
 a1
 a2

@@ -5,7 +5,7 @@ first name here holds U+0001 and U+009B.
 -- size --
 30x5
 -- args --
-abc.txt d.txt
+--join-files abc.txt d.txt
 -- input --
 a1
 -- next-file --
