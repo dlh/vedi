@@ -174,16 +174,6 @@ impl<T: Terminal> App<T> {
         Flow::Continue
     }
 
-    /// Puts what startup could not do on the status line, until the
-    /// first key.
-    pub fn warn(&mut self, msg: String) {
-        self.status = Some(Said {
-            tone: Tone::Error,
-            msg,
-            by: By::Key,
-        });
-    }
-
     /// The reader's error, else the first a line read hit: in the text,
     /// or in the view shown, since a list reads the text's bytes itself.
     pub(super) fn read_error(&self) -> Option<ReadError> {
@@ -360,6 +350,7 @@ impl<T: Terminal> App<T> {
                     join(&[&close]),
                 ]
             }
+            Role::Warnings => vec![join(&[&back, &close]), join(&[&close])],
             _ => {
                 // On a link, the keys that work on it first: a link within
                 // the docs has no address to copy, and not every other
@@ -867,6 +858,7 @@ impl<T: Terminal> App<T> {
         }
         match self.views.role() {
             Role::ConfigIndex => return "configs".to_string(),
+            Role::Warnings => return "warnings".to_string(),
             Role::Index => {
                 let narrowed =
                     (self.views.index().map(|f| f.narrowed().0)).filter(|m| !m.is_empty());

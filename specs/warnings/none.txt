@@ -1,0 +1,13 @@
+`:warnings` with nothing warned of says so.
+
+-- input --
+abc
+-- keys --
+: "warnings" Enter
+-- screen --
+abc
+~
+~
+~
+~
+<stdin>  line 1/1  wrap  [no warnings]

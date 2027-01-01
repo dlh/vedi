@@ -1,0 +1,48 @@
+`:warnings` lists what vedi warned of, a line each, oldest first, as a
+text: keys move, select and copy there as in the text. Esc goes back, and
+q closes it.
+
+-- size --
+60x5
+-- warned --
+skipped a: a directory
+open_cmd --highlight: b: exit status 1
+-- input --
+abc
+-- keys --
+: "warnings" Enter
+-- screen --
+skipped a: a directory
+open_cmd --highlight: b: exit status 1
+
+~
+warnings  line 1/2  wrap                  Esc back, q closes
+-- cursor --
+0 0
+-- keys --
+Shift+Down y
+-- screen --
+[skipped a: a directory ]
+open_cmd --highlight: b: exit status 1
+
+~
+warnings  line 2/2  wrap  [copied 1 line]   Esc back, q closes
+-- clipboard --
+skipped a: a directory
+
+-- keys --
+Esc Esc
+-- screen --
+abc
+~
+~
+~
+<stdin>  line 1/1  wrap                               h help
+-- keys --
+: "warnings" Enter q
+-- screen --
+abc
+~
+~
+~
+<stdin>  line 1/1  wrap                               h help

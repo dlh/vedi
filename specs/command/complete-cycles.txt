@@ -10,7 +10,7 @@ runs the line.
 -- input --
 the quick brown fox jumps over the lazy dog and runs away home
 -- keys --
-: "w" Tab Tab
+: "wr" Tab
 -- screen --
 the quick brown fox jumps over the lazy dog and runs away ho
 me
@@ -43,7 +43,7 @@ Tab
 the quick brown fox jumps over the lazy dog and runs away ho
 me
 ~
-:w  wrap  wrap_style  wrap_width  write                  [ ✕ ]
+:wr  wrap  wrap_style  wrap_width  write                 [ ✕ ]
 -- keys --
 Tab Tab Enter
 -- screen --

@@ -11,6 +11,7 @@ mod searching;
 mod selection;
 mod status;
 mod theme;
+mod warnings;
 
 use std::cell::{Cell, RefCell};
 use std::fs::File;

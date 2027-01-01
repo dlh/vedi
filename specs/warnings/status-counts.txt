@@ -1,0 +1,14 @@
+The status line says a warning until the next key. When `:warnings`
+lists more than that one, the message starts with how many it lists.
+
+-- size --
+80x3
+-- warned --
+skipped a: a directory
+skipped b: a directory
+-- input --
+abc
+-- screen --
+abc
+~
+<stdin>  line 1/1  wrap  [2 warnings: skipped b: a directory]               h help

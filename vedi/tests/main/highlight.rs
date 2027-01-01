@@ -25,10 +25,8 @@ fn highlight_says_most_lines_differ() {
     let f = d.file("f", "one\ntwo\n");
     let out = run(vedi(&d.0, &["--config", &conf, "-F", &f]), None);
     assert_eq!((out.code, out.stdout.as_str()), (0, "one\ntwo\n"));
-    assert_eq!(
-        out.stderr,
-        "vedi: open_cmd: most lines from tr differ from the file; try without --highlight\n"
-    );
+    let said = "most lines from tr differ from the file; try without --highlight";
+    assert_eq!(out.stderr, format!("vedi: open_cmd: {f}: {said}\n"));
 }
 
 // Paged, the colors come to the text on screen.

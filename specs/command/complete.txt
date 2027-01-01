@@ -16,16 +16,16 @@ line 1
 ~
 :goto 7                              [ ✕ ]
 -- keys --
-Esc : "w" Tab
+Esc : "wra" Tab
 -- screen --
 line 1
 ~
 ~
 ~
 ~
-:wr  wrap  wrap_style  wrap_width  w [ ✕ ]
+:wrap  wrap  wrap_style  wrap_width  [ ✕ ]
 -- keys --
-"ap_s" Tab "w" Tab Enter
+"_s" Tab "w" Tab Enter
 -- screen --
 line 1
 ~

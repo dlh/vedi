@@ -468,7 +468,8 @@ command prints them.
 - A `--highlight` line is matched, and stepped through by `O`, like any other.
 - On the command line, `--highlight` goes first in the command:
   `--open-cmd '--highlight bat ...'`.
-- A command that fails is named on the status line.
+- A command that fails is named on the status line, with the file it failed
+  on; `:warnings` lists each.
 - A named pipe is not colored.
 - [Other highlighters](pager.md#other-highlighters) have lines of their own.
 
@@ -956,6 +957,8 @@ map --help a about
 
 # List the built-in configs
 map --help c configs
+
+# List what vedi warned of: warnings; unbound by default
 
 # Read vedi's docs
 map --help D docs

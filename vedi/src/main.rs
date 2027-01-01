@@ -248,12 +248,14 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             let below = settings.one_page_rows_below;
             let seps = settings.file_separators;
             if wait_one_page(&mut buf, &rx, size, below, seps, view, *charset) {
-                for e in buf.colors_errors() {
-                    say(&spelled(&format!("open_cmd --highlight: {e}"), *charset));
+                for (part, e) in buf.colors_errors() {
+                    let name = names.get(part).map_or(vedi::app::STDIN, String::as_str);
+                    say(&spelled(&vedi::app::colors_failed(name, &e), *charset));
                 }
                 for part in buf.take_colors_differ() {
                     if let Some(argv) = highlights.get(part).and_then(Option::as_ref) {
-                        say(&spelled(&vedi::app::lines_differ(argv), *charset));
+                        let name = names.get(part).map_or(vedi::app::STDIN, String::as_str);
+                        say(&spelled(&vedi::app::lines_differ(name, argv), *charset));
                     }
                 }
                 printed(print_text(&mut stdout, &buf, view, *charset))?;

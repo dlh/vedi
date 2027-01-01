@@ -148,6 +148,7 @@ const SECTIONS: &[HelpSection] = {
                 bound(&[Act(Menu)], "Show the menu"),
                 bound(&[Act(About)], "Show the version and license"),
                 bound(&[Act(Configs)], "List the built-in configs"),
+                bound(&[Act(Warnings)], "List what vedi warned of"),
                 bound(&[Act(Docs)], "Read vedi's docs"),
                 bound(&[Act(Tutorial)], "Start the tutorial"),
                 bound(

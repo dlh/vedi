@@ -298,12 +298,18 @@ fn pick(
         .collect()
 }
 
+/// What is said of a `--highlight` command that failed with `e` on the
+/// file `name`: with several files, the error alone does not say which.
+pub fn colors_failed(name: &str, e: &crate::text::buffer::ReadError) -> String {
+    format!("open_cmd --highlight: {name}: {e}")
+}
+
 /// What is said of a `--highlight` command, `argv`, that printed other
-/// text than the file's: the file is all but plain, and nothing else
-/// says why.
-pub fn lines_differ(argv: &[String]) -> String {
+/// text than that of the file `name`: the file is all but plain, and
+/// nothing else says why.
+pub fn lines_differ(name: &str, argv: &[String]) -> String {
     let cmd = argv.first().map_or("", String::as_str);
-    format!("open_cmd: most lines from {cmd} differ from the file; try without --highlight")
+    format!("open_cmd: {name}: most lines from {cmd} differ from the file; try without --highlight")
 }
 
 /// The command that colors each file at step `index`: a `--highlight`
@@ -395,28 +401,38 @@ impl<T: Terminal> App<T> {
         }
     }
 
-    /// Says what a colors' command ended with before its text was on
-    /// show, which went unsaid then: why it failed, else that it
-    /// printed other text. Whether one was said.
-    pub(super) fn warn_colors_ended(&mut self) -> bool {
-        let failed = self.views.text().buf().colors_errors().next();
-        let Some(e) = failed else {
-            return self.warn_colors_differ();
-        };
-        self.warn(format!("open_cmd --highlight: {e}"));
-        true
+    /// The name input `part` was given as.
+    pub(super) fn name_of(&self, part: usize) -> &str {
+        self.names
+            .get(part)
+            .map_or(crate::app::STDIN, String::as_str)
     }
 
-    /// Says which command printed other text than the file it was to
+    /// Says what a colors' command ended with before its text was on
+    /// show, which went unsaid then: why it failed, or that it printed
+    /// other text. Whether one was said.
+    pub(super) fn warn_colors_ended(&mut self) -> bool {
+        let failed: Vec<_> = self.views.text().buf().colors_errors().collect();
+        let said = !failed.is_empty();
+        for (part, e) in failed {
+            self.warn(colors_failed(self.name_of(part), &e));
+        }
+        // One file's command may fail and another's print other text.
+        self.warn_colors_differ() || said
+    }
+
+    /// Says which command printed other text than each file it was to
     /// color, once that can be told; whether one was said.
     pub(super) fn warn_colors_differ(&mut self) -> bool {
         let differ = self.views.text().buf().take_colors_differ();
-        let argv = differ.first().and_then(|p| self.input.colored_by(*p));
-        let Some(msg) = argv.map(lines_differ) else {
-            return false;
-        };
-        self.warn(msg);
-        true
+        let mut said = false;
+        for p in differ {
+            if let Some(argv) = self.input.colored_by(p) {
+                self.warn(lines_differ(self.name_of(p), argv));
+                said = true;
+            }
+        }
+        said
     }
 
     /// Whether the pinned lines read the same in `buf` from line `at`:

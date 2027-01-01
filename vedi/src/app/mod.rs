@@ -7,7 +7,7 @@
 //! - Each feature has its own module: `search`, `filter`, `marks`,
 //!   `hint`, `explain`, `mouse`, `write` and so on.
 //! - `views` keeps the stack of views: the text, and the filter list or
-//!   a page (help, about, configs, index) shown over it.
+//!   a page (help, about, configs, index, warnings) shown over it.
 //! - `docs` holds vedi's docs, which `--docs` opens as the text.
 //! - `tutorial` owns the samples, progress and guide for each lesson.
 //! - `prompt` and `status` take turns on the bottom row; `menu` opens
@@ -51,6 +51,7 @@ mod tests;
 mod text_view;
 mod tutorial;
 mod views;
+mod warnings;
 mod write;
 
 use std::cell::Cell;
@@ -61,7 +62,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub use event::{Event, Mouse, MouseKind};
-pub use input::{lines_differ, pick_highlights, pick_open_cmds};
+pub use input::{colors_failed, lines_differ, pick_highlights, pick_open_cmds};
 pub use onepage::{Verdict, colored_text, one_page};
 pub use options::{
     Clock, Copied, Copier, CopyResult, Done, EditAt, Editor, Entry, LinkOpener, Lister, OpenCmdFor,
@@ -207,6 +208,8 @@ pub struct App<T: Terminal> {
     /// The text is the docs.
     in_docs: bool,
     tutorial: Option<Box<tutorial::Tutorial>>,
+    /// What `warn` was given, oldest first.
+    warnings: VecDeque<String>,
     links: link::Links,
     /// v, :write, :docs and :tutorial are refused.
     secure: bool,
@@ -349,12 +352,14 @@ impl<T: Terminal> App<T> {
             color_until,
             pending,
             slicer,
+            warnings,
         } = self;
         *views = Views::new(TextView::new(buf, Start::default(), Geometry::default()));
         *names = files.iter().map(|(name, _)| name.to_string()).collect();
         *input = Input::new(None, None, names.clone(), vec![false; files.len()], 0);
         *edit = None;
         *links = targets;
+        warnings.clear();
         *settings = defaults;
         *bindings = Bindings::new(Default::default(), settings.keys);
         (*about_only, *in_docs) = (false, false);
@@ -441,6 +446,7 @@ impl<T: Terminal> App<T> {
             in_docs: page == StartPage::Docs,
             tutorial: (page == StartPage::Tutorial)
                 .then(|| Box::new(tutorial::Tutorial::new(&opts.settings))),
+            warnings: VecDeque::new(),
             links,
             exited: false,
             secure: opts.secure,
@@ -494,6 +500,7 @@ impl<T: Terminal> App<T> {
             a.say(flow);
         }
         if let Some(notice) = notice {
+            let notice = a.record_warning(notice);
             a.say(Flow::Fail(notice));
         }
         if let Some(bad) = bad {
@@ -744,7 +751,7 @@ impl<T: Terminal> App<T> {
     /// `apply` for the colors' reader, which says why they ended early.
     fn apply_colors(&mut self, g: Gen, part: usize, p: Progress) -> bool {
         let failed = match &p {
-            Progress::Done { err: Some(e), .. } => Some(format!("open_cmd --highlight: {e}")),
+            Progress::Done { err: Some(e), .. } => Some(colors_failed(self.name_of(part), e)),
             _ => None,
         };
         match self.input.apply_colors(g, part, p) {
@@ -1532,6 +1539,7 @@ impl<T: Terminal> App<T> {
             Action::Explain => return self.open_explain(),
             Action::About => self.show_about(),
             Action::Configs => self.show_configs(),
+            Action::Warnings => return self.show_warnings(),
             Action::Docs => return self.read_page(Page::Docs),
             Action::Tutorial => return self.read_page(Page::Tutorial),
             Action::Menu => return self.open_menu(),

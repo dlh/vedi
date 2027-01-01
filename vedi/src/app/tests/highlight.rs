@@ -78,7 +78,7 @@ fn colors_of_a_dropped_reader() {
 fn colors_that_fail_are_said() {
     let mut a = colored_app(options());
     colors(&mut a, GEN, "", Some("boom"));
-    assert_eq!(a.status, error("open_cmd --highlight: boom"));
+    assert_eq!(a.status, error("open_cmd --highlight: <stdin>: boom"));
 }
 
 /// Has the text's reader of generation `g` send `text`, then end.
@@ -110,7 +110,7 @@ fn mdcat() -> Options {
 }
 
 const MDCAT_DIFFERS: &str =
-    "open_cmd: most lines from mdcat differ from the file; try without --highlight";
+    "open_cmd: a.md: most lines from mdcat differ from the file; try without --highlight";
 
 // A command that prints other text than the file's colors nothing: the
 // status line says which, whether the command ends before the file is
@@ -136,7 +136,7 @@ fn colors_of_other_text_are_said() {
 #[test]
 fn colors_that_end_before_a_reload_lands_are_said() {
     for (colors_of_reload, err, said) in [
-        ("", Some("boom"), "open_cmd --highlight: boom"),
+        ("", Some("boom"), "open_cmd --highlight: a.md: boom"),
         ("EF\nCD\n", None, MDCAT_DIFFERS),
     ] {
         let open = Box::new(|_, _: &[Option<Vec<String>>], _: &[_]| {
@@ -163,7 +163,7 @@ fn colors_that_end_before_a_reload_lands_are_said() {
 #[test]
 fn colors_that_ended_before_the_app_are_said() {
     for (theirs, err, said) in [
-        ("", Some("boom"), "open_cmd --highlight: boom"),
+        ("", Some("boom"), "open_cmd --highlight: a.md: boom"),
         ("AB\nCD\n", None, MDCAT_DIFFERS),
     ] {
         let mut f = Fill::memory(false);
@@ -177,6 +177,28 @@ fn colors_that_ended_before_the_app_are_said() {
         let a = App::new(TestTerminal::new(20, 4), f.buf, GEN, mdcat());
         assert_eq!(a.status, error(said));
     }
+}
+
+// One file's command failing does not keep another's, which printed
+// other text, from being warned of.
+#[test]
+fn colors_that_failed_and_colors_of_other_text_are_both_kept() {
+    let mut f = Fill::memory(false);
+    for (part, theirs, err) in [(0, "", Some("boom")), (1, "AB\nCD\n", None)] {
+        f.part();
+        f.write(b"ab\ncd\n");
+        f.buf.take_colors(part);
+        for p in colors_sent(theirs, err) {
+            f.buf.apply_colors(part, p);
+        }
+    }
+    f.finish(None);
+    let mut opts = mdcat();
+    opts.names = vec!["a.md".into(), "b.md".into()];
+    opts.stdin = vec![false, false];
+    let a = App::new(TestTerminal::new(20, 4), f.buf, GEN, opts);
+    let differs = MDCAT_DIFFERS.replace("a.md", "b.md");
+    assert_eq!(a.warnings, ["open_cmd --highlight: a.md: boom", &differs]);
 }
 
 // A list prints its lines as it draws them: Q and :write --color give

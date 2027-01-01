@@ -573,9 +573,10 @@ impl Buffer {
         Some(off)
     }
 
-    /// Why each colors' reader that ended early did.
-    pub fn colors_errors(&self) -> impl Iterator<Item = ReadError> {
-        (self.file_colors()).filter_map(|(_, c)| c.new.done.clone()?.err())
+    /// Why each colors' reader that ended early did, by its input's
+    /// place.
+    pub fn colors_errors(&self) -> impl Iterator<Item = (usize, ReadError)> {
+        (self.file_colors()).filter_map(|(part, c)| Some((part, c.new.done.clone()?.err()?)))
     }
 
     /// The inputs, by place, whose colors' command printed other text

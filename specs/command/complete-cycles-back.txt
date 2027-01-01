@@ -9,26 +9,26 @@ value it fills in the value before.
 -- input --
 line 1
 -- keys --
-: "w" Tab Shift+Tab
+: "wra" Tab Shift+Tab
 -- screen --
 line 1
 ~
 ~
-:write   wrap  wrap_style  wrap_width  [write]             [ ✕ ]
+:wrap_width   wrap  wrap_style  [wrap_width]               [ ✕ ]
 -- keys --
 Shift+Tab
 -- screen --
 line 1
 ~
 ~
-:wrap_width   wrap  wrap_style  [wrap_width]  write        [ ✕ ]
+:wrap_style   wrap  [wrap_style]  wrap_width               [ ✕ ]
 -- keys --
 Tab Tab Tab Shift+Tab
 -- screen --
 line 1
 ~
 ~
-:w  wrap  wrap_style  wrap_width  write                  [ ✕ ]
+:wra  wrap  wrap_style  wrap_width                       [ ✕ ]
 -- keys --
 Esc : "wrap_style " Shift+Tab
 -- screen --

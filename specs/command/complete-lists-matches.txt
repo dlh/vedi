@@ -8,19 +8,19 @@ lists every command. The list goes with the next key.
 -- input --
 line 1
 -- keys --
-: "w" Tab
+: "wra" Tab
 -- screen --
 line 1
 ~
 ~
-:wr  wrap  wrap_style  wrap_width  write                 [ ✕ ]
+:wrap  wrap  wrap_style  wrap_width                      [ ✕ ]
 -- keys --
 "_"
 -- screen --
 line 1
 ~
 ~
-:wr_                                                     [ ✕ ]
+:wrap_                                                   [ ✕ ]
 -- keys --
 Esc : "wrap_style " Tab
 -- screen --

@@ -55,9 +55,10 @@ Setup:
 | `-- input --` | Text for the buffer. A section ending with a blank line is input that ends with a newline. Repeats append later. |
 | `-- next-file --` | Input from here on comes from the next name in `-- args --`, for the status line's name. |
 | `-- eof --` | Ends the input. Without one, input is complete before the first draw. |
+| `-- warned --` | What vedi warned of as it started, a line each: `skipped d: a directory`. |
 | `-- history --` | What the history file holds. Before the first key, what vedi starts with; after, what another vedi saved meanwhile. |
 
-`size`, `args`, `env`, `less-env` and `config` come before the first key.
+`size`, `args`, `env`, `less-env`, `config` and `warned` come before the first key.
 
 `-- input --` and `-- eof --` may also come after keys. That is how `+G` follow,
 `+N` waiting for its line and `--cursor-row` waiting for EOF are described.

@@ -138,6 +138,8 @@ struct Scenario<'s, 'a> {
     tutorial_read: Rc<Cell<usize>>,
     /// What the history file holds.
     history: String,
+    /// What main warned of at startup.
+    warned: Vec<String>,
     /// Tells of a copy's result, and where the telling lands.
     copied: Copied,
     copies: Receiver<()>,
@@ -197,6 +199,7 @@ pub fn run(a: &Archive, step: Option<&mut Stepper>) -> Result<(), String> {
         docs_read: Rc::default(),
         tutorial_read: Rc::default(),
         history: String::new(),
+        warned: Vec::new(),
         copied: Arc::new(move || {
             let _ = copied_tx.send(());
         }),
@@ -457,6 +460,7 @@ impl Scenario<'_, '_> {
                 }
             }
             "history" => self.history = sec.body.clone(),
+            "warned" => self.warned.extend(sec.body.lines().map(String::from)),
             "saved-history" => {
                 if !self.quit {
                     return Err(fail("the app has not quit".into()));
@@ -799,6 +803,9 @@ impl Scenario<'_, '_> {
         let opts = self.pending_opts.take().expect("options from start");
         let buf = self.buf.take().expect("the buffer is taken once");
         let mut app = App::new(TestTerminal::new(self.w, self.h), buf, GEN, opts);
+        for msg in self.warned.drain(..) {
+            app.warn(msg);
+        }
         app.draw();
         if let Some(step) = &mut self.step {
             step.opened(app.terminal());

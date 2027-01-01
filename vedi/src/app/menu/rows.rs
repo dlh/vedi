@@ -208,6 +208,7 @@ const ROWS: &[Row] = {
         Act(Suspend, "Suspend"),
         Act(About, "About"),
         Act(Configs, "Configs"),
+        Act(Warnings, "Warnings"),
         Act(Docs, "Docs"),
         Act(Tutorial, "Tutorial"),
         Act(OpenLink, "Open link"),
