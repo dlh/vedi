@@ -78,10 +78,17 @@ fn paged_spells_by_locale() {
     assert_eq!(out.stdout, SPELLED);
 
     let c = in_locale(&d.0, &args, &[("LC_ALL", "en_US.UTF-8")]);
-    let out = on_pty(c, &[("A\u{db}2JB".as_bytes(), b"q")]);
+    let out = on_pty(c, &[(b"2JB", b"q")]);
     assert_eq!((out.code, out.stdout.as_str()), (0, TEXT), "{}", out.stderr);
     let pty = String::from_utf8_lossy(&out.pty);
-    assert!(pty.contains("n\u{db}2Jm"), "{pty:?}");
+    // The cell after a char not ASCII is placed, so an escape follows it.
+    assert!(pty.contains("A\u{db}\x1b[3;3H2JB"), "{pty:?}");
+    // The name's column depends on the directory's path.
+    let name = (pty.split_once("n\u{db}\x1b[5;")).and_then(|(_, rest)| rest.split_once('H'));
+    assert!(
+        name.is_some_and(|(col, rest)| col.parse::<u16>().is_ok() && rest.starts_with("2Jm")),
+        "{pty:?}"
+    );
 }
 
 // A window title naming stdin is spelled on the status line.

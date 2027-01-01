@@ -65,10 +65,14 @@ impl Renderer {
             for _ in 0..cell.width {
                 out.extend_from_slice(stand_in.as_bytes());
             }
+            self.pen = Some((x + usize::from(cell.width), y));
         } else {
             out.extend_from_slice(cell.text.as_bytes());
+            // A terminal may measure a cluster that is not ASCII
+            // otherwise, so the pen is then unknown and the next cell
+            // is placed explicitly.
+            self.pen = (cell.text.is_ascii()).then(|| (x + usize::from(cell.width), y));
         }
-        self.pen = Some((x + usize::from(cell.width), y));
     }
 
     /// Closes any open link and resets the style. The pen and style are
@@ -184,6 +188,18 @@ mod tests {
         r.cell(&mut out, 3, 0, &cell("d", red));
         r.cell(&mut out, 4, 0, &cell("e", Style::default()));
         assert_eq!(s(&out), "\x1b[1;1H\x1b[0;1mab\x1b[0;31mcd\x1b[0me");
+    }
+
+    #[test]
+    fn cell_after_one_not_ascii_is_placed() {
+        let mut r = Renderer::default();
+        let mut out = Vec::new();
+        let st = Style::default();
+        r.cell(&mut out, 0, 0, &cell("a", st));
+        r.cell(&mut out, 1, 0, &cell("\u{70f}b", st));
+        r.cell(&mut out, 2, 0, &cell("c", st));
+        r.cell(&mut out, 3, 0, &cell("d", st));
+        assert_eq!(s(&out), "\x1b[1;1H\x1b[0ma\u{70f}b\x1b[1;3Hcd");
     }
 
     #[test]
@@ -320,7 +336,7 @@ mod tests {
         );
         assert_eq!(
             s(&draw(Charset::Utf8)),
-            "\x1b[1;1H\x1b[0mA\x1b]8;id=\u{e9};http://x/\u{db}2J\x1b\\<\x1b]8;;\x1b\\日━\u{db}"
+            "\x1b[1;1H\x1b[0mA\x1b]8;id=\u{e9};http://x/\u{db}2J\x1b\\<\x1b]8;;\x1b\\日\x1b[1;5H━\x1b[1;6H\u{db}"
         );
     }
 
@@ -348,7 +364,10 @@ mod tests {
         r.cell(&mut out, 1, 1, &wide);
         r.cell(&mut out, 2, 1, &cont);
         r.cell(&mut out, 3, 1, &cell("e", st));
-        assert_eq!(s(&out), "\x1b[1;1H\x1b[0mab\x1b[1;4Hc\x1b[2;1Hd日e");
+        assert_eq!(
+            s(&out),
+            "\x1b[1;1H\x1b[0mab\x1b[1;4Hc\x1b[2;1Hd日\x1b[2;4He"
+        );
     }
 
     #[test]

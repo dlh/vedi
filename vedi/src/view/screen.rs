@@ -391,12 +391,29 @@ impl<T: Terminal> Screen<T> {
             .last
             .as_ref()
             .filter(|l| (l.w, l.h) == (grid.w, grid.h));
-        let changed = |x: usize, y: usize| last.is_none_or(|l| l.get(x, y) != grid.get(x, y));
-        let mut cells = grid.cells().filter(|&(x, y, c)| {
+        // The cell last sent, and the one its cluster may have been
+        // drawn over, as indexes into the grid's cells.
+        let (mut sent, mut over) = (usize::MAX, usize::MAX);
+        let w = grid.w;
+        let sends = |&(i, c): &(usize, &Cell)| {
+            // A terminal that measures a cluster wider than vedi does
+            // draws it over the next cell, so the cell after a sent one
+            // that is not ASCII is sent too, and so on along the row.
             // A continuation cell is equal across clusters of the same
             // style, so it follows its first cell.
-            changed(x, y) || (c.width == 0 && x > 0 && changed(x - 1, y))
-        });
+            let send = last.is_none_or(|l| l.cells[i] != *c)
+                || ((i == over || (c.width == 0 && sent.wrapping_add(1) == i)) && i % w > 0);
+            if send {
+                sent = i;
+                if !c.text.is_ascii() {
+                    over = i + usize::from(c.width);
+                }
+            }
+            send
+        };
+        let mut cells = (grid.cells.iter().enumerate())
+            .filter(sends)
+            .map(|(i, c)| (i % w, i / w, c));
         self.term.draw(&mut cells);
         self.term.set_cursor(cursor);
         // A terminal that cannot be written to has gone; the app learns
@@ -532,6 +549,40 @@ mod tests {
     }
 
     #[test]
+    fn present_resends_the_cell_after_one_not_ascii() {
+        let mut scr = Screen::new(TestTerminal::new(3, 1));
+        let mut g = Grid::new(3, 1);
+        put(&mut g, 2, 0, "|");
+        scr.present(&g, None);
+        scr.terminal_mut().take_draws();
+        put(&mut g, 0, 0, "a");
+        put(&mut g, 1, 0, "\u{70f}b");
+        scr.present(&g, None);
+        assert_eq!(
+            scr.terminal_mut().take_draws(),
+            vec![(0, 0), (1, 0), (2, 0)]
+        );
+        put(&mut g, 0, 0, "c");
+        scr.present(&g, None);
+        assert_eq!(scr.terminal_mut().take_draws(), vec![(0, 0)]);
+    }
+
+    #[test]
+    fn present_resends_along_a_run_not_ascii() {
+        let mut scr = Screen::new(TestTerminal::new(6, 1));
+        let mut g = Grid::new(6, 1);
+        for (x, s) in ["a", "é", "日", "ü", "|"].into_iter().enumerate() {
+            put(&mut g, x + usize::from(x > 2), 0, s);
+        }
+        scr.present(&g, None);
+        scr.terminal_mut().take_draws();
+        put(&mut g, 1, 0, "è");
+        scr.present(&g, None);
+        let all: Vec<_> = (1..6).map(|x| (x, 0)).collect();
+        assert_eq!(scr.terminal_mut().take_draws(), all);
+    }
+
+    #[test]
     fn resize_redraws_all() {
         let mut scr = Screen::new(TestTerminal::new(2, 1));
         scr.present(&Grid::new(2, 1), None);
@@ -564,7 +615,11 @@ mod tests {
         let mut g = Grid::new(3, 1);
         put(&mut g, 0, 0, "本");
         scr.present(&g, None);
-        assert_eq!(scr.terminal_mut().take_draws(), vec![(0, 0), (1, 0)]);
+        // The cell after it too, as after any cluster not ASCII.
+        assert_eq!(
+            scr.terminal_mut().take_draws(),
+            vec![(0, 0), (1, 0), (2, 0)]
+        );
     }
 
     #[test]
