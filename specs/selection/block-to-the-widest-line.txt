@@ -1,0 +1,34 @@
+Shift+End takes a block's side to the end of the widest of its lines,
+not the cursor's, as End and $ do in a block c started. From a side
+Right took past every line it comes back there.
+
+-- size --
+40x5
+-- input --
+1 aaa
+2 bbbbb
+3 cc
+-- keys --
+Right Right c Down Down Shift+End
+-- screen --
+1 [aaa]
+2 [bbbbb]
+3 [cc]
+~
+<stdin>  line 3/3  wrap  block    h help
+-- cursor --
+2 4
+-- keys --
+Home
+-- screen --
+[1 ]aaa
+[2 ]bbbbb
+[3 ]cc
+~
+<stdin>  line 3/3  wrap  block    h help
+-- keys --
+End Right Right Right $ Left y
+-- clipboard --
+aaa
+bbbb
+cc

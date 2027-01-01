@@ -277,8 +277,11 @@ impl TextView {
             }
             return self.keep(at, near, far);
         }
-        if matches!(m, Motion::WordLeft | Motion::WordRight) {
-            let side = self.block_word(m == Motion::WordRight, at.line, far);
+        if matches!(m, Motion::WordLeft | Motion::WordRight | Motion::LineEnd) {
+            let side = match m {
+                Motion::LineEnd => self.block_width(at.line),
+                _ => self.block_word(m == Motion::WordRight, at.line, far),
+            };
             if side != far {
                 let ln = self.line_layout(self.cur.line);
                 self.cur.col = glyph_from(ln.cells(), side);
@@ -560,6 +563,20 @@ impl TextView {
         self.cur.col = word_start(text, self.cur.col);
     }
 
+    /// The cells of the widest line from the cursor's to `anchor`: where
+    /// the end of a line takes a block's side, past none of its text.
+    fn block_width(&mut self, anchor: usize) -> usize {
+        let (a, b) = (self.cur.line.min(anchor), self.cur.line.max(anchor));
+        (a..=b).map(|i| self.line_width(i)).max().unwrap_or(0)
+    }
+
+    /// The cells line `i` takes. Measured, not laid out: a block's
+    /// lines may be all the text's, more than the layouts kept.
+    fn line_width(&mut self, i: usize) -> usize {
+        self.buf.text(i, &mut self.scratch);
+        self.geom.layout().width(&self.scratch)
+    }
+
     /// Where a word motion takes a block's side from cell `far`: to the
     /// word's end or start on the cursor's line, or where that line has
     /// no text that way, on the nearest line towards `anchor` that has.
@@ -572,9 +589,7 @@ impl TextView {
         // Left of a side past every line, the words are the widest's.
         let mut widest = (0, line);
         let from = loop {
-            let ln = self.line_layout(line);
-            let xs = ln.cells();
-            let width = xs[xs.len() - 1];
+            let width = self.line_width(line);
             if width > far || (!right && width == far) {
                 break line;
             }

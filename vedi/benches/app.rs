@@ -1,6 +1,6 @@
 //! The pager over a large colored input: taking the reader's data up,
 //! alone and with a +/ search, then a key, a wheel tick, a search, a resize, help and the filter,
-//! each drawn; a copy of a block; a wheel tick at the top of text ending in a long line, and a key inside it; and a prompt holding one long cluster, edited and drawn.
+//! each drawn; a copy of a block, and End and a word motion in one; a wheel tick at the top of text ending in a long line, and a key inside it; and a prompt holding one long cluster, edited and drawn.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -440,7 +440,6 @@ fn selection(c: &mut Criterion) {
 /// A copy of a block three cells wide over every line.
 fn copy_block(c: &mut Criterion) {
     let mut a = app();
-    // The jump first: it would take the block's side to the line's end.
     for key in [
         "Right", "Right", "c", "Ctrl+End", "Home", "Right", "Right", "Right", "Right", "Right",
     ] {
@@ -449,8 +448,20 @@ fn copy_block(c: &mut Criterion) {
     c.bench_function("app/copy/block", |b| b.iter(|| press(&mut a, "y")));
 }
 
+/// A block over every line, its side at their ends: End, which
+/// measures each line, and a word motion with no text left on any.
+fn block_side(c: &mut Criterion) {
+    let mut a = app();
+    for key in ["c", "Ctrl+End", "End"] {
+        press(&mut a, key);
+    }
+    c.bench_function("app/block/end", |b| b.iter(|| press(&mut a, "End")));
+    c.bench_function("app/block/word", |b| b.iter(|| press(&mut a, "Ctrl+Right")));
+}
+
 criterion_group!(
     benches,
+    block_side,
     copy_block,
     progress,
     start_search,

@@ -133,6 +133,7 @@ table. It copies as one line for each of its lines.
 - A word motion stays on a block's lines. Where the cursor's line has no text
   left, it goes by the words of the nearest line of the block that has. Back
   from a side past every line, it goes by the widest line's.
+- `End` takes a block's side to the end of its widest line.
 - A block keeps its columns over a shorter line, and `Right` widens it past the
   end of the cursor's line.
 - The status line says `block` while the selection is one.

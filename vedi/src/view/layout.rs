@@ -216,6 +216,15 @@ impl Layout {
         xs
     }
 
+    /// The cells `text` takes: the last of `cells`.
+    pub fn width(&self, text: &[char]) -> usize {
+        if self.charset == Charset::Ascii || text.iter().all(char::is_ascii) {
+            return text.iter().fold(0, |x, &c| x + self.char_width(c, x));
+        }
+        let xs = self.cells(text);
+        xs[xs.len() - 1]
+    }
+
     /// Lays `text` out. `NoWrap`, or a width of zero, gives one row. `Wrap`
     /// moves a glyph that does not fit to the next row; with
     /// `WrapStyle::Word`, the word it is in, when that leaves something
