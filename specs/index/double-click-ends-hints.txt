@@ -1,0 +1,31 @@
+A double-click that goes to a file from the index ends the hints s put
+on its rows: the text has none.
+
+-- size --
+66x5
+-- args --
+a.txt b.txt c.txt
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+-- next-file --
+-- input --
+c1
+c2
+c3
+-- keys --
+i s
+-- mouse --
+dblclick 1 2
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b1
+b2
+━━ c.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+b.txt 2/3  line 1/2  wrap                                   h help

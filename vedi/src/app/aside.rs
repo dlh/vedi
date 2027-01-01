@@ -32,6 +32,9 @@ impl<T: Terminal> App<T> {
 
     /// Lowers every set-aside view, to the text or the filter's list.
     pub(super) fn close_views(&mut self) -> Flow {
+        // A double-click leaves the index with its hints up: they are
+        // for its rows, and the key for a mark was asked there.
+        (self.hint, self.marking) = (None, None);
         while self.views.role().is_aside() {
             self.views.lower(self.views.role());
         }
