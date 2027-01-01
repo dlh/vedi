@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.23.0 - 2026-12-31
+
+### Features
+
+- `i` lists files as a tree, and `e` folds a directory ([47857734](https://github.com/dlh/vedi/commit/47857734))
+- the index counts matching lines and filters files by a search ([9e74c06c](https://github.com/dlh/vedi/commit/9e74c06c))
+
+### Fixes
+
+- the index opens with the pointer's row in the middle ([a3dbd89a](https://github.com/dlh/vedi/commit/a3dbd89a))
+- a double-click that leaves the index ends its hints ([8c43f4d9](https://github.com/dlh/vedi/commit/8c43f4d9))
+
+Full diff: [v2.22.0...v2.23.0](https://github.com/dlh/vedi/compare/v2.22.0...v2.23.0)
+
 ## v2.22.0 - 2026-12-31
 
 ### Features
