@@ -50,7 +50,11 @@ marks these rows:
 | • | One with a match, while a search is highlighted |
 | A letter | One with that [mark](#marks); on the cursor's row it takes the cursor's color |
 | ▌ | The cursor's row; in another color, each row the selection covers |
-| ━ | One where a file after the first starts; ▛ when the cursor or selection is there too |
+| ━ | One where a file after the first starts; ▛ when the cursor or selection is there too; • when a match is |
+
+When the ━ marks would take more than a third of the rows, only the cursor's
+file is marked: where it starts and where the next file does. A file within one
+row has no mark.
 
 Text that fits the screen shows the scrollbar only while a line is marked.
 `scrollbar no` removes it.

@@ -14,6 +14,40 @@ use crate::view::style::{Attrs, Color, Element, Style};
 /// The thumb's least height, track allowing: one row reads as a mark.
 const MIN_THUMB: usize = 2;
 
+/// Input marks on more than one row in this many crowd the track.
+const CROWD: usize = 3;
+
+/// The inputs' first lines to mark on a track `rows` high over `total`
+/// lines: each one's, or when those crowd the track, only the start of
+/// the input holding line `at` and of the one after it, and neither
+/// when that input's last line is on the row its first is: a mark there
+/// says no more than the cursor's does.
+fn starts(parts: &[usize], at: usize, rows: usize, total: usize) -> &[usize] {
+    // Line 0 starts the text, which the track's top shows, and an
+    // empty last input starts past the track's end.
+    let row = |l: usize| l * rows / total.max(1);
+    let mut marked = 0;
+    let mut last = None;
+    let mut inner = parts.iter().filter(|&&l| l > 0 && l < total);
+    let crowded = inner.any(|&l| {
+        if last != Some(row(l)) {
+            last = Some(row(l));
+            marked += 1;
+        }
+        marked * CROWD > rows
+    });
+    if !crowded {
+        return parts;
+    }
+    let next = parts.partition_point(|&l| l <= at);
+    let start = next.checked_sub(1).map_or(0, |i| parts[i]);
+    let end = parts.get(next).map_or(total, |&l| l.min(total));
+    if row(start) == row(end.saturating_sub(1).max(start)) {
+        return &[];
+    }
+    &parts[next.saturating_sub(1)..(next + 1).min(parts.len())]
+}
+
 /// The part of the text on screen, in lines from the top: a wrapped
 /// line counts the share of its chars above or on screen.
 #[derive(Copy, Clone, PartialEq, Debug)]
@@ -182,10 +216,12 @@ pub(super) fn mark(m: Style, under: Style) -> Style {
 impl<T: Terminal> App<T> {
     /// Draws the bar on the text rows when the text does not fit or has
     /// marks; `end` is the place after the last row drawn. Each input
-    /// after the first marks the row its first line falls on, the track spanning
-    /// the lines evenly, and a row holding a highlighted match a dot,
-    /// on the thumb too, or its input mark the dot's color; the & list,
-    /// all matches, has none. A row holding a line m marked shows the
+    /// after the first marks the row its first line falls on, the track
+    /// spanning the lines evenly; when the marks crowd the track, only
+    /// the cursor's input and the next mark theirs, and neither when
+    /// they share a row. A row holding a
+    /// highlighted match shows a dot, on the thumb too, in place of an
+    /// input's mark; the & list, all matches, has none. A row holding a line m marked shows the
     /// mark's letter instead, the first line's; in the list, of the
     /// marked lines listed. Marks keep the bar, thumbless, when the
     /// text fits, each letter then beside its line. The cursor's row
@@ -270,6 +306,7 @@ impl<T: Terminal> App<T> {
         let found = role.bar_matches().then(|| v.match_lines()).flatten();
         let buf = v.buf();
         let total = buf.len();
+        let parts = starts(buf.parts(), cur.unwrap_or(top.pos().line), rows, total);
         for y in 0..rows {
             let lo = (y * total).div_ceil(rows);
             let hi = ((y + 1) * total).div_ceil(rows);
@@ -317,13 +354,13 @@ impl<T: Terminal> App<T> {
             }
             // Line 0 starts the text, which the track's top shows.
             let mut c = [0; 4];
-            let starts = beside.is_none() && holds(buf.parts(), lo.max(1));
+            let starts = beside.is_none() && holds(parts, lo.max(1));
             let s = match (letter, starts, found) {
                 (Some(l), ..) => &*l.encode_utf8(&mut c),
                 (None, true, _) if here => "▛",
                 _ if here => "▌",
-                (None, true, _) => "━",
-                (None, false, true) => "•",
+                (None, _, true) => "•",
+                (None, true, false) => "━",
                 (None, false, false) => " ",
             };
             g.put(x, y, s, st, None);
@@ -446,6 +483,30 @@ mod tests {
         assert_eq!(span(0.0, 0.4, 1.0).thumb(5), (0, 2));
         assert_eq!(span(0.1, 0.5, 1.0).thumb(5), (1, 3));
         assert_eq!(span(0.6, 1.0, 1.0).thumb(5), (3, 5));
+    }
+
+    #[test]
+    fn crowded_starts_keep_the_cursors_input_and_the_next() {
+        let parts = [0, 10, 20, 30, 40];
+        assert_eq!(starts(&parts, 25, 12, 50), parts, "4 rows of 12");
+        assert_eq!(starts(&parts, 25, 11, 50), [20, 30]);
+        assert_eq!(starts(&parts, 30, 11, 50), [30, 40]);
+        assert_eq!(starts(&parts, 45, 11, 50), [40], "the last input");
+        assert_eq!(starts(&parts, 5, 11, 50), [0, 10]);
+        // An empty last input has no row to crowd.
+        assert_eq!(starts(&[0, 4, 8, 12], 9, 6, 12), [0, 4, 8, 12]);
+        // An input within one row has no marks, the next one starting
+        // on the row after or not.
+        assert_eq!(starts(&[0, 9, 10, 20, 30, 40], 9, 10, 50), []);
+        assert_eq!(starts(&[0, 10, 12, 30, 40], 11, 8, 50), []);
+        assert_eq!(starts(&[0, 10, 20, 30, 48], 49, 11, 50), [], "the last");
+        assert_eq!(
+            starts(&[0, 10, 20, 30, 48, 50], 49, 11, 50),
+            [],
+            "empty after"
+        );
+        // Starts sharing a row count once.
+        assert_eq!(starts(&[0, 10, 11, 12], 0, 6, 60), [0, 10, 11, 12]);
     }
 
     #[test]

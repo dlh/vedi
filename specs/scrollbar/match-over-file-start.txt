@@ -1,0 +1,28 @@
+A scrollbar row holding both a search match and a file's start shows the
+match's •, not the ━.
+
+-- size --
+40x5
+-- args --
+a.txt b.txt
+-- config --
+scrollbar yes
+-- input --
+a1
+a2
+a3
+a4
+-- next-file --
+-- input --
+b1
+b2
+b3
+b4
+-- keys --
+/ "b2" Enter g
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[▌]
+a1                                     [ ]
+a2                                     •
+a3
+a.txt 1/2  line 1/4  /b2  1/1  wrap

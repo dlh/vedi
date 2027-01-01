@@ -1,0 +1,42 @@
+While the ━ marks crowd the scrollbar, as crowded-files.txt says, a
+cursor's file whose last line is on the row its first is has no mark:
+the row shows the cursor's ▌ alone. Here a and b share the first row,
+and c starts on the second.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt c.txt d.txt e.txt
+-- config --
+scrollbar yes
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+c1
+c2
+-- next-file --
+-- input --
+d1
+d2
+-- next-file --
+-- input --
+e1
+e2
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━[▌]
+a1                         [ ]
+━━ b.txt ━━━━━━━━━━━━━━━━━━
+b1
+a.txt 1/5  line 1/1  wrap
+-- keys --
+j
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━[▌]
+a1                         [ ]
+━━ b.txt ━━━━━━━━━━━━━━━━━━
+b1
+b.txt 2/5  line 1/1  wrap

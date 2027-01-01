@@ -1,0 +1,38 @@
+When the ━ marks would take more than a third of the track's rows, the
+scrollbar marks only where the cursor's file starts and where the next
+one does. Here b and c start on two of the four rows. A file within one
+row has no mark: crowded-small-file.txt.
+
+-- size --
+28x5
+-- args --
+a.txt b.txt c.txt
+-- config --
+scrollbar yes
+-- input --
+a1
+a2
+a3
+-- next-file --
+-- input --
+b1
+b2
+b3
+-- next-file --
+-- input --
+c1
+c2
+-- screen --
+━━ a.txt ━━━━━━━━━━━━━━━━━━[▌]
+a1                         [━]
+a2
+a3
+a.txt 1/3  line 1/3  wrap
+-- keys --
+j j j j j
+-- screen --
+━━ b.txt ━━━━━━━━━━━━━━━━━━
+b1                         [━]
+b2                         [▌]
+b3                         ━
+b.txt 2/3  line 3/3  wrap
