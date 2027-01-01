@@ -7,8 +7,7 @@ mouse.
   width="720" alt="vedi showing a diff, with one line selected and copied"></a>
 
 See vedi in action, and try it in your browser, at
-[vedi.dlh.dev](https://vedi.dlh.dev/). The page runs vedi itself,
-compiled to WebAssembly by [`vedi-web`](/vedi-web/README.md).
+[vedi.dlh.dev](https://vedi.dlh.dev/).
 
 ## Features
 
