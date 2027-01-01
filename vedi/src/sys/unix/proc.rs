@@ -8,7 +8,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, Once, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -186,56 +186,152 @@ impl Killer {
 
 /// Commands to kill when vedi exits. A `Mutex`, as the panic hook
 /// kills them from whichever thread panicked.
+///
+/// Each command belongs to a reading of the inputs, numbered in order.
+/// One started from a thread of its own is started by `start`, which
+/// starts none for a reading that has ended, and none once `close` has
+/// run: a command started then would be killed by no one.
 #[derive(Clone, Default)]
-pub struct Killers(Arc<Mutex<Vec<Killer>>>);
+pub struct Killers(Arc<(Mutex<Kept>, Condvar)>);
+
+#[derive(Default)]
+struct Kept {
+    /// Each with its reading.
+    cmds: Vec<(u32, Killer)>,
+    /// The readings before this one have ended.
+    ended_before: u32,
+    /// vedi is exiting.
+    closed: bool,
+    /// The commands `start` is starting.
+    starting: usize,
+    /// vedi is stopped, or about to be, and its commands with it.
+    stopped: bool,
+}
+
+impl Kept {
+    fn ended(&self, reading: u32) -> bool {
+        self.closed || reading < self.ended_before
+    }
+
+    fn keep(&mut self, reading: u32, k: Killer) {
+        if self.ended(reading) {
+            k.kill();
+        } else if self.stopped {
+            // One started since the rest were stopped would run on.
+            k.signal(libc::SIGSTOP);
+        }
+        self.cmds.retain(|(_, k)| !k.reaped());
+        self.cmds.push((reading, k));
+    }
+}
+
+/// The reading of a command that belongs to none, which no reading's
+/// end kills.
+const NO_READING: u32 = u32::MAX;
 
 impl Killers {
     pub fn add(&self, k: Killer) {
-        self.kept_mut().push(k);
+        self.lock().keep(NO_READING, k);
     }
 
-    /// The commands kept other than `new`: a reload kills those once
-    /// its text is read. They stay in the set until reaped, so exit
-    /// reaches them when the reload never ends.
-    pub fn others(&self, new: &[Killer]) -> Vec<Killer> {
-        let is_new = |k: &Killer| new.iter().any(|n| Arc::ptr_eq(&n.reaped, &k.reaped));
-        let all = self.kept_mut();
-        all.iter().filter(|k| !is_new(k)).cloned().collect()
+    /// `add`, for a command of `reading`, killed here when that has
+    /// ended.
+    pub fn add_for(&self, reading: u32, k: Killer) {
+        self.lock().keep(reading, k);
+    }
+
+    /// Runs `spawn` and keeps the command it starts, whose killer
+    /// `killer` gives, for `reading`. `None`, with nothing run, when
+    /// the reading has ended or vedi is exiting; `close` waits for a
+    /// start under way, so no command starts behind it.
+    pub fn start<T>(
+        &self,
+        reading: u32,
+        spawn: impl FnOnce() -> io::Result<T>,
+        killer: impl FnOnce(&T) -> Killer,
+    ) -> Option<io::Result<T>> {
+        /// Counts the start out, however it ends.
+        struct Starting<'a>(&'a Killers);
+        impl Drop for Starting<'_> {
+            fn drop(&mut self) {
+                self.0.lock().starting -= 1;
+                self.0.0.1.notify_all();
+            }
+        }
+        {
+            let mut kept = self.lock();
+            if kept.ended(reading) {
+                return None;
+            }
+            kept.starting += 1;
+        }
+        let _starting = Starting(self);
+        let cmd = spawn();
+        if let Ok(c) = &cmd {
+            self.lock().keep(reading, killer(c));
+        }
+        Some(cmd)
+    }
+
+    /// Kills the commands of the readings before `reading`, which have
+    /// ended: the text read in their place is in.
+    pub fn end_before(&self, reading: u32) {
+        let mut kept = self.lock();
+        kept.ended_before = kept.ended_before.max(reading);
+        let old = kept.cmds.iter().filter(|(r, _)| *r < reading);
+        old.for_each(|(_, k)| k.kill());
     }
 
     pub fn kill_all(&self) {
-        self.lock().iter().for_each(Killer::kill);
+        self.lock().cmds.iter().for_each(|(_, k)| k.kill());
+    }
+
+    /// `kill_all` as vedi exits: no command starts from here on, and
+    /// one being started is waited for, so it is killed too.
+    pub fn close(&self) {
+        let mut kept = self.lock();
+        kept.closed = true;
+        let until = Instant::now() + WAIT_DELAY;
+        // Not for long: a start that never ends must not hold the exit.
+        while kept.starting > 0 {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            let (held, _) =
+                (self.0.1.wait_timeout(kept, left)).unwrap_or_else(PoisonError::into_inner);
+            kept = held;
+        }
+        kept.cmds.iter().for_each(|(_, k)| k.kill());
     }
 
     /// Stops the commands while vedi is stopped: in groups of their
-    /// own, they would run on.
+    /// own, they would run on. One kept from here on is stopped as it
+    /// is kept, until `continue_all`.
     pub fn stop_all(&self) {
-        self.lock().iter().for_each(|k| k.signal(libc::SIGSTOP));
+        let mut kept = self.lock();
+        kept.stopped = true;
+        kept.cmds.iter().for_each(|(_, k)| k.signal(libc::SIGSTOP));
     }
 
     pub fn continue_all(&self) {
-        self.lock().iter().for_each(|k| k.signal(libc::SIGCONT));
+        let mut kept = self.lock();
+        kept.stopped = false;
+        kept.cmds.iter().for_each(|(_, k)| k.signal(libc::SIGCONT));
     }
 
     /// How many are kept: those added, less the reaped let go since.
     pub fn kept(&self) -> usize {
-        self.lock().len()
+        self.lock().cmds.len()
     }
 
     pub fn all_reaped(&self) -> bool {
-        self.lock().iter().all(Killer::reaped)
+        self.lock().cmds.iter().all(|(_, k)| k.reaped())
     }
 
-    /// The set, those reaped let go.
-    fn kept_mut(&self) -> MutexGuard<'_, Vec<Killer>> {
-        let mut all = self.lock();
-        all.retain(|k| !k.reaped());
-        all
-    }
-
-    fn lock(&self) -> MutexGuard<'_, Vec<Killer>> {
+    fn lock(&self) -> MutexGuard<'_, Kept> {
         // A panic while held left the list whole.
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.0.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -615,10 +711,9 @@ mod tests {
         drop(g);
     }
 
-    // The set lets the reaped go as commands are added, and hands back
-    // those other than the new.
+    // The set lets the reaped go as commands are added.
     #[test]
-    fn killers_others() {
+    fn killers_let_the_reaped_go() {
         let killers = Killers::default();
         let mut done = sh("exit 0");
         done.wait().unwrap();
@@ -627,17 +722,78 @@ mod tests {
         assert_eq!(killers.kept(), 1);
         killers.add(running.killer());
         assert_eq!(killers.kept(), 1, "the reaped one let go");
-        let newer = sh("exec sleep 3");
-        killers.add(newer.killer());
-        let old = killers.others(&[newer.killer()]);
-        assert_eq!(old.len(), 1);
-        assert!(Arc::ptr_eq(&old[0].reaped, &running.killer().reaped));
-        assert_eq!(killers.kept(), 2);
         assert!(!killers.all_reaped());
         killers.kill_all();
         drop(running);
-        drop(newer);
         assert!(killers.all_reaped());
+    }
+
+    fn reaped_soon(g: &mut Group) -> bool {
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until {
+            if matches!(g.child.try_wait(), Ok(Some(_)) | Err(_)) {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        false
+    }
+
+    // A reading's end kills its commands and those of the readings
+    // before it, starts no more for them, and leaves the later be.
+    #[test]
+    fn killers_end_a_reading() {
+        let killers = Killers::default();
+        let start = |reading| killers.start(reading, || Ok(sh("exec sleep 30")), Group::killer);
+        let (mut first, mut second) = (start(0).unwrap().unwrap(), start(1).unwrap().unwrap());
+        let mut apart = sh("exec sleep 30");
+        killers.add(apart.killer());
+        killers.end_before(1);
+        assert!(reaped_soon(&mut first));
+        assert!(
+            start(0).is_none(),
+            "a command started for a reading that ended"
+        );
+        // One added for it is killed as it is kept.
+        let mut late = sh("exec sleep 30");
+        killers.add_for(0, late.killer());
+        assert!(reaped_soon(&mut late));
+        assert!(!reaped_soon_within(&mut second) && !reaped_soon_within(&mut apart));
+        killers.close();
+        assert!(reaped_soon(&mut second) && reaped_soon(&mut apart));
+        assert!(start(2).is_none(), "a command started as vedi exits");
+    }
+
+    /// Whether `g` ends in the little while a kill takes.
+    fn reaped_soon_within(g: &mut Group) -> bool {
+        thread::sleep(Duration::from_millis(50));
+        matches!(g.child.try_wait(), Ok(Some(_)) | Err(_))
+    }
+
+    // `close` returns only once a command being started is started, and
+    // kills it.
+    #[test]
+    fn close_waits_for_a_start() {
+        let killers = Killers::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let started = Arc::new(AtomicBool::new(false));
+        let (k, done) = (killers.clone(), Arc::clone(&started));
+        let starter = thread::spawn(move || {
+            let slow = || {
+                tx.send(()).unwrap();
+                // Long enough that a close that does not wait is back first.
+                thread::sleep(Duration::from_millis(100));
+                let g = sh("exec sleep 30");
+                done.store(true, Ordering::SeqCst);
+                Ok(g)
+            };
+            k.start(0, slow, Group::killer).unwrap().unwrap()
+        });
+        rx.recv().unwrap();
+        killers.close();
+        assert!(started.load(Ordering::SeqCst), "close did not wait");
+        let mut g = starter.join().unwrap();
+        assert!(reaped_soon(&mut g));
     }
 
     /// Waits for `pid` to stop or continue, as `how` says, without
@@ -662,5 +818,37 @@ mod tests {
             g.killer().pid,
             libc::WCONTINUED
         )));
+    }
+
+    // A command kept while the rest are stopped is stopped too, added or
+    // started; one kept once they go on runs.
+    #[test]
+    fn killers_stop_what_starts_while_stopped() {
+        let killers = Killers::default();
+        killers.stop_all();
+        let added = sh("exec sleep 3");
+        killers.add(added.killer());
+        let spawn = || Ok(sh("exec sleep 3"));
+        let started = killers.start(0, spawn, Group::killer).unwrap().unwrap();
+        for g in [&added, &started] {
+            assert!(libc::WIFSTOPPED(changed(g.killer().pid, libc::WUNTRACED)));
+        }
+        killers.continue_all();
+        for g in [&added, &started] {
+            assert!(libc::WIFCONTINUED(changed(
+                g.killer().pid,
+                libc::WCONTINUED
+            )));
+        }
+        let later = sh("exec sleep 3");
+        killers.add(later.killer());
+        let mut status = 0;
+        let how = libc::WUNTRACED | libc::WNOHANG;
+        thread::sleep(Duration::from_millis(50));
+        // SAFETY: waitpid writes the status to the int given.
+        assert_eq!(
+            unsafe { libc::waitpid(later.killer().pid, &mut status, how) },
+            0
+        );
     }
 }

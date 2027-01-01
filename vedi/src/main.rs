@@ -1,5 +1,6 @@
 //! vedi is a pager: view ANSI-colored text, select, copy.
 
+use std::collections::VecDeque;
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
@@ -8,8 +9,8 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::panic;
 use std::path::Path;
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use vedi::app::slice::Job as SliceJob;
@@ -20,7 +21,7 @@ use vedi::app::{
 use vedi::cli::{self, USAGE};
 use vedi::input::config::{self, Config, LoadError};
 use vedi::run;
-use vedi::sys::proc::{self, Killer, Killers};
+use vedi::sys::proc::{self, Killers};
 use vedi::sys::term::{self, Ask, Term};
 use vedi::sys::watch::Watch;
 use vedi::sys::{clipboard, edit, history, history_file, link, opencmd, tty, words};
@@ -201,7 +202,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     proc::catch_size_limit();
     proc::on_ending_signal(move || {
         term::restore_after_panic();
-        signal_killers.iter().for_each(Killers::kill_all);
+        signal_killers.iter().for_each(Killers::close);
     });
     // The docs first, as `:docs` reads them: leaving them comes to the
     // files, and the exit key there quits here too.
@@ -223,7 +224,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
     ) {
         Input::empty()
     } else {
-        open_input(&files, &first, &highlights, Opening::First, &readers.0)
+        open_input(&files, &first, &highlights, Opening::First, &readers.0, 0)
             .map_err(|msg| Fail {
                 msg,
                 usage: files.iter().all(|f| f == "-"),
@@ -277,7 +278,7 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
         // terminal, so it ends the process. exit runs no Drop, so
         // `KillOnExit` cannot.
         if thread::current().name() != Some("main") {
-            hook_killers.iter().for_each(Killers::kill_all);
+            hook_killers.iter().for_each(Killers::close);
             std::process::exit(2);
         }
     }));
@@ -372,9 +373,16 @@ fn run(charset: &mut Charset) -> Result<ExitCode, Fail> {
             let (files, readers, tx) = (files.clone(), readers.clone(), tx.clone());
             Box::new(
                 move |generation, argvs: &[Option<Vec<String>>], highlights: &[_]| {
-                    let input = open_input(&files, argvs, highlights, Opening::Again, &readers.0)
-                        .map_err(io::Error::other)?
-                        .squeeze(squeeze);
+                    let input = open_input(
+                        &files,
+                        argvs,
+                        highlights,
+                        Opening::Again,
+                        &readers.0,
+                        generation,
+                    )
+                    .map_err(io::Error::other)?
+                    .squeeze(squeeze);
                     Ok(readers.start(input, view, generation, &tx))
                 },
             ) as Opener
@@ -480,10 +488,45 @@ struct Input {
     storage: Storage,
     /// Every input is a regular file, to watch and read again.
     on_disk: bool,
-    killers: Vec<Killer>,
-    /// What a `--highlight` command prints of each file that has one, at the
+    /// The `--highlight` command of each file that has one, at the
     /// file's place.
-    colors: Vec<Option<Box<dyn Source>>>,
+    colors: Vec<Option<Colors>>,
+    /// Each run of blank lines in the colors is read as one, as the
+    /// text's are.
+    squeezed: bool,
+}
+
+/// A file's `--highlight` command, run when the file's turn comes: one
+/// for each file at once is thousands to start before the first screen.
+enum Colors {
+    /// On `file`, its stdin.
+    Run {
+        argv: Vec<String>,
+        name: OsString,
+        file: File,
+    },
+    /// The file could not be opened for it.
+    Unstarted(ReadError),
+}
+
+impl Colors {
+    /// What the command prints, the command started as one of
+    /// `reading`'s. `None` when `running` starts none for it: the
+    /// reading has ended, or vedi is exiting.
+    fn start(self, running: &Killers, reading: Gen) -> Option<Box<dyn Source>> {
+        let (argv, name, file) = match self {
+            Colors::Run { argv, name, file } => (argv, name, file),
+            Colors::Unstarted(e) => return Some(Box::new(Unstarted(Some(e)))),
+        };
+        let run = || opencmd::filter(&argv, &name, file);
+        Some(match running.start(reading, run, opencmd::Cmd::killer)? {
+            Ok(c) => Box::new(c),
+            Err(e) => {
+                let msg = format!("exec {}: {e}", argv[0]);
+                Box::new(Unstarted(Some(ReadError::Command(msg))))
+            }
+        })
+    }
 }
 
 /// The colors of a file whose command did not start: no lines, then
@@ -508,13 +551,10 @@ impl Input {
         if !on {
             return self;
         }
-        let colors = (self.colors.into_iter())
-            .map(|c| c.map(|c| Box::new(Squeeze::new(c)) as Box<dyn Source>))
-            .collect();
         Input {
             src: self.src.squeeze(),
             storage: Storage::Pieces(Vec::new()),
-            colors,
+            squeezed: true,
             ..self
         }
     }
@@ -525,8 +565,8 @@ impl Input {
             src: Concat::new(vec![Box::new(io::empty())]),
             storage: Storage::Pieces(Vec::new()),
             on_disk: false,
-            killers: Vec::new(),
             colors: Vec::new(),
+            squeezed: false,
         }
     }
 }
@@ -566,10 +606,10 @@ fn open_regular(name: &OsStr) -> io::Result<Option<File>> {
 /// names stdin. A file given a command in `argvs`, by its place, is
 /// read through it: a regular file is the command's stdin, and any
 /// other is left for the command to open by name. Each command joins
-/// `running` as it starts: a later open may block, and a signal must
-/// still reach it.
-/// A regular file read as it is, with a command in `highlights`, has
-/// that command run on it for its colors.
+/// `running` as it starts, as one of `reading`'s: a later open may
+/// block, and a signal must still reach it.
+/// A regular file read as it is, with a command in `highlights`, is
+/// opened for that command to color, which `Readers::start` runs.
 /// The text is paged from disk only when
 /// every input is a regular file read as it is; a command's output
 /// and a pipe can be read only once.
@@ -579,6 +619,7 @@ fn open_input(
     highlights: &[Option<Vec<String>>],
     opening: Opening,
     running: &Killers,
+    reading: Gen,
 ) -> Result<Input, String> {
     let stdin = [OsString::from("-")];
     let names = if files.is_empty() { &stdin[..] } else { files };
@@ -588,8 +629,7 @@ fn open_input(
     let mut parts: Vec<Box<dyn Source>> = Vec::new();
     let mut paged = Some(Vec::new());
     let mut on_disk = true;
-    let mut killers = Vec::new();
-    let mut colors: Vec<Option<Box<dyn Source>>> = Vec::new();
+    let mut colors: Vec<Option<Colors>> = Vec::new();
     for (i, name) in names.iter().enumerate() {
         if name == "-" {
             on_disk = false;
@@ -597,7 +637,7 @@ fn open_input(
             colors.push(None);
             continue;
         }
-        let mut color: Option<Box<dyn Source>> = None;
+        let mut color = None;
         let shown = Path::new(name).display();
         match argvs.get(i).and_then(Option::as_ref) {
             Some(argv) => {
@@ -618,8 +658,7 @@ fn open_input(
                     opencmd::open(argv, name)
                 };
                 let c = c.map_err(|e| format!("exec {}: {e}", argv[0]))?;
-                running.add(c.killer());
-                killers.push(c.killer());
+                running.add_for(reading, c.killer());
                 parts.push(Box::new(c));
                 paged = None;
             }
@@ -640,19 +679,16 @@ fn open_input(
                 if let Some(argv) = highlights.get(i).and_then(Option::as_ref)
                     && regular
                 {
-                    let run = open_regular(name).and_then(|f| match f {
-                        Some(f) => opencmd::filter(argv, name, f).map(Some),
-                        None => Ok(None),
-                    });
-                    color = match run {
-                        Ok(c) => c.map(|c| {
-                            running.add(c.killer());
-                            killers.push(c.killer());
-                            Box::new(c) as Box<dyn Source>
+                    color = match open_regular(name) {
+                        Ok(Some(file)) => Some(Colors::Run {
+                            argv: argv.clone(),
+                            name: name.clone(),
+                            file,
                         }),
+                        Ok(None) => None,
                         Err(e) => {
                             let msg = format!("exec {}: {e}", argv[0]);
-                            Some(Box::new(Unstarted(Some(ReadError::Command(msg)))))
+                            Some(Colors::Unstarted(ReadError::Command(msg)))
                         }
                     };
                 }
@@ -673,8 +709,8 @@ fn open_input(
         src: Concat::new(parts),
         storage,
         on_disk,
-        killers,
         colors,
+        squeezed: false,
     })
 }
 
@@ -685,32 +721,64 @@ fn open_input(
 #[derive(Clone, Default)]
 struct Readers(Killers);
 
+/// The most `--highlight` commands run at once.
+const COLOR_JOBS: usize = 8;
+
 impl Readers {
     /// An empty buffer for `input`, its reader started on `generation`
-    /// and sending to `tx`. The commands already running are killed
-    /// once it ends, as the app then swaps it in: until then the old
-    /// text is still read and shown.
+    /// and sending to `tx`. The commands of the readings before it are
+    /// killed once it ends, as the app then swaps it in: until then the
+    /// old text is still read and shown.
     fn start(&self, input: Input, view: ViewStyle, generation: Gen, tx: &Sender<Event>) -> Buffer {
-        let mut old = self.0.others(&input.killers);
         let keep = match input.storage {
             Storage::Paged(_) => Keep::InPlace,
             _ => Keep::Pieces { spill: SPILL_AFTER },
         };
         let mut buf = Buffer::new(input.storage, view == ViewStyle::Raw);
-        // One `SPILL_AFTER` in memory for all of them together.
-        let n = input.colors.iter().flatten().count().max(1) as u64;
-        for (part, colors) in input.colors.into_iter().enumerate() {
-            let Some(colors) = colors else { continue };
-            buf.take_colors(part);
-            let keep = Keep::Pieces {
-                spill: SPILL_AFTER / n,
-            };
-            let tx = tx.clone();
-            reader::spawn(Concat::new(vec![colors]), keep, generation, move |g, p| {
-                tx.send(Event::Colors(g, part, p)).is_ok()
-            });
+        let mut colors = VecDeque::new();
+        for (part, c) in input.colors.into_iter().enumerate() {
+            if let Some(c) = c {
+                buf.take_colors(part);
+                colors.push_back((part, c));
+            }
         }
-        let tx = tx.clone();
+        // One `SPILL_AFTER` in memory for all of them together.
+        let n = colors.len();
+        let spill = SPILL_AFTER / n.max(1) as u64;
+        // The files in order, each when a thread is free.
+        let colors = Arc::new(Mutex::new(colors));
+        let jobs = thread::available_parallelism().map_or(1, usize::from);
+        for _ in 0..n.min(jobs).min(COLOR_JOBS) {
+            let (colors, tx, running) = (Arc::clone(&colors), tx.clone(), self.0.clone());
+            let squeezed = input.squeezed;
+            let color = move || {
+                loop {
+                    let next = colors.lock().ok().and_then(|mut c| c.pop_front());
+                    let Some((part, c)) = next else { return };
+                    let Some(mut src) = c.start(&running, generation) else {
+                        return;
+                    };
+                    if squeezed {
+                        src = Box::new(Squeeze::new(src));
+                    }
+                    let mut heard = true;
+                    let keep = Keep::Pieces { spill };
+                    reader::run(Concat::new(vec![src]), keep, generation, |g, p| {
+                        heard = tx.send(Event::Colors(g, part, p)).is_ok();
+                        heard
+                    });
+                    // No one is left to color for.
+                    if !heard {
+                        return;
+                    }
+                }
+            };
+            thread::Builder::new()
+                .name("vedi-colors".into())
+                .spawn(color)
+                .expect("spawn colors thread");
+        }
+        let (tx, running) = (tx.clone(), self.0.clone());
         // Never joined: a tty stdin blocks.
         reader::spawn(input.src, keep, generation, move |g, p| {
             let done = matches!(p, Progress::Done { .. });
@@ -718,7 +786,7 @@ impl Readers {
             // After the send, so the swap is queued ahead of the old
             // reader's end.
             if done {
-                std::mem::take(&mut old).iter().for_each(Killer::kill);
+                running.end_before(generation);
             }
             ok
         });
@@ -731,7 +799,7 @@ struct KillOnExit(Vec<Killers>);
 
 impl Drop for KillOnExit {
     fn drop(&mut self) {
-        self.0.iter().for_each(Killers::kill_all);
+        self.0.iter().for_each(Killers::close);
     }
 }
 

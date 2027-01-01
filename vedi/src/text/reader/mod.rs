@@ -161,121 +161,134 @@ pub fn spawn(
 /// for when input first comes in bulk.
 fn spawn_on(
     pool: fn() -> Option<&'static Pool>,
-    mut src: Concat,
+    src: Concat,
     keep: Keep,
     generation: Gen,
     sink: impl FnMut(Gen, Progress) -> bool + Send + 'static,
 ) -> JoinHandle<()> {
     thread::Builder::new()
         .name("vedi-reader".into())
-        .spawn(move || {
-            let mut out = Out {
-                sink,
-                generation,
-                spill: match keep {
-                    Keep::InPlace => None,
-                    Keep::Pieces { spill: after } => Some(Spill::new(after, spill::create)),
-                },
-                pieces: Vec::new(),
-            };
-            let mut lines = Lines::new(None);
-            // The bytes read and not taken, and when the first of
-            // them came.
-            let mut n = 0;
-            let mut since = None;
-            let mut first = true;
-            // Whether the part being read was looked at for a file.
-            let mut asked = false;
-            let mut trailing_newline = false;
-            let err = loop {
-                if n == 0 && lines.busy() && !src.more(Duration::ZERO) && !lines.flush(&mut out) {
+        .spawn(move || run_on(pool, src, keep, generation, sink))
+        .expect("spawn reader thread")
+}
+
+/// `spawn` on the caller's thread: returns once `src` is read to its
+/// end, or `sink` returned `false`.
+pub fn run(src: Concat, keep: Keep, generation: Gen, sink: impl FnMut(Gen, Progress) -> bool) {
+    run_on(Pool::shared, src, keep, generation, sink);
+}
+
+fn run_on(
+    pool: fn() -> Option<&'static Pool>,
+    mut src: Concat,
+    keep: Keep,
+    generation: Gen,
+    sink: impl FnMut(Gen, Progress) -> bool,
+) {
+    let mut out = Out {
+        sink,
+        generation,
+        spill: match keep {
+            Keep::InPlace => None,
+            Keep::Pieces { spill: after } => Some(Spill::new(after, spill::create)),
+        },
+        pieces: Vec::new(),
+    };
+    let mut lines = Lines::new(None);
+    // The bytes read and not taken, and when the first of
+    // them came.
+    let mut n = 0;
+    let mut since = None;
+    let mut first = true;
+    // Whether the part being read was looked at for a file.
+    let mut asked = false;
+    let mut trailing_newline = false;
+    let err = loop {
+        if n == 0 && lines.busy() && !src.more(Duration::ZERO) && !lines.flush(&mut out) {
+            return;
+        }
+        // After the first chunk, which the first screen is
+        // drawn from, and where no byte read is to be kept.
+        if n == 0 && !first && !asked && out.spill.is_none() && !lines.busy() {
+            asked = true;
+            if let Some((file, at, end)) = rest(&mut src)
+                && end.saturating_sub(at) >= FILE_MIN
+                && let Some(pool) = lines.pool.or_else(pool)
+            {
+                lines.pool = Some(pool);
+                let Some(to) = lines.file(pool, &file, at, end, &mut out) else {
                     return;
-                }
-                // After the first chunk, which the first screen is
-                // drawn from, and where no byte read is to be kept.
-                if n == 0 && !first && !asked && out.spill.is_none() && !lines.busy() {
-                    asked = true;
-                    if let Some((file, at, end)) = rest(&mut src)
-                        && end.saturating_sub(at) >= FILE_MIN
-                        && let Some(pool) = lines.pool.or_else(pool)
-                    {
-                        lines.pool = Some(pool);
-                        let Some(to) = lines.file(pool, &file, at, end, &mut out) else {
-                            return;
-                        };
-                        if to > at {
-                            trailing_newline = lines.tail == b'\n';
-                            if let Err(e) = src.skip(to, lines.tail) {
-                                break Some(ReadError::Io(Arc::new(e)));
-                            }
-                        }
+                };
+                if to > at {
+                    trailing_newline = lines.tail == b'\n';
+                    if let Err(e) = src.skip(to, lines.tail) {
+                        break Some(ReadError::Io(Arc::new(e)));
                     }
                 }
-                let got = src.read(lines.space(n));
-                if let Ok(Chunk::Data(m)) = got {
-                    n += m;
-                    let left =
-                        JOIN_FOR.saturating_sub(since.get_or_insert_with(Instant::now).elapsed());
-                    if !first
-                        && n < READ_SIZE
-                        && !left.is_zero()
-                        && !lines.busy()
-                        && src.more(left.min(JOIN_GAP))
-                    {
-                        continue;
-                    }
-                }
-                if n > 0 {
-                    trailing_newline = lines.last(n) == b'\n';
-                    // Once the workers have lines, a read that did not
-                    // fill its space only adds to them: no read waits
-                    // while they do.
-                    let bulk = !first && (n == READ_SIZE || lines.busy());
-                    if bulk && lines.pool.is_none() && !lines.busy() {
-                        lines.pool = pool();
-                    }
-                    if !lines.take(n, bulk, &mut out) {
-                        return;
-                    }
-                    (n, since, first) = (0, None, false);
-                }
-                match got {
-                    Ok(Chunk::Data(_)) => {}
-                    Ok(Chunk::Part) => {
-                        asked = false;
-                        if !lines.flush(&mut out) {
-                            return;
-                        }
-                        let offset = lines.ix.offset();
-                        if !(out.sink)(generation, Progress::Part { offset }) {
-                            return;
-                        }
-                    }
-                    Ok(Chunk::Eof) => break src.read_error(),
-                    Err(e) => break Some(ReadError::Io(Arc::new(e))),
-                }
-            };
-            if !lines.flush(&mut out) {
+            }
+        }
+        let got = src.read(lines.space(n));
+        if let Ok(Chunk::Data(m)) = got {
+            n += m;
+            let left = JOIN_FOR.saturating_sub(since.get_or_insert_with(Instant::now).elapsed());
+            if !first
+                && n < READ_SIZE
+                && !left.is_zero()
+                && !lines.busy()
+                && src.more(left.min(JOIN_GAP))
+            {
+                continue;
+            }
+        }
+        if n > 0 {
+            trailing_newline = lines.last(n) == b'\n';
+            // Once the workers have lines, a read that did not
+            // fill its space only adds to them: no read waits
+            // while they do.
+            let bulk = !first && (n == READ_SIZE || lines.busy());
+            if bulk && lines.pool.is_none() && !lines.busy() {
+                lines.pool = pool();
+            }
+            if !lines.take(n, bulk, &mut out) {
                 return;
             }
-            let indexed = lines.ix.finish();
-            if (out.sink)(
-                generation,
-                Progress::Data {
-                    chunk: None,
-                    indexed,
-                },
-            ) {
-                (out.sink)(
-                    generation,
-                    Progress::Done {
-                        err,
-                        trailing_newline,
-                    },
-                );
+            (n, since, first) = (0, None, false);
+        }
+        match got {
+            Ok(Chunk::Data(_)) => {}
+            Ok(Chunk::Part) => {
+                asked = false;
+                if !lines.flush(&mut out) {
+                    return;
+                }
+                let offset = lines.ix.offset();
+                if !(out.sink)(generation, Progress::Part { offset }) {
+                    return;
+                }
             }
-        })
-        .expect("spawn reader thread")
+            Ok(Chunk::Eof) => break src.read_error(),
+            Err(e) => break Some(ReadError::Io(Arc::new(e))),
+        }
+    };
+    if !lines.flush(&mut out) {
+        return;
+    }
+    let indexed = lines.ix.finish();
+    if (out.sink)(
+        generation,
+        Progress::Data {
+            chunk: None,
+            indexed,
+        },
+    ) {
+        (out.sink)(
+            generation,
+            Progress::Done {
+                err,
+                trailing_newline,
+            },
+        );
+    }
 }
 
 #[cfg(test)]

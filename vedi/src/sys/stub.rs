@@ -42,6 +42,7 @@ pub mod proc {
     impl Killers {
         pub fn add(&self, _: Killer) {}
         pub fn kill_all(&self) {}
+        pub fn close(&self) {}
     }
 }
 

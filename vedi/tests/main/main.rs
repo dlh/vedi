@@ -341,6 +341,15 @@ fn fifo(d: &TempDir, name: &str) -> String {
     p
 }
 
+/// Polls `f` until it holds, failing after 5 s.
+fn eventually(what: &str, mut f: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !f() {
+        assert!(Instant::now() < deadline, "{what}");
+        thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// Whether `pid` still runs. A zombie does not: an orphan stays one
 /// where pid 1 reaps nothing, as in a container.
 fn running(pid: libc::pid_t) -> bool {

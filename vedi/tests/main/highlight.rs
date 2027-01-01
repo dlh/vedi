@@ -57,6 +57,75 @@ fn highlight_key_toggles() {
     assert_eq!(out.code, 0, "{}", out.stderr);
 }
 
+// A --highlight command runs on a few files at a time, in their order:
+// the first screen waits on none of them, and a quit ends those running
+// and starts no more.
+#[test]
+fn highlight_runs_few_commands_at_once() {
+    let d = TempDir::new();
+    let log = d.path("started");
+    let cmd = script(
+        &d,
+        "hl",
+        &format!("echo $$ >> {log}\nprintf '\\033[31mabc\\033[m\\n'\nexec sleep 30\n"),
+    );
+    let conf = d.file("vedi.conf", &format!("open_cmd --highlight {cmd}\n"));
+    let files: Vec<String> = (0..40).map(|i| d.file(&format!("f{i}"), "abc\n")).collect();
+    let mut args = vec!["--config", &conf];
+    args.extend(files.iter().map(String::as_str));
+    let out = on_pty(vedi(&d.0, &args), &[(b"31mabc", b"q")]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    let started = fs::read_to_string(&log).unwrap();
+    let pids: Vec<libc::pid_t> = started.lines().map(|l| l.parse().unwrap()).collect();
+    assert!((1..=8).contains(&pids.len()), "{} started", pids.len());
+    eventually("a command outlived vedi", || {
+        !pids.iter().any(|&p| running(p))
+    });
+    assert_eq!(fs::read_to_string(&log).unwrap(), started);
+}
+
+// Every file is colored, those past the first few in their turn.
+#[test]
+fn highlight_colors_files_past_the_first_few() {
+    let d = TempDir::new();
+    let cmd = script(&d, "hl", "e=$(printf '\\033')\nsed \"s/.*/$e[31m&$e[m/\"\n");
+    let conf = d.file("vedi.conf", &format!("open_cmd --highlight {cmd}\n"));
+    let files: Vec<String> = (0..10)
+        .map(|i| d.file(&format!("f{i}"), &format!("l{i}\n")))
+        .collect();
+    let mut args = vec!["--config", &conf, "-F"];
+    args.extend(files.iter().map(String::as_str));
+    let out = run(vedi(&d.0, &args), None);
+    let want: String = (0..10)
+        .map(|i| format!("\x1b[0;31ml{i}\x1b[0m\n"))
+        .collect();
+    assert_eq!(printed(&out), want);
+}
+
+// vedi gone before a command's turn came, none is left running: plain,
+// -F prints and quits without waiting for a color.
+#[test]
+fn highlight_commands_end_with_vedi() {
+    let d = TempDir::new();
+    let log = d.path("started");
+    let cmd = script(&d, "hl", &format!("echo $$ >> {log}\nexec sleep 30\n"));
+    let conf = d.file("vedi.conf", &format!("open_cmd --highlight {cmd}\n"));
+    let files: Vec<String> = (0..12).map(|i| d.file(&format!("f{i}"), "abc\n")).collect();
+    let mut args = vec!["--config", &conf, "-F", "--view-style", "plain"];
+    args.extend(files.iter().map(String::as_str));
+    for _ in 0..20 {
+        let out = run(vedi(&d.0, &args), None);
+        assert_eq!(out.code, 0, "{}", out.stderr);
+    }
+    // Time for a command left running to say it started.
+    thread::sleep(Duration::from_millis(300));
+    let started = fs::read_to_string(&log).unwrap_or_default();
+    let pids: Vec<libc::pid_t> = started.lines().map(|l| l.parse().unwrap()).collect();
+    eventually("a command outlived vedi", || {
+        !pids.iter().any(|&p| running(p))
+    });
+}
+
 /// A script that reddens what it reads.
 fn red(d: &TempDir) -> String {
     script(d, "red", "printf '\\033[31m'\ncat\n")

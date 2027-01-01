@@ -108,15 +108,6 @@ fn open_cmd_not_found() {
     );
 }
 
-/// Polls `f` until it holds, failing after 5 s.
-fn eventually(what: &str, mut f: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while !f() {
-        assert!(Instant::now() < deadline, "{what}");
-        thread::sleep(Duration::from_millis(10));
-    }
-}
-
 // A signal that ends vedi ends the command too, in a group of its own
 // though it is, and vedi dies of the signal: while the text is awaited,
 // and while a later file, a named pipe with no writer, is still opening.

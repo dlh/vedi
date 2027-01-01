@@ -62,7 +62,7 @@ fn storage(i: &Input) -> &'static str {
 fn open_input_file_is_paged() {
     let d = TempDir::new();
     let f = d.file("f", "hello\n");
-    let i = open_input(&[f], &[], &[], Opening::First, &Killers::default()).unwrap();
+    let i = open_input(&[f], &[], &[], Opening::First, &Killers::default(), 0).unwrap();
     assert_eq!((storage(&i), i.on_disk), ("paged", true));
 }
 
@@ -86,6 +86,7 @@ fn open_input_fifo_is_kept() {
         &[],
         Opening::First,
         &Killers::default(),
+        0,
     )
     .unwrap();
     assert_eq!((storage(&i), i.on_disk), ("kept", false));
@@ -146,7 +147,7 @@ fn refuses_non_files() {
         let shown = p.display().to_string();
         let f = [p.into_os_string()];
         for argvs in [&[][..], &cat] {
-            let err = open_input(&f, argvs, &[], Opening::Again, &Killers::default()).err();
+            let err = open_input(&f, argvs, &[], Opening::Again, &Killers::default(), 0).err();
             assert_eq!(err, Some(format!("{shown}: not a regular file")));
         }
     }
@@ -158,15 +159,17 @@ fn refuses_non_files() {
 fn open_input_cmd_is_kept_on_disk() {
     let d = TempDir::new();
     let f = d.file("f", "hello\n");
+    let running = Killers::default();
     let mut i = open_input(
         &[f],
         &[cmd(&["sed", "s/l/L/g", "%s"])],
         &[],
         Opening::First,
-        &Killers::default(),
+        &running,
+        0,
     )
     .unwrap();
-    assert_eq!((storage(&i), i.on_disk, i.killers.len()), ("kept", true, 1));
+    assert_eq!((storage(&i), i.on_disk, running.kept()), ("kept", true, 1));
     assert_eq!(read_all(&mut i), "heLLo\n");
 }
 
@@ -181,9 +184,10 @@ fn open_input_cmd_by_place() {
     let both = [cmd(&["sed", "s/l/L/g"]), cmd(&["sed", "s/o/O/"])];
     let first = [cmd(&["sed", "s/h/H/"]), None];
     for (argvs, killers, want) in [(&both, 2, "heLLo\nhellO\n"), (&first, 1, "Hello\nhello\n")] {
-        let mut i = open_input(&files, argvs, &[], Opening::First, &Killers::default()).unwrap();
+        let running = Killers::default();
+        let mut i = open_input(&files, argvs, &[], Opening::First, &running, 0).unwrap();
         assert_eq!(
-            (storage(&i), i.on_disk, i.killers.len()),
+            (storage(&i), i.on_disk, running.kept()),
             ("kept", true, killers)
         );
         assert_eq!(read_all(&mut i), want);
@@ -208,8 +212,8 @@ fn one_page_input() -> (Buffer, io::PipeWriter, Receiver<Event>) {
         src: Concat::new(vec![Box::new(Pipe(r))]),
         storage: Storage::Pieces(Vec::new()),
         on_disk: false,
-        killers: Vec::new(),
         colors: Vec::new(),
+        squeezed: false,
     };
     let buf = Readers::default().start(input, ViewStyle::Color, 0, &tx);
     (buf, w, rx)
@@ -317,6 +321,7 @@ fn reload_prunes_reaped_commands() {
             &[],
             Opening::First,
             &readers.0,
+            g,
         )
         .unwrap();
         let _buf = readers.start(input, ViewStyle::Color, g, &tx);
@@ -328,6 +333,7 @@ fn reload_prunes_reaped_commands() {
         &[],
         Opening::First,
         &readers.0,
+        3,
     )
     .unwrap();
     let _buf = readers.start(input, ViewStyle::Color, 3, &tx);
@@ -354,6 +360,7 @@ fn reload_spares_a_clipboard_command() {
             &[],
             Opening::First,
             &readers.0,
+            g,
         )
         .unwrap();
         let _buf = readers.start(input, ViewStyle::Color, g, &tx);
@@ -372,7 +379,7 @@ fn reload_kills_old_commands_at_its_end() {
     let _kill = KillOnExit(vec![readers.0.clone()]);
     let (tx, rx) = mpsc::channel();
     let slow = [cmd(&["sh", "-c", "cat \"$0\"; exec sleep 30", "%s"])];
-    let input = open_input(&[f], &slow, &[], Opening::First, &readers.0).unwrap();
+    let input = open_input(&[f], &slow, &[], Opening::First, &readers.0, 0).unwrap();
     let _old = readers.start(input, ViewStyle::Color, 0, &tx);
     let came = |p: Progress| matches!(p, Progress::Pieces { .. });
     assert!(
@@ -385,8 +392,8 @@ fn reload_kills_old_commands_at_its_end() {
         src: Concat::new(vec![Box::new(Pipe(r))]),
         storage: Storage::Pieces(Vec::new()),
         on_disk: false,
-        killers: Vec::new(),
         colors: Vec::new(),
+        squeezed: false,
     };
     let _new = readers.start(input, ViewStyle::Color, 1, &tx);
     w.write_all(b"new\n").unwrap();
@@ -407,5 +414,55 @@ fn reload_kills_old_commands_at_its_end() {
     assert!(
         matches!(ended, Some(Progress::Done { err: Some(_), .. })),
         "the old command was not killed"
+    );
+}
+
+// A reload ends the --highlight commands of the text it replaces: those
+// running are killed, and those whose turn had not come never start.
+#[test]
+fn reload_ends_queued_highlights() {
+    let d = TempDir::new();
+    let log = d.file("started", "");
+    let files: Vec<OsString> = (0..30)
+        .map(|i| d.file(&format!("f{i}"), "hello\n"))
+        .collect();
+    let script = format!("echo $$ >> {}; exec sleep 30", Path::new(&log).display());
+    let highlights = vec![cmd(&["sh", "-c", &script]); files.len()];
+    let readers = Readers::default();
+    let _kill = KillOnExit(vec![readers.0.clone()]);
+    let (tx, rx) = mpsc::channel();
+    let input = open_input(&files, &[], &highlights, Opening::First, &readers.0, 0).unwrap();
+    let _old = readers.start(input, ViewStyle::Color, 0, &tx);
+    let started = || fs::read_to_string(&log).unwrap().lines().count();
+    let soon = |what: &dyn Fn() -> bool| {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !what() && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        what()
+    };
+    assert!(soon(&|| started() > 0), "no command ran");
+
+    let (r, w) = io::pipe().unwrap();
+    let input = Input {
+        src: Concat::new(vec![Box::new(Pipe(r))]),
+        storage: Storage::Pieces(Vec::new()),
+        on_disk: false,
+        colors: Vec::new(),
+        squeezed: false,
+    };
+    let _new = readers.start(input, ViewStyle::Color, 1, &tx);
+    drop(w);
+    assert!(std::iter::from_fn(|| next_from(&rx, 1)).any(|p| is_done(&p)));
+    assert!(
+        soon(&|| readers.0.all_reaped()),
+        "a command outlived its text"
+    );
+    // Time for a command, had one started, to say so.
+    thread::sleep(Duration::from_millis(200));
+    assert!(started() <= COLOR_JOBS, "{} commands ran", started());
+    assert!(
+        readers.0.all_reaped(),
+        "a command started after its text was replaced"
     );
 }
