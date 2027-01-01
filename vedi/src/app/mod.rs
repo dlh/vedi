@@ -110,6 +110,7 @@ pub enum Flow {
 }
 
 /// A link under the cursor.
+#[derive(Clone)]
 pub(super) enum Linked {
     /// One of the docs' to another: the line it goes to, and its address
     /// as the doc wrote it.
@@ -196,7 +197,7 @@ pub struct App<T: Terminal> {
     /// The text is the docs.
     in_docs: bool,
     /// The docs' links to each other.
-    links: docs::Links,
+    links: link::Links,
     /// v, :write and :docs are refused.
     secure: bool,
     /// The docs and a link are the page's to show: no program is run.
@@ -275,7 +276,7 @@ enum Waited {
 impl<T: Terminal> App<T> {
     /// Takes `buffer` as read so far: `generation` is its reader's.
     pub fn new(term: T, mut buffer: Buffer, generation: Gen, mut opts: Options) -> App<T> {
-        let mut links = docs::Links::default();
+        let mut links = link::Links::default();
         if opts.start == StartPage::Docs {
             (buffer, links) = docs::open(&mut opts);
         }
@@ -836,8 +837,8 @@ impl<T: Terminal> App<T> {
         let v = &self.views.shown;
         let at = v.cursor();
         let laid_out = self.docs_links_shown();
-        if let Some((line, href)) = self.links.at(at).filter(|_| laid_out) {
-            return Some(Linked::Docs(line, href.to_owned()));
+        if let Some(target) = self.links.at(at).filter(|_| laid_out) {
+            return Some(target.clone());
         }
         let line = v.buf().line(at.line);
         let run = (line.runs.iter()).find(|r| (r.start..r.end).contains(&at.col))?;

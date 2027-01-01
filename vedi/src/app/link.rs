@@ -3,6 +3,45 @@
 //! what is opened. A text is not trusted to say where its links lead, and
 //! this is no URL parser: it refuses what it does not plainly read.
 
+use std::ops::Range;
+
+use super::Linked;
+use crate::text::buffer::Pos;
+
+struct Span {
+    line: usize,
+    cols: Range<usize>,
+    target: Linked,
+}
+
+/// Links handled by vedi alone. Their labels are ordinary styled text
+/// so neither a terminal nor a browser receives a clickable address.
+#[derive(Default)]
+pub(super) struct Links(Vec<Span>);
+
+impl Links {
+    pub(super) fn add(&mut self, line: usize, cols: Range<usize>, target: Linked) {
+        self.0.push(Span { line, cols, target });
+    }
+
+    /// The character ranges `[start, end)` of the labels on `line`.
+    pub(super) fn on(&self, line: usize) -> Vec<(usize, usize)> {
+        self.0
+            .iter()
+            .filter(|s| s.line == line)
+            .map(|s| (s.cols.start, s.cols.end))
+            .collect()
+    }
+
+    /// The target of the label covering `at`, in text coordinates.
+    pub(super) fn at(&self, at: Pos) -> Option<&Linked> {
+        self.0
+            .iter()
+            .find(|s| s.line == at.line && s.cols.contains(&at.col))
+            .map(|s| &s.target)
+    }
+}
+
 /// The most of an address the status line shows, unless its host alone is
 /// longer.
 const SHOWN_CHARS: usize = 40;

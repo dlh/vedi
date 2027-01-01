@@ -14,7 +14,8 @@ mod markdown;
 
 use crate::app::help::parts_buffer;
 use crate::app::options::Options;
-use crate::text::buffer::{Buffer, Pos};
+use crate::app::{Linked, link::Links};
+use crate::text::buffer::Buffer;
 
 macro_rules! page {
     ($name:literal) => {
@@ -63,37 +64,6 @@ fn pages() -> Vec<layout::Page> {
         .collect()
 }
 
-/// A link from one of the docs to another, or to a place in itself.
-struct Link {
-    /// Its label's first char, and the char after its last on that line.
-    from: Pos,
-    end: usize,
-    /// The line it goes to.
-    to: usize,
-    /// Its address, as the doc wrote it.
-    href: String,
-}
-
-/// The docs' links to each other.
-#[derive(Default)]
-pub(super) struct Links(Vec<Link>);
-
-impl Links {
-    /// The chars `[start, end)` of each link on `line`.
-    pub(super) fn on(&self, line: usize) -> Vec<(usize, usize)> {
-        let on = |l: &&Link| l.from.line == line;
-        (self.0.iter().filter(on))
-            .map(|l| (l.from.col, l.end))
-            .collect()
-    }
-
-    /// The line the link at `at` goes to, and its address.
-    pub(super) fn at(&self, at: Pos) -> Option<(usize, &str)> {
-        let on = |l: &&Link| l.from.line == at.line && (l.from.col..l.end).contains(&at.col);
-        self.0.iter().find(on).map(|l| (l.to, l.href.as_str()))
-    }
-}
-
 /// The page a link in page `from` names, and the target in it. None for one
 /// to the web, or to a file that is no page.
 fn named(from: usize, href: &str) -> Option<(usize, &str)> {
@@ -117,25 +87,20 @@ fn links(pages: &[layout::Page], starts: &[usize]) -> Links {
         }
         .map(|line| starts[page] + line)
     };
-    let mut all = Vec::new();
+    let mut all = Links::default();
     for (k, page) in pages.iter().enumerate() {
         for link in &page.links {
             let to = named(k, &link.href).and_then(|(page, target)| line_of(page, target));
             if let Some(to) = to {
-                let from = Pos {
-                    line: starts[k] + link.line,
-                    col: link.cols.start,
-                };
-                all.push(Link {
-                    from,
-                    end: link.cols.end,
-                    to,
-                    href: link.href.clone(),
-                });
+                all.add(
+                    starts[k] + link.line,
+                    link.cols.clone(),
+                    Linked::Docs(to, link.href.clone()),
+                );
             }
         }
     }
-    Links(all)
+    all
 }
 
 /// Makes the docs the text `opts` is for: the pages as one buffer, an input
@@ -164,6 +129,7 @@ fn text() -> (Buffer, Links) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text::buffer::Pos;
 
     /// Every link that is not to the web goes somewhere: it names a page of
     /// the docs, which has the target it names.
@@ -194,15 +160,18 @@ mod tests {
             line: buffer.parts()[page] + link.line,
             col: link.cols.start,
         };
-        let (to, _) = links.at(from).unwrap();
-        let heading: String = buffer.line(to).text.iter().collect();
+        let Some(Linked::Docs(to, _)) = links.at(from) else {
+            panic!("missing docs link")
+        };
+        let heading: String = buffer.line(*to).text.iter().collect();
         assert_eq!(heading, "Filter");
-        assert_eq!(
-            links.at(Pos {
-                col: link.cols.end,
-                ..from
-            }),
-            None
+        assert!(
+            links
+                .at(Pos {
+                    col: link.cols.end,
+                    ..from
+                })
+                .is_none()
         );
         assert_eq!(
             on_web("themes.md#nord").as_deref(),
