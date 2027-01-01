@@ -1,0 +1,57 @@
+In a list longer than the screen the index opens with the pointer's
+row in the middle, though the list from its top would show it.
+
+-- size --
+66x6
+-- args --
+a.txt b.txt c.txt d.txt e.txt f.txt g.txt h.txt i.txt j.txt k.txt
+-- input --
+a1
+-- next-file --
+-- input --
+b1
+-- next-file --
+-- input --
+c1
+-- next-file --
+-- input --
+d1
+-- next-file --
+-- input --
+e1
+-- next-file --
+-- input --
+f1
+-- next-file --
+-- input --
+g1
+-- next-file --
+-- input --
+h1
+-- next-file --
+-- input --
+i1
+-- next-file --
+-- input --
+j1
+-- next-file --
+-- input --
+k1
+-- keys --
+. . . . . . i
+-- screen --
+e.txt
+f.txt
+[g.txt]
+h.txt
+i.txt
+index  line 7/11  wrap                & filters  [t tree]  [a titles]
+-- keys --
+Esc , , i
+-- screen --
+c.txt
+d.txt
+[e.txt]
+f.txt
+g.txt
+index  line 5/11  wrap                & filters  [t tree]  [a titles]

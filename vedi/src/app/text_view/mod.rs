@@ -1101,7 +1101,7 @@ impl TextView {
 
     /// Puts the cursor's row in the middle of the screen, or as near
     /// as the text's ends allow.
-    pub(super) fn center_cursor_row(&mut self) {
+    pub fn center_cursor_row(&mut self) {
         let rows = self.geom.rows;
         if rows == 0 || self.buf.is_empty() {
             return;

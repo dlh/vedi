@@ -76,8 +76,11 @@ impl<T: Terminal> App<T> {
         let line = list.row_at(at, titled);
         let view = TextView::new(rows_buffer(list.lines()), Start::default(), self.geometry());
         self.raise_aside(Aside::Index(Box::new(list)), view);
-        let to = Motion::To(Pos { line, col: 0 });
-        self.views.shown.go(to, false);
+        // In the middle, with rows to read either side: the view is
+        // new, with no scroll of its own to keep.
+        let v = &mut self.views.shown;
+        v.set_cursor(Pos { line, col: 0 });
+        v.center_cursor_row();
         Flow::Continue
     }
 
