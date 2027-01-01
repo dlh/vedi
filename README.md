@@ -234,7 +234,7 @@ terminal with `vedi --docs`, or here:
 
 ## License
 
-Copyright (C) 2026 Daniel Lee Harple
+Copyright (C) 2026-2027 Daniel Lee Harple
 
 GNU General Public License, version 3 only; see `LICENSE`.
 

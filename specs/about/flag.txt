@@ -19,7 +19,7 @@ start position are passed over.
 
                           https://vedi.dlh.dev
 
-                          Copyright (C) 2026 Daniel Lee Harple
+                          Copyright (C) 2026-2027 Daniel Lee Harple
                           GNU General Public License, version 3 only
 about  / searches, D docs, others quit
 -- keys --
@@ -37,7 +37,7 @@ about  / searches, D docs, others quit
 
                           https://vedi.dlh.dev
 
-                          Copyright (C) 2026 Daniel Lee Harple
+                          Copyright (C) 2026-2027 Daniel Lee Harple
                           {{GNU}} General Public License, version 3 only
 about  Esc clears the search, q quits
 -- keys --

@@ -40,7 +40,7 @@ g / "GNU" Enter
 
                 https://vedi.dlh.dev
 
-                Copyright (C) 2026 Daniel Lee Harple
+                Copyright (C) 2026-2027 Daniel Lee Harple
                 {{GNU}} General Public License, version 3 only
 about  Esc clears the search, q closes
 -- resize --
@@ -58,7 +58,7 @@ about  Esc clears the search, q closes
 
         https://vedi.dlh.dev
 
-        Copyright (C) 2026 Daniel Lee Harple
+        Copyright (C) 2026-2027 Daniel Lee Harple
         {{GNU}} General Public License, version 3 only
 about  Esc clears the search, q closes
 -- keys --
@@ -76,7 +76,7 @@ Esc
 
         https://vedi.dlh.dev
 
-        Copyright (C) 2026 Daniel Lee Harple
+        Copyright (C) 2026-2027 Daniel Lee Harple
         GNU General Public License, version 3 only
 about  / searches, D docs, others return
 -- resize --
@@ -96,7 +96,7 @@ about  / searches, D docs, others return
 
                           https://vedi.dlh.dev
 
-                          Copyright (C) 2026 Daniel Lee Harple
+                          Copyright (C) 2026-2027 Daniel Lee Harple
                           GNU General Public License, version 3 {{only}}
 about  Esc clears the search, q closes
 -- resize --
@@ -114,6 +114,6 @@ about  Esc clears the search, q closes
 
         https://vedi.dlh.dev
 
-        Copyright (C) 2026 Daniel Lee Harple
+        Copyright (C) 2026-2027 Daniel Lee Harple
         GNU General Public License, version 3 {{only}}
 about  Esc clears the search, q closes

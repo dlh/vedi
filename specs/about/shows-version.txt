@@ -24,7 +24,7 @@ Down : "about" Enter
 
                           https://vedi.dlh.dev
 
-                          Copyright (C) 2026 Daniel Lee Harple
+                          Copyright (C) 2026-2027 Daniel Lee Harple
                           GNU General Public License, version 3 only
 
                           The changelog is the last page of the docs

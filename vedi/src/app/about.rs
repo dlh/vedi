@@ -165,7 +165,7 @@ const URL: &str = "https://vedi.dlh.dev";
 const LINES: [&str; 6] = [
     URL,
     "",
-    "Copyright (C) 2026 Daniel Lee Harple",
+    "Copyright (C) 2026-2027 Daniel Lee Harple",
     "GNU General Public License, version 3 only",
     "",
     "The changelog is the last page of the docs",
@@ -231,7 +231,7 @@ mod tests {
             logo,
             format!("\n{pad}\x1b[0;1mvedi\x1b[0m 1.2.3\n\n"),
             format!("{pad}\x1b]8;;{URL}\x1b\\\x1b[0;4m{URL}\x1b[0m\x1b]8;;\x1b\\\n\n"),
-            format!("{pad}Copyright (C) 2026 Daniel Lee Harple\n"),
+            format!("{pad}Copyright (C) 2026-2027 Daniel Lee Harple\n"),
             format!("{pad}GNU General Public License, version 3 only\n\n"),
             format!("{pad}The changelog is the last page of the docs\n"),
         ]
