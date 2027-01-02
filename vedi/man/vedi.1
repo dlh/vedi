@@ -18,19 +18,20 @@ one after another, or standard input with none.
 A file that changes on disk is read again, so a log that grows is followed.
 .Pp
 It draws text as the terminal would: SGR colors and attributes, 24-bit color
-included, OSC 8 hyperlinks, and CSI cursor forward and repeat, which a
-terminal's captured screen can hold.
-A char struck over itself with a backspace is drawn bold, and one struck over
-or under
-.Ql _
-underlined, as
+included, and OSC 8 hyperlinks.
+It also follows CSI cursor forward and repeat, which a capture of a terminal's
+screen can hold.
+.Pp
+Backspace overstrike is drawn as
 .Xr man 1
-prints them.
+prints it: a char struck over itself is bold, and one struck over or under
+.Ql _
+is underlined.
 .Pp
 Shift with the arrows, or the mouse, selects text; Ctrl+c copies it as plain
 text.
 .Sx KEYS
-lists every key.
+lists the keys to start with.
 .Pp
 Flags in the
 .Ev VEDI
@@ -67,12 +68,13 @@ Start at the filter's prompt with
 .Ar pattern
 typed.
 .It Fl \-search\-negate
-Read the start pattern as the lines without a match.
+Make the start pattern find the lines without a match.
 .It Fl \-index
 Start in the index, once two files or titles are read.
-Until then the text shows, and a key keeps the index from opening.
-.Cm +&
-opens the filter in its place.
+Until then the text shows, and pressing a key keeps the index from opening.
+With
+.Cm +& ,
+the filter opens instead.
 .It Fl \-scrolled\-by Ar n
 Start on the last screenful, scrolled
 .Ar n
@@ -108,13 +110,14 @@ and
 prompts, not only at Enter.
 Default: on.
 .It Fl \-jump\-row Ar n | Ar n Ns Cm %
-Put a match found off the screen, or the line
+Choose the screen row where a match found off the screen lands: row
+.Ar n ,
+or
+.Ar n
+percent down the screen.
+The line that
 .Cm + Ns Ar n
-starts on, on row
-.Ar n
-of the screen, or
-.Ar n
-percent down it.
+starts on lands there too.
 Default: 1, the top.
 .El
 .Ss Quit
@@ -142,13 +145,14 @@ Keep colors and links in what
 .Ic Q
 and
 .Fl \-keep\-view\-on\-quit
-print: only when standard output is a terminal
-.Pq Cm auto ,
-always
-.Pq Cm always ,
-or never
-.Pq Cm never ;
-without them it is the text as copied.
+print:
+.Cm auto
+keeps them only when standard output is a terminal,
+.Cm always
+keeps them wherever it goes, and
+.Cm never
+drops them.
+Without them, the text is printed as a copy gives it.
 Default:
 .Cm auto .
 .El
@@ -170,8 +174,8 @@ Default:
 .It Fl \-wrap\-width Ar n
 Wrap rows at
 .Ar n
-cells when the screen is wider, a dim bar in the cell after; 0 wraps at
-its edge.
+cells when the screen is wider, and draw a dim bar in the cell after.
+0 wraps at the screen's edge.
 Default: 0.
 .It Fl \-edge\-markers , Fl \-no\-edge\-markers
 Mark text off the sides of the screen with
@@ -187,14 +191,15 @@ Draw a tab as
 cells.
 Default: 8.
 .It Fl \-tab\-stops Ar columns
-Stop tabs at these columns, counted from 1 and set apart by commas, such as
-.Ql 9,17 :
-up to 8, in rising order.
-Past the last, the stops repeat its gap from the one before: after
-.Ql 9,17 ,
-at 25 and 33.
+Stop tabs at these columns, such as
+.Ql 9,17 .
+The columns count from 1, rise, and are set apart by commas; there may be up
+to 8.
+Past the last stop, the stops repeat the last gap: after
+.Ql 9,17
+come 25 and 33.
 .Cm none
-gives tabs back to
+leaves tabs to
 .Fl \-tab\-width .
 Default: none.
 .It Fl \-view\-style Ar style
@@ -207,16 +212,17 @@ or with its escapes as text
 Default:
 .Cm color .
 .It Fl \-utf8 Ar when
-Whether the terminal decodes UTF-8:
+Say whether the terminal decodes UTF-8:
 .Cm yes ,
 .Cm no ,
 or
 .Cm auto ,
-as the locale's codeset says.
-Where it does not, vedi writes ASCII alone, a byte above it being a control to
-some terminals: each char above ASCII is spelled as its UTF-8 bytes, as
+which goes by the locale's codeset.
+When the terminal does not, vedi writes only ASCII, because some terminals
+read a byte above ASCII as a control.
+A char above ASCII is then shown as its UTF-8 bytes, as
 .Ql <C3><9B> ,
-and a link's are percent-encoded.
+and a link's address is percent-encoded.
 Default:
 .Cm auto .
 .It Fl \-line\-numbers , Fl \-no\-line\-numbers
@@ -251,8 +257,8 @@ columns, or columns
 .Ar n
 to
 .Ar m ,
-in place while unwrapped text scrolls sideways; the rest scrolls right of
-them and of a rule.
+in place while unwrapped text scrolls sideways.
+The rest of the text scrolls to the right of them, past a rule.
 Columns off the right edge are held there instead.
 Default: 0, none.
 .It Fl \-squeeze\-blank\-lines , Fl \-no\-squeeze\-blank\-lines
@@ -261,8 +267,8 @@ The lines are numbered as shown, and a file is read whole, not paged from disk.
 Default: off.
 .It Fl \-join\-files , Fl \-no\-join\-files
 Show several inputs one after another on one screen.
-Off, each has the screen to itself: the cursor and the view stop at its
-first and last lines.
+When off, each input has the screen to itself: the cursor and the view stop
+at its first and last lines.
 Default: off.
 .It Fl \-file\-separators , Fl \-no\-file\-separators
 With several inputs on one screen, or printed by
@@ -278,7 +284,7 @@ In the index, put files that follow one another in a directory under a row
 for it.
 Default: on.
 .It Fl \-index\-titles , Fl \-no\-index\-titles
-List each file's titles in the index.
+List each file's window titles under it in the index.
 Default: on.
 .It Fl \-index\-results Ar files
 While a search is highlighted, list in the index every file
@@ -297,7 +303,7 @@ Show a scrollbar right of the text.
 Default: on.
 .It Fl \-status\-line , Fl \-no\-status\-line
 Draw the status line.
-Off, it shows only for a prompt or a message.
+When off, it shows only for a prompt or a message.
 Default: on.
 .It Fl \-bell , Fl \-no\-bell
 Ring the terminal's bell on an error, as the status line says what it is.
@@ -307,9 +313,9 @@ Tell the terminal how reading the input goes, in OSC 7501 reports:
 working, done, idle or error.
 Default: on.
 .It Fl \-hint\-order Ar order
-Number the hints of
+Number the hints that
 .Ic s
-from the top
+puts on matches or lines from the top
 .Pq Cm top_down
 or the bottom
 .Pq Cm bottom_up .
@@ -345,9 +351,9 @@ With
 .Ql \-\-highlight
 first in
 .Ar cmd ,
-the command only colors the file, as for
-.Cm open_cmd
-in the config file.
+the command only colors the file: the file is shown as it is, and each
+line takes the colors the command prints for it.
+Such a command must read the file on stdin.
 .It Fl \-no\-open\-cmd
 Read each file as it is.
 .It Fl \-auto\-reload , Fl \-no\-auto\-reload
@@ -357,12 +363,16 @@ Default: on.
 Edit with
 .Ar cmd
 instead of
-.Ev VISUAL ,
-with
+.Ev VISUAL .
 .Ql %s
-replaced by the file's name, or the name as the last argument, and
+in
+.Ar cmd
+is replaced by the file's name, and
 .Ql %l
 by the line.
+Without
+.Ql %s ,
+the name is the last argument.
 .It Fl \-no\-edit\-cmd
 Edit with
 .Ev VISUAL ,
@@ -372,10 +382,14 @@ else
 .Xr vi 1 .
 .It Fl \-open\-link\-cmd Ar cmd
 Open a link with
-.Ar cmd ,
-with
+.Ar cmd .
 .Ql %s
-replaced by its address, or the address as the last argument.
+in
+.Ar cmd
+is replaced by the link's address.
+Without
+.Ql %s ,
+the address is the last argument.
 .It Fl \-no\-open\-link\-cmd
 Open a link with
 .Ev BROWSER ,
@@ -387,15 +401,15 @@ else the system's program.
 Read the config from
 .Ar file .
 .It Fl \-theme Ar name
-Draw the colors no
+Use a built-in theme for the colors that no
 .Cm color
-line sets in a built-in theme:
+line sets:
 .Cm catppuccin-latte , catppuccin-mocha , dracula , gruvbox-dark , mono , nord ,
 .Cm solarized-dark , solarized-light
 or
-.Cm vedi ;
+.Cm vedi .
 .Cm default
-for none.
+uses no theme.
 The
 .Cm configs
 command shows them.
@@ -414,14 +428,12 @@ binds neither.
 Default:
 .Cm default .
 .It Fl \-default\-colors Ar colors
-Mix the colors no
+Choose the colors that no
 .Cm color
-line sets from the terminal's
+line sets: mixed from the terminal's own colors
 .Pq Cm mixed ,
-or use preset styles in the 16 ANSI colors
-.Pq Cm palette ;
-see
-.Sx Colors .
+or preset styles in the 16 ANSI colors
+.Pq Cm palette .
 Default:
 .Cm mixed .
 .It Fl \-history\-size Ar n
@@ -439,108 +451,65 @@ Read
 .Ev LESS ,
 then the flags after this one, as
 .Xr less 1
-does.
+does; see
+.Sx LESS COMPATIBILITY .
 It goes first on the command line, or in
 .Ev VEDI .
-Every flag of
-.Xr less 1
-is taken.
-These set the matching setting of
-.Nm :
-.Fl F ,
-.Fl S ,
-.Fl N ,
-.Fl n ,
-.Fl i ,
-.Fl I ,
-.Fl R ,
-.Fl r ,
-.Fl x ,
-.Fl j ,
-.Fl q ,
-.Fl Q ,
-.Fl X ,
-.Fl ~ ,
-.Fl p ,
-.Fl P ,
-.Fl \-header ,
-.Fl \-incsearch ,
-.Fl \-wordwrap ,
-.Fl \-past\-eof ,
-.Fl s ,
-.Fl e ,
-.Fl E ,
-.Fl \-redraw\-on\-quit ,
-.Fl \-help ,
-.Fl \-version ,
-and the commands
-.Cm +G ,
-.Cm +F ,
-.Cm + Ns Ar n ,
-.Cm + Ns Ar n Ns Cm % ,
-.Cm +/ Ns Ar pattern ,
-.Cm +? Ns Ar pattern
-and
-.Cm +& Ns Ar pattern .
-The rest do nothing.
-Each file is read through the command in
-.Ev LESSOPEN ,
-unless
-.Fl L
-is given or an open command is set.
-Run by a name that
-.Cm less_names
-lists,
-.Nm
-reads its flags this way without
-.Fl \-less\-flags ,
-and
-.Fl \-version
-prints
-.Ql less 710
-before the version of
-.Nm ,
-for a program that asks
-.Xr less 1
-its version.
 .It Fl \-secure
-Run no command and write no file: no editor, no open or clipboard command, no
-.Cm :write
-and no saved history.
-A copy goes to the terminal.
+Run no command and write no file, for paging as another user:
+.Bl -dash -compact
+.It
+.Ic v
+opens no editor,
+.Ic o
+opens no link, and
+.Cm write
+saves nothing.
+.It
+No open command or clipboard command runs; a copy goes to the terminal.
+.It
+The prompts' history is neither read nor saved.
+.It
 .Ic Tab
 does not complete file names.
-Piped input too large for memory is still kept in a temporary file, and
+.It
 .Ev TMPDIR
-is passed over.
-A config file that does not load is passed over, and the status line says so,
-not why; a FIFO or a device is not read as one.
+is ignored.
+Piped input too large for memory still goes to a temporary file.
+.It
+A config file that fails to load is skipped; the status line says so, but not
+why.
+A FIFO or a device is not read as a config file.
+.El
+.Pp
 .Ev VEDI_SECURE
-set to any value but 0 does the same, as does
+set to any value but 0 does the same.
+So does
 .Ev LESSSECURE
-set to any value, 0 too, as in
+set to any value, 0 included, as in
 .Xr less 1 .
-Empty is not a value.
+An empty variable counts as unset.
 .It Fl \-about
 Show the version and license.
-A motion scrolls,
+There a motion scrolls,
 .Ic /
 searches and
 .Ic D
-reads the docs; any other key quits, or with a
+reads the docs.
+Any other key quits, or shows the
 .Ar file
-shows it.
+when one was given.
 .It Fl \-tutorial
 Practice on sample text with the default keys.
 .It Fl \-docs
-Read vedi's docs, a page to an input.
-With a
-.Ar file ,
-leaving them opens it, but under
-.Fl \-secure ,
-where it is passed over.
+Read vedi's docs, each page as an input.
 .Ic i
 lists the pages and their sections.
+Given a
+.Ar file
+too, vedi opens it on leaving the docs, except under
+.Fl \-secure ,
+which ignores the file.
 .It Fl \-completion Ar shell
 Print the completion script for
 .Cm bash ,
@@ -554,861 +523,392 @@ Print the usage and exit.
 Print the version and exit.
 .El
 .Sh KEYS
-The defaults.
+These are the default keys to start with.
 .Ic h
-shows those in effect; the config file rebinds any of them.
-.Ic Cmd+
-is Super off macOS, and reaches vedi only where the terminal passes it on.
+shows every key in effect, and the config file rebinds any of them.
+.Nm
+.Fl \-tutorial
+practices them, and
+.Nm
+.Fl \-docs
+describes them all.
 .Ss Moving
-.Bl -tag -width "m Backspace" -compact
-.It Ic Up , Ic Down , Ic Left , Ic Right , Ic Home , Ic End , Ic j , Ic k , \
-Ic 0 , Ic $ , Ic Enter , Ic Cmd+Left , Ic Cmd+Right
-Move the cursor.
-.It Ic PgDn , Ic Space , Ic f , Ic Ctrl+f , Ic Ctrl+v
+.Bl -tag -width "Ctrl+c, y" -compact
+.It Ic Up , Ic Down , Ic Left , Ic Right
+Move the cursor, as
+.Ic k
+and
+.Ic j
+do by line.
+.It Ic PgDn , Ic Space
 Down a page.
-.It Ic PgUp , Ic b , Ic Ctrl+b , Ic Alt+v , Ic Shift+Space
+.It Ic PgUp , Ic b
 Up a page.
-.It Ic d , Ic Ctrl+d
-Down half a page.
-.It Ic u , Ic Ctrl+u
-Up half a page.
-.It Ic Ctrl+Left , Ic Ctrl+Right , Ic Alt+Left , Ic Alt+Right , Ic Alt+b , \
-Ic Alt+f
-Move by word.
-.It Ic Alt+Up , Ic Alt+Down
-Up to the blank line before a paragraph, down to the one after.
-.It Ic g , Ic G , Ic < , Ic > , Ic Alt+< , Ic Alt+> , Ic Ctrl+Home , \
-Ic Ctrl+End , Ic Cmd+Up , Ic Cmd+Down
+.It Ic g , Ic G
 Start, end of the text.
 .It Ic F
 End of the text, following new lines until a key is pressed.
-.It Ic T , Ic M , Ic B
-Top, middle, bottom of the shown text.
-.It Ic z
-Scroll back to the cursor, its row in the middle of the screen if it was off
-screen or pinned at the top.
-.It Ic s
-Put a hint on each search match shown, or each line with text while no
-search is highlighted; typing a hint goes there.
 .It Ic \&, , Ic \&.
 Previous, next input.
-.It Ic \&[ , Ic \&]
-Previous, next input or title.
 .It Ic i
-List the files, each one's window titles under it after a
-.Ql # ,
-and files that follow one another in a directory under a row for it.
-Enter or a double-click goes to a file or title, Esc goes back.
-There
-.Ic e
-folds the directory the pointer is on or in, hiding the rows under it, and
-unfolds it, as Enter or a click on its mark does;
-.Ic t
-toggles the directories' rows and
-.Ic a
-the titles, as the buttons on the status line do.
-.Ic Alt+Up
-and
-.Ic Alt+Down
-go to the previous and next directory's row.
-While a search is highlighted in the text, each file's row has after it the
-number of its lines that match, and each title's the number in its section;
-.Ic r
-lists only the files with a match and their titles with one, then only the
-files without, then every file again, as the status line's results button
-does.
-.It Ic o
-Open the link under the cursor.
-In the docs, one to a page or section goes there, and
-.Ic ''
-comes back.
-One to the web or to mail is opened with
-.Cm open_link_cmd ,
-else
-.Ev BROWSER
-for one to the web, else
-.Xr open 1
-or
-.Xr xdg-open 1 ,
-which is not run over ssh or with no display.
-One of any other kind is not opened, and none is under
-.Fl \-secure ;
-the status line shows where a link leads.
-.It Ic S
-Put a hint on each link shown; typing a hint goes to the link.
-.It Ic Y
-Copy the address of the link under the cursor, of any kind, under
-.Fl \-secure
-too.
-A link within the docs has none.
-.It Ic m Ar letter
-Mark the cursor's place, and the view, as
-.Ar letter ,
-replacing any other mark on its line.
-.It Ic m Ic Enter
-Mark the cursor's place as the first free letter,
-.Ar a
-to
-.Ar z ,
-then
-.Ar A
-to
-.Ar Z ;
-a marked line keeps its letter.
-.It Ic m Ic Backspace
-Clear the marks on the cursor's line.
-.It Ic ' Ar letter
-Go to the mark
-.Ar letter .
-.It Ic '[ , Ic ']
-Go to the nearest mark above, below the cursor's line,
-wrapping past the ends.
-.It Ic ''
-Go back to where the cursor was before the last jump: to an end, an input,
-a hint, a search match, a filter's line, a line number or a mark.
-.Ic ''
-again returns.
+List the files, to go to one.
 .El
-.Ss Selecting
-.Bl -tag -width "Ctrl+a, Cmd+a" -compact
-.It Ic J , Ic K , Ic Shift+Up , Ic Shift+Down , Ic Shift+Left , \
-Ic Shift+Right , Ic Shift+Home , Ic Shift+End , Ic Ctrl+Shift+Home , \
-Ic Ctrl+Shift+End , Ic Cmd+Shift+Left , Ic Cmd+Shift+Right , \
-Ic Cmd+Shift+Up , Ic Cmd+Shift+Down
-Extend the selection.
-.It Ic Shift+PgUp , Ic Shift+PgDn
-Extend by a page.
-.It Ic Ctrl+Shift+Left , Ic Ctrl+Shift+Right , Ic Alt+Shift+Left , \
-Ic Alt+Shift+Right
-Extend by word.
-.It Ic Alt+Shift+Up , Ic Alt+Shift+Down
-Extend by paragraph.
-.It Ic c
-Select a block of columns: the cells between the selection's ends, on each of
-its lines.
-.Ic c
-again selects the run of text between them.
-With nothing selected,
-.Ic c
-starts a block that motions extend until Esc.
-.It Ic Ctrl+a , Ic Cmd+a
-Select all.
+.Ss Selecting and copying
+.Bl -tag -width "Ctrl+c, y" -compact
+.It Shift with a motion
+Extend the selection:
+.Ic Shift+Down
+selects by line,
+.Ic Shift+Right
+by char.
+.It Mouse
+A drag selects, a double-click selects the word and a triple-click the line.
+Releasing the button copies the selection.
+.It Ic Ctrl+c , Ic y
+Copy the selection as plain text.
 .It Ic Esc
 Clear the selection, then the search highlight.
 .El
-.Pp
-With
-.Cm extend_selection
-on, a motion without Shift extends a selection instead of clearing it.
-.Ss Mouse
-Click and drag to select; a double-click selects the word, a triple-click the
-line.
-A drag with Alt held selects a block of columns, as
-.Ic c
-does, and a click with Alt and Shift extends the selection as one.
-A word spans the punctuation between it and the next, so a path or a link,
-.Lk https://example.net/a ,
-is one word.
-Releasing the button copies the selection, unless
-.Cm copy_on_select
-is off.
-A right-click anywhere, a press held still on the text for half a second, or a
-click on the status line opens the menu; see
-.Cm menu
-under
-.Sx COMMANDS .
-.Ss Copying
-.Bl -tag -width "Ctrl+c, Cmd+c, y" -compact
-.It Ic Ctrl+c , Ic Cmd+c , Ic y
-Copy the selection as plain text.
-.El
 .Ss Searching
-.Bl -tag -width "Alt+c" -compact
+.Bl -tag -width "Ctrl+c, y" -compact
 .It Ic /
-Search as typed; ignores case if lowercase; empty repeats.
+Search, at each key typed.
+A lowercase pattern ignores case.
 .It Ic \&?
 Search backward.
-.It Ic n , Ic N , Ic Cmd+g , Ic Cmd+Shift+g
-Next and previous match;
-.Ic \&?
-swaps them.
+.It Ic n , Ic N
+Next, previous match.
 .It Ic &
 Filter: list the lines that match; Enter goes to one.
-.It Ic Alt+c
-At the
-.Ic / ,
-.Ic \&?
-and
-.Ic &
-prompts, cycle the case: smart, sensitive, insensitive.
-.It Ic Alt+r
-At the
-.Ic / ,
-.Ic \&?
-and
-.Ic &
-prompts, toggle regex search.
-.It Ic Alt+n
-At the
-.Ic / ,
-.Ic \&?
-and
-.Ic &
-prompts, toggle negated search: the lines without a match, at their start.
-.Ic n
-and
-.Ic N
-step through them, and the status line puts a
-.Ql \&!
-before the pattern's
-.Ic /
-or
-.Ic \&? .
-Each prompt opens without it.
 .El
-.Ss Filter
-.Ic &
-lists the lines that match a query as it is typed.
-While a search is highlighted, its pattern starts the query; Ctrl+u clears it.
-.Pp
-Enter keeps the list and gives it the keys: it scrolls, selects and copies
-as the text does, and
-.Cm write
-saves it.
-Enter on the list, or a hint of
-.Ic s ,
-goes to the line in the text;
-.Ic &
-brings the list back.
-Esc clears a selection, then leaves it.
-In the list, Enter runs
-.Cm filter_jump
-and Esc
-.Cm filter_close .
-.Ss Prompts
-.Bl -tag -width "Ctrl+n, Ctrl+p" -compact
-.It Ic Up , Ic Down
-Recall earlier lines at this prompt.
-.It Ic PgDn , Ic PgUp , Ic Ctrl+f , Ic Ctrl+b , Ic Ctrl+v
-Page the text, or the
-.Ic &
-pointer.
-.It Ic Left , Ic Right , Ic Home , Ic End , Ic Ctrl+a , Ic Ctrl+e , \
-Ic Cmd+Left , Ic Cmd+Right
-Move in the line.
-.It Ic Ctrl+Left , Ic Ctrl+Right , Ic Alt+Left , Ic Alt+Right , Ic Alt+b , \
-Ic Alt+f
-Move by word.
-.It Ic Backspace , Ic Shift+Backspace , Ic Delete , Ic Ctrl+d
-Delete before, after the cursor.
-.It Ic Alt+Backspace , Ic Ctrl+Backspace , Ic Ctrl+w
-Delete the word before the cursor.
-.It Ic Cmd+Backspace , Ic Ctrl+u , Ic Ctrl+k
-Delete to the start, end of the line.
-.It Ic Alt+c , Ic Alt+r , Ic Alt+n
-At
-.Ic / ,
-.Ic \&?
-and
-.Ic & :
-cycle the case, toggle regex search, toggle negated search.
-.It Ic Ctrl+n , Ic Ctrl+p
-At
-.Ic & :
-move the pointer a line.
-.It Ic Tab
-Complete; again, the next match.
-.It Ic Shift+Tab
-At the
-.Ic \&:
-prompt, complete; again, the match before.
-.It Ic Esc , Ic Ctrl+g , Ic Ctrl+c
-Cancel.
-.El
-.Pp
-At the search and
-.Ic &
-prompts, on a screen at least 40 columns wide, the row ends in a button for
-each mode, which a click switches; one off its default is highlighted.
-A narrower screen names the modes that are on instead.
 .Ss Other
-.Bl -tag -width "Ctrl+z" -compact
+.Bl -tag -width "Ctrl+c, y" -compact
+.It Ic w
+Toggle wrap.
 .It Ic \&:
 Command prompt; see
 .Sx COMMANDS .
-.It Ic w
-Toggle wrap.
-.It Ic W
-Wrap at 80 cells, or at the screen's edge again.
-.It Ic Alt+w
-Cycle the wrap style: at the screen's edge, at words.
-.It Ic \e
-Toggle the edge markers.
-.It Ic #
-Toggle the line numbers.
-.It Ic P
-Pin the cursor's line, or the selected lines: they stay at the top, above a
-rule, once the text scrolls past them.
-With part of one line selected, or a block,
-.Ic P
-pins those columns instead, as
-.Cm pin_columns
-does.
-.Ic P
-again unpins them.
-.It Ic R
-Reload the file.
-.It Ic v
-Edit the cursor's file at the cursor's line N with
-.Cm edit_cmd ,
-else as
-.Ql $VISUAL +N file :
-as
-.Ql -g file:N
-for VS Code and its forks,
-.Ql file:N
-for
-Sublime Text, Zed and Helix, and
-.Ql -l N file
-for TextMate.
-For a file read through an
-.Cm open_cmd ,
-N is the nearest line of the file reading as the cursor's line does, or 1
-for none or a blank line.
-A changed file is read again once the editor quits.
-.It Ic O
-Read each file through its next matching
-.Cm open_cmd ,
-then as it is.
-Pinned lines stay pinned only if their text is unchanged.
-.It Ic Ctrl+z
-Suspend to the shell, which resumes vedi with
-.Ic fg .
-An error where no shell would: one without job control started vedi.
 .It Ic Alt+m , Ic Tab
-Show the menu, as a right-click or a click on the status line does; see
-.Cm menu
-under
-.Sx COMMANDS .
+Show the menu, which lists every action and setting with its key.
+A right-click shows it too.
+.It Ic h
+Show the key bindings.
 .It Ic q
 Quit.
-.It Ic Ctrl+q
-Quit from anywhere: a prompt, the menu, help.
 .It Ic Q
 Quit and print the selection, or with none the lines in view, to standard
-output, so they stay on the screen above the prompt.
-.It Ic h
-Show the key bindings;
-.Ic a
-there shows the version and license, and
-.Ic c
-lists the built-in configs, and
-.Ic D
-reads the docs.
-.Ic q
-closes help and every page over it.
+output.
 .El
 .Sh COMMANDS
 .Ic \&:
 opens a prompt on the status line.
-There
-.Ar setting value
-changes any setting of the config file for the rest of the run, except
-.Cm clipboard_cmd ,
-.Cm edit_cmd ,
-.Cm open_link_cmd ,
-.Cm open_cmd ,
-.Cm squeeze_blank_lines ,
-.Cm one_page_rows_below
-and
-.Cm utf8 .
-The prompt also takes:
-.Bl -tag -width Ds
-.It Ar n , Cm goto Ar n
-Go to line
-.Ar n ;
-a line off the screen comes to the middle.
-.It Ar n Ns % , Cm goto Ar n Ns %
-Go to the line
-.Ar n
-percent through the file.
-.It Cm goto Ar letter
-Go to the mark
-.Ar letter .
-.It Cm cycle Ar setting Op Ar value ...
-Step a setting to its next value, wrapping to the first.
-Takes
-.Cm wrap , Cm wrap_style , Cm edge_markers , Cm join_files ,
-.Cm file_separators ,
-.Cm end_markers , Cm scroll_past_end , Cm scrollbar , Cm auto_reload ,
-.Cm status_line , Cm view_style , Cm copy_on_select , Cm extend_selection ,
-.Cm default_colors , Cm theme , Cm keys ,
-.Cm hint_order , Cm search_case , Cm search_regex , Cm line_numbers ,
-.Cm line_numbers_side , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end , Cm index_tree , Cm index_titles , Cm index_results
-or
-.Cm open_cmd .
-.Pp
-Given values, step through those instead: to the one after the current, or to
-the first when the current is not among them.
-Any setting the prompt takes accepts two or more different values:
-.Ql cycle tab_width 4 8 .
-.It Cm map Oo Ar flags Oc Ar key action
-Bind a key, as in the config file.
-.It Cm color Ar element style
-Set an element's style, as in the config file.
-.It Cm mark Op Ar letter
-Set the mark
-.Ar letter ,
-or with none the first free one.
-.It Cm mark_clear Op Ar letter ...
-Clear the marks named, or all of them.
-.It Cm help , Cm reload , Cm quit
-What
-.Ic h ,
-.Ic R
-and
-.Ic q
-do.
-.It Cm exit
-Quit, from a config too, where
-.Cm quit
-only closes it.
-.It Cm edit , Cm suspend , Cm follow , Cm copy
-What
-.Ic v ,
-.Ic Ctrl+z ,
-.Ic F
-and
-.Ic y
-do.
-.It Cm prev_file , Cm next_file
-What
-.Ic \&,
-and
-.Ic \&.
-do.
-.It Cm prev_section , Cm next_section
-What
-.Ic \&[
-and
-.Ic \&]
-do.
-.It Cm index
-What
-.Ic i
-does.
-.It Cm open_link
-What
-.Ic o
-does.
-.It Cm hint_links
-What
-.Ic S
-does.
-.It Cm copy_link
-What
-.Ic Y
-does.
-.It Cm hint
-What
-.Ic s
-does.
-.It Cm explain
-Say on the status line what the next key does, without running it.
-.Ic m
-and
-.Ic '
-are explained with the key after them.
-.It Cm print_and_quit
-Quit and print the selection, or with none the lines in view, to standard
-output, as
-.Cm keep_view_on_quit
-does, in color as
-.Cm color_on_quit
-says.
-.It Cm about
-Show the version and license;
-.Ic D
-reads the docs, and any other key returns.
-.It Cm menu
-Open the menu over the bottom of the text, as
-.Ic Alt+m ,
-a right-click, a long press and a click on the status line do.
-Its home screen has buttons for the commonest actions; More lists every
-action and setting, each with its key, and typing filters them.
-A click picks, as Enter picks what the arrows,
-.Ic Ctrl+n ,
-.Ic Ctrl+p
-or Tab point at: an action
-runs and the menu closes, and a setting steps.
-Enter with nothing pointed at opens the list, as More… does.
-Space picks a home button the arrows point at, as Enter does; in the list it
-types.
-Esc, a right-click, a click on the rule's cross or one off the menu closes it.
-A prompt opened by a click in the menu has, over an empty line, the lines last
-entered there.
-.It Cm configs Op Ar name
-List the built-in configs by the
-.Cm theme
-or
-.Cm keys
-line that selects each; Enter opens the one on the cursor's line.
-With a name, such as
-.Cm nord ,
-or a line, such as
-.Cm keys default ,
-open that config; while a theme is open,
-.Nm
-draws in its colors.
-Keys move, select, copy and
-.Cm write
-there as in the text, and
-.Ic \&[ No and Ic \&] ,
-or
-.Ic \&, No and Ic \&. ,
-open the previous and next config.
-Esc with nothing selected goes back;
-.Ic q
-closes the configs and help.
-.It Cm warnings
-List what the status line warned of, each warning once, oldest first.
-It keeps 1000.
-.It Cm tutorial
-Start another
-.Nm
-with
-.Fl \-tutorial .
-On the lesson list,
-.Ic q
-returns to the text.
-.Ic Ctrl+q
-quits both.
-Refused under
-.Fl \-secure .
-.It Cm docs
-Read the docs in another
-.Nm ,
-run as
-.Nm
-.Fl \-docs ;
-.Ic q
-there returns, and
-.Ic Ctrl+q
-quits both.
-Refused under
-.Fl \-secure ,
-and in the docs themselves.
-.It Cm write Oo Fl \-color | Fl \-raw Oc Ar file
-Save the text, or the selection, to a new file as plain text.
-.Cm write\&!
-replaces a file that exists, or writes to a FIFO or a device.
-.Pp
-.Fl \-raw
-saves the input itself, byte for byte; a selection saves its lines whole.
-With
-.Cm squeeze_blank_lines
-it is the input as squeezed.
-.Fl \-color
-saves what the screen shows, re-encoded as SGR and OSC 8; a selection starts
-with the color in effect where it begins.
-.Pp
-A symlink the user owns is written through; another user's is refused.
-.El
-.Pp
-Tab completes the word, or after
-.Cm write
-a file name; Shift+Tab goes back through the matches.
-Up and Down recall earlier commands.
-.Sh CONFIGURATION
-The config file holds one directive per line; blank lines and
-.Ql #
-comments are skipped.
-Later lines win over earlier ones and over the defaults.
+Tab completes a command, and Up recalls earlier ones.
+These are the commands to start with:
 .Bl -tag -width Ds
 .It Ar setting value
-Set a setting, named as its flag with
-.Ql _
-for
-.Ql \- :
-.Cm wrap , Cm wrap_style , Cm wrap_width , Cm tab_width , Cm tab_stops ,
-.Cm edge_markers , Cm join_files ,
-.Cm file_separators , Cm end_markers , Cm scroll_past_end , Cm scrollbar ,
-.Cm auto_reload , Cm status_line , Cm view_style , Cm copy_on_select ,
-.Cm extend_selection ,
-.Cm default_colors , Cm theme , Cm keys , Cm hint_order , Cm search_case ,
-.Cm search_regex , Cm jump_row , Cm line_numbers , Cm line_numbers_side , Cm pin ,
-.Cm pin_columns ,
-.Cm squeeze_blank_lines ,
-.Cm one_page_rows_below , Cm keep_view_on_quit , Cm color_on_quit ,
-.Cm page_quits_at_end , Cm search_as_typed , Cm bell , Cm program_status ,
-.Cm index_tree , Cm index_titles , Cm index_results ,
-.Cm history_size ,
-.Cm utf8 , Cm menu_buttons ,
-.Cm status_format ,
-.Cm clipboard_cmd , Cm edit_cmd , Cm open_link_cmd , Cm less_names
-and
-.Cm open_cmd .
-.Cm less_names
-takes the names of links to
-.Nm ,
-by default
-.Pa vediless
-and
-.Pa less :
-run by one,
-.Nm
-reads flags as with
-.Fl \-less\-flags .
-It is read before the command line: from the default config file, or the
-file
-.Fl \-config
-in
-.Ev VEDI
-names.
-.Cm status_format
-takes the status line's summary as text with fields:
-.Ql {name} ,
-.Ql {input} ,
-.Ql {line} ,
-.Ql {lines} ,
-.Ql {percent} ,
-.Ql {search} ,
-.Ql {wrap} ,
-.Ql {mode} ,
-.Ql {view} ,
-.Ql {link}
-and
-.Ql {reading} .
-.Ql {? Ns Ar condition text Ns | Ns Ar else Ns }
-shows
-.Ar text
-while the condition holds, else what follows the bar.
-The conditions are
-.Cm end ,
-with the cursor on the last line;
-.Cm files ,
-with several inputs;
-.Cm next ,
-with an input after the cursor's; and a field's name, while the field shows
-something.
-Two or more spaces set the summary's parts apart, and a part whose fields and
-conditions all show nothing is left out.
-.Ql {{
-and
-.Ql }}
-are the braces themselves, and
-.Cm default
-is the summary
-.Nm
-shows without this setting.
-.Cm menu_buttons
-takes up to 9 actions, or settings
-.Cm cycle
-steps: the menu's buttons, in order, before More….
-With none, the menu opens on its list.
-A glob before an
-.Cm open_cmd
-command limits it to the files it matches;
-.Ql {a,b}
-in the glob stands for each alternative;
-with
-.Fl \-no\-fallback
-before the glob, those files use no line without a glob.
-With
-.Fl \-no\-raw
-before the glob or the command,
-.Ic O
-never reads the files the line matches as they are.
-A file is read through the first line that matches it, one with a glob before
-one without.
-The file is the command's stdin, and
-.Ql %s
-stands for the file's name.
-A name starting with
-.Ql \- ,
-or with a
-.Ql \&:
-before any
-.Ql / ,
-is passed as
-.Pa ./name ,
-so the command does not take it for an option or a file on another host.
-A named pipe is not opened by vedi: the command opens it by name, which is
-appended when there is no
-.Ql %s .
-.Pp
-With
-.Fl \-highlight
-before the glob or the command, the command only colors the file: the file is
-shown as it is, and a line takes the command's colors when the command prints
-the same text on the same line.
-The command must read the file on stdin.
-In a large file, the command also runs on just the lines around the screen
-until the whole file's colors come, so it may run twice at once.
-.It Cm map Oo Ar flags Oc Ar key action
-Bind a key; the action
-.Cm none
-unbinds it.
-The flags say where the key works, see
-.Sx Where a key works .
-.It Cm clear_all_shortcuts Op Ar flags
-Drop every binding so far, the defaults and prompt keys included.
-With
-.Cm map Ns 's
-flags, drop them there alone, keys bound for every view or prompt included.
-.It Cm include Ar file
-Read another file there.
-A leading
-.Ql ~
-is the home directory; a relative name is from this file's directory.
-.It Cm color Ar element style
-Set how
-.Nm
-draws an element, see
-.Sx Colors .
-.El
-.Ss Where a key works
-.Bl -tag -width Ds
-.It Fl \-text , Fl \-filter , Fl \-index , Fl \-help
-Bind the key in that view alone: the text, the filter, the index, help.
-There it beats the key's binding for every view,
-.Cm none
-included; a later binding for every view replaces the views' own.
-.Cm filter_jump
-and
-.Cm filter_close
-take
-.Fl \-filter ,
-and
-.Cm fold
-takes
-.Fl \-index .
-.It Fl \-search\-prompt , Fl \-filter\-prompt , Fl \-command\-prompt
-Bind the key at that prompt:
-.Ic / No and Ic \&? ,
-.Ic & ,
-.Ic \&: .
-The menu takes the
-.Ic &
-prompt's keys for its line and its pointer.
-.It Fl \-prompt
-Bind the key at every prompt.
-.El
-.Pp
-A prompt key takes a motion, a line's action,
-.Cm cycle
-or
-.Cm exit .
-All but the last leave the prompt open:
-.Bl -tag -width Ds
-.It Cm left , right , home , end , word_left , word_right
-Move in the line.
-.It Cm history_prev , history_next
-Recall earlier lines, or move the menu's pointer.
-.It Cm delete_left , delete_right , delete_word_left , delete_home , delete_end
-Delete from the cursor.
-.It Cm up , down No and the page actions
-Scroll the text, or move the
-.Ic &
-pointer or the menu's.
-.It Cm search_negate
-Toggle a negated search at
-.Ic / ,
-.Ic \&?
-and
-.Ic & ;
-takes
-.Fl \-search\-prompt
-or
-.Fl \-filter\-prompt .
-.It Cm cycle
-Change a setting, without the status message.
-.It Cm exit
+Change a setting for the rest of the run, as
+.Ql wrap_width 80
+does.
+Settings are named as in the config file.
+.It Ar n , Ar n Ns %
+Go to line
+.Ar n ,
+or to the line
+.Ar n
+percent through the file.
+.It Cm cycle Ar setting
+Step a setting that is on or off, or has named values, to its next value.
+.It Cm write Ar file
+Save the text, or the selection, to a new file as plain text.
+.It Cm map Ar key action
+Bind a key, as in the config file.
+.It Cm help , Cm docs , Cm tutorial
+Show the keys, read the docs, run the tutorial.
+.It Cm quit
 Quit.
 .El
 .Pp
-The line's actions take a prompt's flag.
-Enter, Tab, Esc, Ctrl+g and Ctrl+c can't be prompt keys, and a prompt key takes
-no view.
-A key bound at no prompt types there.
-.Ss Colors
-A style is
-.Oo Ar color Oc Oo Cm on Ar color Oc Op Ar attribute ... ,
-replacing the element's default.
-With
-.Ev COLORTERM
-set and
-.Cm default_colors
-.Cm mixed ,
-the default is mixed from the colors the terminal says it draws with:
-greys between its background and foreground, and its palette's accents.
+The Commands page of
+.Nm
+.Fl \-docs
+lists every command.
+.Sh CONFIGURATION
+The config file is
+.Pa ~/.config/vedi/vedi.conf ,
+or
+.Pa vedi/vedi.conf
+under
+.Ev XDG_CONFIG_HOME
+when that is set;
+.Fl \-config
+names another.
+It holds one directive per line; blank lines and
+.Ql #
+comments are skipped.
+.Pp
+Later lines win over earlier ones and over the defaults.
+A flag wins over the file for one run: flags in
+.Ev VEDI
+first, then those on the command line.
 .Bl -tag -width Ds
-.It Ar element
-.Cm selection , Cm match , Cm current_match , Cm hint , Cm note , Cm error ,
-.Cm status , Cm edge_marker , Cm control , Cm guide , Cm separator ,
-.Cm separator_name , Cm line_number , Cm help_key , Cm scrollbar_track ,
-.Cm scrollbar_thumb , Cm scrollbar_thumb_held , Cm scrollbar_match ,
-.Cm scrollbar_mark , Cm scrollbar_cursor , Cm scrollbar_selection
+.It Ar setting value
+Set a setting.
+A setting is named as its flag, with
+.Ql _
+for
+.Ql \- :
+the flag
+.Fl \-wrap\-width No 80
+is the line
+.Ql wrap_width 80 .
+A flag that is on or off takes
+.Cm yes
 or
-.Cm scrollbar_cursor_mark .
-.It Ar color
-.Cm black , red , green , yellow , blue , magenta , cyan
-or
-.Cm white ,
-one with
-.Ql bright_
-before it, a number from 0 to 255,
-.Ar #rrggbb ,
-or
-.Cm default .
-.It Ar attribute
-.Cm bold , dim , italic , underline , reverse
-or
-.Cm strike .
+.Cm no :
+.Fl \-no\-scrollbar
+is
+.Ql scrollbar no .
+.It Cm map Oo Ar flags Oc Ar key action
+Bind a key to an action; the action
+.Cm none
+unbinds it.
+The flags limit the binding to one view or prompt.
+.It Cm color Ar element style
+Set how
+.Nm
+draws an element.
+A style is
+.Oo Ar color Oc Oo Cm on Ar color Oc Op Ar attribute ... .
+.It Cm open_cmd Oo Ar glob Oc Ar command
+Read files through a command.
+The file is the command's stdin.
+A glob limits the line to the files whose names it matches.
+.It Cm include Ar file
+Read another file there.
 .El
+.Pp
+An example:
+.Bd -literal -offset indent
+theme nord
+wrap_style word
+line_numbers yes
+map x quit
+color match black on yellow
+open_cmd *.md mdcat \-\-ansi
+.Ed
+.Pp
+The
+.Cm configs
+command lists the built-in themes and key sets.
+The Configuration page of
+.Nm
+.Fl \-docs
+lists every setting, action and element.
+.Sh LESS COMPATIBILITY
+A program that expects
+.Xr less 1
+can run
+.Nm
+instead.
+.Nm
+reads the flags of
+.Xr less 1
+in two cases:
+.Bl -dash -compact
+.It
+With
+.Fl \-less\-flags
+first on the command line, or in
+.Ev VEDI .
+.It
+Run by a name that
+.Cm less_names
+lists, by default
+.Pa vediless
+or
+.Pa less .
+.Cm less_names
+is a line of the config file.
+.El
+.Pp
+Either way,
+.Ev LESS
+is read first, then the flags on the command line.
+Every flag of
+.Xr less 1
+is accepted.
+These set a setting of
+.Nm ,
+and the rest do nothing:
+.Bl -column "-X, --redraw-on-quit" "--search-case insensitive" -offset indent
+.It Sy less Ta Sy vedi
+.It Fl F Ta Fl F
+.It Fl S Ta Fl \-no\-wrap
+.It Fl \-wordwrap Ta Fl \-wrap\-style Cm word
+.It Fl N Ta Fl \-line\-numbers
+.It Fl n Ta Fl \-no\-line\-numbers
+.It Fl i Ta Fl \-search\-case Cm smart
+.It Fl I Ta Fl \-search\-case Cm insensitive
+.It Fl R , Fl r Ta Fl \-view\-style Cm color
+.It Fl x Ar n Ta Fl \-tab\-width Ar n
+.It Fl x Ar n , Ns Ar m Ta Fl \-tab\-stops
+.It Fl \-header Ta Fl \-pin , Fl \-pin\-columns
+.It Fl j Ar n Ta Fl \-jump\-row Ar n
+.It Fl \-incsearch Ta Fl \-search\-as\-typed
+.It Fl q , Fl Q Ta Fl \-no\-bell
+.It Fl X , Fl \-redraw\-on\-quit Ta Fl \-keep\-view\-on\-quit
+.It Fl ~ Ta Fl \-no\-end\-markers
+.It Fl \-past\-eof Ta Fl \-scroll\-past\-end
+.It Fl s Ta Fl \-squeeze\-blank\-lines
+.It Fl e , Fl E Ta Fl \-page\-quits\-at\-end
+.It Fl p Ar pattern Ta Fl \-search Ar pattern
+.It Fl P Ar prompt Ta the setting Cm status_format
+.It Fl \-help Ta Fl \-help
+.It Fl \-version Ta Fl \-version
+.El
+.Pp
+.Xr less 1
+counts tab stops from 0 and
+.Nm
+from 1, so each stop of
+.Fl x
+is one higher in
+.Fl \-tab\-stops .
+.Pp
+The commands
+.Cm +G ,
+.Cm + Ns Ar n ,
+.Cm + Ns Ar n Ns Cm % ,
+.Cm +/ Ns Ar pattern ,
+.Cm +? Ns Ar pattern
+and
+.Cm +& Ns Ar pattern
+work as under
+.Sx Start ,
+and
+.Cm +F
+as
+.Cm +G .
+.Pp
+Each file is read through the command in
+.Ev LESSOPEN ,
+unless
+.Fl L
+is given or an open command is set.
+.Ev LESSEDIT
+and
+.Ev LESSHISTFILE
+are read too; see
+.Sx ENVIRONMENT .
+.Pp
+Run by a name that
+.Cm less_names
+lists,
+.Fl \-version
+prints
+.Ql less 710
+before the version of
+.Nm .
+Some programs ask
+.Xr less 1
+its version to choose the flags they run it with.
 .Sh ENVIRONMENT
 .Bl -tag -width XDG_CONFIG_HOME
-.It Ev COLORTERM
-.Ql truecolor
-or
-.Ql 24bit
-when the terminal has 24-bit color, for vedi to mix its colors from the
-terminal's.
+.It Ev VEDI
+Flags read before the command line, split as a shell would.
+A value that is not UTF-8 is an error.
+.It Ev VEDI_SECURE
+Set to any value but 0, it does what
+.Fl \-secure
+does.
+.It Ev LESSSECURE
+Set to any value, 0 included, it does what
+.Fl \-secure
+does.
+.It Ev VISUAL
+The editor
+.Ic v
+runs when no
+.Cm edit_cmd
+is set, as a command line for
+.Xr sh 1 .
+With neither
+.Ev VISUAL
+nor
+.Ev EDITOR ,
+.Ic v
+runs
+.Xr vi 1 .
 .It Ev EDITOR
 The editor
 .Ic v
 runs when
 .Ev VISUAL
 is unset or empty.
-.It Ev LC_ALL , LC_CTYPE , LANG
-The first set and not empty names the locale, whose codeset
-.Cm utf8 auto
-reads: UTF-8, or else ASCII.
-With none set, the locale is C, and ASCII.
-.It Ev LESS
-With
-.Fl \-less\-flags ,
-flags of
-.Xr less 1 ,
-read before those in
-.Ev VEDI .
 .It Ev BROWSER
 The command
 .Ic o
-opens a link to the web with, without
-.Cm open_link_cmd ;
-it is split into words and run without a shell, the address its last
-argument or in place of
+opens a link to the web with, when no
+.Cm open_link_cmd
+is set.
+It is split into words and run without a shell.
+The address replaces
+.Ql %s ,
+or is the last argument when there is no
 .Ql %s .
-.It Ev LESSEDIT
+.It Ev COLORTERM
+.Ql truecolor
+or
+.Ql 24bit
+when the terminal has 24-bit color, for vedi to mix its colors from the
+terminal's.
+.It Ev LC_ALL , LC_CTYPE , LANG
+The first of these that is set and not empty names the locale.
+.Cm utf8 auto
+reads the locale's codeset: UTF-8, or else ASCII.
+With none set, the locale is C, and the codeset ASCII.
+.It Ev XDG_CONFIG_HOME
+Where the config file is looked for, instead of
+.Pa ~/.config .
+.It Ev XDG_STATE_HOME
+Where the history file is kept, instead of
+.Pa ~/.local/state .
+.It Ev TMPDIR
+Where piped input too large for memory is kept in a temporary file, instead of
+.Pa /var/tmp .
+.El
+.Pp
 With
-.Fl \-less\-flags
-and no
-.Cm edit_cmd ,
-the command
+.Fl \-less\-flags ,
+or run by a name that
+.Cm less_names
+lists,
+.Nm
+also reads:
+.Bl -tag -width XDG_CONFIG_HOME
+.It Ev LESS
+Flags of
+.Xr less 1 ,
+read before those in
+.Ev VEDI .
+.It Ev LESSOPEN
+A command each file is read through, as through an
+.Cm open_cmd .
+Its value is
+.Ql |
+and then a command line for
+.Xr sh 1 ,
+with
+.Ql %s
+for the file's name.
+When the command prints nothing, the file is read as it is.
+.It Ev LESSEDIT
+The command
 .Ic v
-runs:
+runs when no
+.Cm edit_cmd
+is set.
+In it
 .Ql %E
 is the editor,
 .Ql %f
@@ -1418,46 +918,11 @@ the file and
 .Ql %lm
 the line.
 .It Ev LESSHISTFILE
-With
-.Fl \-less\-flags ,
+The value
 .Ql \-
 or
 .Pa /dev/null
 keeps no history file.
-.It Ev LESSOPEN
-With
-.Fl \-less\-flags ,
-a command each file is read through, as through an
-.Cm open_cmd :
-.Ql |
-and then a command line for
-.Xr sh 1 ,
-with
-.Ql %s
-for the file's name.
-When the command prints nothing, the file is read as it is.
-.It Ev TMPDIR
-Where piped input too large for memory is kept in a temporary file, instead of
-.Pa /var/tmp .
-.It Ev VEDI
-Flags read before the command line, split as a shell would.
-A value that is not UTF-8 is an error.
-.It Ev VISUAL
-The editor
-.Ic v
-runs without
-.Cm edit_cmd ,
-a command line for
-.Xr sh 1 .
-Without it or
-.Ev EDITOR ,
-.Xr vi 1 .
-.It Ev XDG_CONFIG_HOME
-Where the config file is looked for, instead of
-.Pa ~/.config .
-.It Ev XDG_STATE_HOME
-Where the history file is kept, instead of
-.Pa ~/.local/state .
 .El
 .Sh FILES
 .Bl -tag -width Ds

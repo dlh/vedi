@@ -174,30 +174,6 @@ mod tests {
         }
     }
 
-    /// Every default binding is in the page as the key it is spelled
-    /// with in the config file.
-    #[test]
-    fn man_keys() {
-        let page = man_page();
-        let keys = crate::input::keymap::DEFAULTS
-            .lines()
-            .filter_map(|l| l.strip_prefix("map "))
-            .map(|l| l.split(' ').find(|w| !w.starts_with("--")).unwrap());
-        for key in keys {
-            assert!(names(&page, &format!("Ic {key}")), "man: no {key}");
-        }
-    }
-
-    /// Every config verb and every : command is in the page.
-    #[test]
-    fn man_settings_and_commands() {
-        let page = man_page();
-        let verbs = crate::input::setting::VERBS.iter().map(|v| v.name);
-        for name in verbs.chain(crate::app::command::commands()) {
-            assert!(names(&page, &format!("Cm {name}")), "man: no {name}");
-        }
-    }
-
     /// mandoc lints the man page where it is installed: macOS ships
     /// it, and the linux CI container installs it. -W warning leaves
     /// out the notes about the host's own man database.

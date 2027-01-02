@@ -30,9 +30,10 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
 - A new action is also a `:` command of the same name, unless it moves, selects,
   opens a prompt or works at prompts alone; `KEY_ONLY` in
   `vedi/src/app/command.rs` lists those, and a test holds each action to one.
-- `vedi/man/vedi.1` is written by hand, in mdoc. A change to a flag, a
-  default key, a setting or a `:` command edits it in the same commit, and its
-  `.Dd` date; tests check it names each and that `mandoc -T lint` passes.
+- `vedi/man/vedi.1` is written by hand, in mdoc. A change to a flag or an
+  environment variable edits it in the same commit, and its `.Dd` date; tests
+  check it names each flag and that `mandoc -T lint` passes. It lists only the
+  keys, commands and settings to start with; `docs/` has them all.
 - `CHANGELOG.md` is built from commit subjects by `make changelog` at release
   time; a feature commit never edits it.
 - A commit that changes what the theme screenshots in `docs/media/` show

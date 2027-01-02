@@ -82,18 +82,15 @@ and is fixed by hand.
 
 ## Man page
 
-The man page, `vedi/man/vedi.1`, is hand-written mdoc. A change to a flag, a
-default key, a setting or a `:` command edits it in the same commit, and its
-`.Dd` date. `man vedi/man/vedi.1` shows it.
+The man page, `vedi/man/vedi.1`, is hand-written mdoc. It covers running and
+configuring vedi: every flag and environment variable, and only the keys,
+commands and settings to start with. `docs/` has them all.
 
-`make test` checks that it names:
+A change to a flag or an environment variable edits the man page in the same
+commit, and its `.Dd` date. `man vedi/man/vedi.1` shows it.
 
-- every flag of the usage text
-- every key of `defaults.conf`
-- every config verb
-- every `:` command
-
-Where mandoc is on PATH, it also checks that `mandoc -T lint` passes. macOS
+`make test` checks that it names every flag of the usage text. Where mandoc is
+on PATH, it also checks that `mandoc -T lint` passes. macOS
 ships mandoc, and the linux CI container installs it.
 
 ## Markdown

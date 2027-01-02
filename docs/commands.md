@@ -67,6 +67,7 @@ takes these settings:
 - `wrap`, `wrap_style`
 - `edge_markers`, `end_markers`, `join_files`, `file_separators`
 - `line_numbers`, `line_numbers_side`
+- `search_case`, `search_regex`, `theme`, `keys`
 - `index_tree`, `index_titles`, `index_results`
 - `scroll_past_end`, `scrollbar`, `status_line`, `view_style`, `hint_order`
 - `auto_reload`, `copy_on_select`, `extend_selection`, `default_colors`,
