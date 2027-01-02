@@ -270,6 +270,10 @@ pub struct TextView {
     /// emptied; where the anchor was in its own.
     held: Option<Held<(Pos, Row)>>,
     held_anchor: Option<Held<Pos>>,
+    /// The input the top was in, since emptied, and the line the top
+    /// is on for it: the top is that input's again when its text comes
+    /// back, unless the view has scrolled since.
+    held_top: Option<(usize, usize)>,
     /// Where the last jump left from.
     jumped: Option<Jump>,
     /// The places marked, by letter.
@@ -313,6 +317,7 @@ impl TextView {
             edition: 0,
             held: None,
             held_anchor: None,
+            held_top: None,
             jumped: None,
             marks: BTreeMap::new(),
             laid: LaidCache::new(geom.layout()),
@@ -1187,8 +1192,9 @@ impl TextView {
     /// past the new end starts over from the first row, so a text
     /// shorter than the screen fills it from the top; a separator top
     /// stays one, which `snap` drops if the line no longer starts an
-    /// input. The view scrolls only to a cursor that moved: new text
-    /// is not a motion.
+    /// input. The top keeps its line of its input too. The view scrolls
+    /// only to a cursor that moved and was on screen: new text is not
+    /// a motion.
     pub fn change_text(&mut self, f: impl FnOnce(&mut Buffer), step: &Step) {
         self.undo_press();
         let mut cur = self.place(self.cur);
@@ -1201,6 +1207,12 @@ impl TextView {
         let mut pressed = pressed.map(|p| self.place(p));
         let had_text = !self.buf.is_empty();
         let before = (self.cur, self.top);
+        let mut shown = self.cursor_visible();
+        // The top's input, and where it started: one emptied under it
+        // comes back under it, though its line is by now another's.
+        let held_top = self.held_top.take().filter(|&(_, at)| at == self.top.line);
+        let top_part = held_top.map_or(self.spot(self.top.line).part, |(part, _)| part);
+        let top_start = self.buf.parts().get(top_part).copied();
         f(&mut self.buf);
         self.edition += 1;
         // A +/ still looking searches the new text from its first line.
@@ -1211,6 +1223,11 @@ impl TextView {
         let mut held = self.held.take();
         if let Some(was) = hold(&mut held, &mut cur, before, had_text, buf) {
             (self.cur, self.top) = was;
+            shown = true;
+        } else if let Some((from, &to)) = top_start.zip(buf.parts().get(top_part)) {
+            // The top stays on its line of its input, as the cursor
+            // does: the files before it grew or shrank by as much.
+            self.top.line = (self.top.line + to).saturating_sub(from);
         }
         let mut held_anchor = self.held_anchor.take().filter(|_| self.anchor.is_some());
         if let (Some(a), Some(place)) = (&mut self.anchor, &mut anchor)
@@ -1281,13 +1298,17 @@ impl TextView {
             let end = self.end_of(p.line);
             self.tentative.as_mut().expect("just read").pos = end;
         }
-        if self.cur != was {
+        // A cursor scrolled off the screen stays off it.
+        if self.cur != was && shown {
             self.scroll_to_cursor();
         }
         if self.count.is_some() {
             self.recount(step);
         }
         (self.held, self.held_anchor) = (held, held_anchor);
+        if had_text && part_is_empty(&self.buf, top_part) {
+            self.held_top = Some((top_part, self.top.line));
+        }
     }
 
     /// Where `p` is, to keep through a change of the text.

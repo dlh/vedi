@@ -1,5 +1,6 @@
-A reload of another input leaves the cursor's on screen as it was:
-a file before it that grew moves nothing.
+A reload of another input leaves the cursor's on screen as it was: a
+file before it that grew or shrank moves nothing, whether the cursor
+is on screen or scrolled off it.
 
 -- size --
 28x5
@@ -12,18 +13,38 @@ a1
 b1
 b2
 b3
+b4
+b5
+b6
+b7
+b8
+b9
+b10
 -- keys --
-. Down
+. Down Down Down Down Down Up
 -- reload a.txt --
 a1
 a2
 a3
 
 -- screen --
-b1
-b2
 b3
-~
-b.txt 2/2  line 2/3  wrap
+b4
+b5
+b6
+b.txt 2/2  line 5/10  wrap
 -- cursor --
-1 0
+2 0
+-- keys --
+Ctrl+d Ctrl+d
+-- reload a.txt --
+a1
+
+-- screen --
+b7
+b8
+b9
+b10
+b.txt 2/2  line 7/10  wrap
+-- cursor --
+hidden
