@@ -473,7 +473,7 @@ command prints them.
 - A command that fails is named on the status line, with the file it failed
   on; `:warnings` lists each.
 - A named pipe is not colored.
-- [Other highlighters](pager.md#other-highlighters) have lines of their own.
+- [Other highlighters](open-cmd.md#highlighters) have lines of their own.
 
 When the colors come:
 

@@ -1,5 +1,6 @@
 # `open_cmd` examples
 
+- [Highlighters](#highlighters)
 - [Archives](#archives)
 - [Compressed files](#compressed-files)
 - [Documents](#documents)
@@ -9,14 +10,29 @@
 - [Programs](#programs)
 - [Credit](#credit)
 
-These are [`open_cmd`](configuration.md#open_cmd) lines for `vedi.conf`, one
-for each kind of file. Each line needs its command installed.
+Copy the [`open_cmd`](configuration.md#open_cmd) lines you want into
+`vedi.conf`. Each needs its command installed.
+[By file type](configuration.md#by-file-type) says what `--no-raw`,
+`--no-fallback` and the order of the lines do.
 
-- `--no-raw` is on each file that is not text, so `O` never shows its bytes.
-- `--no-fallback` keeps a file from a line without a glob, such as the one for
-  [bat](pager.md#bat).
-- A file is read through the first line whose glob matches it, so the order of
-  the lines matters.
+## Highlighters
+
+    open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -
+    open_cmd --highlight chroma -f terminal256 --filename %s
+    open_cmd --highlight highlight -O xterm256 --force --syntax-by-name %s
+    open_cmd --highlight sh -c 'pygmentize -f terminal256 -P stripnl=False -l "$(pygmentize -N "$1")"' sh %s
+
+Each line is a [fallback](configuration.md#by-file-type) that
+[only colors](configuration.md#colors-only) the file, with
+[bat](https://github.com/sharkdp/bat),
+[chroma](https://github.com/alecthomas/chroma),
+[highlight](https://gitlab.com/saalen/highlight) or
+[Pygments](https://pygments.org). Use one of them.
+
+- `--style=plain` has bat print the file's text and nothing else. vedi numbers
+  the lines itself, with `#`.
+- `stripnl=False` keeps Pygments from dropping a file's leading blank lines,
+  which would put every line out of place.
 
 ## Archives
 

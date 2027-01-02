@@ -11,7 +11,6 @@
 - [Secure mode](#secure-mode)
 - [journalctl](#journalctl)
 - [bat](#bat)
-- [Other highlighters](#other-highlighters)
 - [git-delta](#git-delta)
 
 ## PAGER
@@ -179,22 +178,9 @@ write files: do not pass that through sudo for users who should only read.
 
 ## bat
 
-To view files with [bat](https://github.com/sharkdp/bat)'s highlighting, have
-vedi run bat rather than bat run vedi. In `vedi.conf`:
-
-    open_cmd --highlight bat --color=always --paging=never --style=plain --file-name %s -
-
-`vedi file.rs` then opens the file itself, which piped text cannot give:
-
-- The status line names the file.
-- A large file opens at once, and bat's colors follow.
-- `R` and auto-reload run bat again when the file changes.
-- `O` switches between bat's colors and the file as it is.
-
-[`--highlight`](configuration.md#colors-only) takes only bat's colors, so
-`--style=plain` has bat print the file's text and nothing else. vedi numbers
-the lines itself, with `#`.
-[open_cmd](configuration.md#open_cmd) can also choose a command by file type.
+To view a file with [bat](https://github.com/sharkdp/bat)'s highlighting, have
+vedi run bat, with an [`open_cmd` line](open-cmd.md#highlighters). vedi then
+opens the file itself, so the status line names it and `R` reloads it.
 
 To page what bat prints when it is run by itself, set vedi as its pager. bat
 reads `BAT_PAGER`, then `PAGER`:
@@ -202,21 +188,6 @@ reads `BAT_PAGER`, then `PAGER`:
     export BAT_PAGER="vedi -F"
 
 `--pager="vedi -F"` in `~/.config/bat/config` also sets it.
-
-## Other highlighters
-
-[chroma](https://github.com/alecthomas/chroma),
-[highlight](https://gitlab.com/saalen/highlight) and
-[Pygments](https://pygments.org) color a file as bat does. Each line has the
-command read stdin and take the file's type from its name:
-
-    open_cmd --highlight chroma -f terminal256 --filename %s
-    open_cmd --highlight highlight -O xterm256 --force --syntax-by-name %s
-    open_cmd --highlight sh -c 'pygmentize -f terminal256 -P stripnl=False -l "$(pygmentize -N "$1")"' sh %s
-
-`stripnl=False` keeps Pygments from dropping a file's leading blank lines, which
-would put every line out of place.
-[Colors only](configuration.md#colors-only) says what any such command must do.
 
 ## git-delta
 
