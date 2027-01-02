@@ -277,7 +277,7 @@ async function docs() {
       repo: REPO,
       pagesopen: "",
       pages: nav(),
-      content: `<h1>Documentation</h1><p><a href="../terminal.html?tutorial">Try the tutorial</a> or press <kbd>/</kbd> to search the docs.</p><ul class="index">${index("")}</ul>`,
+      content: `<h1>Documentation</h1><p><a href="../terminal.html">Read the docs in vedi</a>, <a href="../terminal.html?tutorial">try the tutorial</a>, or press <kbd>/</kbd> to search.</p><ul class="index">${index("")}</ul>`,
       around: "",
       source: "",
       toc: "",
