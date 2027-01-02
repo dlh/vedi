@@ -2,11 +2,12 @@
 // page from each user-facing file in docs/, two README sections and the changelog.
 // Fails on a link to a page or heading that does not exist.
 
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Marked } from "marked";
-import { colored, CONFIG, ROWS, SELECT, TO, YANK } from "./src/pose.js";
+import { DEMOS } from "./src/demos.js";
+import { colored, COLS, CONFIG, ROWS, SELECT, TO, YANK } from "./src/pose.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -28,7 +29,7 @@ const section = (name) => {
 
 // The order is the order of the sidebar.
 const PAGES = [
-  { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, packages, a binary or cargo" },
+  { slug: "install", title: "Install", source: "README.md", text: section("Install"), covers: "Homebrew, the AUR, Nix, packages, a binary or cargo" },
   { slug: "flags", title: "Flags", source: "README.md", text: section("Usage").replace("# Usage", "# Flags"), covers: "Every command-line flag, and its default" },
   ...["usage", "search", "keys", "commands", "configuration", "themes", "pager", "less", "terminals", "comparison", "open-cmd", "decisions"].map((slug) => ({ slug, source: `docs/${slug}.md` })),
   // Its Features and Fixes repeat under each version, and its length would
@@ -64,7 +65,7 @@ const slugger = () => {
 const icon = (paths, name) =>
   `<svg class="${name}" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${paths}</svg>`;
 const COPY = icon('<path d="M7 7h10v10H7z"/><path d="M13 7V3H3v10h4"/>', "icon");
-const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 20 20" width="28" height="28"><path class="go" d="M5 3l12 7-12 7z" fill="currentColor"/><path class="pause" d="M4 3h4.5v14H4zM11.5 3H16v14h-4.5z" fill="currentColor"/></svg></span>';
+
 const code = (text) =>
   `<div class="codeblock"><pre tabindex="0"><code>${escape(text)}</code></pre><button type="button" data-copy="${escape(text)}" aria-label="Copy this">${COPY}<span class="said" aria-live="polite"></span></button></div>`;
 
@@ -329,14 +330,6 @@ async function speed() {
 // A wrapped command breaks between words, never inside a flag or a pattern.
 const whole = (html) => html.replace(/(?<= )[-*][^ <]+/g, "<span>$&</span>");
 
-const THEMES = [
-  ["default-dark", "Default, dark"], ["default-light", "Default, light"],
-  ["catppuccin-latte", "Catppuccin Latte"], ["catppuccin-mocha", "Catppuccin Mocha"],
-  ["dracula", "Dracula"], ["gruvbox-dark", "Gruvbox dark"], ["mono", "Mono"], ["nord", "Nord"],
-  ["solarized-dark", "Solarized dark"], ["solarized-light", "Solarized light"],
-  ["vedi", "vedi"],
-];
-
 // The screen the page opens on, drawn by vedi itself. It is wider than any
 // window, and the page shows what fits: the page's own vedi then draws it
 // to size.
@@ -352,6 +345,9 @@ async function posed(log) {
 
 async function home() {
   const log = await read("site/src/log.txt");
+  // The opening counts rows to its commit: a line that wraps on a phone puts it on another.
+  const long = log.split("\n").slice(0, TO.filter((k) => k === "j").length + 1).findIndex((l) => l.length > COLS);
+  if (long >= 0) throw new Error(`site/src/log.txt:${long + 1}: longer than ${COLS} columns`);
   await writeFile(
     join(dist, "index.html"),
     fill(await read("site/src/index.html"), {
@@ -363,26 +359,12 @@ async function home() {
       }),
       repo: REPO,
       log: escape(log),
+      says: DEMOS.log.says,
       copyicon: COPY,
-      playicon: PLAY,
       screen: await posed(log),
       speed: await speed(),
-      docs: index("docs/"),
-      reads: await reads(),
-      themes: THEMES.map(([value, name], i) => `<label><input type="radio" name="theme" value="${value}" data-name="${name}"${i ? "" : " checked"}><span>${name}</span></label>`).join("\n      "),
     }),
   );
-}
-
-// The home page's way in: the index of vedi's docs, drawn by vedi itself.
-const READS = 72;
-async function reads() {
-  const { load } = await import(pathToFileURL(join(WEB, "vedi.js")));
-  const v = await load(await readFile(join(WEB, "vedi_web.wasm")));
-  v.docs(CONFIG, READS, 9);
-  v.key("i");
-  while (v.pump() === 0);
-  return v.html();
 }
 
 async function terminal() {
@@ -396,7 +378,7 @@ async function terminal() {
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
-for (const f of ["site.css", "pose.js", "home.js", "docs.js", "copy.js", "fold.js", "scheme.js", "run.js", "terminal.js", "fonts", "img", "404.html"]) {
+for (const f of ["site.css", "pose.js", "demos.js", "home.js", "docs.js", "copy.js", "fold.js", "scheme.js", "run.js", "terminal.js", "fonts", "img", "404.html"]) {
   await cp(join(here, "src", f), join(dist, f), { recursive: true });
 }
 for (const f of ["pager.js", "vedi.js", "vedi.css", "vedi_web.wasm"]) {
@@ -404,10 +386,34 @@ for (const f of ["pager.js", "vedi.js", "vedi.css", "vedi_web.wasm"]) {
 }
 await mkdir(join(dist, "media"));
 await cp(join(root, "docs/media/themes"), join(dist, "media/themes"), { recursive: true, filter: (f) => !f.endsWith(".tape") });
-for (const video of ["demo.mp4", "filter.mp4", "menu.mp4", "pin.mp4"]) {
-  await cp(join(root, "docs/media", video), join(dist, "media", video));
-}
 await cp(join(root, "docs/media/social/preview.png"), join(dist, "media/preview.png"));
+// The text the home page's pinning demo opens.
+await mkdir(join(dist, "demo"));
+await cp(join(root, "docs/media/sample-table.txt"), join(dist, "demo/sample-table.txt"));
+// The files its index demo opens: the README and the docs, as vedi would be given them.
+const opened = ["README.md", ...(await readdir(join(root, "docs"))).filter((f) => f.endsWith(".md")).sort().map((f) => `docs/${f}`)];
+const files = await Promise.all(opened.map(async (name) => ({ name, text: await read(name) })));
+await writeFile(join(dist, "demo/docs.json"), JSON.stringify(files));
+
+// Each demo's keys must leave vedi where the demo means to, on a phone's screen and a desk's: they count rows, columns and files, which an edit to a text moves.
+{
+  const { load } = await import(pathToFileURL(join(WEB, "vedi.js")));
+  const bytes = await readFile(join(WEB, "vedi_web.wasm"));
+  const texts = { log: colored(await read("site/src/log.txt")), table: await read("docs/media/sample-table.txt"), docs: files };
+  for (const [name, d] of Object.entries(DEMOS)) {
+    for (const cols of d.keys ? [COLS, 86] : []) {
+      const v = await load(bytes);
+      v.open(texts[d.opens], CONFIG, cols, ROWS, d.opens === "table" ? "sample-table.txt" : "");
+      let copied;
+      for (const k of [...(d.set ?? []), ...d.keys.map(([k]) => k)]) {
+        v.key(k);
+        while (v.pump() === 0);
+        copied = v.copied()?.text ?? copied;
+      }
+      if (!d.ends(v.rows(), copied)) throw new Error(`site/src/demos.js: ${name} ends elsewhere at ${cols} columns:\n${v.rows().join("\n")}`);
+    }
+  }
+}
 await docs();
 await home();
 await terminal();

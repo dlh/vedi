@@ -1,3 +1,43 @@
+commit b89a756
+Date:   2027-01-01
+
+    feat: `--index` starts in the index
+
+commit baa2baa
+Date:   2027-01-01
+
+    feat: add an interactive tutorial
+
+commit ab81634
+Date:   2026-12-31
+
+    feat: `S` puts hints on links
+
+commit 321abc7
+Date:   2026-12-31
+
+    feat: `Y` copies a link's address
+
+commit 4bdc2fd
+Date:   2026-12-31
+
+    feat: `o` opens web links
+
+commit 7d5b797
+Date:   2026-12-31
+
+    feat: `:about` shows no changelog
+
+commit d084431
+Date:   2026-12-31
+
+    feat: `&` filters the index
+
+commit 1919e4b
+Date:   2026-12-31
+
+    feat: `--docs` reads vedi's docs
+
 commit e681b0b
 Date:   2026-12-24
 
@@ -17,11 +57,6 @@ commit 10fa2ba
 Date:   2026-12-19
 
     fix: a right-click opens the menu
-
-commit 349a8f4
-Date:   2026-12-18
-
-    fix: the menu lists `Hint` and `Goto…`
 
 commit b282291
 Date:   2026-12-18
@@ -58,35 +93,15 @@ Date:   2026-12-12
 
     feat: `:about` shows the changelog
 
-commit dcb125f
-Date:   2026-12-12
-
-    feat: save prompt history across runs
-
 commit 00ee12c
 Date:   2026-12-12
 
     fix: help names `m` `Backspace`
 
-commit 7d1920b
-Date:   2026-12-12
-
-    fix: `a` in help shows the about page
-
-commit 8b8205a
-Date:   2026-12-11
-
-    perf: watch files with kqueue on macOS
-
 commit e0588b8
 Date:   2026-12-11
 
     fix: `map Cmd+Shift+<` binds `Cmd+<`
-
-commit e4cb1a1
-Date:   2026-12-09
-
-    fix: the scrollbar shows the selection
 
 commit cef0a85
 Date:   2026-12-08
@@ -123,28 +138,13 @@ Date:   2026-11-28
 
     feat: `Shift+Space` pages up
 
-commit 52166a5
-Date:   2026-11-27
-
-    fix: F keys and media keys can be bound
-
-commit 9c3c42d
-Date:   2026-11-21
-
-    feat: `color` and `include` set a theme
-
-commit fee2603
-Date:   2026-11-21
-
-    feat: `Cmd+` keys are bound on every OS
-
-commit b220252
-Date:   2026-11-08
-
-    feat: Tab completes write's file name
-
 commit 01904ee
 Date:   2026-11-02
 
     feat: Enter moves down a line
+
+commit e095dca
+Date:   2026-10-03
+
+    feat: [ and ] move between inputs
 

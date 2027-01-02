@@ -1,4 +1,5 @@
 import { follow } from "./fold.js";
+import { DEMOS } from "./demos.js";
 import { colored, COLS, CONFIG, ROWS, SELECT, TO, YANK } from "./pose.js";
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -26,11 +27,16 @@ function cells() {
 }
 
 let playing = false;
+// The word the Search and Filter buttons type: one the text on the screen has.
+let query = "menu";
+// Counts the demos started: a demo stops once another has its turn, or the visitor takes the keys.
+let turn = 0;
 // The opening shows a copy the page may not make unasked.
 let staged = false;
 
 // The visitor has the keys: the leaders point at the opening pose, so they go.
 function take() {
+  turn++;
   playing = false;
   hero.classList.add("taken");
 }
@@ -67,29 +73,36 @@ async function start() {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Copies as the key would, for show.
+function yank(pager) {
+  staged = true;
+  pager.key(YANK);
+  // The copy is asked for before this turn ends, if at all: a later one is the visitor's.
+  Promise.resolve().then(() => Promise.resolve()).then(() => { staged = false; });
+}
+
 // Selects a commit's subject, then copies it, as the keys would.
 async function play(pager, slowly) {
-  const copy = () => {
-    staged = true;
-    pager.key(YANK);
-    // The copy is asked for before this turn ends, if at all: a later one is the visitor's.
-    Promise.resolve().then(() => Promise.resolve()).then(() => { staged = false; });
-  };
+  const copy = () => yank(pager);
   if (!slowly) {
     pager.key(SELECT);
     return copy();
   }
+  const mine = turn;
+  const on = () => playing && turn === mine;
   playing = true;
   hero.classList.add("playing");
   await wait(900);
   const end = () => pager.vedi.rows()[TO.filter((k) => k === "j").length].trimEnd().length;
-  for (let c = TO.filter((k) => k === "Right").length; playing && c < end(); c++) {
+  for (let c = TO.filter((k) => k === "Right").length; on() && c < end(); c++) {
     pager.key("Shift+Right");
     await wait(30);
   }
-  if (playing) hero.classList.add("selected");
+  if (on()) hero.classList.add("selected");
   await wait(900);
-  if (playing) copy();
+  if (on()) copy();
+  // A later turn has the screen, and its own classes.
+  if (turn !== mine) return;
   playing = false;
   hero.classList.remove("playing", "selected");
 }
@@ -101,6 +114,7 @@ ready.then(
   () => {
     $("#demo-help").textContent = "vedi did not load, so this is a picture of it. Reload the page to try it.";
     $(".keys", demo).hidden = true;
+    $(".demos", demo).hidden = true;
   },
 );
 for (const type of ["keydown", "pointerdown"]) box.addEventListener(type, take, { capture: true });
@@ -111,65 +125,73 @@ for (const b of $$(".keys button", demo)) {
     if (!pager) return;
     take();
     if (b.dataset.key) return pager.key(b.dataset.key);
-    // Out of a prompt, a filter and a selection.
-    for (const k of ["Esc", "Esc", "Esc", b.dataset.find, ...b.dataset.query, "Enter"]) pager.key(k);
+    // Out of a prompt, a filter and a selection. Ctrl+u clears the prompt: & opens on the last search.
+    for (const k of ["Esc", "Esc", "Esc", b.dataset.find, "Ctrl+u", ...query, "Enter"]) pager.key(k);
   });
 }
+
+// Demos: each opens a text in the screen and presses keys, as a visitor would.
+
+const sample = (name) => fetch(new URL(`demo/${name}`, import.meta.url)).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))));
+// What a demo opens, by its name in demos.js.
+const TEXTS = {
+  log: () => text,
+  table: () => sample("sample-table.txt"),
+  docs: () => sample("docs.json").then(JSON.parse),
+};
+// The status line names a lone file.
+const NAMES = { table: "sample-table.txt" };
+// What the Search and Filter buttons look for: a word the text shown has.
+const QUERIES = { log: "menu", table: "worker-a", docs: "clipboard" };
+// What a screen reader is told the screen shows.
+const SHOWS = { log: "part of its own git log", table: "a table of a cluster's nodes", docs: "its own docs" };
+
+const choices = $$(".demos button", demo);
+// The screen fades in on a demo's text: two demos may open the same one.
+function swap() {
+  demo.classList.remove("swap");
+  void demo.offsetWidth;
+  demo.classList.add("swap");
+}
+async function show(which) {
+  const pager = await ready.catch(() => null);
+  if (!pager) return;
+  const mine = ++turn;
+  const chosen = DEMOS[which];
+  playing = false;
+  hero.classList.remove("playing", "selected");
+  const opened = await Promise.resolve(TEXTS[chosen.opens]()).catch(() => null);
+  if (turn !== mine) return;
+  // The choice and its command stay the last demo's, as the screen does.
+  if (opened == null) return (live.textContent = "The demo's text did not load.");
+  for (const b of choices) b.setAttribute("aria-pressed", String(b.dataset.demo === which));
+  $(".ran b", demo).textContent = chosen.ran;
+  $(".says", demo).textContent = chosen.says;
+  query = QUERIES[chosen.opens];
+  screen.setAttribute("aria-label", `vedi, showing ${SHOWS[chosen.opens]}`);
+  $(".ran span", demo).hidden = which !== "log";
+  // The leaders point at the log's commit alone.
+  hero.classList.toggle("taken", which !== "log");
+  swap();
+  pager.open(opened, NAMES[chosen.opens] ?? "");
+  if (which === "log") {
+    for (const k of TO) pager.key(k);
+    return play(pager, !still.matches);
+  }
+  for (const k of chosen.set ?? []) pager.key(k);
+  if (!still.matches) await wait(900);
+  for (const [k, ms] of chosen.keys) {
+    if (turn !== mine) return;
+    if (k === YANK) yank(pager);
+    else pager.key(k);
+    if (ms && !still.matches) await wait(ms);
+  }
+}
+for (const b of choices) b.addEventListener("click", () => show(b.dataset.demo));
 
 // The rail marks the stop the page is at.
 
 follow(() => innerHeight / 3);
-
-// Recordings play when asked, and pause on the frame they are at when asked
-// again.
-
-for (const b of $$(".recording button")) {
-  const video = $("video", b);
-  const label = b.getAttribute("aria-label");
-  b.addEventListener("click", () => (video.paused ? video.play() : video.pause()));
-  // The button shows the video's state, which a browser may also change.
-  const show = () => {
-    b.classList.toggle("on", !video.paused);
-    b.setAttribute("aria-label", video.paused ? label : label.replace("Play", "Pause"));
-  };
-  video.addEventListener("play", show);
-  video.addEventListener("pause", show);
-}
-
-// Themes.
-
-const shot = $("#theme-shot");
-const themes = $$(".themes input");
-const showTheme = (r) => {
-  const src = `media/themes/${r.value}.png`;
-  if (shot.getAttribute("src") !== src) shot.src = src;
-  const preset = !r.value.startsWith("default-");
-  const colors = preset ? `the ${r.dataset.name} theme` : `its default colors on a ${r.value.slice(8)} terminal`;
-  shot.alt = `vedi in ${colors}, with a search, a selection and a mark`;
-  $("#theme-line").textContent = preset ? `theme ${r.value}` : "# no line needed: this is the default";
-};
-// Until a theme is picked, the default shown is the one for the page's own colors.
-const system = matchMedia("(prefers-color-scheme: dark)");
-const root = document.documentElement;
-let picked = false;
-const suit = () => {
-  if (picked) return;
-  const scheme = root.dataset.scheme ?? (system.matches ? "dark" : "light");
-  const r = themes.find((t) => t.value === `default-${scheme}`);
-  r.checked = true;
-  showTheme(r);
-};
-for (const r of themes) {
-  r.addEventListener("change", () => {
-    picked = true;
-    showTheme(r);
-  });
-}
-system.addEventListener("change", suit);
-new MutationObserver(suit).observe(root, { attributeFilter: ["data-scheme"] });
-// A reload starts over: the browser restores the radio that was checked, after this has run in some.
-addEventListener("pageshow", suit);
-suit();
 
 import "./copy.js";
 import "./scheme.js";

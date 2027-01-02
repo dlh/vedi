@@ -93,7 +93,10 @@ assert.match(sized(72, 12).at(-1), new RegExp(`\\b1/${found}\\b`));
 
 // A regex search is made with no thread to give it to. The cursor's line is the first match.
 keys("/", "Alt+r", ..."^commit", "Enter");
-assert.match(sized(72, 12).at(-1), new RegExp(`\\b2/${log.match(/^commit/gm).length}\\b`));
+const commits = lines.flatMap((l, i) => (l.startsWith("commit") ? [i] : []));
+// The search goes on from the first fix, to the commit under it.
+const next = commits.findIndex((i) => i > lines.findIndex((l) => /fix/i.test(l))) + 1;
+assert.match(sized(72, 12).at(-1), new RegExp(`\\b${next}/${commits.length}\\b`));
 keys("/", "Alt+r", ..."fix", "Enter");
 
 // `&` starts with the search pattern.

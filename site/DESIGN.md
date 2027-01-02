@@ -24,25 +24,25 @@ colors:
 typography:
   display:
     fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
-    fontSize: "clamp(2.8rem, 4.6vw, 4.2rem)"
+    fontSize: "clamp(1.5rem, 2.1vw, 1.7rem)"
     fontWeight: 900
     lineHeight: 1
     letterSpacing: "-0.035em"
   headline:
     fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
-    fontSize: "clamp(2.1rem, 3.1vw, 2.9rem)"
+    fontSize: "clamp(1.45rem, 2vw, 1.7rem)"
     fontWeight: 900
-    lineHeight: 1.06
-    letterSpacing: "-0.025em"
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
   doc-title:
     fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
-    fontSize: "3rem"
+    fontSize: "2.25rem"
     fontWeight: 900
-    lineHeight: 1.05
+    lineHeight: 1.08
     letterSpacing: "-0.03em"
   doc-section:
     fontFamily: "Overpass, Helvetica Neue, Arial, sans-serif"
-    fontSize: "1.85rem"
+    fontSize: "1.5rem"
     fontWeight: 900
     lineHeight: 1.15
     letterSpacing: "-0.02em"
@@ -92,26 +92,14 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.code}"
     padding: "0.95rem 1.1rem 0.85rem"
-  theme-choice:
-    textColor: "{colors.ink}"
-    padding: "0.35rem 0.8rem 0.25rem"
-  theme-choice-checked:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.strip}"
   docs-search:
     backgroundColor: "{colors.strip}"
     textColor: "{colors.ink}"
-    height: "46px"
-    padding: "0.2rem 3rem 0 1rem"
+    height: "38px"
+    padding: "0.15rem 3rem 0 0.8rem"
   docs-results:
     backgroundColor: "{colors.screen}"
     textColor: "{colors.screen-ink}"
-  play:
-    backgroundColor: "{colors.route}"
-    textColor: "{colors.strip}"
-    size: "72px"
-  play-hover:
-    backgroundColor: "{colors.route-deep}"
   screen:
     backgroundColor: "{colors.screen}"
     textColor: "{colors.screen-ink}"
@@ -155,7 +143,7 @@ signal colors.
 ### Primary
 
 - **Route Red** (`route`): the primary action, leaders, the current stop, link
-  underlines, play buttons, focus outlines, the current search match, and an
+  underlines, focus outlines, the current search match, and an
   error in the status row.
 - **Deep Route Red** (`route-deep`): hover on a red button.
 - **Route Ink** (`route-ink`): hover on a fold's chevron, and red text on the
@@ -216,13 +204,13 @@ Yellow, blue and the screen's colors are the same by day and night. The yellow
 block that ends the strip keeps its day colors, with `color-scheme: light`.
 
 A screen is nearly as dark as the night strip. So at night each screen,
-recording, screenshot and the docs results has an ink edge (`edge`, in
+screenshot and the docs results has an ink edge (`edge`, in
 `night-edge`), as the strip has. The live screen's status row is `key` with pale text at night: its
 day colors, reversed, would glare. A note in it, such as "copied 4 chars", is
 dark on pale at night, so it stands out from the row as it does by day.
 
-A stop's ring and the rail's line are 2px at night (`line`), and a route's
-ring 3px (`ring`): a heavy pale line glares.
+A stop's ring and the rail's line are 2px at night (`line`): a heavy pale line
+glares.
 
 The current stop or page is 700 at night (`now`): 900 blooms in pale text on a
 dark ground.
@@ -233,7 +221,7 @@ dark ground.
 warning or a button is never yellow.
 
 **The Route Rule.** Red shows where to act or where you are. A page has one red
-action. Play buttons are red too, and every other button is ink or plain.
+action, and every other button is ink or plain.
 
 **The Match Rule.** Blue marks search matches alone. The current match is white
 on red.
@@ -249,17 +237,18 @@ hand. Both fonts are served from the site.
 
 ### Hierarchy
 
-- **Display** (900, 2.8rem to 4.2rem, 1): the three phrases of the opening. It
-  also shrinks with the window's height. The closing heading is a little
-  smaller, at 2.4rem to 3.8rem.
-- **Headline** (900, 2.1rem to 2.9rem, 1.06): a section's heading on the land.
-- **Doc title** (900, 3rem, 1.05) and **doc section** (900, 1.85rem, 1.15): the
+- **Display** (900, 1.5rem to 1.7rem, 1): the three phrases of the opening,
+  never larger than the name "vedi" at the top left, which is 1.7rem. It also
+  shrinks with the window's height. The closing heading is a little larger, at
+  1.7rem to 2rem.
+- **Headline** (900, 1.45rem to 1.7rem, 1.1): a section's heading on the land.
+- **Doc title** (900, 2.25rem, 1.08) and **doc section** (900, 1.5rem, 1.15): the
   first two heading levels of a docs page.
-- **Title** (700, 1.35rem, 1.25): a heading on the strip, and the third level of
-  a docs page.
+- **Title** (700, 1.35rem, 1.25): a heading on the strip. The third level of a
+  docs page is 1.15rem.
 - **Lead** (400, 1.35rem, 1.45): the sentence that opens or closes a section.
 - **Body** (400, 1.125rem, 1.6): text, at most 36rem wide on the strip and 42rem
-  in docs. Captions and side navigation go down to 1rem.
+  in docs. Captions and docs tables go down to 0.92rem; the docs' list of pages is 1rem and a page's contents 0.94rem.
 - **Code** (400, 1rem, 1.55): code blocks. Inline code and keys are 0.92em of
   the text around them, and ligatures are off.
 
@@ -270,20 +259,27 @@ Titles and labels are 700.
 
 ## Layout
 
-The home page has two columns, 41 parts of land to 50 of strip, and a rail of
+The home page has two columns, 41 parts of land to 50 of strip, with the strip
+at most 38rem wide and the land column at most 34.5rem. In a wider window the
+land left over is split between the two sides, and a rail of
 stops fixed at the right (`rail`). Text starts `pad` from the left of the page
 and `in` from the strip's edge. A section's heading sticks while its strip
 scrolls.
 
-Space is generous: a section's strip opens with 7.2rem and closes with 4.5rem.
+The home page is short: the opening, a table of features that each link to
+their docs, the benchmarks, and install. What a feature needs beyond a sentence
+is in the docs.
+
+A section's strip opens with 5.2rem and closes with 3.5rem.
 Blocks on it are 1.5rem apart, and a new title takes 3.6rem above and 0.9rem
 below.
 
 The opening is set in rows of the pager, 21px to 28px high by the window's
 height, so that headings, leaders and selection line up.
 
-Docs pages put the strip, at most 54rem wide, between a list of pages and the
-page's contents, each at least 13rem wide, under a 72px bar that stays at the
+Docs pages are set tighter than the home page, as a reference. They put the
+strip, at most 58rem wide, between a list of pages and the
+page's contents, each at least 13rem wide, under a 56px bar (`bar`) that stays at the
 top. The bar's name and the list start `pad` from the left, as the home page's
 text does.
 
@@ -301,8 +297,8 @@ text does.
 **The Unbroken Strip Rule.** The strip is continuous at every width. Sections
 meet with no gap, card or change of ground between them.
 
-**The Overlay Rule.** Dark screens, recordings and screenshots are laid over the
-strip and are wider than it, by `over` on each side.
+**The Overlay Rule.** The live screen is laid over the strip and is wider than
+it, by `over` on each side.
 
 ## Elevation & Depth
 
@@ -317,11 +313,10 @@ Blocks, buttons, inputs and screens have square corners. Only keys are rounded
 
 Lines have fixed weights. The strip, the docs bar, table heads and the docs
 search have an ink edge (`edge`). Table rows have a 1px rule. Leaders are 5px
-and the rail is 4px (`line`), as a stop's ring is; a route's ring is 5px
-(`ring`).
+and the rail is 4px (`line`), as a stop's ring is.
 
 Icons are drawn as SVG in the text's color: copy, the scheme button and its menu have
-a 2px stroke, and play, pause and the bomb are solid.
+a 2px stroke, and the bomb is solid.
 
 ## Components
 
@@ -333,10 +328,16 @@ Buttons are flat signs that change color, never size or position.
   Hover deepens the red. Its focus outline is ink, since red would not show.
 - **Key action:** a white key on ink (`key`), with a 700 label beside it. Hover
   turns the key red. The keys in a row are one width, that of the widest, and
-  stand 1.6rem apart where the row has room, down to 0.4rem where it has not.
-- **Play:** a red square that hangs from the bottom right of a recording, 72px,
-  or 56px on a phone. It becomes a pause sign while the recording plays, and
-  a paused recording keeps its frame.
+  stand 1rem apart where the row has room, down to 0.4rem where it has not.
+
+- **Demo choice:** the demos the live screen can play, in a row after the
+  word Watch in 700, above a sentence on what the one shown does and the
+  command that opened it: each in a 2px rule outline, which hover
+  makes ink, and the one playing filled with ink. A demo opens its text and
+  presses its keys with pauses, and stops when the visitor takes the keys or
+  picks another. A demo picked fades its command and its text in over 0.35s,
+  rising half a rem, so a switch shows even between two demos on the same
+  text. With reduced motion it goes straight to its last frame.
 
 Focus elsewhere is a 3px red outline, 3px away.
 
@@ -349,7 +350,10 @@ outline is 1px in soft ink.
 
 Links keep the text's color under a 2px red line, which grows to 4px on hover.
 On yellow the line is ink. Navigation shows its line on hover alone, and so
-does a note's mark.
+does a note's mark. A link that leaves the site ends in a small arrow, up and to
+the right, in the text's color; the top bar's GitHub link and a changelog's
+commit hashes have none. A link that opens vedi in the page starts with a small
+terminal, a prompt in a box, in the text's color.
 
 ### Code Blocks
 
@@ -363,8 +367,6 @@ scroll in docs.
   focus. Its focus outline touches the edge.
 - **Docs results:** a dark panel under the field. Matches are blue, and the
   chosen result has a lighter green ground.
-- **Theme choice:** a radio in a 2px rule outline. Hover makes the outline ink,
-  and the chosen one is filled with ink.
 
 ### Navigation
 
@@ -392,7 +394,7 @@ scroll in docs.
 A table has an ink line under its head and a rule under each row, with no
 stripes, no side borders and numbers aligned right. A head that wraps rests on
 the ink line, and a last column of numbers ends at the table's edge. Tables in a
-row stand 2rem apart.
+row stand 1.5rem apart.
 
 In a benchmark table, each result has its bar under it, drawn to scale on a
 track 250 ms or 250 MB long that ends under the number. The track shows, in
@@ -425,12 +427,18 @@ subject selected and the copy reported in the status row. Its focus outline is
 
 A leader is a red line with a dot at its end, from a phrase to the point it
 describes. Each draws in over 0.6s as its step of the opening is done, and both
-fade when the visitor takes the keys.
+fade when the visitor takes the keys, or picks a demo other than the
+log.
 
-### Route
+### Features
 
-A route is a list of steps as ringed stops on a red line, for things that happen
-in order. The last stop is filled red.
+The home page's features are one table on the strip, under an ink line: a
+feature's name in 700, a link to its docs, then a sentence or two on what it
+is, with a rule under each row. On a phone the name stands above its sentence.
+It lists only what the demos do not show.
+
+Each section's content on the strip starts under an ink line, the strip's
+edge in weight, which is what parts one section from the next.
 
 ## Do's and Don'ts
 
@@ -440,10 +448,9 @@ in order. The last stop is filled red.
 - **Do** end the home page's strip in a yellow block, as a selection to pick up.
 - **Do** put a heading on the land and what it describes on the strip, where
   there is room for both.
-- **Do** keep the colors of recordings and theme screenshots as vedi drew them;
-  the color rules are for the page.
-- **Do** play a recording only when asked, and drop transitions and the opening
-  selection for reduced motion.
+- **Do** keep the colors of theme screenshots as vedi drew them; the color rules
+  are for the page.
+- **Do** drop transitions and the opening selection for reduced motion.
 
 ### Don't:
 
@@ -451,7 +458,7 @@ in order. The last stop is filled red.
   search matches.
 - **Don't** put a title bar or shadow around a screen. The live screen alone
   has a line around it by day, which sets vedi's cells apart from the page; a
-  recording and a screenshot have none. At night each has an ink edge.
+  screenshot has none. At night each has an ink edge.
 - **Don't** fit a screen inside the strip.
 - **Don't** split the strip into cards.
 - **Don't** round a button, input, code block or screen.
