@@ -35,8 +35,8 @@ A pager: view ANSI-colored text, select with the keyboard, copy.
   `.Dd` date; tests check it names each and that `mandoc -T lint` passes.
 - `CHANGELOG.md` is built from commit subjects by `make changelog` at release
   time; a feature commit never edits it.
-- A commit that changes what the videos or theme screenshots in `docs/media/`
-  show re-records them with `make -B media`.
+- A commit that changes what the theme screenshots in `docs/media/` show
+  re-records them with `make media`.
 - `make test` must pass before every commit.
 - Stage files by name, never `git add -A` or `git add .`: an untracked file may
   be one the user wrote while trying vedi from the repo root.

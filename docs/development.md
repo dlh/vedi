@@ -51,7 +51,7 @@ Requires Rust and make. The other tools, at the versions CI uses, come from
     make release-notes  print the notes the next release carries: the first CHANGELOG.md entry
     make release-tag    commit the CHANGELOG.md entry and tag HEAD with the next version
     make aur            write the AUR packages to dist/aur/ (needs goreleaser and gh)
-    make media          record the website's videos and the theme screenshots
+    make media          record the theme screenshots
     make site           build the website into site/dist (needs node)
 
 CI runs `test`, `tidy`, `licenses` and `site` on every PR and push to main; run
@@ -216,25 +216,23 @@ plugin. A cell with no result is `–` where the pager lacks the feature, and
 
 ## Media
 
-`make media` records the website's videos with
-[vhs](https://github.com/charmbracelet/vhs), then the theme screenshots. Run it
-after a change to the drawing or a theme, and commit what it rewrites.
-
-| Tape in `docs/media/` | Input |
-|---|---|
-| `demo.tape`, `menu.tape` | The checked-in `docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link |
-| `filter.tape` | `vedi/src/app/status.rs`, read through bat as the `open_cmd` |
-| `pin.tape` | The checked-in `docs/media/sample-table.txt`, a made-up table of a cluster's nodes, with SGR colors |
-
-The videos are in the website's colors: the `vedi` theme, in the terminal of
-`terminal/vedi.tape`, which their tapes, `shot.tape` and `bin/theme-previews`
-read. bat colors `filter.tape` from the terminal's palette. vedi runs with its
-defaults otherwise: the config home is `docs/media`, which holds no config.
+`make media` records the theme screenshots with
+[vhs](https://github.com/charmbracelet/vhs). Run it after a change to the
+drawing or a theme, and commit what it rewrites.
 
 `bin/theme-previews` fills in `docs/media/themes/theme.tape` for each theme in
 `vedi/src/input/builtin/themes/`, and for no theme in a dark and a light
-terminal, and writes a screenshot beside it. A new theme needs its terminal
-colors added to the script.
+terminal, and writes a screenshot beside it. Each shows the checked-in
+`docs/media/sample.txt`, lorem ipsum with SGR colors and an OSC 8 link. A new
+theme needs its terminal colors added to the script.
+
+The website's colors, the `vedi` theme's terminal, are in `terminal/vedi.tape`,
+which `shot.tape` and `bin/theme-previews` read. vedi runs with its defaults
+otherwise: the config home is `docs/media`, which holds no config.
+
+The home page's demos are not recorded: `site/src/demos.js` holds their keys,
+played in vedi on the page. The table one opens is `docs/media/sample-table.txt`, a
+made-up table of a cluster's nodes, with SGR colors.
 
 `bin/social-preview` makes `preview.png`, the README's image and the
 repository's social preview on GitHub, in `docs/media/social/`. It records
@@ -244,10 +242,8 @@ in the repository's settings.
 
 | Command | Records |
 |---|---|
-| `make media-videos` | The videos |
 | `make media-themes` | The theme screenshots |
 | `make media-social` | The social preview |
-| `make docs/media/menu.mp4` | One video, and only when its tape or input is newer; `-B` forces it, as after a change to vedi alone |
 
 ## Website
 
@@ -261,6 +257,7 @@ main; the repository's Pages source must be GitHub Actions.
 | `src/index.html` | The home page |
 | `src/docs.html` | The frame of a docs page |
 | `src/pose.js` | What the home page's screen opens on |
+| `src/demos.js` | The demos that screen plays: each one's keys, and where they must leave vedi, which the build checks |
 | `src/terminal.html` | The terminal page: vedi reading its own docs, as `vedi --docs` does, which typing `vedi` on a page opens |
 | `build.mjs` | The build |
 | `PRODUCT.md`, `DESIGN.md` | Who the site is for and how it sounds; how it looks |
@@ -271,9 +268,6 @@ tables in `docs/comparison.md`, by each table's first heading and a column's. A
 table whose first heading ends in `ms` or `MB` gets a bar under each result,
 each column's lowest results in green and its failures in red. The build fails
 on a link to a heading that does not exist.
-
-Each video's tape also takes the still shown until the video plays,
-`site/src/img/NAME.png`.
 
 ## Commits
 

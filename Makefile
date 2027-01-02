@@ -58,28 +58,11 @@ bench-pagers: build
 	cargo build --release -q --locked --manifest-path $(MINUS_PAGER)/Cargo.toml
 	cargo run --release -q -p bench-pagers -- --vedi $(CURDIR)/target/release/vedi --minus $(CURDIR)/$(MINUS_PAGER)/target/release/minus-pager $(BENCHFLAGS)
 
-# Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). A video
-# is recorded when its tape or input is newer; -B forces it. The config home
-# holds no vedi.conf, so the demos run with the defaults.
+# Needs vhs and bat (mise install), and ttyd and ffmpeg (brew install). The
+# config home holds no vedi.conf, so vedi runs with the defaults.
 MEDIA_ENV = PATH="$(CURDIR)/target/release:$$PATH" XDG_CONFIG_HOME="$(CURDIR)/docs/media"
-VIDEOS = $(patsubst %.tape,%.mp4,$(wildcard docs/media/*.tape))
 
-media: media-videos media-themes
-
-media-videos: $(VIDEOS)
-
-docs/media/demo.mp4 docs/media/menu.mp4: docs/media/sample.txt
-docs/media/menu.mp4: docs/media/sample-table.txt
-docs/media/filter.mp4: vedi/src/app/status.rs
-docs/media/pin.mp4: docs/media/sample-table.txt
-$(VIDEOS): docs/media/terminal/vedi.tape vedi/src/input/builtin/themes/vedi.conf
-
-# ffmpeg encodes it again: vhs's own mp4 is half again the size, and its
-# index is at the end, where a browser must fetch it before the first frame.
-docs/media/%.mp4: docs/media/%.tape | build
-	$(MEDIA_ENV) vhs $<
-	ffmpeg -v error -y -i $@ -an -c:v libx264 -preset veryslow -tune animation -crf 28 -pix_fmt yuv420p -movflags +faststart $(@:.mp4=.small.mp4)
-	mv $(@:.mp4=.small.mp4) $@
+media: media-themes
 
 media-themes: build
 	$(MEDIA_ENV) bin/theme-previews
@@ -173,7 +156,6 @@ clean:
 	media \
 	media-social \
 	media-themes \
-	media-videos \
 	next-version \
 	outdated \
 	release-check \

@@ -58,7 +58,7 @@ vedi stops there: it draws the colors it is given and adds none.
 
 ## Evidence on Hand
 
-- `docs/media/*.mp4`: demos of selecting, the filter, the menu and pinning.
+- The home page's live demos: copying, the filter, the menu, pinning, blocks and the index.
 - `docs/media/themes/*.png`: a screenshot of each built-in theme.
 - `docs/comparison.md`: comparisons and benchmarks.
 - There are no testimonials, user counts or press. Do not invent any.
