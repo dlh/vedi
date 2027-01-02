@@ -1,5 +1,30 @@
 # Changelog
 
+## v2.24.0 - 2027-01-01
+
+### Features
+
+- each file has the screen to itself; `join_files yes` shows them one after another ([995ff6eb](https://github.com/dlh/vedi/commit/995ff6eb))
+- `--tutorial` and `:tutorial` teach the keys in eight lessons ([baa2baaa](https://github.com/dlh/vedi/commit/baa2baaa))
+- `--index` starts in the index ([b89a7568](https://github.com/dlh/vedi/commit/b89a7568))
+- `:warnings` lists what the status line warned of ([b00754d5](https://github.com/dlh/vedi/commit/b00754d5))
+
+### Fixes
+
+- a block keeps its columns on motions up and down ([c3b4163e](https://github.com/dlh/vedi/commit/c3b4163e))
+- a word motion stays on a block's lines ([c1452f17](https://github.com/dlh/vedi/commit/c1452f17))
+- `End` takes a block's side to its widest line ([23541406](https://github.com/dlh/vedi/commit/23541406))
+
+### Performance
+
+- many files show before `open_cmd --highlight` colors them ([3d34ffb8](https://github.com/dlh/vedi/commit/3d34ffb8))
+
+### Other
+
+- vedi installs with Nix: `nix profile install github:dlh/vedi` ([8ba5dca2](https://github.com/dlh/vedi/commit/8ba5dca2))
+
+Full diff: [v2.23.1...v2.24.0](https://github.com/dlh/vedi/compare/v2.23.1...v2.24.0)
+
 ## v2.23.1 - 2026-12-31
 
 ### Fixes
